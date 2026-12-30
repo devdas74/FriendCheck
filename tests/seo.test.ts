@@ -6,6 +6,11 @@ import {
   renderQuizSeoHtml,
   SITE_ORIGIN,
 } from "../src/server/seo.ts";
+import {
+  buildManageUrl,
+  buildShareUrl,
+  getQuizSlugFromUrl,
+} from "../src/utils/share.ts";
 
 const template = `<!doctype html>
 <html lang="en"><head>
@@ -36,6 +41,7 @@ const quiz = {
 test("sitemap emits absolute canonical URLs and escaped XML", () => {
   const xml = buildSitemapXml([
     { path: "/" },
+    { path: "/?q=one&mode=two" },
     { path: "/quizzes/a-b-cd/", lastModified: "2026-12-30T10:00:00.000Z" },
   ]);
   assert.match(xml, /<loc>https:\/\/friendcheck\.ai\.studio\/<\/loc>/);
@@ -81,4 +87,61 @@ test("private legacy links can be served with noindex directives", () => {
 
 test("site origin is fixed to the verified canonical domain", () => {
   assert.equal(SITE_ORIGIN, "https://friendcheck.ai.studio");
+});
+
+test("public backend quizzes share canonical routes and creator links preserve manage mode", () => {
+  const previousWindow = Object.getOwnPropertyDescriptor(globalThis, "window");
+  Object.defineProperty(globalThis, "window", {
+    configurable: true,
+    value: {
+      location: {
+        origin: "https://friendcheck.ai.studio",
+        pathname: "/",
+        search: "",
+      },
+    },
+  });
+
+  try {
+    const shareableQuiz = {
+      id: "quiz-id",
+      slug: "best-friend-1234",
+      title: "Best Friend Quiz",
+      description: "A quiz",
+      category: "Friendship" as const,
+      creatorName: "Creator",
+      createdAt: "2026-12-30T10:00:00.000Z",
+      questions: [],
+      source: "backend" as const,
+      isPublic: true,
+      isClosed: false,
+    };
+    const shareUrl = buildShareUrl(shareableQuiz);
+    assert.equal(
+      shareUrl,
+      "https://friendcheck.ai.studio/quizzes/best-friend-1234/",
+    );
+    assert.equal(
+      new URL(buildManageUrl(shareableQuiz)).searchParams.get("manage"),
+      "1",
+    );
+    assert.equal(getQuizSlugFromUrl(), null);
+    Object.defineProperty(globalThis, "window", {
+      configurable: true,
+      value: {
+        location: {
+          origin: "https://friendcheck.ai.studio",
+          pathname: "/quizzes/best-friend-1234/",
+          search: "",
+        },
+      },
+    });
+    assert.equal(getQuizSlugFromUrl(), "best-friend-1234");
+  } finally {
+    if (previousWindow) {
+      Object.defineProperty(globalThis, "window", previousWindow);
+    } else {
+      Reflect.deleteProperty(globalThis, "window");
+    }
+  }
 });
