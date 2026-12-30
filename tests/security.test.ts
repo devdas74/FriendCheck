@@ -1,5 +1,6 @@
 import test, { after, describe } from 'node:test';
 import assert from 'node:assert/strict';
+import { createPersistentRateLimiter } from '../src/server/rateLimit.ts';
 import {
   buildChallengeMessage,
   buildWhatsAppShareUrl,
@@ -131,6 +132,57 @@ describe('Pure utility helpers', () => {
     assert.equal(formatDuration(42), '42s');
     assert.equal(formatDuration(60), '1m');
     assert.equal(formatDuration(125), '2m 5s');
+  });
+});
+
+describe('Persistent rate limiter failure handling', () => {
+  test('returns 503 and never calls next when the shared store fails', async () => {
+    const limiter = createPersistentRateLimiter({
+      name: 'unit_test',
+      windowMs: 60_000,
+      maxRequests: 5,
+      consume: async () => {
+        throw new Error('simulated PostgreSQL outage');
+      },
+    });
+
+    const headers = new Map<string, string>();
+    const response: any = {
+      statusCode: 200,
+      body: null,
+      setHeader(name: string, value: string) {
+        headers.set(name, value);
+        return this;
+      },
+      status(code: number) {
+        this.statusCode = code;
+        return this;
+      },
+      json(body: unknown) {
+        this.body = body;
+        return this;
+      },
+    };
+    let nextCalled = false;
+    const originalConsoleError = console.error;
+    console.error = () => {};
+
+    try {
+      await limiter(
+        { ip: '192.0.2.10', socket: { remoteAddress: '192.0.2.10' } } as any,
+        response,
+        () => {
+          nextCalled = true;
+        },
+      );
+    } finally {
+      console.error = originalConsoleError;
+    }
+
+    assert.equal(response.statusCode, 503);
+    assert.equal(headers.get('Retry-After'), '30');
+    assert.equal(nextCalled, false);
+    assert.match(response.body.error, /temporarily unavailable/i);
   });
 });
 
