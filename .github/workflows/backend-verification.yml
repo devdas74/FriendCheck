@@ -128,8 +128,7 @@ jobs:
           const pageHtml = await pageResponse.text();
           console.log(`Live website responded: HTTP ${pageResponse.status} (${pageResponse.url})`);
 
-          const meta = (key, value) => {
-            const escaped = value.replace(/[.*+?^${}()|[\]\\]/g, '\\      - name: Start test server
+          const meta = (key) => {
 ');
             const patterns = [
               new RegExp(`<meta\\b[^>]*\\bproperty=["']${key}["'][^>]*\\bcontent=["']([^"']*)["'][^>]*>`, 'i'),
