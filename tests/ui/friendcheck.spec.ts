@@ -148,7 +148,9 @@ test("creator and participant journeys work on desktop and mobile", async ({
     page.getByText(/restore it with your recovery code within 30 days/i),
   ).toBeVisible();
   await page.getByRole("button", { name: "Confirm" }).click();
-  await expect(page.getByText(/restore it with its recovery code for 30 days/i)).toBeVisible();
+  await expect(
+    page.getByText(/restore it with its recovery code for 30 days/i),
+  ).toBeVisible();
   await page.getByLabel("Quiz link or code").fill(quizSlug!);
   await page.getByLabel("Recovery code").fill(recoveryCode!);
   await page.getByRole("button", { name: "Restore Deleted Quiz" }).click();
