@@ -204,7 +204,7 @@ export function CreatorDashboardView({
               Delete
             </button>
           ) : (
-            <div className="inline-flex items-center gap-2 rounded-lg border border-[var(--color-crimson-ink)]/30 bg-[var(--color-crimson-soft)] px-3 py-1.5">
+            <div className="flex flex-wrap items-center gap-2 rounded-lg border border-[var(--color-crimson-ink)]/30 bg-[var(--color-crimson-soft)] px-3 py-1.5">
               <span className="max-w-xs text-xs font-medium text-[var(--color-crimson-ink)]">
                 Delete now? The quiz will be hidden and closed. You can restore
                 it with your recovery code within 30 days; after that, its quiz
