@@ -672,11 +672,12 @@ export function App() {
                 submissions. The creator can restore it with the original
                 recovery code for 30 days. After that period, the quiz and its
                 linked participant records are permanently deleted from the live
-                database. A bounded cleanup task runs at startup and on the
-                first request after each five-minute interval. If the service is idle
-                or scaled to zero, physical cleanup may wait until it starts
-                receiving requests again; the recovery deadline is still
-                enforced exactly.
+                database. A bounded cleanup task runs at startup
+                and every five minutes while an instance is active. The first
+                request after an idle period also triggers cleanup. If the
+                service is scaled to zero, physical cleanup waits until the next
+                startup or request; the recovery deadline is still enforced
+                exactly.
               </p>
               <p>
                 Deletion from the live database may not immediately remove
