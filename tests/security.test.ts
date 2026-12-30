@@ -49,6 +49,10 @@ async function apiFetch(
   if (typeof options.body === 'string' && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json');
   }
+  const method = (options.method || 'GET').toUpperCase();
+  if (!['GET', 'HEAD', 'OPTIONS'].includes(method) && !headers.has('Origin')) {
+    headers.set('Origin', new URL(BASE_URL).origin);
+  }
   if (jar) {
     const cookieHeader = jar.header();
     if (cookieHeader) headers.set('Cookie', cookieHeader);
@@ -131,6 +135,32 @@ describe('Pure utility helpers', () => {
 });
 
 describe('FriendCheck backend security & workflows', () => {
+  test('state-changing requests reject missing and cross-origin browser origins', async () => {
+    const payload = JSON.stringify({
+      title: 'Origin Policy Test',
+      category: 'Friendship',
+      creatorName: 'OriginTester',
+      questions: sampleQuestions(),
+    });
+
+    const missingOrigin = await fetch(`${BASE_URL}/api/quizzes`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: payload,
+    });
+    assert.equal(missingOrigin.status, 403);
+
+    const foreignOrigin = await fetch(`${BASE_URL}/api/quizzes`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Origin: 'https://attacker.example',
+      },
+      body: payload,
+    });
+    assert.equal(foreignOrigin.status, 403);
+  });
+
   test('end-to-end privacy, secrecy, scoring, duration anti-tampering, leaderboard, and dashboard', async () => {
     const creatorJar = new CookieJar();
     const otherCreatorJar = new CookieJar();
@@ -519,7 +549,10 @@ describe('FriendCheck backend security & workflows', () => {
   test('malformed JSON, oversized question lists, and unknown API routes return safe JSON', async () => {
     const badJson = await fetch(`${BASE_URL}/api/quizzes`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        Origin: new URL(BASE_URL).origin,
+      },
       body: '{"broken": ',
     });
     assert.equal(badJson.status, 400);
