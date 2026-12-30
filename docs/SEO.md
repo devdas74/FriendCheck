@@ -32,6 +32,7 @@ Public quiz share links use the clean quiz URL when the quiz is explicitly publi
 ## Verification
 
 The manual Backend Verification workflow checks:
+
 - TypeScript and production build.
 - Homepage canonical/structured data and static guide/robots assets in the build.
 - Social preview assets.
