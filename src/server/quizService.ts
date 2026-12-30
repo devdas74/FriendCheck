@@ -1153,6 +1153,18 @@ export async function softDeleteQuizAsCreator(
   try {
     const now = new Date();
     await db.transaction(async (tx) => {
+      const [quizRow] = await tx
+        .select({ id: quizzes.id })
+        .from(quizzes)
+        .where(
+          and(eq(quizzes.id, session.quizId), isNull(quizzes.deletedAt)),
+        )
+        .for("update")
+        .limit(1);
+      if (!quizRow) {
+        throw new AppHttpError(404, "Quiz not found.");
+      }
+
       await tx
         .update(quizzes)
         .set({
@@ -1161,14 +1173,15 @@ export async function softDeleteQuizAsCreator(
           isClosed: true,
           updatedAt: now,
         })
-        .where(eq(quizzes.id, session.quizId));
+        .where(eq(quizzes.id, quizRow.id));
 
       await tx
         .update(creatorSessions)
         .set({ revokedAt: now })
-        .where(eq(creatorSessions.quizId, session.quizId));
+        .where(eq(creatorSessions.quizId, quizRow.id));
     });
   } catch (error) {
+    if (error instanceof AppHttpError) throw error;
     console.error("Failed to delete quiz:", error);
     throw new Error("Could not delete quiz right now.", { cause: error });
   }
