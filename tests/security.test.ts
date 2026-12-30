@@ -980,13 +980,15 @@ describe("FriendCheck backend security & workflows", () => {
       [slug],
     );
     const childRows = await pool.query(
-      "SELECT (SELECT COUNT(*) FROM quiz_questions WHERE quiz_id = $1)::int AS questions, (SELECT COUNT(*) FROM attempts WHERE quiz_id = $1)::int AS attempts, (SELECT COUNT(*) FROM play_sessions WHERE quiz_id = $1)::int AS play_sessions",
+      "SELECT (SELECT COUNT(*) FROM quiz_questions WHERE quiz_id = $1)::int AS questions, (SELECT COUNT(*) FROM attempts WHERE quiz_id = $1)::int AS attempts, (SELECT COUNT(*) FROM play_sessions WHERE quiz_id = $1)::int AS play_sessions, (SELECT COUNT(*) FROM creator_sessions WHERE quiz_id = $1)::int AS creator_sessions, (SELECT COUNT(*) FROM attempt_answers aa INNER JOIN attempts a ON a.id = aa.attempt_id WHERE a.quiz_id = $1)::int AS attempt_answers",
       [quizId],
     );
     assert.equal(remaining.rowCount, 0);
     assert.equal(childRows.rows[0]?.questions, 0);
     assert.equal(childRows.rows[0]?.attempts, 0);
     assert.equal(childRows.rows[0]?.play_sessions, 0);
+    assert.equal(childRows.rows[0]?.creator_sessions, 0);
+    assert.equal(childRows.rows[0]?.attempt_answers, 0);
   });
 
   test("server rejects abusive quiz text and participant nicknames without blocking normal wording", async () => {
