@@ -178,6 +178,11 @@ async function startServer() {
     void runExpiredQuizPurge();
     next();
   });
+  const retentionTimer = setInterval(
+    () => void runExpiredQuizPurge(),
+    5 * 60 * 1000,
+  );
+  retentionTimer.unref();
 
   // Security headers for API and SPA responses
   app.use((_req, res, next) => {
