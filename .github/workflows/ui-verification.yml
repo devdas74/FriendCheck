@@ -56,7 +56,7 @@ jobs:
         run: npx playwright install --with-deps chromium
 
       - name: Create isolated test schema
-        run: npx drizzle-kit push --force
+        run: npx drizzle-kit push --force --config=src/db/drizzle.config.ts
 
       - name: Run desktop and mobile UI journeys
         run: npm run test:e2e
