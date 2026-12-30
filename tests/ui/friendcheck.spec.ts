@@ -36,6 +36,10 @@ test("creator and participant journeys work on desktop and mobile", async ({
   };
 
   await page.goto("/");
+  await page.getByText("Privacy and data retention").click();
+  await expect(
+    page.getByText(/recover it with the original recovery code for 30 days/i),
+  ).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Create a Quiz" }),
   ).toBeVisible();
