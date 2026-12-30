@@ -11,7 +11,7 @@ test("creator and participant journeys work on desktop and mobile", async ({
 
   page.on("request", (request) => {
     if (
-      request.url().includes("/api/quizzes") &&
+      new URL(request.url()).pathname === "/api/quizzes" &&
       request.method() === "POST"
     ) {
       createQuizRequests += 1;
