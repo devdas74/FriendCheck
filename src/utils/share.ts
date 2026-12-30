@@ -1,6 +1,14 @@
 import type { Quiz } from '../types';
 
 export function buildShareUrl(quiz: Quiz): string {
+  if (
+    quiz.source === "backend" &&
+    quiz.slug &&
+    quiz.isPublic &&
+    !quiz.isClosed
+  ) {
+    return window.location.origin + "/quizzes/" + encodeURIComponent(quiz.slug) + "/";
+  }
   const baseUrl = `${window.location.origin}${window.location.pathname}`;
   const identifier = quiz.slug ?? quiz.id;
   return `${baseUrl}?quiz=${encodeURIComponent(identifier)}`;
