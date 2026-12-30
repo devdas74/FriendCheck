@@ -878,6 +878,16 @@ describe("FriendCheck backend security & workflows", () => {
     assert.equal(deleted.res.status, 200);
     assert.equal((await apiFetch(`/api/quizzes/${slug}`)).res.status, 404);
 
+    const wrongCode = await apiFetch(
+      `/api/quizzes/${slug}/restore`,
+      {
+        method: "POST",
+        body: JSON.stringify({ recoveryCode: "FC-AAAA-BBBB-CCCC" }),
+      },
+      new CookieJar(),
+    );
+    assert.equal(wrongCode.res.status, 401);
+
     const restored = await apiFetch(
       `/api/quizzes/${slug}/restore`,
       { method: "POST", body: JSON.stringify({ recoveryCode }) },
@@ -902,15 +912,6 @@ describe("FriendCheck backend security & workflows", () => {
       false,
     );
 
-    const wrongCode = await apiFetch(
-      `/api/quizzes/${slug}/restore`,
-      {
-        method: "POST",
-        body: JSON.stringify({ recoveryCode: "FC-AAAA-BBBB-CCCC" }),
-      },
-      new CookieJar(),
-    );
-    assert.equal(wrongCode.res.status, 404);
     createdSlugsToCleanup.push({ slug, jar: creatorJar });
   });
 
@@ -933,6 +934,7 @@ describe("FriendCheck backend security & workflows", () => {
     assert.equal(created.res.status, 201);
     const slug = created.json["quiz"].slug as string;
     const recoveryCode = created.json["recoveryCode"] as string;
+    const quizId = created.json["quiz"].id as string;
     const publicQuiz = await apiFetch(`/api/quizzes/${slug}`, {}, playerJar);
     const questions = publicQuiz.json["quiz"].questions as Array<{
       id: string;
@@ -978,10 +980,12 @@ describe("FriendCheck backend security & workflows", () => {
       [slug],
     );
     const childRows = await pool.query(
-      "SELECT (SELECT COUNT(*) FROM quiz_questions WHERE quiz_id = q.id)::int AS questions, (SELECT COUNT(*) FROM attempts WHERE quiz_id = q.id)::int AS attempts FROM quizzes q WHERE q.slug = $1",
-      [slug],
+      "SELECT (SELECT COUNT(*) FROM quiz_questions WHERE quiz_id = $1)::int AS questions, (SELECT COUNT(*) FROM attempts WHERE quiz_id = $1)::int AS attempts, (SELECT COUNT(*) FROM play_sessions WHERE quiz_id = $1)::int AS play_sessions",
+      [quizId],
     );
     assert.equal(remaining.rowCount, 0);
-    assert.equal(childRows.rowCount, 0);
+    assert.equal(childRows.rows[0]?.questions, 0);
+    assert.equal(childRows.rows[0]?.attempts, 0);
+    assert.equal(childRows.rows[0]?.play_sessions, 0);
   });
 });
