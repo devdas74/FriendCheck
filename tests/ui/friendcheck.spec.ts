@@ -104,6 +104,9 @@ test('creator and participant journeys work on desktop and mobile', async ({ pag
   const participantsTab = page.getByRole('tab', { name: 'Participants (1)' });
   await participantsTab.click();
   await expect(page.getByText('Participant 1')).toBeVisible();
+  await page.getByRole('button', { name: /Participant 1/ }).click();
+  await expect(page.getByText('Question 1?')).toBeVisible();
+  await expect(page.getByText(/Picked:/)).toBeVisible();
 
   const whatsAppInvite = page.getByRole('link', { name: 'WhatsApp Invite' });
   await expect(whatsAppInvite).toHaveAttribute('href', /wa\.me/);
