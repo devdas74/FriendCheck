@@ -1,0 +1,83 @@
+name: Backend Verification
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: friendcheck-backend-verification
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: PostgreSQL, security tests, TypeScript and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: friendcheck_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d friendcheck_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      NODE_ENV: test
+      SQL_HOST: 127.0.0.1
+      SQL_USER: postgres
+      SQL_PASSWORD: postgres
+      SQL_DB_NAME: friendcheck_test
+      SQL_ADMIN_USER: postgres
+      SQL_ADMIN_PASSWORD: postgres
+      TEST_BASE_URL: http://127.0.0.1:3000
+    steps:
+      - name: Check out Development
+        uses: actions/checkout@v4
+        with:
+          ref: Development
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: npm install --no-package-lock --no-audit --no-fund
+
+      - name: Create isolated test schema
+        run: npx drizzle-kit push --force
+
+      - name: TypeScript validation
+        run: npm run lint
+
+      - name: Production frontend build
+        run: npm run build
+
+      - name: Start test server
+        run: |
+          npm run dev > /tmp/friendcheck-server.log 2>&1 &
+          echo $! > /tmp/friendcheck-server.pid
+          for attempt in $(seq 1 40); do
+            if curl --fail --silent http://127.0.0.1:3000/api/health/db; then
+              echo "Test server and PostgreSQL are ready."
+              exit 0
+            fi
+            sleep 2
+          done
+          cat /tmp/friendcheck-server.log
+          exit 1
+
+      - name: Run security and integration tests
+        run: npm test
+
+      - name: Print server log on failure
+        if: failure()
+        run: cat /tmp/friendcheck-server.log
