@@ -47,7 +47,7 @@ test("creator and participant journeys work on desktop and mobile", async ({
   await page.goto("/");
   await page.getByText("Privacy and data retention").click();
   await expect(
-    page.getByText(/restore it with the original recovery code for 30 days/i),
+    page.getByText(/restore it using the quiz link or ID and original recovery code for 30 days/i),
   ).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Create a Quiz" }),
@@ -167,7 +167,7 @@ test("creator and participant journeys work on desktop and mobile", async ({
   // Delete and explicitly restore inside the 30-day recovery window.
   await page.getByRole("button", { name: "Delete" }).click();
   await expect(
-    page.getByText(/restore it with your recovery code within 30 days/i),
+    page.getByText(/restore it using the quiz link or ID and recovery code within 30 days/i),
   ).toBeVisible();
   await assertNoHorizontalOverflow();
   await page.getByRole("button", { name: "Confirm" }).click();
