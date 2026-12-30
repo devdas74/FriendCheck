@@ -29,6 +29,8 @@ import {
   listPublicQuizzes,
   revokeAllCreatorSessions,
   revokeCreatorSessionForSlug,
+  restoreDeletedQuizWithRecoveryCode,
+  purgeExpiredDeletedQuizzes,
   softDeleteQuizAsCreator,
   startPlaySession,
   submitQuizAttempt,
@@ -347,6 +349,34 @@ async function startServer() {
     }
   });
 
+  // Explicitly restore a recently deleted quiz with its original recovery code.
+  app.post(
+    '/api/quizzes/:slug/restore',
+    verifySameOrigin,
+    validateSlugParam,
+    recoveryAuthLimit,
+    async (req, res) => {
+      const slug = parseSlugOrRespond(req, res);
+      if (!slug) return;
+      const parsed = creatorSessionSchema.safeParse(req.body);
+      if (!parsed.success) {
+        res.status(400).json({ error: 'Enter a valid recovery code.' });
+        return;
+      }
+      try {
+        const session = await restoreDeletedQuizWithRecoveryCode(
+          slug,
+          parsed.data.recoveryCode,
+          readCreatorCookie(req),
+        );
+        setCreatorCookie(req, res, session.sessionToken, session.expiresAt);
+        res.json({ restored: true });
+      } catch (error) {
+        handleRouteError(res, error);
+      }
+    },
+  );
+
   // Unlock creator session using one-time recovery code (verified with scrypt + timingSafeEqual)
   app.post(
     '/api/quizzes/:slug/creator/session',
@@ -531,6 +561,28 @@ async function startServer() {
   app.listen(port, host, () => {
     console.log(`FriendCheck server listening on http://${host}:${port}`);
   });
+
+  // Opportunistic retention worker: run at startup and hourly while an instance
+  // is alive. Each pass deletes at most 100 rows; restore eligibility is enforced
+  // by deleted_at in the restore transaction, independent of this timer.
+  const runExpiredQuizPurge = async () => {
+    try {
+      let totalDeleted = 0;
+      let batchDeleted = 0;
+      do {
+        batchDeleted = await purgeExpiredDeletedQuizzes();
+        totalDeleted += batchDeleted;
+      } while (batchDeleted === 100);
+      if (totalDeleted > 0) {
+        console.log(`Permanently deleted ${totalDeleted} expired FriendCheck quiz(es).`);
+      }
+    } catch (error) {
+      console.error('Expired quiz cleanup failed; it will retry on the next pass:', error);
+    }
+  };
+  void runExpiredQuizPurge();
+  const retentionTimer = setInterval(() => void runExpiredQuizPurge(), 60 * 60 * 1000);
+  retentionTimer.unref();
 }
 
 startServer().catch((err) => {
