@@ -978,38 +978,32 @@ export async function revokeCreatorSessionForSlug(
   rawToken: string | undefined,
 ): Promise<void> {
   if (!rawToken) return;
-  try {
-    const [quizRow] = await db
-      .select({ id: quizzes.id })
-      .from(quizzes)
-      .where(eq(quizzes.slug, slug))
-      .limit(1);
-    if (!quizRow) return;
 
-    await db
-      .update(creatorSessions)
-      .set({ revokedAt: new Date() })
-      .where(
-        and(
-          eq(creatorSessions.tokenHash, hashToken(rawToken)),
-          eq(creatorSessions.quizId, quizRow.id),
-        ),
-      );
-  } catch (error) {
-    console.error('Failed to revoke creator session:', error);
-  }
+  const [quizRow] = await db
+    .select({ id: quizzes.id })
+    .from(quizzes)
+    .where(eq(quizzes.slug, slug))
+    .limit(1);
+  if (!quizRow) return;
+
+  await db
+    .update(creatorSessions)
+    .set({ revokedAt: new Date() })
+    .where(
+      and(
+        eq(creatorSessions.tokenHash, hashToken(rawToken)),
+        eq(creatorSessions.quizId, quizRow.id),
+      ),
+    );
 }
 
 export async function revokeAllCreatorSessions(rawToken: string | undefined): Promise<void> {
   if (!rawToken) return;
-  try {
-    await db
-      .update(creatorSessions)
-      .set({ revokedAt: new Date() })
-      .where(eq(creatorSessions.tokenHash, hashToken(rawToken)));
-  } catch (error) {
-    console.error('Failed to revoke creator sessions:', error);
-  }
+
+  await db
+    .update(creatorSessions)
+    .set({ revokedAt: new Date() })
+    .where(eq(creatorSessions.tokenHash, hashToken(rawToken)));
 }
 
 /**
