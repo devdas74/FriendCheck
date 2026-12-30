@@ -5,6 +5,16 @@
 **AI implementation guardrails:** `AI_INSTRUCTIONS.md`  
 **Working branch:** `Development`
 
+## Current maintenance and release model
+
+- `Development` is the single branch used for development, testing, and release preparation.
+- All routine source changes are made directly on `Development`; do not introduce feature branches or pull-request handoffs for this workflow.
+- GitHub is the source of truth. Manual GitHub Actions workflows verify the backend and browser journeys but never deploy.
+- Google AI Studio is used only when the user imports/refreshes the current `Development` source, previews it, and deliberately publishes it.
+- A GitHub commit does not update the published website. Importing into AI Studio and publishing are separate, user-controlled steps.
+- Gemini/AI Studio is not used for routine maintenance, security fixes, or regular improvements.
+- Keep backup branches unchanged during normal development.
+
 This plan defines delivery stages and acceptance criteria, not a mandatory technology stack. Google AI Studio should inspect the project and choose an appropriate architecture. Do not build every stage in one unreviewed jump.
 
 ## Stage 0 — Repository and platform feasibility
