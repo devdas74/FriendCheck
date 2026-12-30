@@ -18,7 +18,7 @@ export function isAcceptableUserContent(value: string): boolean {
   );
 }
 
-const RESERVED_NICKNAMES = /^(?:admin|administrator|support|moderator|staff|official|friendcheck(?:\\s+(?:team|support|admin))?)$/i;
+const RESERVED_NICKNAMES = /^(?:admin|administrator|support|moderator|staff|official|friendcheck(?:\s+(?:team|support|admin))?)$/i;
 
 export function isAcceptableNickname(value: string): boolean {
   const normalized = value.normalize("NFKC").trim();
