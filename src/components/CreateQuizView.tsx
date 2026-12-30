@@ -408,6 +408,7 @@ export function CreateQuizView({
 
                 <input
                   type="text"
+                  aria-label={`Question ${qIndex + 1} prompt`}
                   disabled={isLocked}
                   value={question.prompt}
                   onChange={(e) => updateQuestion(qIndex, { prompt: e.target.value })}
@@ -440,6 +441,7 @@ export function CreateQuizView({
                         </button>
                         <input
                           type="text"
+                          aria-label={`Question ${qIndex + 1} option ${optIndex + 1}`}
                           disabled={isLocked}
                           value={opt}
                           onChange={(e) => updateOption(qIndex, optIndex, e.target.value)}
