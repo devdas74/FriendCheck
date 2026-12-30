@@ -12,6 +12,7 @@ const MAX_MEMORY_BUCKETS = 10_000;
 const memoryBuckets = new Map<string, RateBucket>();
 
 const CLEANUP_INTERVAL_MS = 5 * 60 * 1000;
+const MAX_DATABASE_CLEANUP_ROWS = 500;
 const cleanupTimer = setInterval(() => {
   const now = Date.now();
   for (const [key, bucket] of memoryBuckets.entries()) {
@@ -19,6 +20,22 @@ const cleanupTimer = setInterval(() => {
       memoryBuckets.delete(key);
     }
   }
+
+  // Delete expired database buckets in bounded batches so abandoned keys cannot
+  // accumulate indefinitely or cause an unbounded cleanup transaction.
+  void db.execute(sql`
+    WITH expired AS (
+      SELECT key
+      FROM rate_limits
+      WHERE reset_at <= NOW()
+      ORDER BY reset_at
+      LIMIT ${MAX_DATABASE_CLEANUP_ROWS}
+    )
+    DELETE FROM rate_limits
+    WHERE key IN (SELECT key FROM expired)
+  `).catch((error: unknown) => {
+    console.error('Rate-limit cleanup failed:', error);
+  });
 }, CLEANUP_INTERVAL_MS);
 
 if (typeof cleanupTimer.unref === 'function') {
@@ -126,10 +143,13 @@ export function createPersistentRateLimiter(options: {
 
       next();
     } catch (error) {
-      // Fail safely to in-memory limiter if DB rate-limit write encounters a transient error
+      // Sensitive routes must not silently lose shared protection when PostgreSQL
+      // is unavailable. Reject temporarily and let the caller retry.
       console.error('Persistent rate limit error:', error);
-      const fallback = createMemoryRateLimiter(options);
-      fallback(req, res, next);
+      res.setHeader('Retry-After', '30');
+      res.status(503).json({
+        error: 'Request protection is temporarily unavailable. Please try again shortly.',
+      });
     }
   };
 }
