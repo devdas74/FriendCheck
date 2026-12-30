@@ -23,7 +23,10 @@ export function buildManageUrl(quiz: Quiz): string {
 export function getQuizSlugFromUrl(): string | null {
   try {
     const params = new URLSearchParams(window.location.search);
-    return params.get("quiz");
+    const querySlug = params.get("quiz");
+    if (querySlug) return querySlug;
+    const match = window.location.pathname.match(/^\\/quizzes\\/([A-Za-z0-9_-]{4,64})\\/?$/);
+    return match ? decodeURIComponent(match[1]) : null;
   } catch {
     return null;
   }
