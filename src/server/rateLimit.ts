@@ -129,7 +129,10 @@ export function createPersistentRateLimiter(options: {
         .returning({ count: rateLimits.count, resetAt: rateLimits.resetAt });
 
       const row = result[0];
-      if (row && row.count > options.maxRequests) {
+      if (!row) {
+        throw new Error('Persistent rate limiter did not return an updated bucket.');
+      }
+      if (row.count > options.maxRequests) {
         const retryAfterSec = Math.max(
           1,
           Math.ceil((row.resetAt.getTime() - Date.now()) / 1000),
