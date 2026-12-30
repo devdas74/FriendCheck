@@ -1,5 +1,5 @@
-import { and, asc, desc, eq, gt, inArray, isNull, sql } from 'drizzle-orm';
-import { db } from '../db/index.ts';
+import { and, asc, desc, eq, gt, inArray, isNull, sql } from "drizzle-orm";
+import { db } from "../db/index.ts";
 import {
   attemptAnswers,
   attempts,
@@ -7,7 +7,7 @@ import {
   playSessions,
   quizQuestions,
   quizzes,
-} from '../db/schema.ts';
+} from "../db/schema.ts";
 import {
   SESSION_TTL_MS,
   generateGuestName,
@@ -17,12 +17,12 @@ import {
   hashRecoveryCode,
   hashToken,
   verifyRecoveryCode,
-} from './crypto.ts';
+} from "./crypto.ts";
 import type {
   CreateQuizInput,
   SubmitAttemptInput,
   UpdateQuizInput,
-} from './validation.ts';
+} from "./validation.ts";
 
 const MAX_RECOVERY_FAILURES = 5;
 const RECOVERY_LOCKOUT_MS = 15 * 60 * 1000;
@@ -60,7 +60,10 @@ export interface PublicQuizSummaryDto {
   createdAt: string;
 }
 
-export interface PublicQuizDto extends Omit<PublicQuizSummaryDto, 'questionCount'> {
+export interface PublicQuizDto extends Omit<
+  PublicQuizSummaryDto,
+  "questionCount"
+> {
   questions: PublicQuizQuestionDto[];
   alreadySubmitted: boolean;
 }
@@ -163,21 +166,27 @@ export interface CreatorDashboardDto {
   };
 }
 
-function defaultCoverForCategory(category: string): 'hero' | 'weekend' | 'music' | 'food' {
+function defaultCoverForCategory(
+  category: string,
+): "hero" | "weekend" | "music" | "food" {
   switch (category) {
-    case 'Habits':
-      return 'weekend';
-    case 'Music':
-      return 'music';
-    case 'Food':
-      return 'food';
+    case "Habits":
+      return "weekend";
+    case "Music":
+      return "music";
+    case "Food":
+      return "food";
     default:
-      return 'hero';
+      return "hero";
   }
 }
 
 function resolveSessionToken(existingRawToken: string | undefined): string {
-  if (typeof existingRawToken === 'string' && existingRawToken.length >= 24 && existingRawToken.length <= 128) {
+  if (
+    typeof existingRawToken === "string" &&
+    existingRawToken.length >= 24 &&
+    existingRawToken.length <= 128
+  ) {
     return existingRawToken;
   }
   return generateOpaqueToken();
@@ -238,7 +247,7 @@ export async function createQuizInDb(
             category: input.category,
             creatorName: input.creatorName,
             coverKey,
-            locale: input.locale ?? 'en',
+            locale: input.locale ?? "en",
             isPublic,
             isClosed: false,
             recoveryCodeHash,
@@ -297,23 +306,25 @@ export async function createQuizInDb(
       const pgCode =
         (error as { code?: string; cause?: { code?: string } })?.code ??
         (error as { cause?: { code?: string } })?.cause?.code;
-      if (pgCode === '23505' && attempt < 2) {
+      if (pgCode === "23505" && attempt < 2) {
         slug = generateSlug();
         continue;
       }
-      console.error('Failed to create quiz:', error);
-      throw new Error('Could not save quiz right now.', { cause: error });
+      console.error("Failed to create quiz:", error);
+      throw new Error("Could not save quiz right now.", { cause: error });
     }
   }
 
-  throw new Error('Could not generate a unique quiz link.');
+  throw new Error("Could not generate a unique quiz link.");
 }
 
 /**
  * Only explicitly public quizzes (isPublic = true) appear in Discover.
  * Private-by-link quizzes are never leaked in public listings.
  */
-export async function listPublicQuizzes(limitCount = 24): Promise<PublicQuizSummaryDto[]> {
+export async function listPublicQuizzes(
+  limitCount = 24,
+): Promise<PublicQuizSummaryDto[]> {
   try {
     const rows = await db
       .select({
@@ -356,8 +367,8 @@ export async function listPublicQuizzes(limitCount = 24): Promise<PublicQuizSumm
       createdAt: row.createdAt.toISOString(),
     }));
   } catch (error) {
-    console.error('Failed to list public quizzes:', error);
-    throw new Error('Could not load quizzes right now.', { cause: error });
+    console.error("Failed to list public quizzes:", error);
+    throw new Error("Could not load quizzes right now.", { cause: error });
   }
 }
 
@@ -391,7 +402,9 @@ export async function listCreatorQuizzes(
         createdAt: quizzes.createdAt,
         updatedAt: quizzes.updatedAt,
         questionCount: sql<number>`(select count(*)::int from quiz_questions qq where qq.quiz_id = ${quizzes.id})`,
-        averagePercentage: sql<number | null>`(select round(avg(a.percentage))::int from attempts a where a.quiz_id = ${quizzes.id})`,
+        averagePercentage: sql<
+          number | null
+        >`(select round(avg(a.percentage))::int from attempts a where a.quiz_id = ${quizzes.id})`,
       })
       .from(creatorSessions)
       .innerJoin(quizzes, eq(creatorSessions.quizId, quizzes.id))
@@ -425,8 +438,8 @@ export async function listCreatorQuizzes(
       updatedAt: row.updatedAt.toISOString(),
     }));
   } catch (error) {
-    console.error('Failed to list creator quizzes:', error);
-    throw new Error('Could not load your quizzes right now.', { cause: error });
+    console.error("Failed to list creator quizzes:", error);
+    throw new Error("Could not load your quizzes right now.", { cause: error });
   }
 }
 
@@ -502,13 +515,16 @@ export async function getPublicQuizBySlug(
       alreadySubmitted,
     };
   } catch (error) {
-    console.error('Failed to load public quiz:', error);
-    throw new Error('Could not load quiz right now.', { cause: error });
+    console.error("Failed to load public quiz:", error);
+    throw new Error("Could not load quiz right now.", { cause: error });
   }
 }
 
 export async function getPublicQuizLeaderboard(slug: string): Promise<{
-  quiz: Pick<PublicQuizSummaryDto, 'id' | 'slug' | 'title' | 'category' | 'creatorName' | 'submissionCount'>;
+  quiz: Pick<
+    PublicQuizSummaryDto,
+    "id" | "slug" | "title" | "category" | "creatorName" | "submissionCount"
+  >;
   entries: LeaderboardEntryDto[];
 }> {
   try {
@@ -526,7 +542,7 @@ export async function getPublicQuizLeaderboard(slug: string): Promise<{
       .limit(1);
 
     if (!quizRow) {
-      throw new AppHttpError(404, 'Quiz not found.');
+      throw new AppHttpError(404, "Quiz not found.");
     }
 
     // Public leaderboard strictly excludes individual answer choices & participant hashes
@@ -555,8 +571,8 @@ export async function getPublicQuizLeaderboard(slug: string): Promise<{
     };
   } catch (error) {
     if (error instanceof AppHttpError) throw error;
-    console.error('Failed to load public leaderboard:', error);
-    throw new Error('Could not load leaderboard right now.', { cause: error });
+    console.error("Failed to load public leaderboard:", error);
+    throw new Error("Could not load leaderboard right now.", { cause: error });
   }
 }
 
@@ -589,8 +605,8 @@ export async function verifyCreatorSessionForSlug(
 
     return row ?? null;
   } catch (error) {
-    console.error('Failed to verify creator session:', error);
-    throw new Error('Authorization check failed.', { cause: error });
+    console.error("Failed to verify creator session:", error);
+    throw new Error("Authorization check failed.", { cause: error });
   }
 }
 
@@ -608,19 +624,22 @@ export async function authenticateCreatorWithRecoveryCode(
         .select()
         .from(quizzes)
         .where(and(eq(quizzes.slug, slug), isNull(quizzes.deletedAt)))
-        .for('update')
+        .for("update")
         .limit(1);
 
       if (!quizRow) {
-        return { kind: 'not_found' as const };
+        return { kind: "not_found" as const };
       }
 
       const now = new Date();
       if (quizRow.recoveryLockedUntil && quizRow.recoveryLockedUntil > now) {
-        return { kind: 'locked' as const };
+        return { kind: "locked" as const };
       }
 
-      const ok = await verifyRecoveryCode(recoveryCode, quizRow.recoveryCodeHash);
+      const ok = await verifyRecoveryCode(
+        recoveryCode,
+        quizRow.recoveryCodeHash,
+      );
       if (!ok) {
         const nextFailures = quizRow.recoveryFailedAttempts + 1;
         const lockUntil =
@@ -637,7 +656,9 @@ export async function authenticateCreatorWithRecoveryCode(
           })
           .where(eq(quizzes.id, quizRow.id));
 
-        return lockUntil ? { kind: 'locked' as const } : { kind: 'invalid' as const };
+        return lockUntil
+          ? { kind: "locked" as const }
+          : { kind: "invalid" as const };
       }
 
       await tx
@@ -666,20 +687,20 @@ export async function authenticateCreatorWithRecoveryCode(
           set: { expiresAt, revokedAt: null },
         });
 
-      return { kind: 'ok' as const, sessionToken, expiresAt };
+      return { kind: "ok" as const, sessionToken, expiresAt };
     });
 
-    if (result.kind === 'not_found') {
-      throw new AppHttpError(404, 'Quiz not found.');
+    if (result.kind === "not_found") {
+      throw new AppHttpError(404, "Quiz not found.");
     }
-    if (result.kind === 'locked') {
+    if (result.kind === "locked") {
       throw new AppHttpError(
         429,
-        'Too many invalid recovery attempts. Try again in 15 minutes.',
+        "Too many invalid recovery attempts. Try again in 15 minutes.",
       );
     }
-    if (result.kind === 'invalid') {
-      throw new AppHttpError(401, 'Invalid recovery code.');
+    if (result.kind === "invalid") {
+      throw new AppHttpError(401, "Invalid recovery code.");
     }
 
     return {
@@ -688,8 +709,10 @@ export async function authenticateCreatorWithRecoveryCode(
     };
   } catch (error) {
     if (error instanceof AppHttpError) throw error;
-    console.error('Creator authentication failed:', error);
-    throw new Error('Could not verify recovery code right now.', { cause: error });
+    console.error("Creator authentication failed:", error);
+    throw new Error("Could not verify recovery code right now.", {
+      cause: error,
+    });
   }
 }
 
@@ -713,20 +736,20 @@ export async function restoreDeletedQuizWithRecoveryCode(
         .select()
         .from(quizzes)
         .where(
-          and(
-            eq(quizzes.slug, slug),
-            gt(quizzes.deletedAt, recoveryCutoff),
-          ),
+          and(eq(quizzes.slug, slug), gt(quizzes.deletedAt, recoveryCutoff)),
         )
-        .for('update')
+        .for("update")
         .limit(1);
 
-      if (!quizRow) return { kind: 'not_found' as const };
+      if (!quizRow) return { kind: "not_found" as const };
       if (quizRow.recoveryLockedUntil && quizRow.recoveryLockedUntil > now) {
-        return { kind: 'locked' as const };
+        return { kind: "locked" as const };
       }
 
-      const ok = await verifyRecoveryCode(recoveryCode, quizRow.recoveryCodeHash);
+      const ok = await verifyRecoveryCode(
+        recoveryCode,
+        quizRow.recoveryCodeHash,
+      );
       if (!ok) {
         const nextFailures = quizRow.recoveryFailedAttempts + 1;
         const lockUntil =
@@ -741,7 +764,9 @@ export async function restoreDeletedQuizWithRecoveryCode(
             updatedAt: now,
           })
           .where(eq(quizzes.id, quizRow.id));
-        return lockUntil ? { kind: 'locked' as const } : { kind: 'invalid' as const };
+        return lockUntil
+          ? { kind: "locked" as const }
+          : { kind: "invalid" as const };
       }
 
       await tx
@@ -771,23 +796,29 @@ export async function restoreDeletedQuizWithRecoveryCode(
           set: { expiresAt, revokedAt: null },
         });
 
-      return { kind: 'ok' as const, sessionToken, expiresAt };
+      return { kind: "ok" as const, sessionToken, expiresAt };
     });
 
-    if (result.kind === 'not_found') {
-      throw new AppHttpError(404, 'Deleted quiz not found or its 30-day recovery period has expired.');
+    if (result.kind === "not_found") {
+      throw new AppHttpError(
+        404,
+        "Deleted quiz not found or its 30-day recovery period has expired.",
+      );
     }
-    if (result.kind === 'locked') {
-      throw new AppHttpError(429, 'Too many invalid recovery attempts. Try again in 15 minutes.');
+    if (result.kind === "locked") {
+      throw new AppHttpError(
+        429,
+        "Too many invalid recovery attempts. Try again in 15 minutes.",
+      );
     }
-    if (result.kind === 'invalid') {
-      throw new AppHttpError(401, 'Invalid recovery code.');
+    if (result.kind === "invalid") {
+      throw new AppHttpError(401, "Invalid recovery code.");
     }
     return { sessionToken: result.sessionToken, expiresAt: result.expiresAt };
   } catch (error) {
     if (error instanceof AppHttpError) throw error;
-    console.error('Deleted quiz restoration failed:', error);
-    throw new Error('Could not restore this quiz right now.', { cause: error });
+    console.error("Deleted quiz restoration failed:", error);
+    throw new Error("Could not restore this quiz right now.", { cause: error });
   }
 }
 
@@ -821,7 +852,7 @@ export async function getCreatorQuizDetails(
 ): Promise<CreatorQuizDto> {
   const session = await verifyCreatorSessionForSlug(slug, rawSessionToken);
   if (!session) {
-    throw new AppHttpError(401, 'Creator authorization required.');
+    throw new AppHttpError(401, "Creator authorization required.");
   }
 
   try {
@@ -847,7 +878,7 @@ export async function getCreatorQuizDetails(
       .limit(1);
 
     if (!quizRow) {
-      throw new AppHttpError(404, 'Quiz not found.');
+      throw new AppHttpError(404, "Quiz not found.");
     }
 
     const questionRows = await db
@@ -871,8 +902,8 @@ export async function getCreatorQuizDetails(
     };
   } catch (error) {
     if (error instanceof AppHttpError) throw error;
-    console.error('Failed to load creator quiz details:', error);
-    throw new Error('Could not load quiz details.', { cause: error });
+    console.error("Failed to load creator quiz details:", error);
+    throw new Error("Could not load quiz details.", { cause: error });
   }
 }
 
@@ -884,23 +915,31 @@ export async function getCreatorDashboard(
   requestedPage = 1,
 ): Promise<CreatorDashboardDto> {
   const quiz = await getCreatorQuizDetails(slug, rawSessionToken);
-  const requested = Number.isSafeInteger(requestedPage) && requestedPage > 0
-    ? Math.min(requestedPage, 100000)
-    : 1;
+  const requested =
+    Number.isSafeInteger(requestedPage) && requestedPage > 0
+      ? Math.min(requestedPage, 100000)
+      : 1;
 
   try {
     const [aggregate] = await db
       .select({
         totalSubmissions: sql<number>`count(*)::int`,
-        averagePercentage: sql<number | null>`round(avg(${attempts.percentage}))::int`,
+        averagePercentage: sql<
+          number | null
+        >`round(avg(${attempts.percentage}))::int`,
         highestScore: sql<number | null>`max(${attempts.score})::int`,
-        fastestDurationSeconds: sql<number | null>`min(${attempts.durationSeconds})::int`,
+        fastestDurationSeconds: sql<
+          number | null
+        >`min(${attempts.durationSeconds})::int`,
       })
       .from(attempts)
       .where(eq(attempts.quizId, quiz.id));
 
     const totalSubmissions = Number(aggregate?.totalSubmissions ?? 0);
-    const totalPages = Math.max(1, Math.ceil(totalSubmissions / CREATOR_PARTICIPANT_PAGE_SIZE));
+    const totalPages = Math.max(
+      1,
+      Math.ceil(totalSubmissions / CREATOR_PARTICIPANT_PAGE_SIZE),
+    );
     const page = Math.min(requested, totalPages);
     const offset = (page - 1) * CREATOR_PARTICIPANT_PAGE_SIZE;
 
@@ -961,7 +1000,12 @@ export async function getCreatorDashboard(
           isCorrect: attemptAnswers.isCorrect,
         })
         .from(attemptAnswers)
-        .where(inArray(attemptAnswers.attemptId, attemptRows.map((row) => row.id)));
+        .where(
+          inArray(
+            attemptAnswers.attemptId,
+            attemptRows.map((row) => row.id),
+          ),
+        );
 
       for (const ans of answerRows) {
         const q = questionById.get(ans.questionId);
@@ -1015,8 +1059,8 @@ export async function getCreatorDashboard(
       },
     };
   } catch (error) {
-    console.error('Failed to load creator dashboard:', error);
-    throw new Error('Could not load dashboard right now.', { cause: error });
+    console.error("Failed to load creator dashboard:", error);
+    throw new Error("Could not load dashboard right now.", { cause: error });
   }
 }
 
@@ -1027,7 +1071,7 @@ export async function updateQuizAsCreator(
 ): Promise<CreatorQuizDto> {
   const session = await verifyCreatorSessionForSlug(slug, rawSessionToken);
   if (!session) {
-    throw new AppHttpError(401, 'Creator authorization required.');
+    throw new AppHttpError(401, "Creator authorization required.");
   }
 
   try {
@@ -1037,17 +1081,20 @@ export async function updateQuizAsCreator(
         .select()
         .from(quizzes)
         .where(and(eq(quizzes.id, session.quizId), isNull(quizzes.deletedAt)))
-        .for('update')
+        .for("update")
         .limit(1);
 
       if (!quizRow) {
-        throw new AppHttpError(404, 'Quiz not found.');
+        throw new AppHttpError(404, "Quiz not found.");
       }
 
-      if (input.questions !== undefined && (quizRow.isLocked || quizRow.submissionCount > 0)) {
+      if (
+        input.questions !== undefined &&
+        (quizRow.isLocked || quizRow.submissionCount > 0)
+      ) {
         throw new AppHttpError(
           409,
-          'Questions and answer keys are locked after the first submission.',
+          "Questions and answer keys are locked after the first submission.",
         );
       }
 
@@ -1055,9 +1102,13 @@ export async function updateQuizAsCreator(
         .update(quizzes)
         .set({
           ...(input.title !== undefined ? { title: input.title } : {}),
-          ...(input.description !== undefined ? { description: input.description } : {}),
+          ...(input.description !== undefined
+            ? { description: input.description }
+            : {}),
           ...(input.category !== undefined ? { category: input.category } : {}),
-          ...(input.creatorName !== undefined ? { creatorName: input.creatorName } : {}),
+          ...(input.creatorName !== undefined
+            ? { creatorName: input.creatorName }
+            : {}),
           ...(input.coverKey !== undefined ? { coverKey: input.coverKey } : {}),
           ...(input.isPublic !== undefined ? { isPublic: input.isPublic } : {}),
           ...(input.isClosed !== undefined ? { isClosed: input.isClosed } : {}),
@@ -1066,7 +1117,9 @@ export async function updateQuizAsCreator(
         .where(eq(quizzes.id, quizRow.id));
 
       if (input.questions !== undefined) {
-        await tx.delete(quizQuestions).where(eq(quizQuestions.quizId, quizRow.id));
+        await tx
+          .delete(quizQuestions)
+          .where(eq(quizQuestions.quizId, quizRow.id));
         await tx.insert(quizQuestions).values(
           input.questions.map((q, index) => ({
             quizId: quizRow.id,
@@ -1083,8 +1136,8 @@ export async function updateQuizAsCreator(
     return getCreatorQuizDetails(slug, rawSessionToken);
   } catch (error) {
     if (error instanceof AppHttpError) throw error;
-    console.error('Failed to update quiz:', error);
-    throw new Error('Could not update quiz right now.', { cause: error });
+    console.error("Failed to update quiz:", error);
+    throw new Error("Could not update quiz right now.", { cause: error });
   }
 }
 
@@ -1094,7 +1147,7 @@ export async function softDeleteQuizAsCreator(
 ): Promise<void> {
   const session = await verifyCreatorSessionForSlug(slug, rawSessionToken);
   if (!session) {
-    throw new AppHttpError(401, 'Creator authorization required.');
+    throw new AppHttpError(401, "Creator authorization required.");
   }
 
   try {
@@ -1102,7 +1155,12 @@ export async function softDeleteQuizAsCreator(
     await db.transaction(async (tx) => {
       await tx
         .update(quizzes)
-        .set({ deletedAt: now, isPublic: false, isClosed: true, updatedAt: now })
+        .set({
+          deletedAt: now,
+          isPublic: false,
+          isClosed: true,
+          updatedAt: now,
+        })
         .where(eq(quizzes.id, session.quizId));
 
       await tx
@@ -1111,8 +1169,8 @@ export async function softDeleteQuizAsCreator(
         .where(eq(creatorSessions.quizId, session.quizId));
     });
   } catch (error) {
-    console.error('Failed to delete quiz:', error);
-    throw new Error('Could not delete quiz right now.', { cause: error });
+    console.error("Failed to delete quiz:", error);
+    throw new Error("Could not delete quiz right now.", { cause: error });
   }
 }
 
@@ -1140,7 +1198,9 @@ export async function revokeCreatorSessionForSlug(
     );
 }
 
-export async function revokeAllCreatorSessions(rawToken: string | undefined): Promise<void> {
+export async function revokeAllCreatorSessions(
+  rawToken: string | undefined,
+): Promise<void> {
   if (!rawToken) return;
 
   await db
@@ -1172,7 +1232,7 @@ export async function startPlaySession(
       .limit(1);
 
     if (!quizRow) {
-      throw new AppHttpError(404, 'Quiz not found.');
+      throw new AppHttpError(404, "Quiz not found.");
     }
 
     const [existingAttempt] = await db
@@ -1195,7 +1255,10 @@ export async function startPlaySession(
     }
 
     if (quizRow.isClosed) {
-      throw new AppHttpError(403, 'This quiz is closed and no longer accepting submissions.');
+      throw new AppHttpError(
+        403,
+        "This quiz is closed and no longer accepting submissions.",
+      );
     }
 
     await db
@@ -1220,14 +1283,16 @@ export async function startPlaySession(
       .limit(1);
 
     return {
-      startedAt: sessionRow ? sessionRow.startedAt.toISOString() : new Date().toISOString(),
+      startedAt: sessionRow
+        ? sessionRow.startedAt.toISOString()
+        : new Date().toISOString(),
       alreadySubmitted: false,
       isClosed: false,
     };
   } catch (error) {
     if (error instanceof AppHttpError) throw error;
-    console.error('Failed to start play session:', error);
-    throw new Error('Could not start quiz right now.', { cause: error });
+    console.error("Failed to start play session:", error);
+    throw new Error("Could not start quiz right now.", { cause: error });
   }
 }
 
@@ -1270,7 +1335,9 @@ export async function getParticipantOwnResult(
       .from(attemptAnswers)
       .where(eq(attemptAnswers.attemptId, attemptRow.id));
 
-    const answerByQuestionId = new Map(answerRows.map((a) => [a.questionId, a]));
+    const answerByQuestionId = new Map(
+      answerRows.map((a) => [a.questionId, a]),
+    );
 
     return {
       attemptId: attemptRow.id,
@@ -1298,8 +1365,8 @@ export async function getParticipantOwnResult(
         .filter((item): item is AttemptBreakdownItemDto => item !== null),
     };
   } catch (error) {
-    console.error('Failed to load participant result:', error);
-    throw new Error('Could not load your previous result.', { cause: error });
+    console.error("Failed to load participant result:", error);
+    throw new Error("Could not load your previous result.", { cause: error });
   }
 }
 
@@ -1315,11 +1382,11 @@ export async function submitQuizAttempt(
         .select()
         .from(quizzes)
         .where(and(eq(quizzes.slug, slug), isNull(quizzes.deletedAt)))
-        .for('update')
+        .for("update")
         .limit(1);
 
       if (!quizRow) {
-        throw new AppHttpError(404, 'Quiz not found.');
+        throw new AppHttpError(404, "Quiz not found.");
       }
 
       const [existingAttempt] = await tx
@@ -1336,12 +1403,15 @@ export async function submitQuizAttempt(
       if (existingAttempt) {
         throw new AppHttpError(
           409,
-          'This browser has already submitted an attempt for this quiz.',
+          "This browser has already submitted an attempt for this quiz.",
         );
       }
 
       if (quizRow.isClosed) {
-        throw new AppHttpError(403, 'This quiz is closed and no longer accepting submissions.');
+        throw new AppHttpError(
+          403,
+          "This quiz is closed and no longer accepting submissions.",
+        );
       }
 
       const [playSession] = await tx
@@ -1356,7 +1426,10 @@ export async function submitQuizAttempt(
         .limit(1);
 
       if (!playSession) {
-        throw new AppHttpError(400, 'Please start the quiz before submitting answers.');
+        throw new AppHttpError(
+          400,
+          "Please start the quiz before submitting answers.",
+        );
       }
 
       const questionRows = await tx
@@ -1366,19 +1439,19 @@ export async function submitQuizAttempt(
         .orderBy(asc(quizQuestions.position));
 
       if (questionRows.length === 0) {
-        throw new AppHttpError(400, 'Quiz has no questions.');
+        throw new AppHttpError(400, "Quiz has no questions.");
       }
 
       const answersByQuestionId = new Map<string, number>();
       for (const ans of input.answers) {
         if (answersByQuestionId.has(ans.questionId)) {
-          throw new AppHttpError(400, 'Duplicate question answer detected.');
+          throw new AppHttpError(400, "Duplicate question answer detected.");
         }
         answersByQuestionId.set(ans.questionId, ans.selectedOptionIndex);
       }
 
       if (answersByQuestionId.size !== questionRows.length) {
-        throw new AppHttpError(400, 'Answer every question before submitting.');
+        throw new AppHttpError(400, "Answer every question before submitting.");
       }
 
       let score = 0;
@@ -1389,7 +1462,7 @@ export async function submitQuizAttempt(
           selectedOptionIndex < 0 ||
           selectedOptionIndex >= q.options.length
         ) {
-          throw new AppHttpError(400, 'Invalid answer choice submitted.');
+          throw new AppHttpError(400, "Invalid answer choice submitted.");
         }
         const isCorrect = selectedOptionIndex === q.correctOptionIndex;
         if (isCorrect) score += 1;
@@ -1474,13 +1547,13 @@ export async function submitQuizAttempt(
     const pgCode =
       (error as { code?: string; cause?: { code?: string } })?.code ??
       (error as { cause?: { code?: string } })?.cause?.code;
-    if (pgCode === '23505') {
+    if (pgCode === "23505") {
       throw new AppHttpError(
         409,
-        'This browser has already submitted an attempt for this quiz.',
+        "This browser has already submitted an attempt for this quiz.",
       );
     }
-    console.error('Failed to submit attempt:', error);
-    throw new Error('Could not submit answers right now.', { cause: error });
+    console.error("Failed to submit attempt:", error);
+    throw new Error("Could not submit answers right now.", { cause: error });
   }
 }
