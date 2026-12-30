@@ -47,9 +47,9 @@ test("creator and participant journeys work on desktop and mobile", async ({
   const assertNoHardcodedThemeUtilities = async () => {
     const hardcoded = await page.locator("[class]").evaluateAll((elements) => {
       const fixedColor =
-        /^(?:dark:)?(?:bg|text|border|from|via|to|placeholder:text|hover:bg|hover:border|focus:bg)-(?:white|black|slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)(?:-|\/|$)/i;
+        /^(?:[a-z-]+:)*(?:bg|text|border|from|via|to|placeholder|divide|ring|outline|accent|decoration|fill|stroke)-(?:white|black|slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)(?:-|\\/|$)/i;
       const arbitraryHex =
-        /^(?:dark:)?(?:bg|text|border|from|via|to|placeholder:text|hover:bg|hover:border|focus:bg)-\[#(?:[0-9a-f]{3,8})\]$/i;
+        /^(?:[a-z-]+:)*(?:bg|text|border|from|via|to|placeholder|divide|ring|outline|accent|decoration|fill|stroke)-\\[#(?:[0-9a-f]{3,8})\\]$/i;
       return elements.flatMap((element) =>
         Array.from(element.classList)
           .filter((name) => fixedColor.test(name) || arbitraryHex.test(name))
@@ -197,6 +197,7 @@ test("creator and participant journeys work on desktop and mobile", async ({
   await page.getByRole("button", { name: "Open Quiz Link" }).click();
   await page.getByLabel(/Nickname/).fill("Participant 1");
   await page.getByRole("button", { name: "Start Quiz" }).click();
+  await assertNoHardcodedThemeUtilities();
 
   for (let index = 0; index < 5; index += 1) {
     await page
