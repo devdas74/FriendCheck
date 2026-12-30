@@ -52,9 +52,7 @@ test("creator and participant journeys work on desktop and mobile", async ({
     )
     .toBe("rgb(16, 19, 24)");
   await expect
-    .poll(() =>
-      page.evaluate(() => getComputedStyle(document.body).color),
-    )
+    .poll(() => page.evaluate(() => getComputedStyle(document.body).color))
     .toBe("rgb(237, 241, 247)");
 
   await page.emulateMedia({ colorScheme: "light" });
@@ -64,13 +62,13 @@ test("creator and participant journeys work on desktop and mobile", async ({
     )
     .toBe("rgb(247, 247, 244)");
   await expect
-    .poll(() =>
-      page.evaluate(() => getComputedStyle(document.body).color),
-    )
+    .poll(() => page.evaluate(() => getComputedStyle(document.body).color))
     .toBe("rgb(20, 20, 19)");
   await page.getByText("Privacy and data retention").click();
   await expect(
-    page.getByText(/restore it using the quiz link or ID and original recovery code for 30 days/i),
+    page.getByText(
+      /restore it using the quiz link or ID and original recovery code for 30 days/i,
+    ),
   ).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Create a Quiz" }),
@@ -190,7 +188,9 @@ test("creator and participant journeys work on desktop and mobile", async ({
   // Delete and explicitly restore inside the 30-day recovery window.
   await page.getByRole("button", { name: "Delete" }).click();
   await expect(
-    page.getByText(/restore it using the quiz link or ID and recovery code within 30 days/i),
+    page.getByText(
+      /restore it using the quiz link or ID and recovery code within 30 days/i,
+    ),
   ).toBeVisible();
   await assertNoHorizontalOverflow();
   await page.getByRole("button", { name: "Confirm" }).click();
