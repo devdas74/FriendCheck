@@ -314,6 +314,29 @@ describe("FriendCheck backend security & workflows", () => {
       "private quiz must NOT appear in Discover",
     );
 
+    // SEO exposes only explicitly public, open, non-deleted quizzes.
+    const sitemapResponse = await fetch(`${BASE_URL}/sitemap.xml`);
+    assert.equal(sitemapResponse.status, 200);
+    const sitemapXml = await sitemapResponse.text();
+    assert.ok(sitemapXml.includes(`/quizzes/${publicSlug}/`));
+    assert.equal(sitemapXml.includes(privateSlug), false);
+
+    const publicSeoResponse = await fetch(`${BASE_URL}/quizzes/${publicSlug}/`);
+    assert.equal(publicSeoResponse.status, 200);
+    const publicSeoHtml = await publicSeoResponse.text();
+    assert.ok(publicSeoHtml.includes("<title>Test Public Quiz | FriendCheck</title>"));
+    assert.ok(publicSeoHtml.includes(`rel="canonical" href="https://friendcheck.ai.studio/quizzes/${publicSlug}/"`));
+    assert.match(publicSeoHtml, /property="og:url"/);
+    assert.equal(publicSeoHtml.includes("correctOptionIndex"), false);
+
+    const privateSeoResponse = await fetch(`${BASE_URL}/quizzes/${privateSlug}/`);
+    assert.equal(privateSeoResponse.status, 404);
+    const privateLegacyResponse = await fetch(`${BASE_URL}/?quiz=${privateSlug}`);
+    assert.equal(privateLegacyResponse.status, 200);
+    const privateLegacyHtml = await privateLegacyResponse.text();
+    assert.match(privateLegacyHtml, /name="robots" content="noindex, nofollow"/);
+    assert.equal(privateLegacyHtml.includes("Test Private Quiz"), false);
+
     // 4. My Quizzes shows BOTH owned quizzes for creatorJar, ZERO for otherCreatorJar
     const myRes = await apiFetch("/api/my-quizzes", {}, creatorJar);
     assert.equal(myRes.res.status, 200);
