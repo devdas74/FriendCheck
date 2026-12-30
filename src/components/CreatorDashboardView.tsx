@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState } from "react";
 import {
   ArrowLeft,
   Check,
@@ -15,14 +15,14 @@ import {
   Search,
   Trash2,
   X,
-} from 'lucide-react';
-import type { CreatorDashboard, Quiz } from '../types';
+} from "lucide-react";
+import type { CreatorDashboard, Quiz } from "../types";
 import {
   buildShareUrl,
   buildWhatsAppShareUrl,
   formatDuration,
   formatRelativeDate,
-} from '../utils/share';
+} from "../utils/share";
 
 interface CreatorDashboardViewProps {
   dashboard: CreatorDashboard;
@@ -37,7 +37,7 @@ interface CreatorDashboardViewProps {
   onParticipantPageChange: (page: number) => void;
 }
 
-type DashboardTab = 'leaderboard' | 'participants' | 'key';
+type DashboardTab = "leaderboard" | "participants" | "key";
 
 export function CreatorDashboardView({
   dashboard,
@@ -51,10 +51,13 @@ export function CreatorDashboardView({
   onLogout,
   onParticipantPageChange,
 }: CreatorDashboardViewProps) {
-  const { quiz, stats, leaderboard, participants, participantPagination } = dashboard;
-  const [tab, setTab] = useState<DashboardTab>('leaderboard');
-  const [searchQuery, setSearchQuery] = useState('');
-  const [expandedAttemptId, setExpandedAttemptId] = useState<string | null>(null);
+  const { quiz, stats, leaderboard, participants, participantPagination } =
+    dashboard;
+  const [tab, setTab] = useState<DashboardTab>("leaderboard");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [expandedAttemptId, setExpandedAttemptId] = useState<string | null>(
+    null,
+  );
   const [confirmingDelete, setConfirmingDelete] = useState(false);
 
   const shareUrl = buildShareUrl(quiz);
@@ -97,10 +100,18 @@ export function CreatorDashboardView({
           <span aria-hidden="true">·</span>
           <span>By {quiz.creatorName}</span>
           <span aria-hidden="true">·</span>
-          <span>{quiz.isPublic ? 'Listed on Discover' : 'Private link only'}</span>
+          <span>
+            {quiz.isPublic ? "Listed on Discover" : "Private link only"}
+          </span>
           <span aria-hidden="true">·</span>
-          <span className={quiz.isClosed ? 'font-semibold text-[var(--color-crimson-ink)]' : 'text-[var(--color-emerald-ink)] font-medium'}>
-            {quiz.isClosed ? 'Closed' : 'Open for answers'}
+          <span
+            className={
+              quiz.isClosed
+                ? "font-semibold text-[var(--color-crimson-ink)]"
+                : "text-[var(--color-emerald-ink)] font-medium"
+            }
+          >
+            {quiz.isClosed ? "Closed" : "Open for answers"}
           </span>
           {quiz.isLocked && (
             <>
@@ -136,7 +147,10 @@ export function CreatorDashboardView({
             rel="noopener noreferrer"
             className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--color-hairline)] bg-[var(--color-surface)] px-3.5 py-2 text-xs font-semibold text-[var(--color-ink)] transition-colors hover:border-[#cfcfc7]"
           >
-            <MessageCircle className="h-3.5 w-3.5 text-[var(--color-emerald-ink)]" aria-hidden="true" />
+            <MessageCircle
+              className="h-3.5 w-3.5 text-[var(--color-emerald-ink)]"
+              aria-hidden="true"
+            />
             WhatsApp Invite
           </a>
 
@@ -147,7 +161,7 @@ export function CreatorDashboardView({
             className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--color-hairline)] bg-[var(--color-surface)] px-3.5 py-2 text-xs font-semibold text-[var(--color-ink)] transition-colors hover:border-[#cfcfc7] disabled:opacity-50"
           >
             <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-            {quiz.isLocked ? 'Edit Details' : 'Edit Quiz'}
+            {quiz.isLocked ? "Edit Details" : "Edit Quiz"}
           </button>
 
           <button
@@ -176,7 +190,7 @@ export function CreatorDashboardView({
             className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--color-hairline)] bg-[var(--color-surface)] px-3.5 py-2 text-xs font-medium text-[var(--color-ink)] transition-colors hover:border-[#cfcfc7] disabled:opacity-50"
           >
             <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-            {quiz.isClosed ? 'Reopen Quiz' : 'Close Quiz'}
+            {quiz.isClosed ? "Reopen Quiz" : "Close Quiz"}
           </button>
 
           {!confirmingDelete ? (
@@ -192,7 +206,9 @@ export function CreatorDashboardView({
           ) : (
             <div className="inline-flex items-center gap-2 rounded-lg border border-[var(--color-crimson-ink)]/30 bg-[var(--color-crimson-soft)] px-3 py-1.5">
               <span className="max-w-xs text-xs font-medium text-[var(--color-crimson-ink)]">
-                Delete now? The quiz will be hidden and closed. You can restore it with your recovery code within 30 days; after that, its quiz and participant records are permanently deleted.
+                Delete now? The quiz will be hidden and closed. You can restore
+                it with your recovery code within 30 days; after that, its quiz
+                and participant records are permanently deleted.
               </span>
               <button
                 type="button"
@@ -220,31 +236,41 @@ export function CreatorDashboardView({
         className="grid grid-cols-2 gap-6 border-y border-[var(--color-hairline)] py-6 sm:grid-cols-4"
       >
         <div>
-          <p className="text-xs font-medium text-[var(--color-muted)]">Submissions</p>
+          <p className="text-xs font-medium text-[var(--color-muted)]">
+            Submissions
+          </p>
           <p className="font-display mt-1 text-2xl font-bold text-[var(--color-ink)] tabular-nums">
             {stats.totalSubmissions}
           </p>
         </div>
         <div>
-          <p className="text-xs font-medium text-[var(--color-muted)]">Average accuracy</p>
+          <p className="text-xs font-medium text-[var(--color-muted)]">
+            Average accuracy
+          </p>
           <p className="font-display mt-1 text-2xl font-bold text-[var(--color-cobalt)] tabular-nums">
-            {stats.averagePercentage !== null ? `${stats.averagePercentage}%` : '—'}
+            {stats.averagePercentage !== null
+              ? `${stats.averagePercentage}%`
+              : "—"}
           </p>
         </div>
         <div>
-          <p className="text-xs font-medium text-[var(--color-muted)]">Highest score</p>
+          <p className="text-xs font-medium text-[var(--color-muted)]">
+            Highest score
+          </p>
           <p className="font-display mt-1 text-2xl font-bold text-[var(--color-ink)] tabular-nums">
             {stats.highestScore !== null
               ? `${stats.highestScore}/${quiz.questions.length}`
-              : '—'}
+              : "—"}
           </p>
         </div>
         <div>
-          <p className="text-xs font-medium text-[var(--color-muted)]">Fastest finish</p>
+          <p className="text-xs font-medium text-[var(--color-muted)]">
+            Fastest finish
+          </p>
           <p className="font-display mt-1 text-2xl font-bold text-[var(--color-ink)] tabular-nums">
             {stats.fastestDurationSeconds !== null
               ? formatDuration(stats.fastestDurationSeconds)
-              : '—'}
+              : "—"}
           </p>
         </div>
       </section>
@@ -257,13 +283,13 @@ export function CreatorDashboardView({
         >
           {(
             [
-              { id: 'leaderboard', label: 'Leaderboard' },
+              { id: "leaderboard", label: "Leaderboard" },
               {
-                id: 'participants',
+                id: "participants",
                 label: `Participants (${participantPagination.totalParticipants})`,
               },
               {
-                id: 'key',
+                id: "key",
                 label: `Answer Key (${quiz.questions.length})`,
               },
             ] as const
@@ -278,8 +304,8 @@ export function CreatorDashboardView({
                 onClick={() => setTab(item.id)}
                 className={`cursor-pointer rounded-md px-3.5 py-2 text-xs font-semibold transition-colors whitespace-nowrap ${
                   active
-                    ? 'bg-[var(--color-surface)] text-[var(--color-ink)] shadow-xs'
-                    : 'text-[var(--color-muted)] hover:text-[var(--color-ink)]'
+                    ? "bg-[var(--color-surface)] text-[var(--color-ink)] shadow-xs"
+                    : "text-[var(--color-muted)] hover:text-[var(--color-ink)]"
                 }`}
               >
                 {item.label}
@@ -288,14 +314,15 @@ export function CreatorDashboardView({
           })}
         </div>
 
-        {tab === 'leaderboard' && (
-          leaderboard.length === 0 ? (
+        {tab === "leaderboard" &&
+          (leaderboard.length === 0 ? (
             <div className="rounded-xl border border-[var(--color-hairline)] bg-[var(--color-surface)] p-10 text-center">
               <p className="font-display text-lg font-bold text-[var(--color-ink)]">
                 Waiting for the first friend
               </p>
               <p className="mt-1 text-sm text-[var(--color-muted)]">
-                Copy the share link or send a WhatsApp invite to start collecting scores.
+                Copy the share link or send a WhatsApp invite to start
+                collecting scores.
               </p>
             </div>
           ) : (
@@ -313,7 +340,10 @@ export function CreatorDashboardView({
                 </thead>
                 <tbody className="divide-y divide-[var(--color-hairline)]">
                   {leaderboard.map((entry) => (
-                    <tr key={`${entry.rank}-${entry.playerName}-${entry.completedAt}`} className="hover:bg-[var(--color-paper)]">
+                    <tr
+                      key={`${entry.rank}-${entry.playerName}-${entry.completedAt}`}
+                      className="hover:bg-[var(--color-paper)]"
+                    >
                       <td className="px-5 py-3.5 font-semibold text-[var(--color-muted)] tabular-nums">
                         {entry.rank}
                       </td>
@@ -337,10 +367,9 @@ export function CreatorDashboardView({
                 </tbody>
               </table>
             </div>
-          )
-        )}
+          ))}
 
-        {tab === 'participants' && (
+        {tab === "participants" && (
           <div className="space-y-4">
             {participants.length > 0 && (
               <div className="relative max-w-xs">
@@ -365,8 +394,8 @@ export function CreatorDashboardView({
             {filteredParticipants.length === 0 ? (
               <div className="rounded-xl border border-[var(--color-hairline)] bg-[var(--color-surface)] p-10 text-center text-sm text-[var(--color-muted)]">
                 {participants.length === 0
-                  ? 'No one has submitted answers yet.'
-                  : 'No participants match that name.'}
+                  ? "No one has submitted answers yet."
+                  : "No participants match that name."}
               </div>
             ) : (
               <div className="divide-y divide-[var(--color-hairline)] overflow-hidden rounded-xl border border-[var(--color-hairline)] bg-[var(--color-surface)]">
@@ -378,7 +407,9 @@ export function CreatorDashboardView({
                         type="button"
                         aria-expanded={isOpen}
                         onClick={() =>
-                          setExpandedAttemptId(isOpen ? null : participant.attemptId)
+                          setExpandedAttemptId(
+                            isOpen ? null : participant.attemptId,
+                          )
                         }
                         className="flex w-full cursor-pointer items-center justify-between gap-4 px-5 py-4 text-left transition-colors hover:bg-[var(--color-paper)]"
                       >
@@ -387,7 +418,7 @@ export function CreatorDashboardView({
                             {participant.playerName}
                           </p>
                           <p className="mt-0.5 text-xs text-[var(--color-muted)] tabular-nums">
-                            {formatRelativeDate(participant.completedAt)} ·{' '}
+                            {formatRelativeDate(participant.completedAt)} ·{" "}
                             {formatDuration(participant.durationSeconds)}
                           </p>
                         </div>
@@ -400,9 +431,15 @@ export function CreatorDashboardView({
                             {participant.percentage}%
                           </span>
                           {isOpen ? (
-                            <ChevronUp className="h-4 w-4 text-[var(--color-muted)]" aria-hidden="true" />
+                            <ChevronUp
+                              className="h-4 w-4 text-[var(--color-muted)]"
+                              aria-hidden="true"
+                            />
                           ) : (
-                            <ChevronDown className="h-4 w-4 text-[var(--color-muted)]" aria-hidden="true" />
+                            <ChevronDown
+                              className="h-4 w-4 text-[var(--color-muted)]"
+                              aria-hidden="true"
+                            />
                           )}
                         </div>
                       </button>
@@ -411,7 +448,10 @@ export function CreatorDashboardView({
                         <div className="border-t border-[var(--color-hairline)] bg-[var(--color-paper)] px-5 py-4">
                           <ol className="space-y-3 text-sm">
                             {participant.answers.map((ans, idx) => (
-                              <li key={ans.questionId} className="flex flex-col gap-0.5">
+                              <li
+                                key={ans.questionId}
+                                className="flex flex-col gap-0.5"
+                              >
                                 <div className="flex items-start justify-between gap-3">
                                   <span className="font-medium text-[var(--color-ink)]">
                                     <span className="mr-1.5 text-[var(--color-muted)] tabular-nums">
@@ -422,31 +462,38 @@ export function CreatorDashboardView({
                                   <span
                                     className={`inline-flex shrink-0 items-center gap-1 text-xs font-semibold ${
                                       ans.isCorrect
-                                        ? 'text-[var(--color-emerald-ink)]'
-                                        : 'text-[var(--color-crimson-ink)]'
+                                        ? "text-[var(--color-emerald-ink)]"
+                                        : "text-[var(--color-crimson-ink)]"
                                     }`}
                                   >
                                     {ans.isCorrect ? (
                                       <>
-                                        <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                                        <Check
+                                          className="h-3.5 w-3.5"
+                                          aria-hidden="true"
+                                        />
                                         Correct
                                       </>
                                     ) : (
                                       <>
-                                        <X className="h-3.5 w-3.5" aria-hidden="true" />
+                                        <X
+                                          className="h-3.5 w-3.5"
+                                          aria-hidden="true"
+                                        />
                                         Missed
                                       </>
                                     )}
                                   </span>
                                 </div>
                                 <p className="pl-5 text-xs text-[var(--color-muted)]">
-                                  Picked:{' '}
+                                  Picked:{" "}
                                   <span className="text-[var(--color-ink)]">
-                                    {ans.options[ans.selectedOptionIndex] ?? '—'}
+                                    {ans.options[ans.selectedOptionIndex] ??
+                                      "—"}
                                   </span>
                                   {!ans.isCorrect && (
                                     <>
-                                      {' · '}Correct:{' '}
+                                      {" · "}Correct:{" "}
                                       <span className="font-medium text-[var(--color-emerald-ink)]">
                                         {ans.options[ans.correctOptionIndex]}
                                       </span>
@@ -466,30 +513,44 @@ export function CreatorDashboardView({
 
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--color-hairline)] pt-4">
               <p className="text-xs text-[var(--color-muted)] tabular-nums">
-                Showing {participantPagination.totalParticipants === 0
+                Showing{" "}
+                {participantPagination.totalParticipants === 0
                   ? 0
-                  : (participantPagination.page - 1) * participantPagination.pageSize + 1}
-                –{Math.min(
+                  : (participantPagination.page - 1) *
+                      participantPagination.pageSize +
+                    1}
+                –
+                {Math.min(
                   participantPagination.page * participantPagination.pageSize,
                   participantPagination.totalParticipants,
-                )} of {participantPagination.totalParticipants}
+                )}{" "}
+                of {participantPagination.totalParticipants}
               </p>
               <div className="flex items-center gap-2">
                 <button
                   type="button"
                   disabled={isBusy || participantPagination.page <= 1}
-                  onClick={() => onParticipantPageChange(participantPagination.page - 1)}
+                  onClick={() =>
+                    onParticipantPageChange(participantPagination.page - 1)
+                  }
                   className="rounded-lg border border-[var(--color-hairline)] px-3 py-2 text-xs font-semibold text-[var(--color-ink)] disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   Previous
                 </button>
                 <span className="text-xs text-[var(--color-muted)] tabular-nums">
-                  Page {participantPagination.page} of {participantPagination.totalPages}
+                  Page {participantPagination.page} of{" "}
+                  {participantPagination.totalPages}
                 </span>
                 <button
                   type="button"
-                  disabled={isBusy || participantPagination.page >= participantPagination.totalPages}
-                  onClick={() => onParticipantPageChange(participantPagination.page + 1)}
+                  disabled={
+                    isBusy ||
+                    participantPagination.page >=
+                      participantPagination.totalPages
+                  }
+                  onClick={() =>
+                    onParticipantPageChange(participantPagination.page + 1)
+                  }
                   className="rounded-lg border border-[var(--color-hairline)] px-3 py-2 text-xs font-semibold text-[var(--color-ink)] disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   Next
@@ -499,7 +560,7 @@ export function CreatorDashboardView({
           </div>
         )}
 
-        {tab === 'key' && (
+        {tab === "key" && (
           <div className="divide-y divide-[var(--color-hairline)] overflow-hidden rounded-xl border border-[var(--color-hairline)] bg-[var(--color-surface)]">
             {quiz.questions.map((question, idx) => (
               <div key={question.id} className="p-5 sm:p-6">
@@ -517,13 +578,16 @@ export function CreatorDashboardView({
                         key={`${question.id}-opt-${optIdx}`}
                         className={`flex items-center justify-between gap-2 rounded-lg border px-3 py-2 text-sm ${
                           isCorrect
-                            ? 'border-[var(--color-emerald-ink)] bg-[var(--color-emerald-soft)] font-medium text-[var(--color-ink)]'
-                            : 'border-[var(--color-hairline)] bg-[var(--color-paper)] text-[var(--color-muted)]'
+                            ? "border-[var(--color-emerald-ink)] bg-[var(--color-emerald-soft)] font-medium text-[var(--color-ink)]"
+                            : "border-[var(--color-hairline)] bg-[var(--color-paper)] text-[var(--color-muted)]"
                         }`}
                       >
                         <span>{opt}</span>
                         {isCorrect && (
-                          <Check className="h-4 w-4 shrink-0 text-[var(--color-emerald-ink)]" aria-hidden="true" />
+                          <Check
+                            className="h-4 w-4 shrink-0 text-[var(--color-emerald-ink)]"
+                            aria-hidden="true"
+                          />
                         )}
                       </li>
                     );

@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { AppView, CreatorDashboard, Quiz, QuizAttempt } from './types';
-import { STARTER_QUIZZES } from './data/starterQuizzes';
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { AppView, CreatorDashboard, Quiz, QuizAttempt } from "./types";
+import { STARTER_QUIZZES } from "./data/starterQuizzes";
 import {
   ApiError,
   apiCreateQuiz,
@@ -16,28 +16,28 @@ import {
   apiUpdateQuiz,
   type CreateQuizRequestPayload,
   type UpdateQuizRequestPayload,
-} from './utils/api';
+} from "./utils/api";
 import {
   buildShareUrl,
   getManageFlagFromUrl,
   getQuizSlugFromUrl,
-} from './utils/share';
+} from "./utils/share";
 import {
   loadAttempts,
   loadSavedPlayerName,
   saveAttempts,
   savePlayerName,
-} from './utils/storage';
-import { EN_COPY } from './i18n/en';
-import { Header } from './components/Header';
-import { DiscoverView } from './components/DiscoverView';
-import { CreateQuizView } from './components/CreateQuizView';
-import { PlayQuizView } from './components/PlayQuizView';
-import { LibraryView } from './components/LibraryView';
-import { CreatorDashboardView } from './components/CreatorDashboardView';
-import { LeaderboardView } from './components/LeaderboardView';
-import { RecoveryCodePanel } from './components/RecoveryCodePanel';
-import { Toast } from './components/Toast';
+} from "./utils/storage";
+import { EN_COPY } from "./i18n/en";
+import { Header } from "./components/Header";
+import { DiscoverView } from "./components/DiscoverView";
+import { CreateQuizView } from "./components/CreateQuizView";
+import { PlayQuizView } from "./components/PlayQuizView";
+import { LibraryView } from "./components/LibraryView";
+import { CreatorDashboardView } from "./components/CreatorDashboardView";
+import { LeaderboardView } from "./components/LeaderboardView";
+import { RecoveryCodePanel } from "./components/RecoveryCodePanel";
+import { Toast } from "./components/Toast";
 
 interface CreatedReceipt {
   quiz: Quiz;
@@ -52,18 +52,23 @@ export function App() {
   const [myQuizzesError, setMyQuizzesError] = useState<string | null>(null);
 
   const [attempts, setAttempts] = useState<QuizAttempt[]>(() => loadAttempts());
-  const [playerName, setPlayerName] = useState<string>(() => loadSavedPlayerName());
-  const [activeView, setActiveView] = useState<AppView>('discover');
+  const [playerName, setPlayerName] = useState<string>(() =>
+    loadSavedPlayerName(),
+  );
+  const [activeView, setActiveView] = useState<AppView>("discover");
   const [activeQuiz, setActiveQuiz] = useState<Quiz | null>(null);
-  const [activeDashboard, setActiveDashboard] = useState<CreatorDashboard | null>(null);
+  const [activeDashboard, setActiveDashboard] =
+    useState<CreatorDashboard | null>(null);
   const [editingQuiz, setEditingQuiz] = useState<Quiz | null>(null);
-  const [createdReceipt, setCreatedReceipt] = useState<CreatedReceipt | null>(null);
+  const [createdReceipt, setCreatedReceipt] = useState<CreatedReceipt | null>(
+    null,
+  );
   const [isSavingQuiz, setIsSavingQuiz] = useState(false);
   const [isDashboardBusy, setIsDashboardBusy] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
   const [isLoadingQuiz, setIsLoadingQuiz] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [leaderboardFilter, setLeaderboardFilter] = useState<string>('all');
+  const [leaderboardFilter, setLeaderboardFilter] = useState<string>("all");
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const toastTimerRef = useRef<number | null>(null);
 
@@ -98,7 +103,9 @@ export function App() {
       setMyQuizzes(list);
     } catch (err) {
       setMyQuizzesError(
-        err instanceof ApiError ? err.message : 'Could not load your quizzes right now.',
+        err instanceof ApiError
+          ? err.message
+          : "Could not load your quizzes right now.",
       );
     } finally {
       setIsLoadingMyQuizzes(false);
@@ -110,44 +117,51 @@ export function App() {
     void refreshMyQuizzes();
   }, [refreshPublicQuizzes, refreshMyQuizzes]);
 
-  const openQuizBySlug = useCallback(async (slugOrId: string, openManage = false) => {
-    const starter = STARTER_QUIZZES.find((q) => q.id === slugOrId);
-    if (starter) {
-      setActiveQuiz(starter);
-      setActiveView('play');
-      return;
-    }
-
-    setIsLoadingQuiz(true);
-    setLoadError(null);
-    try {
-      if (openManage) {
-        try {
-          const dashboard = await apiGetCreatorDashboard(slugOrId);
-          setActiveDashboard(dashboard);
-          setActiveView('dashboard');
-          return;
-        } catch (err) {
-          if (err instanceof ApiError && err.status === 401) {
-            setActiveView('library');
-            showToast('Enter your recovery code to open that quiz dashboard.');
-            return;
-          }
-          throw err;
-        }
+  const openQuizBySlug = useCallback(
+    async (slugOrId: string, openManage = false) => {
+      const starter = STARTER_QUIZZES.find((q) => q.id === slugOrId);
+      if (starter) {
+        setActiveQuiz(starter);
+        setActiveView("play");
+        return;
       }
 
-      const quiz = await apiGetPublicQuiz(slugOrId);
-      setActiveQuiz(quiz);
-      setActiveView('play');
-    } catch (err) {
-      setLoadError(
-        err instanceof ApiError ? err.message : 'Could not load that quiz link.',
-      );
-    } finally {
-      setIsLoadingQuiz(false);
-    }
-  }, [showToast]);
+      setIsLoadingQuiz(true);
+      setLoadError(null);
+      try {
+        if (openManage) {
+          try {
+            const dashboard = await apiGetCreatorDashboard(slugOrId);
+            setActiveDashboard(dashboard);
+            setActiveView("dashboard");
+            return;
+          } catch (err) {
+            if (err instanceof ApiError && err.status === 401) {
+              setActiveView("library");
+              showToast(
+                "Enter your recovery code to open that quiz dashboard.",
+              );
+              return;
+            }
+            throw err;
+          }
+        }
+
+        const quiz = await apiGetPublicQuiz(slugOrId);
+        setActiveQuiz(quiz);
+        setActiveView("play");
+      } catch (err) {
+        setLoadError(
+          err instanceof ApiError
+            ? err.message
+            : "Could not load that quiz link.",
+        );
+      } finally {
+        setIsLoadingQuiz(false);
+      }
+    },
+    [showToast],
+  );
 
   useEffect(() => {
     const slugOrId = getQuizSlugFromUrl();
@@ -165,7 +179,7 @@ export function App() {
     const byId = new Map<string, Quiz>();
     for (const q of publicQuizzes) byId.set(q.id, q);
     for (const q of myQuizzes) byId.set(q.id, q);
-    if (activeQuiz && activeQuiz.source === 'backend') {
+    if (activeQuiz && activeQuiz.source === "backend") {
       byId.set(activeQuiz.id, activeQuiz);
     }
     for (const q of STARTER_QUIZZES) byId.set(q.id, q);
@@ -177,48 +191,50 @@ export function App() {
     setCreateError(null);
     setLoadError(null);
     setActiveView(view);
-    if (view !== 'create') {
+    if (view !== "create") {
       setEditingQuiz(null);
     }
-    if (view === 'library') {
+    if (view === "library") {
       void refreshMyQuizzes();
     }
-    if (view === 'discover') {
+    if (view === "discover") {
       void refreshPublicQuizzes();
     }
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   const handleStartCreate = () => {
     setCreatedReceipt(null);
     setCreateError(null);
     setEditingQuiz(null);
-    setActiveView('create');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    setActiveView("create");
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   const handlePlayQuiz = async (quiz: Quiz) => {
     setLoadError(null);
     setCreatedReceipt(null);
 
-    if (quiz.source === 'backend' && quiz.slug) {
+    if (quiz.source === "backend" && quiz.slug) {
       setIsLoadingQuiz(true);
       try {
         const freshPublic = await apiGetPublicQuiz(quiz.slug);
         setActiveQuiz(freshPublic);
-        setActiveView('play');
+        setActiveView("play");
       } catch (err) {
-        showToast(err instanceof ApiError ? err.message : 'Could not open quiz.');
+        showToast(
+          err instanceof ApiError ? err.message : "Could not open quiz.",
+        );
       } finally {
         setIsLoadingQuiz(false);
       }
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      window.scrollTo({ top: 0, behavior: "smooth" });
       return;
     }
 
     setActiveQuiz(quiz);
-    setActiveView('play');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    setActiveView("play");
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   const handleCopyLink = useCallback(
@@ -227,10 +243,10 @@ export function App() {
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard
           .writeText(url)
-          .then(() => showToast('Shareable link copied to clipboard'))
-          .catch(() => showToast('Link ready — copy it from the address bar'));
+          .then(() => showToast("Shareable link copied to clipboard"))
+          .catch(() => showToast("Link ready — copy it from the address bar"));
       } else {
-        showToast('Link ready — copy it from the address bar');
+        showToast("Link ready — copy it from the address bar");
       }
     },
     [showToast],
@@ -245,15 +261,17 @@ export function App() {
         setPublicQuizzes((prev) => [created.quiz, ...prev]);
       }
       setMyQuizzes((prev) => [created.quiz, ...prev]);
-      if (payload.creatorName && payload.creatorName !== 'Anonymous') {
+      if (payload.creatorName && payload.creatorName !== "Anonymous") {
         setPlayerName(payload.creatorName);
         savePlayerName(payload.creatorName);
       }
       setCreatedReceipt(created);
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (err) {
       setCreateError(
-        err instanceof ApiError ? err.message : 'Could not publish quiz. Please try again.',
+        err instanceof ApiError
+          ? err.message
+          : "Could not publish quiz. Please try again.",
       );
     } finally {
       setIsSavingQuiz(false);
@@ -267,14 +285,18 @@ export function App() {
     try {
       const dashboard = await apiGetCreatorDashboard(quiz.slug);
       setActiveDashboard(dashboard);
-      setActiveView('dashboard');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      setActiveView("dashboard");
+      window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) {
-        showToast('Creator session expired. Unlock it below with your recovery code.');
+        showToast(
+          "Creator session expired. Unlock it below with your recovery code.",
+        );
         void refreshMyQuizzes();
       } else {
-        showToast(err instanceof ApiError ? err.message : 'Could not load dashboard.');
+        showToast(
+          err instanceof ApiError ? err.message : "Could not load dashboard.",
+        );
       }
     } finally {
       setIsLoadingQuiz(false);
@@ -286,22 +308,28 @@ export function App() {
     const dashboard = await apiGetCreatorDashboard(slug);
     await refreshMyQuizzes();
     setActiveDashboard(dashboard);
-    setActiveView('dashboard');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    setActiveView("dashboard");
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  const handleRestoreDeletedQuiz = async (slug: string, recoveryCode: string) => {
+  const handleRestoreDeletedQuiz = async (
+    slug: string,
+    recoveryCode: string,
+  ) => {
     await apiRestoreDeletedQuiz(slug, recoveryCode);
     const dashboard = await apiGetCreatorDashboard(slug);
     await refreshMyQuizzes();
     void refreshPublicQuizzes();
     setActiveDashboard(dashboard);
-    setActiveView('dashboard');
-    showToast('Quiz restored privately and closed. Reopen it when ready.');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    setActiveView("dashboard");
+    showToast("Quiz restored privately and closed. Reopen it when ready.");
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  const handleUpdateQuiz = async (slug: string, payload: UpdateQuizRequestPayload) => {
+  const handleUpdateQuiz = async (
+    slug: string,
+    payload: UpdateQuizRequestPayload,
+  ) => {
     setIsSavingQuiz(true);
     setCreateError(null);
     try {
@@ -311,12 +339,14 @@ export function App() {
       setEditingQuiz(null);
       void refreshPublicQuizzes();
       void refreshMyQuizzes();
-      showToast('Quiz updated');
-      setActiveView('dashboard');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      showToast("Quiz updated");
+      setActiveView("dashboard");
+      window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (err) {
       setCreateError(
-        err instanceof ApiError ? err.message : 'Could not update quiz. Please try again.',
+        err instanceof ApiError
+          ? err.message
+          : "Could not update quiz. Please try again.",
       );
     } finally {
       setIsSavingQuiz(false);
@@ -326,8 +356,8 @@ export function App() {
   const handleEditFromDashboard = (quiz: Quiz) => {
     setEditingQuiz(quiz);
     setCreateError(null);
-    setActiveView('create');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    setActiveView("create");
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   const handleToggleClosed = async (quiz: Quiz) => {
@@ -340,9 +370,11 @@ export function App() {
       setActiveDashboard(dashboard);
       void refreshMyQuizzes();
       void refreshPublicQuizzes();
-      showToast(nextClosed ? 'Quiz closed to new answers' : 'Quiz reopened');
+      showToast(nextClosed ? "Quiz closed to new answers" : "Quiz reopened");
     } catch (err) {
-      showToast(err instanceof ApiError ? err.message : 'Could not update quiz status.');
+      showToast(
+        err instanceof ApiError ? err.message : "Could not update quiz status.",
+      );
     } finally {
       setIsDashboardBusy(false);
     }
@@ -359,10 +391,14 @@ export function App() {
       void refreshMyQuizzes();
       void refreshPublicQuizzes();
       showToast(
-        nextPublic ? 'Listed publicly on Discover' : 'Switched to private link only',
+        nextPublic
+          ? "Listed publicly on Discover"
+          : "Switched to private link only",
       );
     } catch (err) {
-      showToast(err instanceof ApiError ? err.message : 'Could not change visibility.');
+      showToast(
+        err instanceof ApiError ? err.message : "Could not change visibility.",
+      );
     } finally {
       setIsDashboardBusy(false);
     }
@@ -375,11 +411,17 @@ export function App() {
       await apiDeleteQuiz(quiz.slug);
       setActiveDashboard(null);
       setMyQuizzes((prev) => prev.filter((item) => item.slug !== quiz.slug));
-      setPublicQuizzes((prev) => prev.filter((item) => item.slug !== quiz.slug));
-      setActiveView('library');
-      showToast('Quiz deleted. It can be restored with its recovery code for 30 days.');
+      setPublicQuizzes((prev) =>
+        prev.filter((item) => item.slug !== quiz.slug),
+      );
+      setActiveView("library");
+      showToast(
+        "Quiz deleted. It can be restored with its recovery code for 30 days.",
+      );
     } catch (err) {
-      showToast(err instanceof ApiError ? err.message : 'Could not delete quiz.');
+      showToast(
+        err instanceof ApiError ? err.message : "Could not delete quiz.",
+      );
     } finally {
       setIsDashboardBusy(false);
     }
@@ -394,7 +436,9 @@ export function App() {
       const dashboard = await apiGetCreatorDashboard(slug, page);
       setActiveDashboard(dashboard);
     } catch (err) {
-      showToast(err instanceof ApiError ? err.message : 'Could not load participants.');
+      showToast(
+        err instanceof ApiError ? err.message : "Could not load participants.",
+      );
     } finally {
       setIsDashboardBusy(false);
     }
@@ -407,10 +451,10 @@ export function App() {
       await apiLogoutCreatorQuiz(quiz.slug);
       setActiveDashboard(null);
       await refreshMyQuizzes();
-      setActiveView('library');
-      showToast('Signed out from that quiz');
+      setActiveView("library");
+      showToast("Signed out from that quiz");
     } catch {
-      showToast('Could not sign out right now.');
+      showToast("Could not sign out right now.");
     } finally {
       setIsDashboardBusy(false);
     }
@@ -421,9 +465,9 @@ export function App() {
       await apiLogoutAllMyQuizzes();
       setMyQuizzes([]);
       setActiveDashboard(null);
-      showToast('Signed out of all quizzes in this browser');
+      showToast("Signed out of all quizzes in this browser");
     } catch {
-      showToast('Could not sign out right now.');
+      showToast("Could not sign out right now.");
     }
   };
 
@@ -440,8 +484,8 @@ export function App() {
 
   const handleViewLeaderboard = (quiz: Quiz) => {
     setLeaderboardFilter(quiz.id);
-    setActiveView('leaderboard');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    setActiveView("leaderboard");
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   return (
@@ -476,7 +520,7 @@ export function App() {
             onDone={(action) => {
               const createdQuiz = createdReceipt.quiz;
               setCreatedReceipt(null);
-              if (action === 'play') {
+              if (action === "play") {
                 void handlePlayQuiz(createdQuiz);
               } else {
                 void handleOpenDashboard(createdQuiz);
@@ -485,7 +529,7 @@ export function App() {
           />
         )}
 
-        {!isLoadingQuiz && !createdReceipt && activeView === 'discover' && (
+        {!isLoadingQuiz && !createdReceipt && activeView === "discover" && (
           <DiscoverView
             quizzes={discoverQuizzes}
             attempts={attempts}
@@ -496,21 +540,29 @@ export function App() {
           />
         )}
 
-        {!isLoadingQuiz && !createdReceipt && activeView === 'create' && (
+        {!isLoadingQuiz && !createdReceipt && activeView === "create" && (
           <CreateQuizView
             defaultCreatorName={playerName}
             editingQuiz={editingQuiz}
             isSaving={isSavingQuiz}
             serverError={createError}
             onCreateQuiz={(payload) => void handleCreateQuiz(payload)}
-            onUpdateQuiz={(slug, payload) => void handleUpdateQuiz(slug, payload)}
+            onUpdateQuiz={(slug, payload) =>
+              void handleUpdateQuiz(slug, payload)
+            }
             onCancel={() =>
-              handleNavigate(editingQuiz && activeDashboard ? 'dashboard' : editingQuiz ? 'library' : 'discover')
+              handleNavigate(
+                editingQuiz && activeDashboard
+                  ? "dashboard"
+                  : editingQuiz
+                    ? "library"
+                    : "discover",
+              )
             }
           />
         )}
 
-        {!isLoadingQuiz && !createdReceipt && activeView === 'library' && (
+        {!isLoadingQuiz && !createdReceipt && activeView === "library" && (
           <LibraryView
             myQuizzes={myQuizzes}
             isLoading={isLoadingMyQuizzes}
@@ -526,22 +578,27 @@ export function App() {
           />
         )}
 
-        {!isLoadingQuiz && !createdReceipt && activeView === 'dashboard' && activeDashboard && (
-          <CreatorDashboardView
-            dashboard={activeDashboard}
-            isBusy={isDashboardBusy}
-            onBack={() => handleNavigate('library')}
-            onCopyLink={handleCopyLink}
-            onEdit={handleEditFromDashboard}
-            onToggleClosed={(q) => void handleToggleClosed(q)}
-            onTogglePublic={(q) => void handleTogglePublic(q)}
-            onDelete={(q) => void handleDeleteQuiz(q)}
-            onLogout={(q) => void handleLogoutQuiz(q)}
-            onParticipantPageChange={(page) => void handleParticipantPageChange(page)}
-          />
-        )}
+        {!isLoadingQuiz &&
+          !createdReceipt &&
+          activeView === "dashboard" &&
+          activeDashboard && (
+            <CreatorDashboardView
+              dashboard={activeDashboard}
+              isBusy={isDashboardBusy}
+              onBack={() => handleNavigate("library")}
+              onCopyLink={handleCopyLink}
+              onEdit={handleEditFromDashboard}
+              onToggleClosed={(q) => void handleToggleClosed(q)}
+              onTogglePublic={(q) => void handleTogglePublic(q)}
+              onDelete={(q) => void handleDeleteQuiz(q)}
+              onLogout={(q) => void handleLogoutQuiz(q)}
+              onParticipantPageChange={(page) =>
+                void handleParticipantPageChange(page)
+              }
+            />
+          )}
 
-        {!isLoadingQuiz && !createdReceipt && activeView === 'leaderboard' && (
+        {!isLoadingQuiz && !createdReceipt && activeView === "leaderboard" && (
           <LeaderboardView
             quizzes={leaderboardQuizzes}
             attempts={attempts}
@@ -551,17 +608,20 @@ export function App() {
           />
         )}
 
-        {!isLoadingQuiz && !createdReceipt && activeView === 'play' && activeQuiz && (
-          <PlayQuizView
-            quiz={activeQuiz}
-            defaultPlayerName={playerName}
-            existingAttempts={attempts}
-            onSaveAttempt={handleSaveAttempt}
-            onExit={() => handleNavigate('discover')}
-            onViewLeaderboard={handleViewLeaderboard}
-            onCopyLink={handleCopyLink}
-          />
-        )}
+        {!isLoadingQuiz &&
+          !createdReceipt &&
+          activeView === "play" &&
+          activeQuiz && (
+            <PlayQuizView
+              quiz={activeQuiz}
+              defaultPlayerName={playerName}
+              existingAttempts={attempts}
+              onSaveAttempt={handleSaveAttempt}
+              onExit={() => handleNavigate("discover")}
+              onViewLeaderboard={handleViewLeaderboard}
+              onCopyLink={handleCopyLink}
+            />
+          )}
       </main>
 
       <footer className="border-t border-[var(--color-hairline)] bg-[var(--color-paper)]">
