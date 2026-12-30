@@ -154,6 +154,11 @@ test("creator and participant journeys work on desktop and mobile", async ({
   await page
     .getByLabel("I have saved my recovery code in a safe place.")
     .check();
+  await page.emulateMedia({ colorScheme: "dark" });
+  const openQuizLink = page.getByRole("button", { name: "Open Quiz Link" });
+  await expect(openQuizLink).toHaveCSS("background-color", "rgb(141, 167, 255)");
+  await expect(openQuizLink).toHaveCSS("color", "rgb(16, 19, 24)");
+  await page.emulateMedia({ colorScheme: "light" });
   await page.getByRole("button", { name: "Open Quiz Link" }).click();
   await page.getByLabel(/Nickname/).fill("Participant 1");
   await page.getByRole("button", { name: "Start Quiz" }).click();
