@@ -988,4 +988,59 @@ describe("FriendCheck backend security & workflows", () => {
     assert.equal(childRows.rows[0]?.attempts, 0);
     assert.equal(childRows.rows[0]?.play_sessions, 0);
   });
+
+  test("server rejects abusive quiz text and participant nicknames without blocking normal wording", async () => {
+    const abusiveCreate = await apiFetch("/api/quizzes", {
+      method: "POST",
+      body: JSON.stringify({
+        title: "Fuck this quiz",
+        category: "Friendship",
+        creatorName: "Normal Creator",
+        questions: sampleQuestions(),
+      }),
+    });
+    assert.equal(abusiveCreate.res.status, 400);
+    assert.match(String(abusiveCreate.json["error"]), /abusive|threatening/i);
+
+    const creatorJar = new CookieJar();
+    const created = await apiFetch(
+      "/api/quizzes",
+      {
+        method: "POST",
+        body: JSON.stringify({
+          title: "Weekend chai and music",
+          description: "A friendly quiz about favourite things",
+          category: "Friendship",
+          creatorName: "Normal Creator",
+          questions: sampleQuestions(),
+        }),
+      },
+      creatorJar,
+    );
+    assert.equal(created.res.status, 201);
+    const slug = created.json["quiz"].slug as string;
+    createdSlugsToCleanup.push({ slug, jar: creatorJar });
+
+    const playerJar = new CookieJar();
+    const publicQuiz = await apiFetch(`/api/quizzes/${slug}`, {}, playerJar);
+    const questions = publicQuiz.json["quiz"].questions as Array<{ id: string }>;
+    await apiFetch(`/api/quizzes/${slug}/play`, { method: "POST" }, playerJar);
+    const abusiveNickname = await apiFetch(
+      `/api/quizzes/${slug}/attempts`,
+      {
+        method: "POST",
+        body: JSON.stringify({
+          playerName: "kill yourself",
+          answers: questions.map((question) => ({
+            questionId: question.id,
+            selectedOptionIndex: 0,
+          })),
+        }),
+      },
+      playerJar,
+    );
+    assert.equal(abusiveNickname.res.status, 400);
+    assert.match(String(abusiveNickname.json["error"]), /nickname|abusive|threatening/i);
+  });
+
 });
