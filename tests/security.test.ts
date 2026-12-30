@@ -1,6 +1,7 @@
 import test, { after, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { createPersistentRateLimiter } from '../src/server/rateLimit.ts';
+import { pool } from '../src/db/index.ts';
 import {
   buildChallengeMessage,
   buildWhatsAppShareUrl,
@@ -187,6 +188,23 @@ describe('Persistent rate limiter failure handling', () => {
 });
 
 describe('FriendCheck backend security & workflows', () => {
+  test('invalid recovery slugs are rejected before persistent rate-limit storage', async () => {
+    const before = await pool.query<{ count: number }>(
+      "SELECT COUNT(*)::int AS count FROM rate_limits WHERE key LIKE 'recovery_auth:%'",
+    );
+
+    const invalid = await apiFetch('/api/quizzes/bad/creator/session', {
+      method: 'POST',
+      body: JSON.stringify({ recoveryCode: 'FC-AAAA-BBBB-CCCC' }),
+    });
+    assert.equal(invalid.res.status, 400);
+
+    const after = await pool.query<{ count: number }>(
+      "SELECT COUNT(*)::int AS count FROM rate_limits WHERE key LIKE 'recovery_auth:%'",
+    );
+    assert.equal(after.rows[0]?.count, before.rows[0]?.count);
+  });
+
   test('state-changing requests reject missing and cross-origin browser origins', async () => {
     const payload = JSON.stringify({
       title: 'Origin Policy Test',
