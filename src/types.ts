@@ -110,6 +110,12 @@ export interface CreatorDashboard {
   };
   leaderboard: LeaderboardEntry[];
   participants: CreatorParticipant[];
+  participantPagination: {
+    page: number;
+    pageSize: number;
+    totalParticipants: number;
+    totalPages: number;
+  };
 }
 
 export type AppView =
