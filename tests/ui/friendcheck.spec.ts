@@ -72,8 +72,12 @@ test("creator and participant journeys work on desktop and mobile", async ({
   await previewButton.focus();
   await page.keyboard.press("Enter");
   await expect(page.getByText("Private creator preview")).toBeVisible();
-  await expect(page.getByText("Correct answer", { exact: false }).first()).toBeVisible();
-  await expect(page.getByRole("button", { name: "Confirm & Publish" })).toBeVisible();
+  await expect(
+    page.getByText("Correct answer", { exact: false }).first(),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Confirm & Publish" }),
+  ).toBeVisible();
   await expect(page.getByTestId("recovery-code-value")).toHaveCount(0);
   await page.getByRole("button", { name: "Confirm & Publish" }).click();
 
