@@ -68,7 +68,7 @@ test('creator and participant journeys work on desktop and mobile', async ({ pag
     /^FC-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/,
   );
   const recoveryCode = (await page.getByTestId('recovery-code-value').textContent())?.trim();
-  const shareUrlText = await page.getByText(/\?quiz=/).textContent();
+  const shareUrlText = await page.getByText(/\\?quiz=/).textContent();
   expect(recoveryCode).toBeTruthy();
   expect(shareUrlText).toBeTruthy();
   const quizSlug = new URL(shareUrlText!.trim()).searchParams.get('quiz');
@@ -106,10 +106,10 @@ test('creator and participant journeys work on desktop and mobile', async ({ pag
   await expect(page.getByText('Participant 1')).toBeVisible();
   await page.getByRole('button', { name: /Participant 1/ }).click();
   await expect(page.getByText('Question 1?')).toBeVisible();
-  await expect(page.getByText(/Picked:/)).toBeVisible();
+  await expect(page.getByText('Picked: Choice 1 for question 1', { exact: true })).toBeVisible();
 
   const whatsAppInvite = page.getByRole('link', { name: 'WhatsApp Invite' });
-  await expect(whatsAppInvite).toHaveAttribute('href', /wa\.me/);
+  await expect(whatsAppInvite).toHaveAttribute('href', /wa\\.me/);
 
   // After the first submission, only presentation details may be edited.
   await page.getByRole('button', { name: 'Edit Details' }).click();
