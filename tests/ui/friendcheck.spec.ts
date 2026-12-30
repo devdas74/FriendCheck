@@ -142,6 +142,19 @@ test("creator and participant journeys work on desktop and mobile", async ({
   await page.getByRole("button", { name: "Unlock Dashboard" }).click();
   await expect(page.getByRole("heading", { name: updatedTitle })).toBeVisible();
 
+  // Delete and explicitly restore inside the 30-day recovery window.
+  await page.getByRole("button", { name: "Delete" }).click();
+  await expect(
+    page.getByText(/restore it with your recovery code within 30 days/i),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Confirm" }).click();
+  await expect(page.getByText(/restore it with its recovery code for 30 days/i)).toBeVisible();
+  await page.getByLabel("Quiz link or code").fill(quizSlug!);
+  await page.getByLabel("Recovery code").fill(recoveryCode!);
+  await page.getByRole("button", { name: "Restore Deleted Quiz" }).click();
+  await expect(page.getByRole("heading", { name: updatedTitle })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Reopen Quiz" })).toBeVisible();
+
   expect(pageErrors).toEqual([]);
   expect(consoleErrors).toEqual([]);
   expect(apiFailures).toEqual([]);
