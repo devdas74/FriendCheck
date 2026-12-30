@@ -20,6 +20,7 @@ interface LibraryViewProps {
   onManage: (quiz: Quiz) => void;
   onPlay: (quiz: Quiz) => void;
   onUnlockAndManage: (slug: string, recoveryCode: string) => Promise<void>;
+  onRestoreDeleted: (slug: string, recoveryCode: string) => Promise<void>;
   onSignOutAll: () => void;
   onCopyLink: (quiz: Quiz) => void;
 }
@@ -33,6 +34,7 @@ export function LibraryView({
   onManage,
   onPlay,
   onUnlockAndManage,
+  onRestoreDeleted,
   onSignOutAll,
   onCopyLink,
 }: LibraryViewProps) {
@@ -65,6 +67,26 @@ export function LibraryView({
       setUnlockInput('');
     } catch (err) {
       setUnlockError(err instanceof Error ? err.message : 'Could not unlock quiz.');
+    } finally {
+      setIsUnlocking(false);
+    }
+  };
+
+  const handleRestoreSubmit = async () => {
+    const cleanSlug = extractQuizSlug(unlockInput);
+    const cleanCode = unlockCode.trim();
+    if (!cleanSlug || !cleanCode) {
+      setUnlockError('Enter a valid quiz link (or code) and your recovery code.');
+      return;
+    }
+    setIsUnlocking(true);
+    setUnlockError(null);
+    try {
+      await onRestoreDeleted(cleanSlug, cleanCode);
+      setUnlockCode('');
+      setUnlockInput('');
+    } catch (err) {
+      setUnlockError(err instanceof Error ? err.message : 'Could not restore deleted quiz.');
     } finally {
       setIsUnlocking(false);
     }
@@ -229,8 +251,8 @@ export function LibraryView({
           Unlock a quiz with your recovery code
         </h2>
         <p className="mt-1 text-sm text-[var(--color-muted)]">
-          Switching devices or cleared cookies? Paste your quiz link (or ID) and private
-          recovery code to restore creator access in this browser.
+          Switching devices or cleared cookies? Enter your quiz link and recovery code to unlock it.
+          To restore a deleted quiz, use the separate restore action within 30 days.
         </p>
 
         <form onSubmit={(e) => void handleUnlockSubmit(e)} className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -257,6 +279,14 @@ export function LibraryView({
             className="cursor-pointer rounded-lg border border-[var(--color-hairline)] bg-[var(--color-ink)] px-4 py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-60"
           >
             {isUnlocking ? 'Checking...' : 'Unlock Dashboard'}
+          </button>
+          <button
+            type="button"
+            disabled={isUnlocking}
+            onClick={() => void handleRestoreSubmit()}
+            className="cursor-pointer rounded-lg border border-[var(--color-hairline)] px-4 py-2.5 text-sm font-semibold text-[var(--color-ink)] transition-colors hover:bg-[var(--color-paper)] disabled:opacity-60"
+          >
+            {isUnlocking ? 'Restoring...' : 'Restore Deleted Quiz'}
           </button>
         </form>
 
