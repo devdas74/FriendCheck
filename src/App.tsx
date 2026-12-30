@@ -649,8 +649,9 @@ export function App() {
                 hashes. Creator and participant browser tokens are stored as
                 HttpOnly cookies and represented by hashes in the database.
                 Creator cookies last up to 7 days; participant cookies last up
-                to 1 year. Security rate-limit records are temporary and used to
-                protect quiz creation, submissions and recovery.
+                to 1 year. FriendCheck processes request IP addresses and quiz
+                identifiers in temporary rate-limit records to protect quiz
+                creation, submissions and recovery.
               </p>
               <p>
                 This app does not require accounts, email addresses or phone
