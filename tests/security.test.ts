@@ -1067,7 +1067,7 @@ describe("FriendCheck backend security & workflows", () => {
       {
         method: "POST",
         body: JSON.stringify({
-          playerName: "FriendCheck Support",
+          playerName: "FriendCheck\u200B Support",
           answers: questions.map((question) => ({
             questionId: question.id,
             selectedOptionIndex: 0,
