@@ -670,9 +670,10 @@ export function App() {
                 Active quizzes and their results remain stored until the creator
                 deletes them. Deletion immediately hides the quiz and closes
                 submissions. The creator can restore it with the original
-                recovery code for 30 days. After that period, the quiz and its
-                linked participant records are permanently deleted from the live
-                database. A bounded cleanup task runs at startup
+                recovery code for 30 days. If the original recovery code is
+                lost, restoration is not possible. After that period, the quiz
+                and its linked participant records are permanently deleted from
+                the live database. A bounded cleanup task runs at startup
                 and every five minutes while an instance is active. The first
                 request after an idle period also triggers cleanup. If the
                 service is scaled to zero, physical cleanup waits until the next
