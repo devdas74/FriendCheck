@@ -1,5 +1,35 @@
 import { z } from 'zod';
 
+const DISALLOWED_CONTENT_PATTERNS = [
+  /\\b(?:fuck|fucking|motherfucker)\\b/i,
+  /\\b(?:shit|bullshit)\\b/i,
+  /\\b(?:bitch|bitches)\\b/i,
+  /\\b(?:asshole|dickhead)\\b/i,
+  /\\b(?:kill yourself|go die|kys)\\b/i,
+];
+
+export function isAcceptableUserContent(value: string): boolean {
+  const normalized = value
+    .normalize('NFKC')
+    .replace(/[\\u200B-\\u200F\\u202A-\\u202E\\u2060\\uFEFF]/g, '')
+    .replace(/(.)\\1{4,}/gu, '$1$1');
+  return !DISALLOWED_CONTENT_PATTERNS.some((pattern) => pattern.test(normalized));
+}
+
+function addContentIssue(
+  value: string | undefined,
+  ctx: z.RefinementCtx,
+  path: Array<string | number>,
+) {
+  if (value !== undefined && !isAcceptableUserContent(value)) {
+    ctx.addIssue({
+      code: 'custom',
+      path,
+      message: 'Please remove abusive or threatening language before continuing.',
+    });
+  }
+}
+
 export const QUIZ_CATEGORIES = [
   'Friendship',
   'Habits',
@@ -31,6 +61,11 @@ export const questionInputSchema = z
   .refine((q) => q.correctOptionIndex < q.options.length, {
     message: 'Correct option index must match one of the provided options.',
     path: ['correctOptionIndex'],
+  })
+  .superRefine((question, ctx) => {
+    addContentIssue(question.prompt, ctx, ['prompt']);
+    question.options.forEach((option, index) => addContentIssue(option, ctx, ['options', index]));
+    addContentIssue(question.note, ctx, ['note']);
   });
 
 export const createQuizSchema = z
@@ -47,7 +82,12 @@ export const createQuizSchema = z
       .min(1, 'Add at least 1 question.')
       .max(10, 'Maximum 10 questions allowed.'),
   })
-  .strict();
+  .strict()
+  .superRefine((quiz, ctx) => {
+    addContentIssue(quiz.title, ctx, ['title']);
+    addContentIssue(quiz.description, ctx, ['description']);
+    addContentIssue(quiz.creatorName, ctx, ['creatorName']);
+  });
 
 export const updateQuizSchema = z
   .object({
@@ -76,7 +116,12 @@ export const updateQuizSchema = z
       payload.isClosed !== undefined ||
       payload.questions !== undefined,
     { message: 'Provide at least one field to update.' },
-  );
+  )
+  .superRefine((quiz, ctx) => {
+    addContentIssue(quiz.title, ctx, ['title']);
+    addContentIssue(quiz.description, ctx, ['description']);
+    addContentIssue(quiz.creatorName, ctx, ['creatorName']);
+  });
 
 export const creatorSessionSchema = z
   .object({
@@ -87,7 +132,12 @@ export const creatorSessionSchema = z
 // Server computes duration strictly from play_sessions.started_at — never trust client durationSeconds
 export const submitAttemptSchema = z
   .object({
-    playerName: z.string().trim().max(32).optional(),
+    playerName: z
+      .string()
+      .trim()
+      .max(32)
+      .refine(isAcceptableUserContent, 'Please choose a nickname without abusive or threatening language.')
+      .optional(),
     answers: z
       .array(
         z
