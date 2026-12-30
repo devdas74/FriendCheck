@@ -291,18 +291,23 @@ export async function apiGetCreatorQuiz(slug: string): Promise<Quiz> {
   return mapCreatorQuizToQuiz(data.quiz);
 }
 
-export async function apiGetCreatorDashboard(slug: string): Promise<CreatorDashboard> {
+export async function apiGetCreatorDashboard(
+  slug: string,
+  page = 1,
+): Promise<CreatorDashboard> {
   const data = await requestJson<{
     quiz: ApiCreatorQuiz;
     stats: CreatorDashboard['stats'];
     leaderboard: LeaderboardEntry[];
     participants: CreatorParticipant[];
-  }>(`/api/quizzes/${encodeURIComponent(slug)}/dashboard`);
+    participantPagination: CreatorDashboard['participantPagination'];
+  }>(`/api/quizzes/${encodeURIComponent(slug)}/dashboard?page=${page}`);
   return {
     quiz: mapCreatorQuizToQuiz(data.quiz),
     stats: data.stats,
     leaderboard: data.leaderboard,
     participants: data.participants,
+    participantPagination: data.participantPagination,
   };
 }
 
