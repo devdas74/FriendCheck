@@ -625,9 +625,48 @@ export function App() {
       </main>
 
       <footer className="border-t border-[var(--color-hairline)] bg-[var(--color-paper)]">
-        <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-2 px-4 py-6 text-xs text-[var(--color-muted)] sm:flex-row sm:items-center sm:px-6">
-          <span>{EN_COPY.footer.tagline}</span>
-          <span>{EN_COPY.footer.note}</span>
+        <div className="mx-auto flex max-w-6xl flex-col items-start gap-3 px-4 py-6 text-xs text-[var(--color-muted)] sm:px-6">
+          <div className="flex w-full flex-col justify-between gap-2 sm:flex-row sm:items-center">
+            <span>{EN_COPY.footer.tagline}</span>
+            <span>{EN_COPY.footer.note}</span>
+          </div>
+          <details className="w-full rounded-lg border border-[var(--color-hairline)] bg-[var(--color-surface)] px-4 py-3">
+            <summary className="cursor-pointer font-semibold text-[var(--color-ink)]">
+              Privacy and data retention
+            </summary>
+            <div className="mt-3 max-w-4xl space-y-3 text-xs leading-relaxed">
+              <p>
+                FriendCheck uses the information needed to create and run quizzes, record submissions,
+                show results, and protect the service. Quiz data includes titles, descriptions, creator
+                display names, questions, answer choices and private answer keys. Participant data can
+                include a nickname or generated guest name, selected answers, score, completion time and
+                quiz duration.
+              </p>
+              <p>
+                Creator recovery codes are shown once and stored as secure hashes. Creator and participant
+                browser tokens are stored as HttpOnly cookies and represented by hashes in the database.
+                Creator cookies last up to 7 days; participant cookies last up to 1 year. Security rate-limit
+                records are temporary and used to protect quiz creation, submissions and recovery.
+              </p>
+              <p>
+                This app does not require accounts, email addresses or phone numbers. Your browser stores
+                your chosen player name and local attempt history in local storage. These remain on this
+                device until you clear the site's browser data.
+              </p>
+              <p>
+                Active quizzes and their results remain stored until the creator deletes them. Deletion
+                immediately hides the quiz and closes submissions. The creator can restore it with the
+                original recovery code for 30 days. After that period, the quiz and its linked participant
+                records are permanently deleted from the live database.
+              </p>
+              <p>
+                Deletion from the live database may not immediately remove copies in database backups.
+                Backup retention is controlled by the hosting provider and may follow a separate retention
+                schedule. Do not include passwords, financial details or other sensitive personal
+                information in quiz content.
+              </p>
+            </div>
+          </details>
         </div>
       </footer>
 
