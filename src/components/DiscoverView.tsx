@@ -1,10 +1,10 @@
-import { useMemo, useState } from 'react';
-import { ArrowRight, Link2 } from 'lucide-react';
-import type { Quiz, QuizAttempt, QuizCategory } from '../types';
-import { COVER_IMAGES, QUIZ_CATEGORIES } from '../data/starterQuizzes';
-import { EN_COPY } from '../i18n/en';
-import { extractQuizSlug } from '../utils/share';
-import { QuizCard } from './QuizCard';
+import { useMemo, useState } from "react";
+import { ArrowRight, Link2 } from "lucide-react";
+import type { Quiz, QuizAttempt, QuizCategory } from "../types";
+import { COVER_IMAGES, QUIZ_CATEGORIES } from "../data/starterQuizzes";
+import { EN_COPY } from "../i18n/en";
+import { extractQuizSlug } from "../utils/share";
+import { QuizCard } from "./QuizCard";
 
 interface DiscoverViewProps {
   quizzes: Quiz[];
@@ -23,9 +23,11 @@ export function DiscoverView({
   onCreateQuiz,
   onCopyLink,
 }: DiscoverViewProps) {
-  const [selectedCategory, setSelectedCategory] = useState<'All' | QuizCategory>('All');
+  const [selectedCategory, setSelectedCategory] = useState<
+    "All" | QuizCategory
+  >("All");
   const [heroImgFailed, setHeroImgFailed] = useState(false);
-  const [linkInput, setLinkInput] = useState('');
+  const [linkInput, setLinkInput] = useState("");
   const [linkError, setLinkError] = useState<string | null>(null);
 
   const attemptCountByQuiz = useMemo(() => {
@@ -37,7 +39,7 @@ export function DiscoverView({
   }, [attempts]);
 
   const filteredQuizzes = useMemo(() => {
-    if (selectedCategory === 'All') return quizzes;
+    if (selectedCategory === "All") return quizzes;
     return quizzes.filter((q) => q.category === selectedCategory);
   }, [quizzes, selectedCategory]);
 
@@ -63,7 +65,7 @@ export function DiscoverView({
     }
     setLinkError(null);
     onOpenBySlug(slug);
-    setLinkInput('');
+    setLinkInput("");
   };
 
   return (
@@ -129,19 +131,25 @@ export function DiscoverView({
       >
         <div className="grid grid-cols-3 gap-4 lg:col-span-6">
           <div>
-            <p className="text-xs font-medium text-[var(--color-muted)]">Public quizzes</p>
+            <p className="text-xs font-medium text-[var(--color-muted)]">
+              Public quizzes
+            </p>
             <p className="font-display mt-1 text-2xl font-bold text-[var(--color-ink)] tabular-nums">
               {quizzes.length}
             </p>
           </div>
           <div>
-            <p className="text-xs font-medium text-[var(--color-muted)]">Community live</p>
+            <p className="text-xs font-medium text-[var(--color-muted)]">
+              Community live
+            </p>
             <p className="font-display mt-1 text-2xl font-bold text-[var(--color-ink)] tabular-nums">
               {publicCustomCount}
             </p>
           </div>
           <div>
-            <p className="text-xs font-medium text-[var(--color-muted)]">Your plays</p>
+            <p className="text-xs font-medium text-[var(--color-muted)]">
+              Your plays
+            </p>
             <p className="font-display mt-1 text-2xl font-bold text-[var(--color-ink)] tabular-nums">
               {attempts.length}
               {averageScore !== null && (
@@ -154,7 +162,10 @@ export function DiscoverView({
         </div>
 
         <form onSubmit={handleOpenLinkSubmit} className="lg:col-span-6">
-          <label htmlFor="open-quiz-link" className="block text-xs font-semibold text-[var(--color-ink)]">
+          <label
+            htmlFor="open-quiz-link"
+            className="block text-xs font-semibold text-[var(--color-ink)]"
+          >
             {EN_COPY.discover.openLinkHeading}
           </label>
           <div className="mt-1.5 flex gap-2">
@@ -183,7 +194,10 @@ export function DiscoverView({
             </button>
           </div>
           {linkError && (
-            <p role="alert" className="mt-1.5 text-xs font-medium text-[var(--color-crimson-ink)]">
+            <p
+              role="alert"
+              className="mt-1.5 text-xs font-medium text-[var(--color-crimson-ink)]"
+            >
               {linkError}
             </p>
           )}
@@ -197,7 +211,8 @@ export function DiscoverView({
               Starter Packs & Public Quizzes
             </h2>
             <p className="mt-1 text-sm text-[var(--color-muted)]">
-              Private quizzes stay hidden here and open only with their direct share link.
+              Private quizzes stay hidden here and open only with their direct
+              share link.
             </p>
           </div>
 
@@ -206,7 +221,7 @@ export function DiscoverView({
             aria-label="Filter quizzes by category"
             className="flex flex-wrap items-center gap-1 rounded-lg bg-[#ecece7] p-1"
           >
-            {(['All', ...QUIZ_CATEGORIES] as const).map((cat) => {
+            {(["All", ...QUIZ_CATEGORIES] as const).map((cat) => {
               const active = selectedCategory === cat;
               return (
                 <button
@@ -217,8 +232,8 @@ export function DiscoverView({
                   onClick={() => setSelectedCategory(cat)}
                   className={`cursor-pointer rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-cobalt)] ${
                     active
-                      ? 'bg-[var(--color-surface)] text-[var(--color-ink)] shadow-xs'
-                      : 'text-[var(--color-muted)] hover:text-[var(--color-ink)]'
+                      ? "bg-[var(--color-surface)] text-[var(--color-ink)] shadow-xs"
+                      : "text-[var(--color-muted)] hover:text-[var(--color-ink)]"
                   }`}
                 >
                   {cat}

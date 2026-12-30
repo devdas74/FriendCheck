@@ -55,7 +55,10 @@ test("creator and participant journeys work on desktop and mobile", async ({
     .poll(() => page.evaluate(() => getComputedStyle(document.body).color))
     .toBe("rgb(237, 241, 247)");
   const openQuizButton = page.getByRole("button", { name: "Open Quiz" });
-  await expect(openQuizButton).toHaveCSS("background-color", "rgb(237, 241, 247)");
+  await expect(openQuizButton).toHaveCSS(
+    "background-color",
+    "rgb(237, 241, 247)",
+  );
   await expect(openQuizButton).toHaveCSS("color", "rgb(16, 19, 24)");
 
   await page.emulateMedia({ colorScheme: "light" });
