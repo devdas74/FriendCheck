@@ -40,7 +40,7 @@ function escapeXml(value: string): string {
 }
 
 function safeJson(value: unknown): string {
-  return JSON.stringify(value).replace(/</g, "\\u003c");
+  return (JSON.stringify(value) ?? "null").replace(/</g, "\\u003c");
 }
 
 export function buildSitemapXml(entries: SitemapEntry[]): string {
