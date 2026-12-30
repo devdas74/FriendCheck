@@ -317,12 +317,19 @@ export function App() {
     recoveryCode: string,
   ) => {
     await apiRestoreDeletedQuiz(slug, recoveryCode);
-    const dashboard = await apiGetCreatorDashboard(slug);
     await refreshMyQuizzes();
     void refreshPublicQuizzes();
-    setActiveDashboard(dashboard);
-    setActiveView("dashboard");
-    showToast("Quiz restored privately and closed. Reopen it when ready.");
+    try {
+      const dashboard = await apiGetCreatorDashboard(slug);
+      setActiveDashboard(dashboard);
+      setActiveView("dashboard");
+      showToast("Quiz restored privately and closed. Reopen it when ready.");
+    } catch {
+      setActiveView("library");
+      showToast(
+        "Quiz restored. Open it from My Quizzes; it remains private and closed.",
+      );
+    }
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
