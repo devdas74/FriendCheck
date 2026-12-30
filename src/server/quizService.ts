@@ -762,10 +762,9 @@ export async function getCreatorDashboard(
   requestedPage = 1,
 ): Promise<CreatorDashboardDto> {
   const quiz = await getCreatorQuizDetails(slug, rawSessionToken);
-  const page = Number.isSafeInteger(requestedPage) && requestedPage > 0
+  const requested = Number.isSafeInteger(requestedPage) && requestedPage > 0
     ? Math.min(requestedPage, 100000)
     : 1;
-  const offset = (page - 1) * CREATOR_PARTICIPANT_PAGE_SIZE;
 
   try {
     const [aggregate] = await db
@@ -780,6 +779,8 @@ export async function getCreatorDashboard(
 
     const totalSubmissions = Number(aggregate?.totalSubmissions ?? 0);
     const totalPages = Math.max(1, Math.ceil(totalSubmissions / CREATOR_PARTICIPANT_PAGE_SIZE));
+    const page = Math.min(requested, totalPages);
+    const offset = (page - 1) * CREATOR_PARTICIPANT_PAGE_SIZE;
 
     const rankingRows = await db
       .select({
@@ -885,7 +886,7 @@ export async function getCreatorDashboard(
         answers: answersByAttempt.get(row.id) ?? [],
       })),
       participantPagination: {
-        page: Math.min(page, totalPages),
+        page,
         pageSize: CREATOR_PARTICIPANT_PAGE_SIZE,
         totalParticipants: totalSubmissions,
         totalPages,
