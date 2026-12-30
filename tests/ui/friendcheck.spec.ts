@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 test("creator and participant journeys work on desktop and mobile", async ({
   page,
-}) => {
+}, testInfo) => {
   const pageErrors: string[] = [];
   const consoleErrors: string[] = [];
   const apiFailures: string[] = [];
@@ -46,6 +46,7 @@ test("creator and participant journeys work on desktop and mobile", async ({
 
   await page.emulateMedia({ colorScheme: "dark" });
   await page.goto("/");
+  await page.screenshot({ path: testInfo.outputPath("home-dark.png"), fullPage: true });
   await expect
     .poll(() =>
       page.evaluate(() => getComputedStyle(document.body).backgroundColor),
@@ -76,6 +77,7 @@ test("creator and participant journeys work on desktop and mobile", async ({
   await expect
     .poll(() => page.evaluate(() => getComputedStyle(document.body).color))
     .toBe("rgb(20, 20, 19)");
+  await page.screenshot({ path: testInfo.outputPath("home-light.png"), fullPage: true });
   await page.getByText("Privacy and data retention").click();
   await expect(
     page.getByText(
@@ -125,6 +127,7 @@ test("creator and participant journeys work on desktop and mobile", async ({
     page.getByRole("button", { name: "Confirm & Publish" }),
   ).toBeVisible();
   await expect(page.getByTestId("recovery-code-value")).toHaveCount(0);
+  await page.screenshot({ path: testInfo.outputPath("creator-preview-light.png"), fullPage: true });
   await page.emulateMedia({ colorScheme: "dark" });
   const confirmPublish = page.getByRole("button", {
     name: "Confirm & Publish",
@@ -180,6 +183,7 @@ test("creator and participant journeys work on desktop and mobile", async ({
   }
 
   await expect(page.getByText("FriendCheck Score Card")).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath("score-card-light.png"), fullPage: true });
   await page.emulateMedia({ colorScheme: "dark" });
   const scoreHeader = page.getByText("FriendCheck Score Card").locator("..");
   await expect(scoreHeader).toHaveCSS("background-color", "rgb(32, 43, 71)");
@@ -187,6 +191,7 @@ test("creator and participant journeys work on desktop and mobile", async ({
     "color",
     "rgb(141, 167, 255)",
   );
+  await page.screenshot({ path: testInfo.outputPath("score-card-dark.png"), fullPage: true });
   await page.emulateMedia({ colorScheme: "light" });
   await page.getByRole("button", { name: "My Quizzes" }).click();
   await page.getByRole("button", { name: "Manage" }).first().click();
@@ -204,6 +209,7 @@ test("creator and participant journeys work on desktop and mobile", async ({
   await expect(toast).toHaveCSS("color", "rgb(16, 19, 24)");
 
   await expect(page.getByRole("heading", { name: quizTitle })).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath("creator-dashboard-dark.png"), fullPage: true });
   await assertNoHorizontalOverflow();
 
   const leaderboardTab = page.getByRole("tab", { name: "Leaderboard" });
@@ -261,6 +267,7 @@ test("creator and participant journeys work on desktop and mobile", async ({
       /restore it using the quiz link or ID and recovery code within 30 days/i,
     ),
   ).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath("delete-confirmation-dark.png"), fullPage: true });
   await assertNoHorizontalOverflow();
   await page.getByRole("button", { name: "Confirm" }).click();
   await expect(
@@ -271,6 +278,8 @@ test("creator and participant journeys work on desktop and mobile", async ({
   await page.getByRole("button", { name: "Restore Deleted Quiz" }).click();
   await expect(page.getByRole("heading", { name: updatedTitle })).toBeVisible();
   await expect(page.getByRole("button", { name: "Reopen Quiz" })).toBeVisible();
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.screenshot({ path: testInfo.outputPath("restored-quiz-light.png"), fullPage: true });
   await assertNoHorizontalOverflow();
 
   expect(pageErrors).toEqual([]);
