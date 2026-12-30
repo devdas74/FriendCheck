@@ -86,7 +86,7 @@ export function DiscoverView({
             <button
               type="button"
               onClick={onCreateQuiz}
-              className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-[var(--color-cobalt)] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[var(--color-cobalt-hover)] whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-cobalt)]"
+              className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-[var(--color-cobalt)] px-5 py-3 text-sm font-semibold text-[var(--color-on-cobalt)] transition-colors hover:bg-[var(--color-cobalt-hover)] whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-cobalt)]"
             >
               Create a Quiz
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -266,7 +266,7 @@ export function DiscoverView({
             <button
               type="button"
               onClick={onCreateQuiz}
-              className="mt-5 cursor-pointer rounded-lg bg-[var(--color-cobalt)] px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-[var(--color-cobalt-hover)]"
+              className="mt-5 cursor-pointer rounded-lg bg-[var(--color-cobalt)] px-4 py-2 text-sm font-medium text-[var(--color-on-cobalt)] transition-colors hover:bg-[var(--color-cobalt-hover)]"
             >
               Create Quiz
             </button>
