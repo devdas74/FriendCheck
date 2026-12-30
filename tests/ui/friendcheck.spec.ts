@@ -47,9 +47,9 @@ test("creator and participant journeys work on desktop and mobile", async ({
   const assertNoHardcodedThemeUtilities = async () => {
     const hardcoded = await page.locator("[class]").evaluateAll((elements) => {
       const fixedColor =
-        /^(?:[a-z-]+:)*(?:bg|text|border|from|via|to|placeholder|divide|ring|outline|accent|decoration|fill|stroke)-(?:white|black|slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)(?:-|\\/|$)/i;
+        /^(?:[a-z-]+:)*(?:bg|text|border|from|via|to|placeholder|divide|ring|outline|accent|decoration|fill|stroke)-(?:white|black|slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)(?:-|\/|$)/i;
       const arbitraryHex =
-        /^(?:[a-z-]+:)*(?:bg|text|border|from|via|to|placeholder|divide|ring|outline|accent|decoration|fill|stroke)-\\[#(?:[0-9a-f]{3,8})\\]$/i;
+        /^(?:[a-z-]+:)*(?:bg|text|border|from|via|to|placeholder|divide|ring|outline|accent|decoration|fill|stroke)-\[#(?:[0-9a-f]{3,8})\]$/i;
       return elements.flatMap((element) =>
         Array.from(element.classList)
           .filter((name) => fixedColor.test(name) || arbitraryHex.test(name))
