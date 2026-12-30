@@ -81,6 +81,11 @@ test("closed public quizzes are marked noindex", () => {
   assert.match(html, /name="robots" content="noindex, follow"/);
 });
 
+test("creator manage URLs are noindex even when the quiz is public", () => {
+  const html = renderQuizSeoHtml(template, quiz, true);
+  assert.match(html, /name="robots" content="noindex, follow"/);
+});
+
 test("private legacy links can be served with noindex directives", () => {
   const html = renderNoIndexHtml(template);
   assert.match(html, /name="robots" content="noindex, nofollow"/);
