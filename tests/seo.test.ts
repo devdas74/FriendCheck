@@ -40,15 +40,30 @@ test("sitemap emits absolute canonical URLs and escaped XML", () => {
   ]);
   assert.match(xml, /<loc>https:\/\/friendcheck\.ai\.studio\/<\/loc>/);
   assert.match(xml, /<lastmod>2026-12-30<\/lastmod>/);
-  assert.match(xml, /<urlset xmlns="http:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.9">/);
+  assert.match(
+    xml,
+    /<urlset xmlns="http:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.9">/,
+  );
 });
 
 test("public quiz HTML receives unique escaped metadata and canonical URL", () => {
   const html = renderQuizSeoHtml(template, quiz);
-  assert.match(html, /<title>A &lt;script&gt;alert\(&quot;x&quot;\)&lt;\/script&gt; quiz \| FriendCheck<\/title>/);
-  assert.match(html, /property="og:url" content="https:\/\/friendcheck\.ai\.studio\/quizzes\/best-friend-1234\//);
-  assert.match(html, /rel="canonical" href="https:\/\/friendcheck\.ai\.studio\/quizzes\/best-friend-1234\//);
-  assert.match(html, /<h1>A &lt;script&gt;alert\(&quot;x&quot;\)&lt;\/script&gt; quiz<\/h1>/);
+  assert.match(
+    html,
+    /<title>A &lt;script&gt;alert\(&quot;x&quot;\)&lt;\/script&gt; quiz \| FriendCheck<\/title>/,
+  );
+  assert.match(
+    html,
+    /property="og:url" content="https:\/\/friendcheck\.ai\.studio\/quizzes\/best-friend-1234\//,
+  );
+  assert.match(
+    html,
+    /rel="canonical" href="https:\/\/friendcheck\.ai\.studio\/quizzes\/best-friend-1234\//,
+  );
+  assert.match(
+    html,
+    /<h1>A &lt;script&gt;alert\(&quot;x&quot;\)&lt;\/script&gt; quiz<\/h1>/,
+  );
   assert.doesNotMatch(html, /<main class="seo-fallback"><h1>A <script>/);
   assert.match(html, /"@type":"WebPage"/);
   assert.equal(html.includes("correctOptionIndex"), false);
