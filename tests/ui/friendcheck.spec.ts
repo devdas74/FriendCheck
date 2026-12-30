@@ -44,8 +44,22 @@ test("creator and participant journeys work on desktop and mobile", async ({
     expect(fits, "page should not overflow horizontally").toBeTruthy();
   };
 
+  const assertNoHardcodedThemeUtilities = async () => {
+    const hardcoded = await page.locator("[class]").evaluateAll((elements) => {
+      const fixedColor = /^(?:dark:)?(?:bg|text|border|from|via|to|placeholder:text|hover:bg|hover:border|focus:bg)-(?:white|black|slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)(?:-|\\/|$)/i;
+      const arbitraryHex = /^(?:dark:)?(?:bg|text|border|from|via|to|placeholder:text|hover:bg|hover:border|focus:bg)-\\[#(?:[0-9a-f]{3,8})\\]$/i;
+      return elements.flatMap((element) =>
+        Array.from(element.classList)
+          .filter((name) => fixedColor.test(name) || arbitraryHex.test(name))
+          .map((name) => name),
+      );
+    });
+    expect(hardcoded, "UI must use semantic theme tokens, not fixed color utilities").toEqual([]);
+  };
+
   await page.emulateMedia({ colorScheme: "dark" });
   await page.goto("/");
+  await assertNoHardcodedThemeUtilities();
   await page.screenshot({
     path: testInfo.outputPath("home-dark.png"),
     fullPage: true,
@@ -126,6 +140,7 @@ test("creator and participant journeys work on desktop and mobile", async ({
   await previewButton.focus();
   await page.keyboard.press("Enter");
   await expect(page.getByText("Private creator preview")).toBeVisible();
+  await assertNoHardcodedThemeUtilities();
   await expect(
     page.getByText("Correct answer", { exact: false }).first(),
   ).toBeVisible();
@@ -192,6 +207,7 @@ test("creator and participant journeys work on desktop and mobile", async ({
   }
 
   await expect(page.getByText("FriendCheck Score Card")).toBeVisible();
+  await assertNoHardcodedThemeUtilities();
   await page.screenshot({
     path: testInfo.outputPath("score-card-light.png"),
     fullPage: true,
@@ -224,6 +240,7 @@ test("creator and participant journeys work on desktop and mobile", async ({
   await expect(toast).toHaveCSS("color", "rgb(16, 19, 24)");
 
   await expect(page.getByRole("heading", { name: quizTitle })).toBeVisible();
+  await assertNoHardcodedThemeUtilities();
   await page.screenshot({
     path: testInfo.outputPath("creator-dashboard-dark.png"),
     fullPage: true,
@@ -299,6 +316,7 @@ test("creator and participant journeys work on desktop and mobile", async ({
   await page.getByRole("button", { name: "Restore Deleted Quiz" }).click();
   await expect(page.getByRole("heading", { name: updatedTitle })).toBeVisible();
   await expect(page.getByRole("button", { name: "Reopen Quiz" })).toBeVisible();
+  await assertNoHardcodedThemeUtilities();
   await page.emulateMedia({ colorScheme: "light" });
   await page.screenshot({
     path: testInfo.outputPath("restored-quiz-light.png"),
