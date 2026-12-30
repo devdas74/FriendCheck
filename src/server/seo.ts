@@ -71,7 +71,11 @@ function replaceMeta(
   return selector.test(html) ? html.replace(selector, replacement) : html;
 }
 
-export function renderQuizSeoHtml(template: string, quiz: SeoQuiz): string {
+export function renderQuizSeoHtml(
+  template: string,
+  quiz: SeoQuiz,
+  forceNoIndex = false,
+): string {
   const canonicalUrl = new URL(
     `/quizzes/${encodeURIComponent(quiz.slug)}/`,
     SITE_ORIGIN,
@@ -141,7 +145,7 @@ export function renderQuizSeoHtml(template: string, quiz: SeoQuiz): string {
   const canonicalTag = `<link rel="canonical" href="${canonicalUrl}" />`;
   html = html.replace(/<link\s+rel="canonical"[^>]*\/?\s*>/i, canonicalTag);
 
-  if (quiz.isClosed) {
+  if (quiz.isClosed || forceNoIndex) {
     html = html.replace(
       /<\/head>/i,
       '<meta name="robots" content="noindex, follow" />\n  </head>',
