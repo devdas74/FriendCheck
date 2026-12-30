@@ -62,6 +62,31 @@ test("creator and participant journeys work on desktop and mobile", async ({
     ).toEqual([]);
   };
 
+  const assertScoreActionContrast = async (locator: import("@playwright/test").Locator, label: string) => {
+    const ratio = await locator.evaluate((element) => {
+      const parse = (value: string) =>
+        value.match(/[\\d.]+/g)?.slice(0, 3).map(Number) ?? [];
+      const [foreground, background] = [
+        getComputedStyle(element).color,
+        getComputedStyle(element).backgroundColor,
+      ].map(parse);
+      const luminance = (channels: number[]) => {
+        const linear = channels.map((channel) => {
+          const normalized = channel / 255;
+          return normalized <= 0.04045
+            ? normalized / 12.92
+            : ((normalized + 0.055) / 1.055) ** 2.4;
+        });
+        return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2];
+      };
+      const values = [luminance(foreground), luminance(background)].sort(
+        (a, b) => b - a,
+      );
+      return (values[0] + 0.05) / (values[1] + 0.05);
+    });
+    expect(ratio, `${label} must meet WCAG AA text contrast`).toBeGreaterThanOrEqual(4.5);
+  };
+
   await page.emulateMedia({ colorScheme: "dark" });
   await page.goto("/");
   await assertNoHardcodedThemeUtilities();
@@ -243,6 +268,14 @@ test("creator and participant journeys work on desktop and mobile", async ({
     "color",
     "rgb(141, 167, 255)",
   );
+  const whatsAppShare = page.getByRole("link", { name: "Share on WhatsApp" });
+  const copyChallenge = page.getByRole("button", { name: "Copy Challenge" });
+  await assertScoreActionContrast(whatsAppShare, "WhatsApp share in dark theme");
+  await assertScoreActionContrast(copyChallenge, "Copy Challenge in dark theme");
+  await page.emulateMedia({ colorScheme: "light" });
+  await assertScoreActionContrast(whatsAppShare, "WhatsApp share in light theme");
+  await assertScoreActionContrast(copyChallenge, "Copy Challenge in light theme");
+  await page.emulateMedia({ colorScheme: "dark" });
   await page.screenshot({
     path: testInfo.outputPath("score-card-dark.png"),
     fullPage: true,

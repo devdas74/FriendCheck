@@ -63,6 +63,7 @@ Theme consistency checks:
 - The semantic tokens cover muted surfaces, image placeholders, hover surfaces/borders, placeholder text, and success accents in addition to the primary palette.
 - The dark-mode CSS should only switch token values; it must not need selector-based overrides targeting individual hardcoded Tailwind classes.
 - The Playwright journey scans rendered UI classes at home, creator preview, score card, creator dashboard, and restored-quiz checkpoints for fixed colour utilities. Keep this check when adding new UI.
+- Score-card sharing actions are checked in both light and dark themes using their rendered foreground/background colours; each text contrast ratio must meet WCAG AA (4.5:1). WhatsApp uses a dedicated green semantic token pair, while Copy Challenge uses a distinct secondary-action surface and foreground token pair.
 
 ## Schema update note
 

@@ -715,7 +715,7 @@ export function PlayQuizView({
                   href={buildWhatsAppShareUrl(challengeText)}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 rounded-lg bg-[var(--color-cobalt)] px-4 py-2.5 text-sm font-semibold text-[var(--color-on-cobalt)] transition-colors hover:bg-[var(--color-cobalt-hover)] whitespace-nowrap shrink-0"
+                  className="inline-flex items-center gap-2 rounded-lg bg-[var(--color-whatsapp)] px-4 py-2.5 text-sm font-semibold text-[var(--color-on-whatsapp)] transition-colors hover:brightness-95 whitespace-nowrap shrink-0"
                 >
                   <MessageCircle className="h-4 w-4" aria-hidden="true" />
                   {EN_COPY.play.shareWhatsApp}
@@ -724,7 +724,7 @@ export function PlayQuizView({
                 <button
                   type="button"
                   onClick={handleCopyChallenge}
-                  className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[var(--color-hairline)] bg-[var(--color-surface)] px-4 py-2.5 text-sm font-semibold text-[var(--color-ink)] transition-colors hover:border-[var(--color-hover-border)] whitespace-nowrap shrink-0"
+                  className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[var(--color-action-secondary-border)] bg-[var(--color-action-secondary)] px-4 py-2.5 text-sm font-semibold text-[var(--color-on-action-secondary)] transition-colors hover:border-[var(--color-hover-border)] whitespace-nowrap shrink-0"
                 >
                   {copiedChallenge ? (
                     <>

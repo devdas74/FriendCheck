@@ -25,6 +25,11 @@
   --color-success-accent: #0d7a52;
   --color-selection-text: #ffffff;
   --color-selection: #3856a8;
+  --color-whatsapp: #25d366;
+  --color-on-whatsapp: #071b0e;
+  --color-action-secondary: #f7f7f4;
+  --color-on-action-secondary: #141413;
+  --color-action-secondary-border: #b9b9b0;
 }
 
 @layer base {
@@ -106,6 +111,11 @@
     --color-success-accent: #65d6a5;
     --color-selection-text: #ffffff;
     --color-selection: #3856a8;
+    --color-whatsapp: #25d366;
+    --color-on-whatsapp: #071b0e;
+    --color-action-secondary: #303b49;
+    --color-on-action-secondary: #f7f9fc;
+    --color-action-secondary-border: #718096;
   }
 
   html,
