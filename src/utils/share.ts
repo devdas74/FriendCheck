@@ -1,4 +1,4 @@
-import type { Quiz } from '../types';
+import type { Quiz } from "../types";
 
 export function buildShareUrl(quiz: Quiz): string {
   if (
@@ -7,7 +7,9 @@ export function buildShareUrl(quiz: Quiz): string {
     quiz.isPublic &&
     !quiz.isClosed
   ) {
-    return window.location.origin + "/quizzes/" + encodeURIComponent(quiz.slug) + "/";
+    return (
+      window.location.origin + "/quizzes/" + encodeURIComponent(quiz.slug) + "/"
+    );
   }
   const baseUrl = `${window.location.origin}${window.location.pathname}`;
   const identifier = quiz.slug ?? quiz.id;
@@ -21,7 +23,7 @@ export function buildManageUrl(quiz: Quiz): string {
 export function getQuizSlugFromUrl(): string | null {
   try {
     const params = new URLSearchParams(window.location.search);
-    return params.get('quiz');
+    return params.get("quiz");
   } catch {
     return null;
   }
@@ -30,7 +32,7 @@ export function getQuizSlugFromUrl(): string | null {
 export function getManageFlagFromUrl(): boolean {
   try {
     const params = new URLSearchParams(window.location.search);
-    return params.get('manage') === '1';
+    return params.get("manage") === "1";
   } catch {
     return false;
   }
@@ -44,11 +46,15 @@ export function extractQuizSlug(raw: string): string | null {
   if (!trimmed) return null;
 
   try {
-    if (trimmed.includes('://') || trimmed.includes('?quiz=')) {
-      const candidate = trimmed.includes('://')
+    if (trimmed.includes("://") || trimmed.includes("?quiz=")) {
+      const candidate = trimmed.includes("://")
         ? new URL(trimmed)
-        : new URL(trimmed.startsWith('?') ? `https://example.com/${trimmed}` : `https://example.com/?${trimmed}`);
-      const slug = candidate.searchParams.get('quiz')?.trim();
+        : new URL(
+            trimmed.startsWith("?")
+              ? `https://example.com/${trimmed}`
+              : `https://example.com/?${trimmed}`,
+          );
+      const slug = candidate.searchParams.get("quiz")?.trim();
       if (slug && /^[A-Za-z0-9_-]{4,64}$/.test(slug)) {
         return slug;
       }
@@ -77,11 +83,11 @@ export function buildWhatsAppShareUrl(message: string): string {
 
 export function formatRelativeDate(iso: string): string {
   const parsed = new Date(iso);
-  if (Number.isNaN(parsed.getTime())) return '';
+  if (Number.isNaN(parsed.getTime())) return "";
   return parsed.toLocaleDateString(undefined, {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
+    month: "short",
+    day: "numeric",
+    year: "numeric",
   });
 }
 

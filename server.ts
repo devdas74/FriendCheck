@@ -642,7 +642,10 @@ async function startServer() {
       res.type("application/xml").send(buildSitemapXml(entries));
     } catch (error) {
       console.error("Sitemap generation failed:", error);
-      res.status(503).type("text/plain").send("Sitemap temporarily unavailable.");
+      res
+        .status(503)
+        .type("text/plain")
+        .send("Sitemap temporarily unavailable.");
     }
   });
 
@@ -659,7 +662,10 @@ async function startServer() {
       res.type("html").send(renderQuizSeoHtml(template, quiz));
     } catch (error) {
       console.error("Quiz SEO page rendering failed:", error);
-      res.status(503).type("text/plain").send("Quiz page temporarily unavailable.");
+      res
+        .status(503)
+        .type("text/plain")
+        .send("Quiz page temporarily unavailable.");
     }
   });
 
@@ -676,12 +682,19 @@ async function startServer() {
         ? await getPublicQuizSeoMetadata(parsed.data)
         : null;
       const template = await readFile(seoTemplatePath, "utf8");
-      res.type("html").send(
-        quiz ? renderQuizSeoHtml(template, quiz) : renderNoIndexHtml(template),
-      );
+      res
+        .type("html")
+        .send(
+          quiz
+            ? renderQuizSeoHtml(template, quiz)
+            : renderNoIndexHtml(template),
+        );
     } catch (error) {
       console.error("Legacy quiz SEO rendering failed:", error);
-      res.status(503).type("text/plain").send("Quiz page temporarily unavailable.");
+      res
+        .status(503)
+        .type("text/plain")
+        .send("Quiz page temporarily unavailable.");
     }
   });
 
@@ -721,8 +734,6 @@ async function startServer() {
   app.listen(port, host, () => {
     console.log(`FriendCheck server listening on http://${host}:${port}`);
   });
-
-
 }
 
 startServer().catch((err) => {
