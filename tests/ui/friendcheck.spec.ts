@@ -61,7 +61,10 @@ test("creator and participant journeys work on desktop and mobile", async ({
   );
   await expect(openQuizButton).toHaveCSS("color", "rgb(16, 19, 24)");
   const headerNewQuiz = page.getByRole("button", { name: "New Quiz" });
-  await expect(headerNewQuiz).toHaveCSS("background-color", "rgb(141, 167, 255)");
+  await expect(headerNewQuiz).toHaveCSS(
+    "background-color",
+    "rgb(141, 167, 255)",
+  );
   await expect(headerNewQuiz).toHaveCSS("color", "rgb(16, 19, 24)");
 
   await page.emulateMedia({ colorScheme: "light" });
@@ -123,8 +126,13 @@ test("creator and participant journeys work on desktop and mobile", async ({
   ).toBeVisible();
   await expect(page.getByTestId("recovery-code-value")).toHaveCount(0);
   await page.emulateMedia({ colorScheme: "dark" });
-  const confirmPublish = page.getByRole("button", { name: "Confirm & Publish" });
-  await expect(confirmPublish).toHaveCSS("background-color", "rgb(141, 167, 255)");
+  const confirmPublish = page.getByRole("button", {
+    name: "Confirm & Publish",
+  });
+  await expect(confirmPublish).toHaveCSS(
+    "background-color",
+    "rgb(141, 167, 255)",
+  );
   await expect(confirmPublish).toHaveCSS("color", "rgb(16, 19, 24)");
   await page.emulateMedia({ colorScheme: "light" });
   expect(createQuizRequests).toBe(0);
@@ -167,13 +175,19 @@ test("creator and participant journeys work on desktop and mobile", async ({
   await page.emulateMedia({ colorScheme: "dark" });
   const scoreHeader = page.getByText("FriendCheck Score Card").locator("..");
   await expect(scoreHeader).toHaveCSS("background-color", "rgb(32, 43, 71)");
-  await expect(scoreHeader.locator("p").first()).toHaveCSS("color", "rgb(141, 167, 255)");
+  await expect(scoreHeader.locator("p").first()).toHaveCSS(
+    "color",
+    "rgb(141, 167, 255)",
+  );
   await page.emulateMedia({ colorScheme: "light" });
   await page.getByRole("button", { name: "My Quizzes" }).click();
   await page.getByRole("button", { name: "Manage" }).first().click();
   await page.emulateMedia({ colorScheme: "dark" });
   const copyShareLink = page.getByRole("button", { name: "Copy Share Link" });
-  await expect(copyShareLink).toHaveCSS("background-color", "rgb(141, 167, 255)");
+  await expect(copyShareLink).toHaveCSS(
+    "background-color",
+    "rgb(141, 167, 255)",
+  );
   await expect(copyShareLink).toHaveCSS("color", "rgb(16, 19, 24)");
   await copyShareLink.click();
   const toast = page.getByRole("status");
@@ -209,8 +223,13 @@ test("creator and participant journeys work on desktop and mobile", async ({
   // Verify that sign-out and the one-time recovery code restore creator access.
   await page.getByRole("button", { name: "Lock & sign out" }).click();
   await page.emulateMedia({ colorScheme: "dark" });
-  const unlockDashboard = page.getByRole("button", { name: "Unlock Dashboard" });
-  await expect(unlockDashboard).toHaveCSS("background-color", "rgb(237, 241, 247)");
+  const unlockDashboard = page.getByRole("button", {
+    name: "Unlock Dashboard",
+  });
+  await expect(unlockDashboard).toHaveCSS(
+    "background-color",
+    "rgb(237, 241, 247)",
+  );
   await expect(unlockDashboard).toHaveCSS("color", "rgb(16, 19, 24)");
   await page.getByLabel("Quiz link or code").fill(quizSlug!);
   await page.getByLabel("Recovery code").fill(recoveryCode!);
@@ -220,8 +239,14 @@ test("creator and participant journeys work on desktop and mobile", async ({
   // Delete and explicitly restore inside the 30-day recovery window.
   await page.getByRole("button", { name: "Delete" }).click();
   await page.emulateMedia({ colorScheme: "dark" });
-  const confirmDelete = page.getByRole("button", { name: "Confirm", exact: true });
-  await expect(confirmDelete).toHaveCSS("background-color", "rgb(255, 146, 146)");
+  const confirmDelete = page.getByRole("button", {
+    name: "Confirm",
+    exact: true,
+  });
+  await expect(confirmDelete).toHaveCSS(
+    "background-color",
+    "rgb(255, 146, 146)",
+  );
   await expect(confirmDelete).toHaveCSS("color", "rgb(36, 19, 21)");
   await expect(
     page.getByText(

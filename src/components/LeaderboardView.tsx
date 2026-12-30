@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useState } from 'react';
-import { ArrowRight } from 'lucide-react';
-import type { LeaderboardEntry, Quiz, QuizAttempt } from '../types';
-import { ApiError, apiGetPublicLeaderboard } from '../utils/api';
-import { formatDuration } from '../utils/share';
+import { useEffect, useMemo, useState } from "react";
+import { ArrowRight } from "lucide-react";
+import type { LeaderboardEntry, Quiz, QuizAttempt } from "../types";
+import { ApiError, apiGetPublicLeaderboard } from "../utils/api";
+import { formatDuration } from "../utils/share";
 
 interface LeaderboardViewProps {
   quizzes: Quiz[];
@@ -21,7 +21,7 @@ export function LeaderboardView({
 }: LeaderboardViewProps) {
   const selectedQuiz = quizzes.find((q) => q.id === selectedQuizId);
   const isBackendSelected = Boolean(
-    selectedQuiz && selectedQuiz.source === 'backend' && selectedQuiz.slug,
+    selectedQuiz && selectedQuiz.source === "backend" && selectedQuiz.slug,
   );
 
   const [serverEntries, setServerEntries] = useState<LeaderboardEntry[]>([]);
@@ -48,7 +48,9 @@ export function LeaderboardView({
       .catch((err) => {
         if (!cancelled) {
           setServerError(
-            err instanceof ApiError ? err.message : 'Could not load rankings right now.',
+            err instanceof ApiError
+              ? err.message
+              : "Could not load rankings right now.",
           );
         }
       })
@@ -65,7 +67,7 @@ export function LeaderboardView({
 
   const localAttempts = useMemo(() => {
     const base =
-      selectedQuizId === 'all'
+      selectedQuizId === "all"
         ? attempts
         : attempts.filter((a) => a.quizId === selectedQuizId);
     return [...base].sort(
@@ -87,8 +89,8 @@ export function LeaderboardView({
           </h1>
           <p className="mt-1 text-sm text-[var(--color-muted)]">
             {isBackendSelected
-              ? 'Live rankings from the server. Individual answer picks stay private.'
-              : 'Select a live quiz for shared rankings, or browse your local starter pack plays.'}
+              ? "Live rankings from the server. Individual answer picks stay private."
+              : "Select a live quiz for shared rankings, or browse your local starter pack plays."}
           </p>
         </div>
 
@@ -106,7 +108,7 @@ export function LeaderboardView({
             {quizzes.map((quiz) => (
               <option key={quiz.id} value={quiz.id}>
                 {quiz.title}
-                {quiz.source === 'backend' ? ' (Live)' : ''}
+                {quiz.source === "backend" ? " (Live)" : ""}
               </option>
             ))}
           </select>
@@ -131,7 +133,8 @@ export function LeaderboardView({
               No submissions yet
             </h2>
             <p className="mx-auto mt-2 max-w-md text-sm text-[var(--color-muted)]">
-              Play this quiz first or share its link with friends to populate the rankings.
+              Play this quiz first or share its link with friends to populate
+              the rankings.
             </p>
             {activeQuiz && !activeQuiz.isClosed && (
               <button
@@ -217,7 +220,10 @@ export function LeaderboardView({
             </thead>
             <tbody className="divide-y divide-[var(--color-hairline)]">
               {localAttempts.map((entry, idx) => (
-                <tr key={entry.id} className="transition-colors hover:bg-[var(--color-paper)]">
+                <tr
+                  key={entry.id}
+                  className="transition-colors hover:bg-[var(--color-paper)]"
+                >
                   <td className="px-5 py-3.5 font-semibold text-[var(--color-muted)] tabular-nums">
                     {idx + 1}
                   </td>

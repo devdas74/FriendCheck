@@ -1,12 +1,12 @@
-import { useState } from 'react';
-import { Check, Copy, Link2, ShieldAlert } from 'lucide-react';
-import type { Quiz } from '../types';
+import { useState } from "react";
+import { Check, Copy, Link2, ShieldAlert } from "lucide-react";
+import type { Quiz } from "../types";
 
 interface RecoveryCodePanelProps {
   quiz: Quiz;
   shareUrl: string;
   recoveryCode: string;
-  onDone: (action: 'play' | 'library') => void;
+  onDone: (action: "play" | "library") => void;
 }
 
 export function RecoveryCodePanel({
@@ -38,9 +38,9 @@ export function RecoveryCodePanel({
           Save your creator recovery code
         </h1>
         <p className="mt-2 text-sm leading-relaxed text-[var(--color-muted)]">
-          <strong>{quiz.title}</strong> is live. Your recovery code is shown{' '}
-          <strong>only once</strong> — we store only a secure hash and cannot recover or
-          re-display it later.
+          <strong>{quiz.title}</strong> is live. Your recovery code is shown{" "}
+          <strong>only once</strong> — we store only a secure hash and cannot
+          recover or re-display it later.
         </p>
 
         <div className="mt-6 rounded-lg border border-[var(--color-hairline)] bg-[var(--color-paper)] p-4">
@@ -68,7 +68,10 @@ export function RecoveryCodePanel({
             >
               {copiedCode ? (
                 <>
-                  <Check className="h-3.5 w-3.5 text-[var(--color-emerald-ink)]" aria-hidden="true" />
+                  <Check
+                    className="h-3.5 w-3.5 text-[var(--color-emerald-ink)]"
+                    aria-hidden="true"
+                  />
                   Code copied
                 </>
               ) : (
@@ -103,7 +106,10 @@ export function RecoveryCodePanel({
             >
               {copiedLink ? (
                 <>
-                  <Check className="h-3.5 w-3.5 text-[var(--color-emerald-ink)]" aria-hidden="true" />
+                  <Check
+                    className="h-3.5 w-3.5 text-[var(--color-emerald-ink)]"
+                    aria-hidden="true"
+                  />
                   Link copied
                 </>
               ) : (
@@ -117,11 +123,14 @@ export function RecoveryCodePanel({
         </div>
 
         <div className="mt-5 flex items-start gap-2.5 text-xs leading-relaxed text-[var(--color-muted)]">
-          <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-[var(--color-ink)]" aria-hidden="true" />
+          <ShieldAlert
+            className="mt-0.5 h-4 w-4 shrink-0 text-[var(--color-ink)]"
+            aria-hidden="true"
+          />
           <span>
-            Questions and answer keys lock automatically as soon as the first friend submits
-            answers. Presentation details (title, description, category) stay editable with
-            this code.
+            Questions and answer keys lock automatically as soon as the first
+            friend submits answers. Presentation details (title, description,
+            category) stay editable with this code.
           </span>
         </div>
 
@@ -139,7 +148,7 @@ export function RecoveryCodePanel({
           <button
             type="button"
             disabled={!savedChecked}
-            onClick={() => onDone('library')}
+            onClick={() => onDone("library")}
             className="cursor-pointer rounded-lg border border-[var(--color-hairline)] bg-[var(--color-surface)] px-4 py-2.5 text-sm font-semibold text-[var(--color-ink)] transition-colors hover:border-[#cfcfc7] disabled:cursor-not-allowed disabled:opacity-50"
           >
             Open Dashboard
@@ -147,7 +156,7 @@ export function RecoveryCodePanel({
           <button
             type="button"
             disabled={!savedChecked}
-            onClick={() => onDone('play')}
+            onClick={() => onDone("play")}
             className="cursor-pointer rounded-lg bg-[var(--color-cobalt)] px-5 py-2.5 text-sm font-semibold text-[var(--color-on-cobalt)] transition-colors hover:bg-[var(--color-cobalt-hover)] disabled:cursor-not-allowed disabled:opacity-50"
           >
             Open Quiz Link
