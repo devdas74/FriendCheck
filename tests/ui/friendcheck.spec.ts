@@ -262,6 +262,8 @@ test("creator and participant journeys work on desktop and mobile", async ({
   await expect(toast).toBeVisible();
   await expect(toast).toHaveCSS("background-color", "rgb(237, 241, 247)");
   await expect(toast).toHaveCSS("color", "rgb(16, 19, 24)");
+  // Keep transient notifications out of the saved visual checkpoint.
+  await expect(toast).toBeHidden();
 
   await expect(page.getByRole("heading", { name: quizTitle })).toBeVisible();
   await assertNoHardcodedThemeUtilities();
@@ -339,7 +341,11 @@ test("creator and participant journeys work on desktop and mobile", async ({
   await page.getByLabel("Recovery code").fill(recoveryCode!);
   await page.getByRole("button", { name: "Restore Deleted Quiz" }).click();
   await expect(page.getByRole("heading", { name: updatedTitle })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Reopen Quiz" })).toBeVisible();
+  const reopenQuiz = page.getByRole("button", { name: "Reopen Quiz" });
+  await expect(reopenQuiz).toBeVisible();
+  await expect(reopenQuiz).toBeEnabled();
+  // Wait for the restore flow and its success notification to settle before capture.
+  await expect(page.getByRole("status")).toBeHidden();
   await assertNoHardcodedThemeUtilities();
   await page.emulateMedia({ colorScheme: "light" });
   await page.screenshot({
