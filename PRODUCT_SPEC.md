@@ -1,0 +1,171 @@
+# FriendCheck — Product Specification
+
+**Status:** Planning baseline  
+**Repository:** `devdas74/FriendCheck`  
+**Working branch:** `Development`
+
+This document records the current product decisions. It is the source of truth for product behaviour. Technical implementation choices are intentionally delegated to Google AI Studio unless they affect security, privacy, cost, or an agreed user experience.
+
+## 1. Product vision
+
+FriendCheck is a mobile-first social quiz website. A person creates a quiz about themselves, shares a link with friends, and sees how well those friends know them. Friends can participate without creating accounts. Results and challenge links encourage participants to share and create their own quizzes.
+
+The product should feel quick, personal, fun, and trustworthy. It must work in modern mobile and desktop browsers, including Android and iPhone. A responsive website/PWA is preferred over a native app for the initial release.
+
+Initial audience: India. English is the initial language; the product should be designed so Hindi and other languages can be added without rebuilding the experience.
+
+## 2. Core user journeys
+
+### 2.1 Creator journey
+1. Open FriendCheck and choose to create a quiz.
+2. Choose ready-made questions, write custom questions, or mix both.
+3. Set the quiz title and a personalised welcome message.
+4. Preview the quiz and publish it.
+5. Receive a shareable quiz link and a private creator recovery code.
+6. Share the link with friends.
+7. Return to a private creator dashboard to view participants, leaderboard, and individual answers.
+8. Optionally close the quiz to new submissions.
+
+Creators should not need an account for the MVP.
+
+### 2.2 Participant journey
+1. Open a shared quiz link.
+2. See a personalised welcome page, for example, “How well do you know Rahul?”
+3. Tap Start Quiz and answer the questions.
+4. Optionally enter a nickname. If skipped, use an automatically generated guest name.
+5. Submit once.
+6. Immediately see their score and the correct answers.
+7. Share a score card that links back to the same quiz and invites others to beat their score or take the quiz.
+8. See a clear invitation to create their own quiz.
+
+Participants should not need to register or provide an email address.
+
+## 3. MVP requirements
+
+### Quiz creation
+- Support ready-made questions and custom questions.
+- Allow creators to mix ready-made and custom questions in one quiz.
+- Default quiz length: 5 questions.
+- Maximum quiz length at launch: 10 questions.
+- Each question must have a clear correct answer and a defined set of choices appropriate to the question type.
+- Provide a preview before publishing.
+- Keep the creation flow usable on a phone.
+
+### Publishing and availability
+- Every published quiz receives a hard-to-guess shareable link.
+- Quizzes do not expire automatically. Links remain active indefinitely by default.
+- Creators can manually close a quiz.
+- A closed quiz remains viewable, but new submissions are rejected with a clear explanation.
+- Do not silently delete a quiz or its results when it is closed.
+
+### Editing and fairness
+- Creators may edit presentation details such as the title and welcome text after publishing.
+- Once the first participant has submitted, questions and answer keys are locked. This protects fairness and prevents retroactive score changes.
+- Before the first submission, creators may edit questions and answers.
+- Clearly explain the lock to creators before they publish.
+
+### Participant identity and attempts
+- Nickname is optional.
+- If no nickname is supplied, generate a friendly guest name.
+- Enforce reasonable nickname length limits and basic abuse filtering.
+- The intended rule is one submission per participant per quiz.
+- Use a persistent browser-side identity or equivalent mechanism and enforce duplicate checks on the trusted side.
+- Be honest about the limitation: without accounts or stronger identity verification, a person can bypass a browser-level restriction by clearing site data or using another device/browser. Do not claim guaranteed person-level prevention.
+- Do not require a participant account.
+
+### Results
+- After submission, show the participant their score and correct answers immediately.
+- Do not expose correct answer keys to participants before submission.
+- Creator dashboard is private and must show:
+  - Participant list.
+  - Leaderboard.
+  - Individual answer review.
+- Public quiz pages must never expose creator-only dashboard data or private answer keys.
+
+### Sharing and growth loop
+- Generate a shareable score card after a participant completes a quiz.
+- Score card should link to the same quiz.
+- Example challenge: “I scored 8/10 on Rahul’s quiz. Think you know Rahul better?”
+- Provide a clear route for participants to create their own quiz.
+- Sharing must be optional and must not block access to results.
+
+## 4. Creator access and recovery
+
+- Creators can manage quizzes without registering an account.
+- On quiz creation, generate a high-entropy private recovery code.
+- Show the code once and clearly tell the creator to save it. Do not expose it in the public quiz URL.
+- Treat the code as a bearer credential: anyone possessing it may gain creator access.
+- Never log or expose the plaintext code in analytics, error messages, URLs, or public client data.
+- Store only a secure hash of the code on the trusted side.
+- Require secure verification before showing the creator dashboard or allowing edits/closure.
+- Recovery/reset behaviour is not yet settled. Do not invent an insecure reset path or promise email recovery.
+- Email recovery is a possible later enhancement, not an MVP commitment. It would require a secure recovery process and a suitable email delivery provider.
+
+## 5. Privacy, safety, and abuse prevention
+
+Collect the minimum data needed to operate the quiz. Do not require real names, phone numbers, or email addresses from participants.
+
+The implementation must:
+- Keep answer keys and creator credentials private.
+- Validate submissions and calculate scores in a trusted environment; do not trust client-calculated scores.
+- Prevent unauthorised access to creator dashboards and participant details.
+- Apply server-side validation and reasonable request limits to quiz creation and submissions.
+- Limit and filter nicknames to reduce impersonation, slurs, harassment, and unsafe content.
+- Avoid exposing internal identifiers or security credentials in public pages.
+- Provide a way to close a quiz.
+- Include a concise privacy notice explaining what is collected, why, and how long it is retained.
+- Consider data deletion and creator deletion requests before public launch.
+- Avoid collecting analytics that identify participants unless there is a clear need and appropriate disclosure.
+
+The product is social and user-generated. Plan for spam, abusive quiz titles/questions, malicious links, automated submissions, and attempts to enumerate quiz IDs. Use proportionate protections without making the normal participant journey cumbersome.
+
+## 6. Monetization — hypotheses only
+
+Potential future paid features:
+- Premium visual themes.
+- Specialised question packs.
+- Additional quiz customization.
+
+Possible low-price experiments previously discussed include ₹29, ₹49, and ₹99, but these are unvalidated ideas, not approved prices.
+
+Do not implement payment processing in the MVP. First validate that people create quizzes, share them, and return. Any later payment flow must have transparent pricing, clear purchase confirmation, and no deceptive pressure.
+
+## 7. Explicit non-goals for the MVP
+
+- Native Android or iOS applications.
+- Mandatory participant accounts.
+- Mandatory creator registration.
+- Guaranteed identity-level prevention of repeat attempts.
+- Automatic quiz expiry.
+- Paid subscriptions or payment integration.
+- Email-based account recovery.
+- Complex social network, public profile, or follower system.
+- Claims that the product will go viral or generate a particular amount of revenue.
+
+## 8. Product success signals
+
+Measure whether the core loop works before expanding features:
+- Visitors who start quiz creation.
+- Quiz creation completion rate.
+- Published quizzes that receive at least one participant.
+- Average participants per quiz.
+- Participant completion rate.
+- Score-card share actions.
+- Participants who go on to create a quiz.
+- Creator return visits to view results.
+
+Use privacy-conscious aggregate metrics. Do not make success depend on collecting unnecessary personal data.
+
+## 9. Open decisions
+
+These must be resolved through product/technical investigation rather than silently assumed:
+- Exact creator recovery and reset process.
+- Data retention and deletion policy details.
+- Whether Hindi launches with English or follows after initial validation.
+- Which ready-made question packs are included at launch and how their content is reviewed/licensed.
+- Whether any future monetization feature has enough demand to justify implementation.
+- Final hosting, database, authentication, and email choices.
+
+## 10. Decision discipline
+
+The agreed user experience and product rules in this document should not be changed without explaining the impact and asking for approval. Ordinary technical choices may be made by the implementation agent when they meet the requirements and guardrails in `AI_INSTRUCTIONS.md`.
