@@ -156,7 +156,10 @@ test("creator and participant journeys work on desktop and mobile", async ({
     .check();
   await page.emulateMedia({ colorScheme: "dark" });
   const openQuizLink = page.getByRole("button", { name: "Open Quiz Link" });
-  await expect(openQuizLink).toHaveCSS("background-color", "rgb(141, 167, 255)");
+  await expect(openQuizLink).toHaveCSS(
+    "background-color",
+    "rgb(141, 167, 255)",
+  );
   await expect(openQuizLink).toHaveCSS("color", "rgb(16, 19, 24)");
   await page.emulateMedia({ colorScheme: "light" });
   await page.getByRole("button", { name: "Open Quiz Link" }).click();
