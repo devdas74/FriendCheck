@@ -342,7 +342,7 @@ export function CreateQuizView({
             type="button"
             disabled={isSaving}
             onClick={() => onCreateQuiz(pendingPayload)}
-            className="cursor-pointer rounded-lg bg-[var(--color-cobalt)] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[var(--color-cobalt-hover)] disabled:cursor-not-allowed disabled:opacity-60"
+            className="cursor-pointer rounded-lg bg-[var(--color-cobalt)] px-5 py-2.5 text-sm font-semibold text-[var(--color-on-cobalt)] hover:bg-[var(--color-cobalt-hover)] disabled:cursor-not-allowed disabled:opacity-60"
           >
             {isSaving ? "Publishing..." : "Confirm & Publish"}
           </button>
@@ -670,7 +670,7 @@ export function CreateQuizView({
           <button
             type="submit"
             disabled={isSaving}
-            className="cursor-pointer rounded-lg bg-[var(--color-cobalt)] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[var(--color-cobalt-hover)] disabled:cursor-not-allowed disabled:opacity-60"
+            className="cursor-pointer rounded-lg bg-[var(--color-cobalt)] px-5 py-2.5 text-sm font-semibold text-[var(--color-on-cobalt)] transition-colors hover:bg-[var(--color-cobalt-hover)] disabled:cursor-not-allowed disabled:opacity-60"
           >
             {isSaving
               ? "Saving..."
