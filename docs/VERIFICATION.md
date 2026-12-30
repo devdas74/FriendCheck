@@ -26,6 +26,9 @@ The integration suite includes:
 - Concurrent first submission versus question editing.
 - Dashboard aggregates and participant pagination with 101 submissions.
 - Safe handling of malformed input and unknown API routes.
+- Deleted quiz restoration with valid and invalid recovery codes.
+- Expired quiz restoration rejection and permanent deletion of quiz/question/session/attempt records.
+- Server-side abuse filtering for quiz text and participant nicknames, including acceptance of ordinary wording.
 
 The temporary database is not the Google Cloud development database. Test data is discarded with the job.
 
@@ -37,17 +40,24 @@ It starts its own temporary PostgreSQL 16 service and runs Playwright in desktop
 
 The browser journey covers:
 - Home and create navigation.
-- Quiz creation and recovery-code display.
+- Quiz creation, private pre-publish preview, and recovery-code display only after explicit publish confirmation.
+- Preview answer-key visibility for the creator without creating a quiz or recovery code.
 - Keyboard activation of the publish action.
 - Participant quiz start and submission.
 - Creator dashboard and leaderboard.
 - Participant answer review.
 - Presentation-only editing after the first submission.
 - Creator sign-out and recovery-code re-entry.
+- Delete confirmation, 30-day restore action, and restored quiz returning private and closed.
+- Footer privacy and data-retention disclosure.
 - WhatsApp sharing link.
 - Horizontal overflow, page errors, application console errors, and failed API requests.
 
 Failure traces and test reports are uploaded for three days to help diagnose browser-only failures.
+
+## Retention verification notes
+
+The backend test suite ages a deleted test quiz past 30 days, confirms the restore endpoint rejects it, invokes the bounded purge service, and verifies that the quiz and its linked child rows are removed. The UI journey verifies the creator-facing delete and restore path. The cleanup worker runs at startup and hourly while an application instance is alive; a scale-to-zero platform can delay physical purge until the next startup, but cannot extend the recovery window.
 
 ## Release procedure
 
