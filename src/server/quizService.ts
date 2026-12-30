@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gt, isNull, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, inArray, isNull, sql } from 'drizzle-orm';
 import { db } from '../db/index.ts';
 import {
   attemptAnswers,
@@ -155,6 +155,12 @@ export interface CreatorDashboardDto {
   };
   leaderboard: LeaderboardEntryDto[];
   participants: CreatorParticipantDto[];
+  participantPagination: {
+    page: number;
+    pageSize: number;
+    totalParticipants: number;
+    totalPages: number;
+  };
 }
 
 function defaultCoverForCategory(category: string): 'hero' | 'weekend' | 'music' | 'food' {
@@ -748,13 +754,52 @@ export async function getCreatorQuizDetails(
   }
 }
 
+const CREATOR_PARTICIPANT_PAGE_SIZE = 25;
+
 export async function getCreatorDashboard(
   slug: string,
   rawSessionToken: string | undefined,
+  requestedPage = 1,
 ): Promise<CreatorDashboardDto> {
   const quiz = await getCreatorQuizDetails(slug, rawSessionToken);
+  const page = Number.isSafeInteger(requestedPage) && requestedPage > 0
+    ? Math.min(requestedPage, 100000)
+    : 1;
+  const offset = (page - 1) * CREATOR_PARTICIPANT_PAGE_SIZE;
 
   try {
+    const [aggregate] = await db
+      .select({
+        totalSubmissions: sql<number>`count(*)::int`,
+        averagePercentage: sql<number | null>`round(avg(${attempts.percentage}))::int`,
+        highestScore: sql<number | null>`max(${attempts.score})::int`,
+        fastestDurationSeconds: sql<number | null>`min(${attempts.durationSeconds})::int`,
+      })
+      .from(attempts)
+      .where(eq(attempts.quizId, quiz.id));
+
+    const totalSubmissions = Number(aggregate?.totalSubmissions ?? 0);
+    const totalPages = Math.max(1, Math.ceil(totalSubmissions / CREATOR_PARTICIPANT_PAGE_SIZE));
+
+    const rankingRows = await db
+      .select({
+        playerName: attempts.playerName,
+        score: attempts.score,
+        totalQuestions: attempts.totalQuestions,
+        percentage: attempts.percentage,
+        durationSeconds: attempts.durationSeconds,
+        completedAt: attempts.completedAt,
+      })
+      .from(attempts)
+      .where(eq(attempts.quizId, quiz.id))
+      .orderBy(
+        desc(attempts.percentage),
+        desc(attempts.score),
+        asc(attempts.durationSeconds),
+        asc(attempts.completedAt),
+      )
+      .limit(50);
+
     const attemptRows = await db
       .select({
         id: attempts.id,
@@ -767,22 +812,12 @@ export async function getCreatorDashboard(
       })
       .from(attempts)
       .where(eq(attempts.quizId, quiz.id))
-      .orderBy(desc(attempts.completedAt))
-      .limit(100);
+      .orderBy(desc(attempts.completedAt), desc(attempts.id))
+      .limit(CREATOR_PARTICIPANT_PAGE_SIZE)
+      .offset(offset);
 
     const questionById = new Map(quiz.questions.map((q) => [q.id, q]));
-
-    const ranked = [...attemptRows]
-      .sort(
-        (a, b) =>
-          b.percentage - a.percentage ||
-          b.score - a.score ||
-          a.durationSeconds - b.durationSeconds ||
-          a.completedAt.getTime() - b.completedAt.getTime(),
-      )
-      .slice(0, 50);
-
-    let answersByAttempt = new Map<
+    const answersByAttempt = new Map<
       string,
       Array<{
         questionId: string;
@@ -803,8 +838,7 @@ export async function getCreatorDashboard(
           isCorrect: attemptAnswers.isCorrect,
         })
         .from(attemptAnswers)
-        .innerJoin(attempts, eq(attemptAnswers.attemptId, attempts.id))
-        .where(eq(attempts.quizId, quiz.id));
+        .where(inArray(attemptAnswers.attemptId, attemptRows.map((row) => row.id)));
 
       for (const ans of answerRows) {
         const q = questionById.get(ans.questionId);
@@ -821,7 +855,6 @@ export async function getCreatorDashboard(
         answersByAttempt.set(ans.attemptId, list);
       }
 
-      // Sort each participant's answers by question position
       for (const [attemptId, list] of answersByAttempt.entries()) {
         list.sort(
           (a, b) =>
@@ -832,34 +865,15 @@ export async function getCreatorDashboard(
       }
     }
 
-    const totalSubmissions = quiz.submissionCount;
-    const averagePercentage =
-      attemptRows.length > 0
-        ? Math.round(
-            attemptRows.reduce((sum, item) => sum + item.percentage, 0) / attemptRows.length,
-          )
-        : null;
-    const highestScore =
-      attemptRows.length > 0
-        ? attemptRows.reduce((max, item) => Math.max(max, item.score), 0)
-        : null;
-    const fastestDurationSeconds =
-      attemptRows.length > 0
-        ? attemptRows.reduce(
-            (min, item) => Math.min(min, item.durationSeconds),
-            attemptRows[0].durationSeconds,
-          )
-        : null;
-
     return {
       quiz,
       stats: {
         totalSubmissions,
-        averagePercentage,
-        highestScore,
-        fastestDurationSeconds,
+        averagePercentage: aggregate?.averagePercentage ?? null,
+        highestScore: aggregate?.highestScore ?? null,
+        fastestDurationSeconds: aggregate?.fastestDurationSeconds ?? null,
       },
-      leaderboard: mapRankings(ranked),
+      leaderboard: mapRankings(rankingRows),
       participants: attemptRows.map((row) => ({
         attemptId: row.id,
         playerName: row.playerName,
@@ -870,6 +884,12 @@ export async function getCreatorDashboard(
         completedAt: row.completedAt.toISOString(),
         answers: answersByAttempt.get(row.id) ?? [],
       })),
+      participantPagination: {
+        page: Math.min(page, totalPages),
+        pageSize: CREATOR_PARTICIPANT_PAGE_SIZE,
+        totalParticipants: totalSubmissions,
+        totalPages,
+      },
     };
   } catch (error) {
     console.error('Failed to load creator dashboard:', error);
