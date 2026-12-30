@@ -410,6 +410,78 @@ describe('FriendCheck backend security & workflows', () => {
     assert.ok(!(myAfterDel.json['quizzes'] as Array<{ slug: string }>).some((q) => q.slug === privateSlug));
   });
 
+  test('creator dashboard aggregates all submissions and paginates participant answers', async () => {
+    const creatorJar = new CookieJar();
+    const created = await apiFetch(
+      '/api/quizzes',
+      {
+        method: 'POST',
+        body: JSON.stringify({
+          title: 'Dashboard Pagination Test',
+          category: 'Friendship',
+          creatorName: 'DashboardTester',
+          questions: sampleQuestions(),
+        }),
+      },
+      creatorJar,
+    );
+    assert.equal(created.res.status, 201);
+    const slug = created.json['quiz'].slug as string;
+    createdSlugsToCleanup.push({ slug, jar: creatorJar });
+
+    const publicQuiz = await apiFetch(`/api/quizzes/${slug}`);
+    assert.equal(publicQuiz.res.status, 200);
+    const questions = publicQuiz.json['quiz'].questions as Array<{ id: string }>;
+
+    // Use a distinct simulated client address per participant so this fixture
+    // exercises dashboard scale without exhausting the per-IP request limits.
+    for (let i = 0; i < 101; i += 1) {
+      const playerJar = new CookieJar();
+      const headers = { 'X-Forwarded-For': `198.51.100.${i + 1}` };
+      const started = await apiFetch(
+        `/api/quizzes/${slug}/play`,
+        { method: 'POST', headers },
+        playerJar,
+      );
+      assert.equal(started.res.status, 200, `participant ${i + 1} could not start`);
+
+      const answers = questions.map((question, index) => ({
+        questionId: question.id,
+        selectedOptionIndex: i === 100 ? [0, 1, 2][index] : [1, 0, 0][index],
+      }));
+      const submitted = await apiFetch(
+        `/api/quizzes/${slug}/attempts`,
+        {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({ playerName: `Participant ${i + 1}`, answers }),
+        },
+        playerJar,
+      );
+      assert.equal(submitted.res.status, 201, `participant ${i + 1} could not submit`);
+    }
+
+    const firstPage = await apiFetch(`/api/quizzes/${slug}/dashboard?page=1`, {}, creatorJar);
+    assert.equal(firstPage.res.status, 200);
+    assert.equal(firstPage.json['stats'].totalSubmissions, 101);
+    assert.equal(firstPage.json['stats'].averagePercentage, 1);
+    assert.equal(firstPage.json['stats'].highestScore, 3);
+    assert.equal(firstPage.json['leaderboard'][0].score, 3);
+    assert.equal(firstPage.json['participants'].length, 25);
+    assert.equal(firstPage.json['participantPagination'].totalParticipants, 101);
+    assert.equal(firstPage.json['participantPagination'].totalPages, 5);
+
+    const lastPage = await apiFetch(`/api/quizzes/${slug}/dashboard?page=5`, {}, creatorJar);
+    assert.equal(lastPage.res.status, 200);
+    assert.equal(lastPage.json['participants'].length, 1);
+    assert.equal(lastPage.json['participantPagination'].page, 5);
+
+    const outOfRange = await apiFetch(`/api/quizzes/${slug}/dashboard?page=999`, {}, creatorJar);
+    assert.equal(outOfRange.res.status, 200);
+    assert.equal(outOfRange.json['participants'].length, 1);
+    assert.equal(outOfRange.json['participantPagination'].page, 5);
+  });
+
   test('concurrent first submission and question edit serialize cleanly', async () => {
     const creatorJar = new CookieJar();
     const playerJar = new CookieJar();
