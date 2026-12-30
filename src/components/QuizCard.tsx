@@ -1,7 +1,7 @@
-import { useState } from 'react';
-import { ArrowRight, Check, Link2 } from 'lucide-react';
-import type { Quiz } from '../types';
-import { COVER_IMAGES } from '../data/starterQuizzes';
+import { useState } from "react";
+import { ArrowRight, Check, Link2 } from "lucide-react";
+import type { Quiz } from "../types";
+import { COVER_IMAGES } from "../data/starterQuizzes";
 
 interface QuizCardProps {
   quiz: Quiz;
@@ -10,7 +10,12 @@ interface QuizCardProps {
   onCopyLink: (quiz: Quiz) => void;
 }
 
-export function QuizCard({ quiz, attemptCount, onPlay, onCopyLink }: QuizCardProps) {
+export function QuizCard({
+  quiz,
+  attemptCount,
+  onPlay,
+  onCopyLink,
+}: QuizCardProps) {
   const [imgFailed, setImgFailed] = useState(false);
   const [copied, setCopied] = useState(false);
   const imageSrc = quiz.coverKey ? COVER_IMAGES[quiz.coverKey] : undefined;
@@ -49,15 +54,19 @@ export function QuizCard({ quiz, attemptCount, onPlay, onCopyLink }: QuizCardPro
           <span>{quiz.category}</span>
           <span aria-hidden="true">·</span>
           <span className="tabular-nums">
-            {quiz.questionCount ?? quiz.questions.length}{' '}
-            {(quiz.questionCount ?? quiz.questions.length) === 1 ? 'question' : 'questions'}
+            {quiz.questionCount ?? quiz.questions.length}{" "}
+            {(quiz.questionCount ?? quiz.questions.length) === 1
+              ? "question"
+              : "questions"}
           </span>
           {(quiz.submissionCount ?? attemptCount) > 0 && (
             <>
               <span aria-hidden="true">·</span>
               <span className="tabular-nums">
-                {quiz.submissionCount ?? attemptCount}{' '}
-                {(quiz.submissionCount ?? attemptCount) === 1 ? 'play' : 'plays'}
+                {quiz.submissionCount ?? attemptCount}{" "}
+                {(quiz.submissionCount ?? attemptCount) === 1
+                  ? "play"
+                  : "plays"}
               </span>
             </>
           )}
@@ -88,7 +97,10 @@ export function QuizCard({ quiz, attemptCount, onPlay, onCopyLink }: QuizCardPro
           >
             {copied ? (
               <>
-                <Check className="h-3.5 w-3.5 text-[var(--color-emerald-ink)]" aria-hidden="true" />
+                <Check
+                  className="h-3.5 w-3.5 text-[var(--color-emerald-ink)]"
+                  aria-hidden="true"
+                />
                 Copied
               </>
             ) : (

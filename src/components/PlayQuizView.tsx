@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -12,22 +12,22 @@ import {
   Volume2,
   VolumeX,
   X,
-} from 'lucide-react';
-import type { Quiz, QuizAttempt, ServerAttemptResult } from '../types';
+} from "lucide-react";
+import type { Quiz, QuizAttempt, ServerAttemptResult } from "../types";
 import {
   ApiError,
   apiGetMyResult,
   apiStartPlaySession,
   apiSubmitAttempt,
-} from '../utils/api';
+} from "../utils/api";
 import {
   buildChallengeMessage,
   buildShareUrl,
   buildWhatsAppShareUrl,
   formatDuration,
-} from '../utils/share';
-import { playTone } from '../utils/sound';
-import { EN_COPY } from '../i18n/en';
+} from "../utils/share";
+import { playTone } from "../utils/sound";
+import { EN_COPY } from "../i18n/en";
 
 interface PlayQuizViewProps {
   quiz: Quiz;
@@ -39,7 +39,7 @@ interface PlayQuizViewProps {
   onCopyLink: (quiz: Quiz) => void;
 }
 
-type Stage = 'intro' | 'active' | 'results';
+type Stage = "intro" | "active" | "results";
 
 export function PlayQuizView({
   quiz,
@@ -50,8 +50,8 @@ export function PlayQuizView({
   onViewLeaderboard,
   onCopyLink,
 }: PlayQuizViewProps) {
-  const isBackendQuiz = quiz.source === 'backend' && Boolean(quiz.slug);
-  const [stage, setStage] = useState<Stage>('intro');
+  const isBackendQuiz = quiz.source === "backend" && Boolean(quiz.slug);
+  const [stage, setStage] = useState<Stage>("intro");
   const [playerName, setPlayerName] = useState(defaultPlayerName);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [selectedAnswers, setSelectedAnswers] = useState<number[]>([]);
@@ -63,7 +63,9 @@ export function PlayQuizView({
   const [loadingOwnResult, setLoadingOwnResult] = useState(false);
   const [copiedChallenge, setCopiedChallenge] = useState(false);
   const [lastAttempt, setLastAttempt] = useState<QuizAttempt | null>(null);
-  const [serverResult, setServerResult] = useState<ServerAttemptResult | null>(null);
+  const [serverResult, setServerResult] = useState<ServerAttemptResult | null>(
+    null,
+  );
   const starterStartedAtRef = useRef<number>(Date.now());
 
   // Automatically restore participant's own result when revisiting a completed backend quiz
@@ -75,7 +77,7 @@ export function PlayQuizView({
       .then((res) => {
         if (!cancelled) {
           setServerResult(res);
-          setStage('results');
+          setStage("results");
         }
       })
       .catch(() => {
@@ -97,7 +99,7 @@ export function PlayQuizView({
   const isLastQuestion = currentIndex === quiz.questions.length - 1;
 
   const progressPercent = useMemo(() => {
-    if (stage === 'results') return 100;
+    if (stage === "results") return 100;
     if (quiz.questions.length === 0) return 0;
     const completed = hasAnsweredCurrent ? currentIndex + 1 : currentIndex;
     return Math.round((completed / quiz.questions.length) * 100);
@@ -106,7 +108,9 @@ export function PlayQuizView({
   const quizLeaderboard = useMemo(() => {
     return existingAttempts
       .filter((a) => a.quizId === quiz.id)
-      .sort((a, b) => b.score - a.score || a.durationSeconds - b.durationSeconds)
+      .sort(
+        (a, b) => b.score - a.score || a.durationSeconds - b.durationSeconds,
+      )
       .slice(0, 5);
   }, [existingAttempts, quiz.id]);
 
@@ -127,16 +131,18 @@ export function PlayQuizView({
           const own = await apiGetMyResult(quiz.slug).catch(() => null);
           if (own) {
             setServerResult(own);
-            setStage('results');
+            setStage("results");
             return;
           }
           setStartError(EN_COPY.play.alreadySubmittedBody);
           return;
         }
-        setStage('active');
+        setStage("active");
       } catch (err) {
         setStartError(
-          err instanceof ApiError ? err.message : 'Could not start this quiz right now.',
+          err instanceof ApiError
+            ? err.message
+            : "Could not start this quiz right now.",
         );
       } finally {
         setIsStarting(false);
@@ -145,17 +151,17 @@ export function PlayQuizView({
     }
 
     starterStartedAtRef.current = Date.now();
-    setStage('active');
+    setStage("active");
   };
 
   const handleSelectOption = useCallback(
     (optionIndex: number) => {
-      if (stage !== 'active' || !currentQuestion) return;
+      if (stage !== "active" || !currentQuestion) return;
       if (!isBackendQuiz && hasAnsweredCurrent) return;
 
       if (!isBackendQuiz && currentQuestion.correctIndex !== undefined) {
         const isCorrect = optionIndex === currentQuestion.correctIndex;
-        playTone(isCorrect ? 'correct' : 'wrong', muted);
+        playTone(isCorrect ? "correct" : "wrong", muted);
       }
 
       setSelectedAnswers((prev) => {
@@ -164,7 +170,14 @@ export function PlayQuizView({
         return next;
       });
     },
-    [stage, hasAnsweredCurrent, currentQuestion, muted, currentIndex, isBackendQuiz],
+    [
+      stage,
+      hasAnsweredCurrent,
+      currentQuestion,
+      muted,
+      currentIndex,
+      isBackendQuiz,
+    ],
   );
 
   const handleNext = useCallback(async () => {
@@ -200,13 +213,13 @@ export function PlayQuizView({
           answers: result.breakdown.map((b) => b.selectedOptionIndex),
           completedAt: result.completedAt,
         });
-        playTone('finish', muted);
-        setStage('results');
+        playTone("finish", muted);
+        setStage("results");
       } catch (error) {
         const message =
           error instanceof ApiError
             ? error.message
-            : 'Could not submit your answers. Please try again.';
+            : "Could not submit your answers. Please try again.";
         setSubmitError(message);
       } finally {
         setIsSubmitting(false);
@@ -239,8 +252,8 @@ export function PlayQuizView({
     };
     setLastAttempt(attempt);
     onSaveAttempt(attempt);
-    playTone('finish', muted);
-    setStage('results');
+    playTone("finish", muted);
+    setStage("results");
   }, [
     hasAnsweredCurrent,
     isSubmitting,
@@ -254,25 +267,34 @@ export function PlayQuizView({
   ]);
 
   useEffect(() => {
-    if (stage !== 'active') return;
+    if (stage !== "active") return;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) {
+      if (
+        event.target instanceof HTMLInputElement ||
+        event.target instanceof HTMLTextAreaElement
+      ) {
         return;
       }
-      if (['1', '2', '3', '4'].includes(event.key)) {
+      if (["1", "2", "3", "4"].includes(event.key)) {
         const idx = Number(event.key) - 1;
         if (currentQuestion && idx < currentQuestion.options.length) {
           event.preventDefault();
           handleSelectOption(idx);
         }
-      } else if (hasAnsweredCurrent && event.key === 'Enter') {
+      } else if (hasAnsweredCurrent && event.key === "Enter") {
         event.preventDefault();
         void handleNext();
       }
     };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [stage, hasAnsweredCurrent, currentQuestion, handleSelectOption, handleNext]);
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [
+    stage,
+    hasAnsweredCurrent,
+    currentQuestion,
+    handleSelectOption,
+    handleNext,
+  ]);
 
   const handleRestart = () => {
     setSelectedAnswers([]);
@@ -280,15 +302,15 @@ export function PlayQuizView({
     setLastAttempt(null);
     setServerResult(null);
     starterStartedAtRef.current = Date.now();
-    setStage('active');
+    setStage("active");
   };
 
   const verdictLabel = (percentage: number) => {
-    if (percentage === 100) return 'Perfect read. You know every detail.';
-    if (percentage >= 80) return 'Close friend territory.';
-    if (percentage >= 60) return 'Solid read with a couple surprises.';
-    if (percentage >= 40) return 'Time to catch up over coffee.';
-    return 'Plenty left to learn next hangout.';
+    if (percentage === 100) return "Perfect read. You know every detail.";
+    if (percentage >= 80) return "Close friend territory.";
+    if (percentage >= 60) return "Solid read with a couple surprises.";
+    if (percentage >= 40) return "Time to catch up over coffee.";
+    return "Plenty left to learn next hangout.";
   };
 
   const summary = serverResult ?? lastAttempt;
@@ -301,8 +323,9 @@ export function PlayQuizView({
         summary.percentage,
         shareUrl,
       )
-    : '';
-  const canNativeShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
+    : "";
+  const canNativeShare =
+    typeof navigator !== "undefined" && typeof navigator.share === "function";
 
   const handleCopyChallenge = () => {
     if (!challengeText) return;
@@ -341,11 +364,11 @@ export function PlayQuizView({
         </button>
 
         <div className="flex items-center gap-3">
-          {stage === 'active' && (
+          {stage === "active" && (
             <button
               type="button"
               onClick={() => setMuted((prev) => !prev)}
-              aria-label={muted ? 'Unmute sounds' : 'Mute sounds'}
+              aria-label={muted ? "Unmute sounds" : "Mute sounds"}
               className="inline-flex cursor-pointer items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium text-[var(--color-muted)] transition-colors hover:bg-[var(--color-hover-surface)] hover:text-[var(--color-ink)]"
             >
               {muted ? (
@@ -378,13 +401,14 @@ export function PlayQuizView({
         </section>
       )}
 
-      {!loadingOwnResult && stage === 'intro' && (
+      {!loadingOwnResult && stage === "intro" && (
         <section className="animate-rise rounded-xl border border-[var(--color-hairline)] bg-[var(--color-surface)] p-6 sm:p-8">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[var(--color-muted)]">
             <span>{quiz.category}</span>
             <span aria-hidden="true">·</span>
             <span className="tabular-nums">
-              {quiz.questions.length} {quiz.questions.length === 1 ? 'question' : 'questions'}
+              {quiz.questions.length}{" "}
+              {quiz.questions.length === 1 ? "question" : "questions"}
             </span>
             <span aria-hidden="true">·</span>
             <span>By {quiz.creatorName}</span>
@@ -425,7 +449,9 @@ export function PlayQuizView({
               <p className="font-semibold text-[var(--color-crimson-ink)]">
                 {EN_COPY.play.closedHeading}
               </p>
-              <p className="text-[var(--color-muted)]">{EN_COPY.play.closedBody}</p>
+              <p className="text-[var(--color-muted)]">
+                {EN_COPY.play.closedBody}
+              </p>
               <button
                 type="button"
                 onClick={() => onViewLeaderboard(quiz)}
@@ -435,13 +461,19 @@ export function PlayQuizView({
               </button>
             </div>
           ) : (
-            <form onSubmit={(e) => void handleStart(e)} className="mt-8 space-y-4">
+            <form
+              onSubmit={(e) => void handleStart(e)}
+              className="mt-8 space-y-4"
+            >
               <div>
                 <label
                   htmlFor="player-name"
                   className="block text-sm font-medium text-[var(--color-ink)]"
                 >
-                  Nickname <span className="font-normal text-[var(--color-muted)]">(optional)</span>
+                  Nickname{" "}
+                  <span className="font-normal text-[var(--color-muted)]">
+                    (optional)
+                  </span>
                 </label>
                 <input
                   id="player-name"
@@ -469,7 +501,7 @@ export function PlayQuizView({
                 disabled={isStarting}
                 className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-[var(--color-cobalt)] px-5 py-3 text-sm font-semibold text-[var(--color-on-cobalt)] transition-colors hover:bg-[var(--color-cobalt-hover)] disabled:opacity-60 sm:w-auto"
               >
-                {isStarting ? 'Starting...' : 'Start Quiz'}
+                {isStarting ? "Starting..." : "Start Quiz"}
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </button>
             </form>
@@ -482,7 +514,10 @@ export function PlayQuizView({
               </h2>
               <ul className="mt-3 divide-y divide-[var(--color-hairline)] text-sm">
                 {quizLeaderboard.map((entry, idx) => (
-                  <li key={entry.id} className="flex items-center justify-between py-2">
+                  <li
+                    key={entry.id}
+                    className="flex items-center justify-between py-2"
+                  >
                     <span className="text-[var(--color-ink)]">
                       <span className="mr-2.5 font-medium text-[var(--color-muted)] tabular-nums">
                         {idx + 1}.
@@ -500,13 +535,13 @@ export function PlayQuizView({
         </section>
       )}
 
-      {!loadingOwnResult && stage === 'active' && currentQuestion && (
+      {!loadingOwnResult && stage === "active" && currentQuestion && (
         <section className="animate-rise rounded-xl border border-[var(--color-hairline)] bg-[var(--color-surface)] p-6 sm:p-8">
           <div className="flex items-center justify-between text-xs font-medium text-[var(--color-muted)]">
             <span className="tabular-nums">
               Question {currentIndex + 1} of {quiz.questions.length}
             </span>
-            <span>{playerName.trim() || 'Guest player'}</span>
+            <span>{playerName.trim() || "Guest player"}</span>
           </div>
 
           <div
@@ -531,27 +566,27 @@ export function PlayQuizView({
                 isStarterRevealed && optionIdx === currentQuestion.correctIndex;
 
               let buttonStyle =
-                'border-[var(--color-hairline)] bg-[var(--color-paper)] text-[var(--color-ink)] hover:border-[var(--color-hover-border)] hover:bg-[var(--color-hover-surface)]';
+                "border-[var(--color-hairline)] bg-[var(--color-paper)] text-[var(--color-ink)] hover:border-[var(--color-hover-border)] hover:bg-[var(--color-hover-surface)]";
               let statusText: string | null = null;
 
               if (isBackendQuiz) {
                 if (isSelected) {
                   buttonStyle =
-                    'border-[var(--color-cobalt)] bg-[var(--color-cobalt-soft)] text-[var(--color-ink)]';
-                  statusText = 'Selected';
+                    "border-[var(--color-cobalt)] bg-[var(--color-cobalt-soft)] text-[var(--color-ink)]";
+                  statusText = "Selected";
                 }
               } else if (isStarterRevealed) {
                 if (isCorrectOption) {
                   buttonStyle =
-                    'border-[var(--color-emerald-ink)] bg-[var(--color-emerald-soft)] text-[var(--color-ink)]';
-                  statusText = isSelected ? 'Correct' : 'Answer';
+                    "border-[var(--color-emerald-ink)] bg-[var(--color-emerald-soft)] text-[var(--color-ink)]";
+                  statusText = isSelected ? "Correct" : "Answer";
                 } else if (isSelected && !isCorrectOption) {
                   buttonStyle =
-                    'border-[var(--color-crimson-ink)] bg-[var(--color-crimson-soft)] text-[var(--color-ink)]';
-                  statusText = 'Missed';
+                    "border-[var(--color-crimson-ink)] bg-[var(--color-crimson-soft)] text-[var(--color-ink)]";
+                  statusText = "Missed";
                 } else {
                   buttonStyle =
-                    'border-[var(--color-hairline)] bg-[var(--color-surface)] text-[var(--color-muted)] opacity-75';
+                    "border-[var(--color-hairline)] bg-[var(--color-surface)] text-[var(--color-muted)] opacity-75";
                 }
               }
 
@@ -574,10 +609,10 @@ export function PlayQuizView({
                     <span
                       className={`inline-flex shrink-0 items-center gap-1 text-xs font-semibold ${
                         isBackendQuiz
-                          ? 'text-[var(--color-cobalt)]'
+                          ? "text-[var(--color-cobalt)]"
                           : isCorrectOption
-                            ? 'text-[var(--color-emerald-ink)]'
-                            : 'text-[var(--color-crimson-ink)]'
+                            ? "text-[var(--color-emerald-ink)]"
+                            : "text-[var(--color-crimson-ink)]"
                       }`}
                     >
                       {isBackendQuiz ? (
@@ -608,21 +643,22 @@ export function PlayQuizView({
             <div className="mt-6 flex flex-col gap-4 border-t border-[var(--color-hairline)] pt-5 sm:flex-row sm:items-center sm:justify-between">
               <div className="text-sm leading-relaxed text-[var(--color-muted)]">
                 {isBackendQuiz ? (
-                  'Answers are scored securely on the server when you submit the final question.'
+                  "Answers are scored securely on the server when you submit the final question."
                 ) : (
                   <>
                     <span
                       className={`mr-1.5 font-semibold ${
                         chosenOption === currentQuestion.correctIndex
-                          ? 'text-[var(--color-emerald-ink)]'
-                          : 'text-[var(--color-crimson-ink)]'
+                          ? "text-[var(--color-emerald-ink)]"
+                          : "text-[var(--color-crimson-ink)]"
                       }`}
                     >
                       {chosenOption === currentQuestion.correctIndex
-                        ? 'Spot on.'
-                        : 'Not quite.'}
+                        ? "Spot on."
+                        : "Not quite."}
                     </span>
-                    {currentQuestion.note || 'Move on to the next question when ready.'}
+                    {currentQuestion.note ||
+                      "Move on to the next question when ready."}
                   </>
                 )}
               </div>
@@ -634,10 +670,10 @@ export function PlayQuizView({
                 className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-[var(--color-cobalt)] px-5 py-2.5 text-sm font-semibold text-[var(--color-on-cobalt)] transition-colors hover:bg-[var(--color-cobalt-hover)] whitespace-nowrap shrink-0 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {isSubmitting
-                  ? 'Scoring...'
+                  ? "Scoring..."
                   : isLastQuestion
-                    ? 'Submit & See Results'
-                    : 'Next Question'}
+                    ? "Submit & See Results"
+                    : "Next Question"}
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
@@ -645,7 +681,7 @@ export function PlayQuizView({
         </section>
       )}
 
-      {!loadingOwnResult && stage === 'results' && summary && (
+      {!loadingOwnResult && stage === "results" && summary && (
         <section className="animate-rise space-y-6">
           {/* Shareable Score Card */}
           <div className="overflow-hidden rounded-xl border border-[var(--color-hairline)] bg-[var(--color-surface)]">
@@ -692,7 +728,10 @@ export function PlayQuizView({
                 >
                   {copiedChallenge ? (
                     <>
-                      <Check className="h-4 w-4 text-[var(--color-emerald-ink)]" aria-hidden="true" />
+                      <Check
+                        className="h-4 w-4 text-[var(--color-emerald-ink)]"
+                        aria-hidden="true"
+                      />
                       Copied Challenge
                     </>
                   ) : (
@@ -743,7 +782,10 @@ export function PlayQuizView({
             <ol className="mt-4 divide-y divide-[var(--color-hairline)]">
               {serverResult
                 ? serverResult.breakdown.map((item, idx) => (
-                    <li key={item.questionId} className="py-4 first:pt-0 last:pb-0">
+                    <li
+                      key={item.questionId}
+                      className="py-4 first:pt-0 last:pb-0"
+                    >
                       <div className="flex items-start justify-between gap-4">
                         <p className="text-sm font-semibold text-[var(--color-ink)]">
                           <span className="mr-2 text-[var(--color-muted)] tabular-nums">
@@ -754,21 +796,21 @@ export function PlayQuizView({
                         <span
                           className={`shrink-0 text-xs font-semibold ${
                             item.isCorrect
-                              ? 'text-[var(--color-emerald-ink)]'
-                              : 'text-[var(--color-crimson-ink)]'
+                              ? "text-[var(--color-emerald-ink)]"
+                              : "text-[var(--color-crimson-ink)]"
                           }`}
                         >
-                          {item.isCorrect ? 'Correct' : 'Missed'}
+                          {item.isCorrect ? "Correct" : "Missed"}
                         </span>
                       </div>
                       <p className="mt-1.5 pl-5 text-sm text-[var(--color-muted)]">
-                        Your pick:{' '}
+                        Your pick:{" "}
                         <span className="text-[var(--color-ink)]">
-                          {item.options[item.selectedOptionIndex] ?? '—'}
+                          {item.options[item.selectedOptionIndex] ?? "—"}
                         </span>
                         {!item.isCorrect && (
                           <>
-                            {' · '}Answer:{' '}
+                            {" · "}Answer:{" "}
                             <span className="font-medium text-[var(--color-emerald-ink)]">
                               {item.options[item.correctOptionIndex]}
                             </span>
@@ -787,7 +829,10 @@ export function PlayQuizView({
                     const picked = lastAttempt.answers[idx];
                     const correct = picked === question.correctIndex;
                     return (
-                      <li key={question.id} className="py-4 first:pt-0 last:pb-0">
+                      <li
+                        key={question.id}
+                        className="py-4 first:pt-0 last:pb-0"
+                      >
                         <div className="flex items-start justify-between gap-4">
                           <p className="text-sm font-semibold text-[var(--color-ink)]">
                             <span className="mr-2 text-[var(--color-muted)] tabular-nums">
@@ -798,21 +843,21 @@ export function PlayQuizView({
                           <span
                             className={`shrink-0 text-xs font-semibold ${
                               correct
-                                ? 'text-[var(--color-emerald-ink)]'
-                                : 'text-[var(--color-crimson-ink)]'
+                                ? "text-[var(--color-emerald-ink)]"
+                                : "text-[var(--color-crimson-ink)]"
                             }`}
                           >
-                            {correct ? 'Correct' : 'Missed'}
+                            {correct ? "Correct" : "Missed"}
                           </span>
                         </div>
                         <p className="mt-1.5 pl-5 text-sm text-[var(--color-muted)]">
-                          Your pick:{' '}
+                          Your pick:{" "}
                           <span className="text-[var(--color-ink)]">
-                            {question.options[picked] ?? '—'}
+                            {question.options[picked] ?? "—"}
                           </span>
                           {!correct && question.correctIndex !== undefined && (
                             <>
-                              {' · '}Answer:{' '}
+                              {" · "}Answer:{" "}
                               <span className="font-medium text-[var(--color-emerald-ink)]">
                                 {question.options[question.correctIndex]}
                               </span>
