@@ -208,7 +208,7 @@ export function CreatorDashboardView({
               <span className="max-w-xs text-xs font-medium text-[var(--color-crimson-ink)]">
                 Delete now? The quiz will be hidden and closed. You can restore
                 it with your recovery code within 30 days; after that, its quiz
-                and participant records are permanently deleted.
+                and participant records are permanently deleted. If you lose the recovery code, restoration is not possible.
               </span>
               <button
                 type="button"
