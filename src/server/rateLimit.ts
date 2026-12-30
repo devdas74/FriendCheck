@@ -104,6 +104,11 @@ export function createPersistentRateLimiter(options: {
   windowMs: number;
   maxRequests: number;
   keyFn?: (req: Request) => string;
+  consume?: (
+    key: string,
+    now: Date,
+    nextReset: Date,
+  ) => Promise<{ count: number; resetAt: Date } | null | undefined>;
 }) {
   return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     const clientPart = options.keyFn ? options.keyFn(req) : getTrustedClientIp(req);
@@ -112,23 +117,26 @@ export function createPersistentRateLimiter(options: {
     const nextReset = new Date(now.getTime() + options.windowMs);
 
     try {
-      const result = await db
-        .insert(rateLimits)
-        .values({
-          key,
-          count: 1,
-          resetAt: nextReset,
-        })
-        .onConflictDoUpdate({
-          target: rateLimits.key,
-          set: {
-            count: sql`CASE WHEN ${rateLimits.resetAt} <= ${now} THEN 1 ELSE ${rateLimits.count} + 1 END`,
-            resetAt: sql`CASE WHEN ${rateLimits.resetAt} <= ${now} THEN ${nextReset} ELSE ${rateLimits.resetAt} END`,
-          },
-        })
-        .returning({ count: rateLimits.count, resetAt: rateLimits.resetAt });
+      const row = options.consume
+        ? await options.consume(key, now, nextReset)
+        : (
+            await db
+              .insert(rateLimits)
+              .values({
+                key,
+                count: 1,
+                resetAt: nextReset,
+              })
+              .onConflictDoUpdate({
+                target: rateLimits.key,
+                set: {
+                  count: sql`CASE WHEN ${rateLimits.resetAt} <= ${now} THEN 1 ELSE ${rateLimits.count} + 1 END`,
+                  resetAt: sql`CASE WHEN ${rateLimits.resetAt} <= ${now} THEN ${nextReset} ELSE ${rateLimits.resetAt} END`,
+                },
+              })
+              .returning({ count: rateLimits.count, resetAt: rateLimits.resetAt })
+          )[0];
 
-      const row = result[0];
       if (!row) {
         throw new Error('Persistent rate limiter did not return an updated bucket.');
       }
