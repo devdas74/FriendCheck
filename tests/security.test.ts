@@ -1004,6 +1004,19 @@ describe("FriendCheck backend security & workflows", () => {
     assert.equal(abusiveCreate.res.status, 400);
     assert.match(String(abusiveCreate.json["error"]), /abusive|threatening/i);
 
+    const abusiveQuestions = sampleQuestions();
+    abusiveQuestions[0].prompt = "You are an asshole";
+    const abusiveQuestionCreate = await apiFetch("/api/quizzes", {
+      method: "POST",
+      body: JSON.stringify({
+        title: "A normal quiz",
+        category: "Friendship",
+        creatorName: "Normal Creator",
+        questions: abusiveQuestions,
+      }),
+    });
+    assert.equal(abusiveQuestionCreate.res.status, 400);
+
     const creatorJar = new CookieJar();
     const created = await apiFetch(
       "/api/quizzes",
