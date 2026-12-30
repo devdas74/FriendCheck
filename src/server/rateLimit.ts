@@ -1,19 +1,22 @@
 import type { Request, Response, NextFunction } from 'express';
+import { sql } from 'drizzle-orm';
+import { db } from '../db/index.ts';
+import { rateLimits } from '../db/schema.ts';
 
 interface RateBucket {
   count: number;
   resetAt: number;
 }
 
-const buckets = new Map<string, RateBucket>();
+const MAX_MEMORY_BUCKETS = 10_000;
+const memoryBuckets = new Map<string, RateBucket>();
 
-// Periodically prune expired entries to prevent unbounded memory growth
 const CLEANUP_INTERVAL_MS = 5 * 60 * 1000;
 const cleanupTimer = setInterval(() => {
   const now = Date.now();
-  for (const [key, bucket] of buckets.entries()) {
+  for (const [key, bucket] of memoryBuckets.entries()) {
     if (bucket.resetAt <= now) {
-      buckets.delete(key);
+      memoryBuckets.delete(key);
     }
   }
 }, CLEANUP_INTERVAL_MS);
@@ -22,15 +25,28 @@ if (typeof cleanupTimer.unref === 'function') {
   cleanupTimer.unref();
 }
 
-export function getClientKey(req: Request): string {
-  const forwarded = req.headers['x-forwarded-for'];
-  if (typeof forwarded === 'string' && forwarded.trim().length > 0) {
-    return forwarded.split(',')[0].trim();
-  }
-  return req.ip || req.socket.remoteAddress || 'unknown';
+/**
+ * Derive client IP strictly from Express's proxy-verified `req.ip`.
+ * Never blindly trust the leftmost client-spoofable X-Forwarded-For entry.
+ */
+export function getTrustedClientIp(req: Request): string {
+  const raw = (req.ip || req.socket.remoteAddress || 'unknown').trim();
+  const normalized = raw.startsWith('::ffff:') ? raw.slice(7) : raw;
+  return normalized.slice(0, 64) || 'unknown';
 }
 
-export function createRateLimiter(options: {
+function setMemoryBucket(key: string, bucket: RateBucket) {
+  if (memoryBuckets.size >= MAX_MEMORY_BUCKETS) {
+    // Evict oldest insertion to keep memory strictly bounded
+    const oldestKey = memoryBuckets.keys().next().value;
+    if (oldestKey !== undefined) {
+      memoryBuckets.delete(oldestKey);
+    }
+  }
+  memoryBuckets.set(key, bucket);
+}
+
+export function createMemoryRateLimiter(options: {
   name: string;
   windowMs: number;
   maxRequests: number;
@@ -38,12 +54,12 @@ export function createRateLimiter(options: {
 }) {
   return (req: Request, res: Response, next: NextFunction): void => {
     const now = Date.now();
-    const clientPart = options.keyFn ? options.keyFn(req) : getClientKey(req);
+    const clientPart = options.keyFn ? options.keyFn(req) : getTrustedClientIp(req);
     const key = `${options.name}:${clientPart}`;
-    const existing = buckets.get(key);
+    const existing = memoryBuckets.get(key);
 
     if (!existing || existing.resetAt <= now) {
-      buckets.set(key, { count: 1, resetAt: now + options.windowMs });
+      setMemoryBucket(key, { count: 1, resetAt: now + options.windowMs });
       next();
       return;
     }
@@ -62,28 +78,87 @@ export function createRateLimiter(options: {
   };
 }
 
+/**
+ * PostgreSQL-backed persistent rate limiter for write/auth routes so limits
+ * survive container restarts without requiring paid Redis infrastructure.
+ */
+export function createPersistentRateLimiter(options: {
+  name: string;
+  windowMs: number;
+  maxRequests: number;
+  keyFn?: (req: Request) => string;
+}) {
+  return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    const clientPart = options.keyFn ? options.keyFn(req) : getTrustedClientIp(req);
+    const key = `${options.name}:${clientPart}`.slice(0, 180);
+    const now = new Date();
+    const nextReset = new Date(now.getTime() + options.windowMs);
+
+    try {
+      const result = await db
+        .insert(rateLimits)
+        .values({
+          key,
+          count: 1,
+          resetAt: nextReset,
+        })
+        .onConflictDoUpdate({
+          target: rateLimits.key,
+          set: {
+            count: sql`CASE WHEN ${rateLimits.resetAt} <= ${now} THEN 1 ELSE ${rateLimits.count} + 1 END`,
+            resetAt: sql`CASE WHEN ${rateLimits.resetAt} <= ${now} THEN ${nextReset} ELSE ${rateLimits.resetAt} END`,
+          },
+        })
+        .returning({ count: rateLimits.count, resetAt: rateLimits.resetAt });
+
+      const row = result[0];
+      if (row && row.count > options.maxRequests) {
+        const retryAfterSec = Math.max(
+          1,
+          Math.ceil((row.resetAt.getTime() - Date.now()) / 1000),
+        );
+        res.setHeader('Retry-After', String(retryAfterSec));
+        res.status(429).json({
+          error: 'Too many requests. Please wait a moment and try again.',
+        });
+        return;
+      }
+
+      next();
+    } catch (error) {
+      // Fail safely to in-memory limiter if DB rate-limit write encounters a transient error
+      console.error('Persistent rate limit error:', error);
+      const fallback = createMemoryRateLimiter(options);
+      fallback(req, res, next);
+    }
+  };
+}
+
 export function verifySameOrigin(req: Request, res: Response, next: NextFunction): void {
   const origin = req.headers.origin;
   if (!origin) {
-    // Non-browser curl/server clients omit Origin; cookie SameSite=Lax protects browsers
     next();
     return;
   }
 
   try {
     const originHost = new URL(origin).host;
+    const expectedHost = req.get('host');
     const forwardedHost = req.headers['x-forwarded-host'];
-    const expectedHost =
+    const trustedForwarded =
       typeof forwardedHost === 'string' && forwardedHost.trim()
         ? forwardedHost.split(',')[0].trim()
-        : req.headers.host;
+        : null;
 
-    if (expectedHost && originHost === expectedHost) {
+    if (
+      (expectedHost && originHost === expectedHost) ||
+      (trustedForwarded && originHost === trustedForwarded)
+    ) {
       next();
       return;
     }
   } catch {
-    // Fall through to reject malformed Origin header
+    // Reject malformed Origin header
   }
 
   res.status(403).json({ error: 'Cross-origin request rejected.' });

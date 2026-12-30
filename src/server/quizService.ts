@@ -4,6 +4,7 @@ import {
   attemptAnswers,
   attempts,
   creatorSessions,
+  playSessions,
   quizQuestions,
   quizzes,
 } from '../db/schema.ts';
@@ -25,6 +26,7 @@ import type {
 
 const MAX_RECOVERY_FAILURES = 5;
 const RECOVERY_LOCKOUT_MS = 15 * 60 * 1000;
+const MAX_DURATION_SECONDS = 36000; // 10 hours ceiling
 
 export class AppHttpError extends Error {
   status: number;
@@ -50,6 +52,8 @@ export interface PublicQuizSummaryDto {
   creatorName: string;
   coverKey: string | null;
   locale: string;
+  isPublic: boolean;
+  isClosed: boolean;
   isLocked: boolean;
   questionCount: number;
   submissionCount: number;
@@ -61,6 +65,31 @@ export interface PublicQuizDto extends Omit<PublicQuizSummaryDto, 'questionCount
   alreadySubmitted: boolean;
 }
 
+export interface CreatorQuizSummaryDto extends PublicQuizSummaryDto {
+  averagePercentage: number | null;
+  updatedAt: string;
+}
+
+export interface LeaderboardEntryDto {
+  rank: number;
+  playerName: string;
+  score: number;
+  totalQuestions: number;
+  percentage: number;
+  durationSeconds: number;
+  completedAt: string;
+}
+
+export interface AttemptBreakdownItemDto {
+  questionId: string;
+  prompt: string;
+  options: string[];
+  selectedOptionIndex: number;
+  correctOptionIndex: number;
+  isCorrect: boolean;
+  note: string | null;
+}
+
 export interface AttemptResultDto {
   attemptId: string;
   quizSlug: string;
@@ -70,15 +99,7 @@ export interface AttemptResultDto {
   percentage: number;
   durationSeconds: number;
   completedAt: string;
-  breakdown: Array<{
-    questionId: string;
-    prompt: string;
-    options: string[];
-    selectedOptionIndex: number;
-    correctOptionIndex: number;
-    isCorrect: boolean;
-    note: string | null;
-  }>;
+  breakdown: AttemptBreakdownItemDto[];
 }
 
 export interface CreatorQuizDto {
@@ -90,9 +111,12 @@ export interface CreatorQuizDto {
   creatorName: string;
   coverKey: string | null;
   locale: string;
+  isPublic: boolean;
+  isClosed: boolean;
   isLocked: boolean;
   submissionCount: number;
   createdAt: string;
+  updatedAt: string;
   questions: Array<{
     id: string;
     position: number;
@@ -101,6 +125,36 @@ export interface CreatorQuizDto {
     correctOptionIndex: number;
     note: string | null;
   }>;
+}
+
+export interface CreatorParticipantDto {
+  attemptId: string;
+  playerName: string;
+  score: number;
+  totalQuestions: number;
+  percentage: number;
+  durationSeconds: number;
+  completedAt: string;
+  answers: Array<{
+    questionId: string;
+    prompt: string;
+    options: string[];
+    selectedOptionIndex: number;
+    correctOptionIndex: number;
+    isCorrect: boolean;
+  }>;
+}
+
+export interface CreatorDashboardDto {
+  quiz: CreatorQuizDto;
+  stats: {
+    totalSubmissions: number;
+    averagePercentage: number | null;
+    highestScore: number | null;
+    fastestDurationSeconds: number | null;
+  };
+  leaderboard: LeaderboardEntryDto[];
+  participants: CreatorParticipantDto[];
 }
 
 function defaultCoverForCategory(category: string): 'hero' | 'weekend' | 'music' | 'food' {
@@ -116,7 +170,38 @@ function defaultCoverForCategory(category: string): 'hero' | 'weekend' | 'music'
   }
 }
 
-export async function createQuizInDb(input: CreateQuizInput): Promise<{
+function resolveSessionToken(existingRawToken: string | undefined): string {
+  if (typeof existingRawToken === 'string' && existingRawToken.length >= 24 && existingRawToken.length <= 128) {
+    return existingRawToken;
+  }
+  return generateOpaqueToken();
+}
+
+function mapRankings(
+  rows: Array<{
+    playerName: string;
+    score: number;
+    totalQuestions: number;
+    percentage: number;
+    durationSeconds: number;
+    completedAt: Date;
+  }>,
+): LeaderboardEntryDto[] {
+  return rows.map((row, idx) => ({
+    rank: idx + 1,
+    playerName: row.playerName,
+    score: row.score,
+    totalQuestions: row.totalQuestions,
+    percentage: row.percentage,
+    durationSeconds: row.durationSeconds,
+    completedAt: row.completedAt.toISOString(),
+  }));
+}
+
+export async function createQuizInDb(
+  input: CreateQuizInput,
+  existingCreatorToken?: string,
+): Promise<{
   quiz: PublicQuizSummaryDto;
   recoveryCode: string;
   creatorSessionToken: string;
@@ -124,13 +209,14 @@ export async function createQuizInDb(input: CreateQuizInput): Promise<{
 }> {
   const recoveryCode = generateRecoveryCode();
   const recoveryCodeHash = await hashRecoveryCode(recoveryCode);
-  const creatorSessionToken = generateOpaqueToken();
+  const creatorSessionToken = resolveSessionToken(existingCreatorToken);
   const tokenHash = hashToken(creatorSessionToken);
   const expiresAt = new Date(Date.now() + SESSION_TTL_MS);
   const description =
     input.description?.trim() ||
     `A ${input.questions.length}-question ${input.category.toLowerCase()} quiz created by ${input.creatorName}.`;
   const coverKey = input.coverKey ?? defaultCoverForCategory(input.category);
+  const isPublic = input.isPublic ?? false;
 
   // Retry slug generation if an ultra-rare unique collision occurs
   let slug = generateSlug();
@@ -147,6 +233,8 @@ export async function createQuizInDb(input: CreateQuizInput): Promise<{
             creatorName: input.creatorName,
             coverKey,
             locale: input.locale ?? 'en',
+            isPublic,
+            isClosed: false,
             recoveryCodeHash,
           })
           .returning();
@@ -162,11 +250,18 @@ export async function createQuizInDb(input: CreateQuizInput): Promise<{
           })),
         );
 
-        await tx.insert(creatorSessions).values({
-          quizId: quizRow.id,
-          tokenHash,
-          expiresAt,
-        });
+        await tx
+          .insert(creatorSessions)
+          .values({
+            quizId: quizRow.id,
+            tokenHash,
+            expiresAt,
+            revokedAt: null,
+          })
+          .onConflictDoUpdate({
+            target: [creatorSessions.tokenHash, creatorSessions.quizId],
+            set: { expiresAt, revokedAt: null },
+          });
 
         return quizRow;
       });
@@ -181,6 +276,8 @@ export async function createQuizInDb(input: CreateQuizInput): Promise<{
           creatorName: created.creatorName,
           coverKey: created.coverKey,
           locale: created.locale,
+          isPublic: created.isPublic,
+          isClosed: created.isClosed,
           isLocked: created.isLocked,
           questionCount: input.questions.length,
           submissionCount: created.submissionCount,
@@ -191,7 +288,8 @@ export async function createQuizInDb(input: CreateQuizInput): Promise<{
         creatorSessionExpiresAt: expiresAt,
       };
     } catch (error) {
-      const pgCode = (error as { code?: string; cause?: { code?: string } })?.code ??
+      const pgCode =
+        (error as { code?: string; cause?: { code?: string } })?.code ??
         (error as { cause?: { code?: string } })?.cause?.code;
       if (pgCode === '23505' && attempt < 2) {
         slug = generateSlug();
@@ -205,6 +303,10 @@ export async function createQuizInDb(input: CreateQuizInput): Promise<{
   throw new Error('Could not generate a unique quiz link.');
 }
 
+/**
+ * Only explicitly public quizzes (isPublic = true) appear in Discover.
+ * Private-by-link quizzes are never leaked in public listings.
+ */
 export async function listPublicQuizzes(limitCount = 24): Promise<PublicQuizSummaryDto[]> {
   try {
     const rows = await db
@@ -217,6 +319,8 @@ export async function listPublicQuizzes(limitCount = 24): Promise<PublicQuizSumm
         creatorName: quizzes.creatorName,
         coverKey: quizzes.coverKey,
         locale: quizzes.locale,
+        isPublic: quizzes.isPublic,
+        isClosed: quizzes.isClosed,
         isLocked: quizzes.isLocked,
         submissionCount: quizzes.submissionCount,
         createdAt: quizzes.createdAt,
@@ -224,7 +328,7 @@ export async function listPublicQuizzes(limitCount = 24): Promise<PublicQuizSumm
       })
       .from(quizzes)
       .leftJoin(quizQuestions, eq(quizQuestions.quizId, quizzes.id))
-      .where(isNull(quizzes.deletedAt))
+      .where(and(isNull(quizzes.deletedAt), eq(quizzes.isPublic, true)))
       .groupBy(quizzes.id)
       .orderBy(desc(quizzes.createdAt))
       .limit(Math.min(50, Math.max(1, limitCount)));
@@ -238,6 +342,8 @@ export async function listPublicQuizzes(limitCount = 24): Promise<PublicQuizSumm
       creatorName: row.creatorName,
       coverKey: row.coverKey,
       locale: row.locale,
+      isPublic: row.isPublic,
+      isClosed: row.isClosed,
       isLocked: row.isLocked,
       submissionCount: row.submissionCount,
       questionCount: Number(row.questionCount),
@@ -246,6 +352,75 @@ export async function listPublicQuizzes(limitCount = 24): Promise<PublicQuizSumm
   } catch (error) {
     console.error('Failed to list public quizzes:', error);
     throw new Error('Could not load quizzes right now.', { cause: error });
+  }
+}
+
+/**
+ * Strictly returns only quizzes authorized by the caller's HttpOnly creator cookie.
+ */
+export async function listCreatorQuizzes(
+  rawSessionToken: string | undefined,
+): Promise<CreatorQuizSummaryDto[]> {
+  if (!rawSessionToken || rawSessionToken.length < 16) {
+    return [];
+  }
+  const tokenHash = hashToken(rawSessionToken);
+  const now = new Date();
+
+  try {
+    const rows = await db
+      .select({
+        id: quizzes.id,
+        slug: quizzes.slug,
+        title: quizzes.title,
+        description: quizzes.description,
+        category: quizzes.category,
+        creatorName: quizzes.creatorName,
+        coverKey: quizzes.coverKey,
+        locale: quizzes.locale,
+        isPublic: quizzes.isPublic,
+        isClosed: quizzes.isClosed,
+        isLocked: quizzes.isLocked,
+        submissionCount: quizzes.submissionCount,
+        createdAt: quizzes.createdAt,
+        updatedAt: quizzes.updatedAt,
+        questionCount: sql<number>`(select count(*)::int from quiz_questions qq where qq.quiz_id = ${quizzes.id})`,
+        averagePercentage: sql<number | null>`(select round(avg(a.percentage))::int from attempts a where a.quiz_id = ${quizzes.id})`,
+      })
+      .from(creatorSessions)
+      .innerJoin(quizzes, eq(creatorSessions.quizId, quizzes.id))
+      .where(
+        and(
+          eq(creatorSessions.tokenHash, tokenHash),
+          isNull(creatorSessions.revokedAt),
+          gt(creatorSessions.expiresAt, now),
+          isNull(quizzes.deletedAt),
+        ),
+      )
+      .orderBy(desc(quizzes.createdAt));
+
+    return rows.map((row) => ({
+      id: row.id,
+      slug: row.slug,
+      title: row.title,
+      description: row.description,
+      category: row.category,
+      creatorName: row.creatorName,
+      coverKey: row.coverKey,
+      locale: row.locale,
+      isPublic: row.isPublic,
+      isClosed: row.isClosed,
+      isLocked: row.isLocked,
+      submissionCount: row.submissionCount,
+      questionCount: Number(row.questionCount),
+      averagePercentage:
+        row.averagePercentage === null ? null : Number(row.averagePercentage),
+      createdAt: row.createdAt.toISOString(),
+      updatedAt: row.updatedAt.toISOString(),
+    }));
+  } catch (error) {
+    console.error('Failed to list creator quizzes:', error);
+    throw new Error('Could not load your quizzes right now.', { cause: error });
   }
 }
 
@@ -264,6 +439,8 @@ export async function getPublicQuizBySlug(
         creatorName: quizzes.creatorName,
         coverKey: quizzes.coverKey,
         locale: quizzes.locale,
+        isPublic: quizzes.isPublic,
+        isClosed: quizzes.isClosed,
         isLocked: quizzes.isLocked,
         submissionCount: quizzes.submissionCount,
         createdAt: quizzes.createdAt,
@@ -310,6 +487,8 @@ export async function getPublicQuizBySlug(
       creatorName: quizRow.creatorName,
       coverKey: quizRow.coverKey,
       locale: quizRow.locale,
+      isPublic: quizRow.isPublic,
+      isClosed: quizRow.isClosed,
       isLocked: quizRow.isLocked,
       submissionCount: quizRow.submissionCount,
       createdAt: quizRow.createdAt.toISOString(),
@@ -319,6 +498,59 @@ export async function getPublicQuizBySlug(
   } catch (error) {
     console.error('Failed to load public quiz:', error);
     throw new Error('Could not load quiz right now.', { cause: error });
+  }
+}
+
+export async function getPublicQuizLeaderboard(slug: string): Promise<{
+  quiz: Pick<PublicQuizSummaryDto, 'id' | 'slug' | 'title' | 'category' | 'creatorName' | 'submissionCount'>;
+  entries: LeaderboardEntryDto[];
+}> {
+  try {
+    const [quizRow] = await db
+      .select({
+        id: quizzes.id,
+        slug: quizzes.slug,
+        title: quizzes.title,
+        category: quizzes.category,
+        creatorName: quizzes.creatorName,
+        submissionCount: quizzes.submissionCount,
+      })
+      .from(quizzes)
+      .where(and(eq(quizzes.slug, slug), isNull(quizzes.deletedAt)))
+      .limit(1);
+
+    if (!quizRow) {
+      throw new AppHttpError(404, 'Quiz not found.');
+    }
+
+    // Public leaderboard strictly excludes individual answer choices & participant hashes
+    const rows = await db
+      .select({
+        playerName: attempts.playerName,
+        score: attempts.score,
+        totalQuestions: attempts.totalQuestions,
+        percentage: attempts.percentage,
+        durationSeconds: attempts.durationSeconds,
+        completedAt: attempts.completedAt,
+      })
+      .from(attempts)
+      .where(eq(attempts.quizId, quizRow.id))
+      .orderBy(
+        desc(attempts.percentage),
+        desc(attempts.score),
+        asc(attempts.durationSeconds),
+        asc(attempts.completedAt),
+      )
+      .limit(50);
+
+    return {
+      quiz: quizRow,
+      entries: mapRankings(rows),
+    };
+  } catch (error) {
+    if (error instanceof AppHttpError) throw error;
+    console.error('Failed to load public leaderboard:', error);
+    throw new Error('Could not load leaderboard right now.', { cause: error });
   }
 }
 
@@ -359,6 +591,7 @@ export async function verifyCreatorSessionForSlug(
 export async function authenticateCreatorWithRecoveryCode(
   slug: string,
   recoveryCode: string,
+  existingCreatorToken?: string,
 ): Promise<{
   sessionToken: string;
   expiresAt: Date;
@@ -410,14 +643,22 @@ export async function authenticateCreatorWithRecoveryCode(
         })
         .where(eq(quizzes.id, quizRow.id));
 
-      const sessionToken = generateOpaqueToken();
+      const sessionToken = resolveSessionToken(existingCreatorToken);
+      const tokenHash = hashToken(sessionToken);
       const expiresAt = new Date(now.getTime() + SESSION_TTL_MS);
 
-      await tx.insert(creatorSessions).values({
-        quizId: quizRow.id,
-        tokenHash: hashToken(sessionToken),
-        expiresAt,
-      });
+      await tx
+        .insert(creatorSessions)
+        .values({
+          quizId: quizRow.id,
+          tokenHash,
+          expiresAt,
+          revokedAt: null,
+        })
+        .onConflictDoUpdate({
+          target: [creatorSessions.tokenHash, creatorSessions.quizId],
+          set: { expiresAt, revokedAt: null },
+        });
 
       return { kind: 'ok' as const, sessionToken, expiresAt };
     });
@@ -466,9 +707,12 @@ export async function getCreatorQuizDetails(
         creatorName: quizzes.creatorName,
         coverKey: quizzes.coverKey,
         locale: quizzes.locale,
+        isPublic: quizzes.isPublic,
+        isClosed: quizzes.isClosed,
         isLocked: quizzes.isLocked,
         submissionCount: quizzes.submissionCount,
         createdAt: quizzes.createdAt,
+        updatedAt: quizzes.updatedAt,
       })
       .from(quizzes)
       .where(and(eq(quizzes.id, session.quizId), isNull(quizzes.deletedAt)))
@@ -494,12 +738,142 @@ export async function getCreatorQuizDetails(
     return {
       ...quizRow,
       createdAt: quizRow.createdAt.toISOString(),
+      updatedAt: quizRow.updatedAt.toISOString(),
       questions: questionRows,
     };
   } catch (error) {
     if (error instanceof AppHttpError) throw error;
     console.error('Failed to load creator quiz details:', error);
     throw new Error('Could not load quiz details.', { cause: error });
+  }
+}
+
+export async function getCreatorDashboard(
+  slug: string,
+  rawSessionToken: string | undefined,
+): Promise<CreatorDashboardDto> {
+  const quiz = await getCreatorQuizDetails(slug, rawSessionToken);
+
+  try {
+    const attemptRows = await db
+      .select({
+        id: attempts.id,
+        playerName: attempts.playerName,
+        score: attempts.score,
+        totalQuestions: attempts.totalQuestions,
+        percentage: attempts.percentage,
+        durationSeconds: attempts.durationSeconds,
+        completedAt: attempts.completedAt,
+      })
+      .from(attempts)
+      .where(eq(attempts.quizId, quiz.id))
+      .orderBy(desc(attempts.completedAt))
+      .limit(100);
+
+    const questionById = new Map(quiz.questions.map((q) => [q.id, q]));
+
+    const ranked = [...attemptRows]
+      .sort(
+        (a, b) =>
+          b.percentage - a.percentage ||
+          b.score - a.score ||
+          a.durationSeconds - b.durationSeconds ||
+          a.completedAt.getTime() - b.completedAt.getTime(),
+      )
+      .slice(0, 50);
+
+    let answersByAttempt = new Map<
+      string,
+      Array<{
+        questionId: string;
+        prompt: string;
+        options: string[];
+        selectedOptionIndex: number;
+        correctOptionIndex: number;
+        isCorrect: boolean;
+      }>
+    >();
+
+    if (attemptRows.length > 0) {
+      const answerRows = await db
+        .select({
+          attemptId: attemptAnswers.attemptId,
+          questionId: attemptAnswers.questionId,
+          selectedOptionIndex: attemptAnswers.selectedOptionIndex,
+          isCorrect: attemptAnswers.isCorrect,
+        })
+        .from(attemptAnswers)
+        .innerJoin(attempts, eq(attemptAnswers.attemptId, attempts.id))
+        .where(eq(attempts.quizId, quiz.id));
+
+      for (const ans of answerRows) {
+        const q = questionById.get(ans.questionId);
+        if (!q) continue;
+        const list = answersByAttempt.get(ans.attemptId) ?? [];
+        list.push({
+          questionId: ans.questionId,
+          prompt: q.prompt,
+          options: q.options,
+          selectedOptionIndex: ans.selectedOptionIndex,
+          correctOptionIndex: q.correctOptionIndex,
+          isCorrect: ans.isCorrect,
+        });
+        answersByAttempt.set(ans.attemptId, list);
+      }
+
+      // Sort each participant's answers by question position
+      for (const [attemptId, list] of answersByAttempt.entries()) {
+        list.sort(
+          (a, b) =>
+            (questionById.get(a.questionId)?.position ?? 0) -
+            (questionById.get(b.questionId)?.position ?? 0),
+        );
+        answersByAttempt.set(attemptId, list);
+      }
+    }
+
+    const totalSubmissions = quiz.submissionCount;
+    const averagePercentage =
+      attemptRows.length > 0
+        ? Math.round(
+            attemptRows.reduce((sum, item) => sum + item.percentage, 0) / attemptRows.length,
+          )
+        : null;
+    const highestScore =
+      attemptRows.length > 0
+        ? attemptRows.reduce((max, item) => Math.max(max, item.score), 0)
+        : null;
+    const fastestDurationSeconds =
+      attemptRows.length > 0
+        ? attemptRows.reduce(
+            (min, item) => Math.min(min, item.durationSeconds),
+            attemptRows[0].durationSeconds,
+          )
+        : null;
+
+    return {
+      quiz,
+      stats: {
+        totalSubmissions,
+        averagePercentage,
+        highestScore,
+        fastestDurationSeconds,
+      },
+      leaderboard: mapRankings(ranked),
+      participants: attemptRows.map((row) => ({
+        attemptId: row.id,
+        playerName: row.playerName,
+        score: row.score,
+        totalQuestions: row.totalQuestions,
+        percentage: row.percentage,
+        durationSeconds: row.durationSeconds,
+        completedAt: row.completedAt.toISOString(),
+        answers: answersByAttempt.get(row.id) ?? [],
+      })),
+    };
+  } catch (error) {
+    console.error('Failed to load creator dashboard:', error);
+    throw new Error('Could not load dashboard right now.', { cause: error });
   }
 }
 
@@ -542,6 +916,8 @@ export async function updateQuizAsCreator(
           ...(input.category !== undefined ? { category: input.category } : {}),
           ...(input.creatorName !== undefined ? { creatorName: input.creatorName } : {}),
           ...(input.coverKey !== undefined ? { coverKey: input.coverKey } : {}),
+          ...(input.isPublic !== undefined ? { isPublic: input.isPublic } : {}),
+          ...(input.isClosed !== undefined ? { isClosed: input.isClosed } : {}),
           updatedAt: new Date(),
         })
         .where(eq(quizzes.id, quizRow.id));
@@ -569,7 +945,62 @@ export async function updateQuizAsCreator(
   }
 }
 
-export async function revokeCreatorSessionToken(rawToken: string | undefined): Promise<void> {
+export async function softDeleteQuizAsCreator(
+  slug: string,
+  rawSessionToken: string | undefined,
+): Promise<void> {
+  const session = await verifyCreatorSessionForSlug(slug, rawSessionToken);
+  if (!session) {
+    throw new AppHttpError(401, 'Creator authorization required.');
+  }
+
+  try {
+    const now = new Date();
+    await db.transaction(async (tx) => {
+      await tx
+        .update(quizzes)
+        .set({ deletedAt: now, isPublic: false, isClosed: true, updatedAt: now })
+        .where(eq(quizzes.id, session.quizId));
+
+      await tx
+        .update(creatorSessions)
+        .set({ revokedAt: now })
+        .where(eq(creatorSessions.quizId, session.quizId));
+    });
+  } catch (error) {
+    console.error('Failed to delete quiz:', error);
+    throw new Error('Could not delete quiz right now.', { cause: error });
+  }
+}
+
+export async function revokeCreatorSessionForSlug(
+  slug: string,
+  rawToken: string | undefined,
+): Promise<void> {
+  if (!rawToken) return;
+  try {
+    const [quizRow] = await db
+      .select({ id: quizzes.id })
+      .from(quizzes)
+      .where(eq(quizzes.slug, slug))
+      .limit(1);
+    if (!quizRow) return;
+
+    await db
+      .update(creatorSessions)
+      .set({ revokedAt: new Date() })
+      .where(
+        and(
+          eq(creatorSessions.tokenHash, hashToken(rawToken)),
+          eq(creatorSessions.quizId, quizRow.id),
+        ),
+      );
+  } catch (error) {
+    console.error('Failed to revoke creator session:', error);
+  }
+}
+
+export async function revokeAllCreatorSessions(rawToken: string | undefined): Promise<void> {
   if (!rawToken) return;
   try {
     await db
@@ -577,7 +1008,161 @@ export async function revokeCreatorSessionToken(rawToken: string | undefined): P
       .set({ revokedAt: new Date() })
       .where(eq(creatorSessions.tokenHash, hashToken(rawToken)));
   } catch (error) {
-    console.error('Failed to revoke creator session:', error);
+    console.error('Failed to revoke creator sessions:', error);
+  }
+}
+
+/**
+ * Records a server-authoritative start timestamp so participants cannot forge
+ * submission durationSeconds to game leaderboard tie-breakers.
+ */
+export async function startPlaySession(
+  slug: string,
+  participantTokenHash: string,
+): Promise<{
+  startedAt: string | null;
+  alreadySubmitted: boolean;
+  isClosed: boolean;
+}> {
+  try {
+    const [quizRow] = await db
+      .select({
+        id: quizzes.id,
+        isClosed: quizzes.isClosed,
+      })
+      .from(quizzes)
+      .where(and(eq(quizzes.slug, slug), isNull(quizzes.deletedAt)))
+      .limit(1);
+
+    if (!quizRow) {
+      throw new AppHttpError(404, 'Quiz not found.');
+    }
+
+    const [existingAttempt] = await db
+      .select({ id: attempts.id })
+      .from(attempts)
+      .where(
+        and(
+          eq(attempts.quizId, quizRow.id),
+          eq(attempts.participantTokenHash, participantTokenHash),
+        ),
+      )
+      .limit(1);
+
+    if (existingAttempt) {
+      return {
+        startedAt: null,
+        alreadySubmitted: true,
+        isClosed: quizRow.isClosed,
+      };
+    }
+
+    if (quizRow.isClosed) {
+      throw new AppHttpError(403, 'This quiz is closed and no longer accepting submissions.');
+    }
+
+    await db
+      .insert(playSessions)
+      .values({
+        quizId: quizRow.id,
+        participantTokenHash,
+      })
+      .onConflictDoNothing({
+        target: [playSessions.quizId, playSessions.participantTokenHash],
+      });
+
+    const [sessionRow] = await db
+      .select({ startedAt: playSessions.startedAt })
+      .from(playSessions)
+      .where(
+        and(
+          eq(playSessions.quizId, quizRow.id),
+          eq(playSessions.participantTokenHash, participantTokenHash),
+        ),
+      )
+      .limit(1);
+
+    return {
+      startedAt: sessionRow ? sessionRow.startedAt.toISOString() : new Date().toISOString(),
+      alreadySubmitted: false,
+      isClosed: false,
+    };
+  } catch (error) {
+    if (error instanceof AppHttpError) throw error;
+    console.error('Failed to start play session:', error);
+    throw new Error('Could not start quiz right now.', { cause: error });
+  }
+}
+
+export async function getParticipantOwnResult(
+  slug: string,
+  participantTokenHash: string | null,
+): Promise<AttemptResultDto | null> {
+  if (!participantTokenHash) return null;
+
+  try {
+    const [quizRow] = await db
+      .select({ id: quizzes.id, slug: quizzes.slug })
+      .from(quizzes)
+      .where(and(eq(quizzes.slug, slug), isNull(quizzes.deletedAt)))
+      .limit(1);
+
+    if (!quizRow) return null;
+
+    const [attemptRow] = await db
+      .select()
+      .from(attempts)
+      .where(
+        and(
+          eq(attempts.quizId, quizRow.id),
+          eq(attempts.participantTokenHash, participantTokenHash),
+        ),
+      )
+      .limit(1);
+
+    if (!attemptRow) return null;
+
+    const questionRows = await db
+      .select()
+      .from(quizQuestions)
+      .where(eq(quizQuestions.quizId, quizRow.id))
+      .orderBy(asc(quizQuestions.position));
+
+    const answerRows = await db
+      .select()
+      .from(attemptAnswers)
+      .where(eq(attemptAnswers.attemptId, attemptRow.id));
+
+    const answerByQuestionId = new Map(answerRows.map((a) => [a.questionId, a]));
+
+    return {
+      attemptId: attemptRow.id,
+      quizSlug: quizRow.slug,
+      playerName: attemptRow.playerName,
+      score: attemptRow.score,
+      totalQuestions: attemptRow.totalQuestions,
+      percentage: attemptRow.percentage,
+      durationSeconds: attemptRow.durationSeconds,
+      completedAt: attemptRow.completedAt.toISOString(),
+      breakdown: questionRows
+        .map((q) => {
+          const ans = answerByQuestionId.get(q.id);
+          if (!ans) return null;
+          return {
+            questionId: q.id,
+            prompt: q.prompt,
+            options: q.options,
+            selectedOptionIndex: ans.selectedOptionIndex,
+            correctOptionIndex: q.correctOptionIndex,
+            isCorrect: ans.isCorrect,
+            note: q.note,
+          };
+        })
+        .filter((item): item is AttemptBreakdownItemDto => item !== null),
+    };
+  } catch (error) {
+    console.error('Failed to load participant result:', error);
+    throw new Error('Could not load your previous result.', { cause: error });
   }
 }
 
@@ -616,6 +1201,25 @@ export async function submitQuizAttempt(
           409,
           'This browser has already submitted an attempt for this quiz.',
         );
+      }
+
+      if (quizRow.isClosed) {
+        throw new AppHttpError(403, 'This quiz is closed and no longer accepting submissions.');
+      }
+
+      const [playSession] = await tx
+        .select()
+        .from(playSessions)
+        .where(
+          and(
+            eq(playSessions.quizId, quizRow.id),
+            eq(playSessions.participantTokenHash, participantTokenHash),
+          ),
+        )
+        .limit(1);
+
+      if (!playSession) {
+        throw new AppHttpError(400, 'Please start the quiz before submitting answers.');
       }
 
       const questionRows = await tx
@@ -659,6 +1263,14 @@ export async function submitQuizAttempt(
         };
       });
 
+      const now = new Date();
+      const durationSeconds = Math.max(
+        1,
+        Math.min(
+          MAX_DURATION_SECONDS,
+          Math.round((now.getTime() - playSession.startedAt.getTime()) / 1000),
+        ),
+      );
       const totalQuestions = questionRows.length;
       const percentage = Math.round((score / totalQuestions) * 100);
       const playerName = input.playerName?.trim() || generateGuestName();
@@ -672,7 +1284,7 @@ export async function submitQuizAttempt(
           score,
           totalQuestions,
           percentage,
-          durationSeconds: input.durationSeconds,
+          durationSeconds,
         })
         .returning();
 
@@ -685,13 +1297,18 @@ export async function submitQuizAttempt(
         })),
       );
 
+      await tx
+        .update(playSessions)
+        .set({ submittedAt: now })
+        .where(eq(playSessions.id, playSession.id));
+
       // Atomically lock questions & answer key on first submission
       await tx
         .update(quizzes)
         .set({
           isLocked: true,
           submissionCount: quizRow.submissionCount + 1,
-          updatedAt: new Date(),
+          updatedAt: now,
         })
         .where(eq(quizzes.id, quizRow.id));
 

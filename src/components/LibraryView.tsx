@@ -1,47 +1,45 @@
 import { useMemo, useState } from 'react';
-import { ArrowRight, Link2, Lock, Pencil, Plus, Trash2 } from 'lucide-react';
+import {
+  ArrowRight,
+  BarChart3,
+  Link2,
+  Lock,
+  LogOut,
+  Plus,
+} from 'lucide-react';
 import type { Quiz, QuizAttempt } from '../types';
+import { EN_COPY } from '../i18n/en';
+import { extractQuizSlug } from '../utils/share';
 
 interface LibraryViewProps {
-  customQuizzes: Quiz[];
+  myQuizzes: Quiz[];
+  isLoading: boolean;
+  loadError: string | null;
   attempts: QuizAttempt[];
   onCreate: () => void;
+  onManage: (quiz: Quiz) => void;
   onPlay: (quiz: Quiz) => void;
-  onEdit: (quiz: Quiz) => void;
-  onUnlockAndEdit: (slug: string, recoveryCode: string) => Promise<void>;
-  onDelete: (quizId: string) => void;
+  onUnlockAndManage: (slug: string, recoveryCode: string) => Promise<void>;
+  onSignOutAll: () => void;
   onCopyLink: (quiz: Quiz) => void;
 }
 
 export function LibraryView({
-  customQuizzes,
+  myQuizzes,
+  isLoading,
+  loadError,
   attempts,
   onCreate,
+  onManage,
   onPlay,
-  onEdit,
-  onUnlockAndEdit,
-  onDelete,
+  onUnlockAndManage,
+  onSignOutAll,
   onCopyLink,
 }: LibraryViewProps) {
-  const [unlockSlug, setUnlockSlug] = useState('');
+  const [unlockInput, setUnlockInput] = useState('');
   const [unlockCode, setUnlockCode] = useState('');
   const [unlockError, setUnlockError] = useState<string | null>(null);
   const [isUnlocking, setIsUnlocking] = useState(false);
-
-  const attemptStats = useMemo(() => {
-    const map = new Map<string, { count: number; avg: number }>();
-    const grouped = new Map<string, number[]>();
-    for (const a of attempts) {
-      const list = grouped.get(a.quizId) ?? [];
-      list.push(a.percentage);
-      grouped.set(a.quizId, list);
-    }
-    grouped.forEach((scores, quizId) => {
-      const sum = scores.reduce((acc, s) => acc + s, 0);
-      map.set(quizId, { count: scores.length, avg: Math.round(sum / scores.length) });
-    });
-    return map;
-  }, [attempts]);
 
   const recentAttempts = useMemo(
     () =>
@@ -53,17 +51,18 @@ export function LibraryView({
 
   const handleUnlockSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const cleanSlug = unlockSlug.trim();
+    const cleanSlug = extractQuizSlug(unlockInput);
     const cleanCode = unlockCode.trim();
     if (!cleanSlug || !cleanCode) {
-      setUnlockError('Enter both the quiz link code and your recovery code.');
+      setUnlockError('Enter a valid quiz link (or code) and your recovery code.');
       return;
     }
     setIsUnlocking(true);
     setUnlockError(null);
     try {
-      await onUnlockAndEdit(cleanSlug, cleanCode);
+      await onUnlockAndManage(cleanSlug, cleanCode);
       setUnlockCode('');
+      setUnlockInput('');
     } catch (err) {
       setUnlockError(err instanceof Error ? err.message : 'Could not unlock quiz.');
     } finally {
@@ -76,31 +75,55 @@ export function LibraryView({
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="font-display text-3xl font-bold tracking-tight text-[var(--color-ink)]">
-            My Quizzes
+            {EN_COPY.library.title}
           </h1>
           <p className="mt-1 text-sm text-[var(--color-muted)]">
-            Manage published quizzes saved on the server. Editing requires a valid creator session or recovery code.
+            {EN_COPY.library.subtitle}
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={onCreate}
-          className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-[var(--color-cobalt)] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[var(--color-cobalt-hover)] whitespace-nowrap shrink-0"
-        >
-          <Plus className="h-4 w-4" aria-hidden="true" />
-          New Quiz
-        </button>
+        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          {myQuizzes.length > 0 && (
+            <button
+              type="button"
+              onClick={onSignOutAll}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--color-hairline)] bg-[var(--color-surface)] px-3.5 py-2.5 text-xs font-medium text-[var(--color-muted)] transition-colors hover:border-[#cfcfc7] hover:text-[var(--color-ink)] whitespace-nowrap"
+            >
+              <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+              {EN_COPY.library.signOutAll}
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={onCreate}
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-[var(--color-cobalt)] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[var(--color-cobalt-hover)] whitespace-nowrap"
+          >
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            New Quiz
+          </button>
+        </div>
       </div>
 
-      {customQuizzes.length === 0 ? (
+      {loadError && (
+        <div
+          role="alert"
+          className="rounded-xl border border-[var(--color-crimson-ink)]/30 bg-[var(--color-crimson-soft)] px-4 py-3 text-sm font-medium text-[var(--color-crimson-ink)]"
+        >
+          {loadError}
+        </div>
+      )}
+
+      {isLoading ? (
+        <section className="rounded-xl border border-[var(--color-hairline)] bg-[var(--color-surface)] p-10 text-center text-sm text-[var(--color-muted)]">
+          Loading your quizzes...
+        </section>
+      ) : myQuizzes.length === 0 ? (
         <section className="rounded-xl border border-[var(--color-hairline)] bg-[var(--color-surface)] p-10 text-center">
           <h2 className="font-display text-xl font-bold text-[var(--color-ink)]">
-            No custom quizzes yet
+            {EN_COPY.library.emptyTitle}
           </h2>
           <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-[var(--color-muted)]">
-            Build your first quiz in under a minute. Every published quiz gets a non-expiring
-            share link and a private recovery code.
+            {EN_COPY.library.emptyBody}
           </p>
           <button
             type="button"
@@ -113,10 +136,9 @@ export function LibraryView({
         </section>
       ) : (
         <section className="divide-y divide-[var(--color-hairline)] overflow-hidden rounded-xl border border-[var(--color-hairline)] bg-[var(--color-surface)]">
-          {customQuizzes.map((quiz) => {
-            const stats = attemptStats.get(quiz.id);
+          {myQuizzes.map((quiz) => {
             const qCount = quiz.questionCount ?? quiz.questions.length;
-            const plays = quiz.submissionCount ?? stats?.count ?? 0;
+            const plays = quiz.submissionCount ?? 0;
             return (
               <div
                 key={quiz.id}
@@ -126,21 +148,39 @@ export function LibraryView({
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[var(--color-muted)]">
                     <span>{quiz.category}</span>
                     <span aria-hidden="true">·</span>
+                    <span>{quiz.isPublic ? 'Public on Discover' : 'Private link'}</span>
+                    <span aria-hidden="true">·</span>
                     <span className="tabular-nums">
                       {qCount} {qCount === 1 ? 'question' : 'questions'}
                     </span>
                     <span aria-hidden="true">·</span>
                     <span className="tabular-nums">
                       {plays > 0
-                        ? `${plays} ${plays === 1 ? 'play' : 'plays'}`
-                        : 'No plays yet'}
+                        ? `${plays} ${plays === 1 ? 'submission' : 'submissions'}`
+                        : 'No submissions yet'}
                     </span>
+                    {quiz.averagePercentage !== null && quiz.averagePercentage !== undefined && (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <span className="font-medium text-[var(--color-cobalt)] tabular-nums">
+                          {quiz.averagePercentage}% avg
+                        </span>
+                      </>
+                    )}
+                    {quiz.isClosed && (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <span className="font-semibold text-[var(--color-crimson-ink)]">
+                          Closed
+                        </span>
+                      </>
+                    )}
                     {quiz.isLocked && (
                       <>
                         <span aria-hidden="true">·</span>
                         <span className="inline-flex items-center gap-1 font-medium text-[var(--color-ink)]">
                           <Lock className="h-3 w-3" aria-hidden="true" />
-                          Questions locked
+                          Locked
                         </span>
                       </>
                     )}
@@ -156,10 +196,11 @@ export function LibraryView({
                 <div className="flex flex-wrap items-center gap-2 shrink-0">
                   <button
                     type="button"
-                    onClick={() => onPlay(quiz)}
-                    className="cursor-pointer rounded-lg bg-[var(--color-cobalt)] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[var(--color-cobalt-hover)] whitespace-nowrap"
+                    onClick={() => onManage(quiz)}
+                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-[var(--color-cobalt)] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[var(--color-cobalt-hover)] whitespace-nowrap"
                   >
-                    Play
+                    <BarChart3 className="h-3.5 w-3.5" aria-hidden="true" />
+                    Manage
                   </button>
                   <button
                     type="button"
@@ -171,24 +212,11 @@ export function LibraryView({
                   </button>
                   <button
                     type="button"
-                    onClick={() => onEdit(quiz)}
-                    aria-label={`Edit ${quiz.title}`}
-                    className="inline-flex cursor-pointer items-center gap-1 rounded-lg px-2.5 py-2 text-xs font-medium text-[var(--color-muted)] transition-colors hover:bg-[var(--color-paper)] hover:text-[var(--color-ink)]"
+                    onClick={() => onPlay(quiz)}
+                    className="cursor-pointer rounded-lg px-2.5 py-2 text-xs font-medium text-[var(--color-muted)] transition-colors hover:bg-[var(--color-paper)] hover:text-[var(--color-ink)] whitespace-nowrap"
                   >
-                    <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-                    Edit
+                    Preview
                   </button>
-                  {quiz.source !== 'backend' && (
-                    <button
-                      type="button"
-                      onClick={() => onDelete(quiz.id)}
-                      aria-label={`Delete ${quiz.title}`}
-                      className="inline-flex cursor-pointer items-center gap-1 rounded-lg px-2.5 py-2 text-xs font-medium text-[var(--color-muted)] transition-colors hover:bg-[var(--color-crimson-soft)] hover:text-[var(--color-crimson-ink)]"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                      Delete
-                    </button>
-                  )}
                 </div>
               </div>
             );
@@ -201,20 +229,22 @@ export function LibraryView({
           Unlock a quiz with your recovery code
         </h2>
         <p className="mt-1 text-sm text-[var(--color-muted)]">
-          Switching devices or cleared cookies? Enter the quiz link slug and your private
-          recovery code to start a secure creator session.
+          Switching devices or cleared cookies? Paste your quiz link (or ID) and private
+          recovery code to restore creator access in this browser.
         </p>
 
         <form onSubmit={(e) => void handleUnlockSubmit(e)} className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
           <input
             type="text"
-            value={unlockSlug}
-            onChange={(e) => setUnlockSlug(e.target.value)}
-            placeholder="Quiz link ID (from ?quiz=...)"
+            aria-label="Quiz link or code"
+            value={unlockInput}
+            onChange={(e) => setUnlockInput(e.target.value)}
+            placeholder="Quiz link or code"
             className="rounded-lg border border-[var(--color-hairline)] bg-[var(--color-paper)] px-3.5 py-2.5 text-sm text-[var(--color-ink)] placeholder:text-[#8c8c85] focus:border-[var(--color-cobalt)] focus:bg-white focus:outline-none"
           />
           <input
             type="password"
+            aria-label="Recovery code"
             value={unlockCode}
             onChange={(e) => setUnlockCode(e.target.value)}
             placeholder="FC-XXXX-XXXX-XXXX"
@@ -226,7 +256,7 @@ export function LibraryView({
             disabled={isUnlocking}
             className="cursor-pointer rounded-lg border border-[var(--color-hairline)] bg-[var(--color-ink)] px-4 py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-60"
           >
-            {isUnlocking ? 'Checking...' : 'Unlock & Edit'}
+            {isUnlocking ? 'Checking...' : 'Unlock Dashboard'}
           </button>
         </form>
 
@@ -240,7 +270,7 @@ export function LibraryView({
       {recentAttempts.length > 0 && (
         <section className="space-y-4">
           <h2 className="font-display text-xl font-bold text-[var(--color-ink)]">
-            Recent Plays
+            Recent Plays on This Browser
           </h2>
           <div className="divide-y divide-[var(--color-hairline)] rounded-xl border border-[var(--color-hairline)] bg-[var(--color-surface)]">
             {recentAttempts.map((attempt) => (

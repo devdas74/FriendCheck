@@ -1,0 +1,548 @@
+import test, { after, describe } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  buildChallengeMessage,
+  buildWhatsAppShareUrl,
+  extractQuizSlug,
+  formatDuration,
+} from '../src/utils/share.ts';
+
+const BASE_URL = process.env['TEST_BASE_URL'] || 'http://127.0.0.1:3000';
+
+class CookieJar {
+  private cookies = new Map<string, string>();
+
+  capture(res: Response) {
+    const getSetCookie = (res.headers as Headers & { getSetCookie?: () => string[] }).getSetCookie;
+    const rawList = typeof getSetCookie === 'function' ? getSetCookie.call(res.headers) : [];
+    for (const raw of rawList) {
+      const firstPart = raw.split(';')[0];
+      const eq = firstPart.indexOf('=');
+      if (eq === -1) continue;
+      const name = firstPart.slice(0, eq).trim();
+      const value = firstPart.slice(eq + 1).trim();
+      if (!value || /max-age=0/i.test(raw)) {
+        this.cookies.delete(name);
+      } else {
+        this.cookies.set(name, value);
+      }
+    }
+  }
+
+  header(): string {
+    return Array.from(this.cookies.entries())
+      .map(([k, v]) => `${k}=${v}`)
+      .join('; ');
+  }
+
+  rawSet(name: string, value: string) {
+    this.cookies.set(name, value);
+  }
+}
+
+async function apiFetch(
+  path: string,
+  options: RequestInit = {},
+  jar?: CookieJar,
+): Promise<{ res: Response; json: Record<string, any> }> {
+  const headers = new Headers(options.headers);
+  if (typeof options.body === 'string' && !headers.has('Content-Type')) {
+    headers.set('Content-Type', 'application/json');
+  }
+  if (jar) {
+    const cookieHeader = jar.header();
+    if (cookieHeader) headers.set('Cookie', cookieHeader);
+  }
+  const res = await fetch(`${BASE_URL}${path}`, { ...options, headers });
+  if (jar) jar.capture(res);
+  const text = await res.text();
+  let json: Record<string, any> = {};
+  try {
+    json = text ? JSON.parse(text) : {};
+  } catch {
+    json = { raw: text };
+  }
+  return { res, json };
+}
+
+function sampleQuestions() {
+  return [
+    {
+      prompt: 'Favorite weekend drink?',
+      options: ['Masala chai', 'Cold coffee', 'Lemon soda'],
+      correctOptionIndex: 0,
+      note: 'Chai beats everything on Sunday.',
+    },
+    {
+      prompt: 'Go-to late-night snack?',
+      options: ['Maggi', 'Samosa', 'Popcorn'],
+      correctOptionIndex: 1,
+      note: 'Hot samosa with chutney.',
+    },
+    {
+      prompt: 'Preferred travel vibe?',
+      options: ['Mountains', 'Beach', 'City break'],
+      correctOptionIndex: 2,
+    },
+  ];
+}
+
+const createdSlugsToCleanup: Array<{ slug: string; jar: CookieJar }> = [];
+
+after(async () => {
+  for (const item of createdSlugsToCleanup) {
+    await apiFetch(`/api/quizzes/${item.slug}`, { method: 'DELETE' }, item.jar).catch(() => {});
+  }
+});
+
+describe('Pure utility helpers', () => {
+  test('extractQuizSlug parses full URLs, query fragments, and raw slugs safely', () => {
+    assert.equal(
+      extractQuizSlug('https://friendcheck.example/?quiz=AbC123_xyz-9'),
+      'AbC123_xyz-9',
+    );
+    assert.equal(extractQuizSlug('?quiz=hello_123456'), 'hello_123456');
+    assert.equal(extractQuizSlug('rawSlug9876'), 'rawSlug9876');
+    assert.equal(extractQuizSlug(''), null);
+    assert.equal(extractQuizSlug('javascript:alert(1)'), null);
+    assert.equal(extractQuizSlug('https://example.com/no-quiz-param'), null);
+  });
+
+  test('buildChallengeMessage & buildWhatsAppShareUrl encode safely', () => {
+    const msg = buildChallengeMessage(
+      'Rohan Quiz',
+      4,
+      5,
+      80,
+      'https://example.com/?quiz=abc123',
+    );
+    assert.match(msg, /4\/5/);
+    assert.match(msg, /80%/);
+    const waUrl = buildWhatsAppShareUrl(msg);
+    assert.ok(waUrl.startsWith('https://wa.me/?text='));
+    assert.ok(waUrl.includes(encodeURIComponent('Rohan Quiz')));
+  });
+
+  test('formatDuration formats seconds and minutes cleanly', () => {
+    assert.equal(formatDuration(42), '42s');
+    assert.equal(formatDuration(60), '1m');
+    assert.equal(formatDuration(125), '2m 5s');
+  });
+});
+
+describe('FriendCheck backend security & workflows', () => {
+  test('end-to-end privacy, secrecy, scoring, duration anti-tampering, leaderboard, and dashboard', async () => {
+    const creatorJar = new CookieJar();
+    const otherCreatorJar = new CookieJar();
+    const playerJar = new CookieJar();
+    const secondPlayerJar = new CookieJar();
+
+    // 1. Create a PRIVATE quiz (default isPublic=false)
+    const privateCreate = await apiFetch(
+      '/api/quizzes',
+      {
+        method: 'POST',
+        body: JSON.stringify({
+          title: 'Test Private Quiz',
+          category: 'Friendship',
+          creatorName: 'TestCreator',
+          questions: sampleQuestions(),
+        }),
+      },
+      creatorJar,
+    );
+    assert.equal(privateCreate.res.status, 201);
+    const privateSlug = privateCreate.json['quiz'].slug as string;
+    const privateRecovery = privateCreate.json['recoveryCode'] as string;
+    createdSlugsToCleanup.push({ slug: privateSlug, jar: creatorJar });
+
+    assert.equal(privateCreate.json['quiz'].isPublic, false);
+    assert.match(privateRecovery, /^FC-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/);
+
+    // Verify HttpOnly creator cookie flags
+    const setCookies =
+      (privateCreate.res.headers as Headers & { getSetCookie?: () => string[] }).getSetCookie?.() ??
+      [];
+    const creatorCookieHeader = setCookies.find((c) => c.startsWith('fc_creator='));
+    assert.ok(creatorCookieHeader, 'fc_creator cookie must be set');
+    assert.match(creatorCookieHeader, /HttpOnly/i);
+    assert.match(creatorCookieHeader, /SameSite=Lax/i);
+    assert.match(creatorCookieHeader, /Path=\/api/i);
+
+    // 2. Create a PUBLIC quiz in the same creator browser session
+    const publicCreate = await apiFetch(
+      '/api/quizzes',
+      {
+        method: 'POST',
+        body: JSON.stringify({
+          title: 'Test Public Quiz',
+          category: 'Music',
+          creatorName: 'TestCreator',
+          isPublic: true,
+          questions: sampleQuestions(),
+        }),
+      },
+      creatorJar,
+    );
+    assert.equal(publicCreate.res.status, 201);
+    const publicSlug = publicCreate.json['quiz'].slug as string;
+    createdSlugsToCleanup.push({ slug: publicSlug, jar: creatorJar });
+
+    // 3. Discover lists public quiz ONLY (private quiz stays hidden)
+    const discoverRes = await apiFetch('/api/quizzes');
+    assert.equal(discoverRes.res.status, 200);
+    const discoverSlugs = (discoverRes.json['quizzes'] as Array<{ slug: string }>).map(
+      (q) => q.slug,
+    );
+    assert.ok(discoverSlugs.includes(publicSlug), 'public quiz must appear in Discover');
+    assert.ok(!discoverSlugs.includes(privateSlug), 'private quiz must NOT appear in Discover');
+
+    // 4. My Quizzes shows BOTH owned quizzes for creatorJar, ZERO for otherCreatorJar
+    const myRes = await apiFetch('/api/my-quizzes', {}, creatorJar);
+    assert.equal(myRes.res.status, 200);
+    const mySlugs = (myRes.json['quizzes'] as Array<{ slug: string }>).map((q) => q.slug);
+    assert.ok(mySlugs.includes(privateSlug));
+    assert.ok(mySlugs.includes(publicSlug));
+
+    const otherMyRes = await apiFetch('/api/my-quizzes', {}, otherCreatorJar);
+    assert.equal(otherMyRes.res.status, 200);
+    assert.equal((otherMyRes.json['quizzes'] as unknown[]).length, 0);
+
+    // 5. Public quiz endpoint NEVER leaks answer keys, notes, or recovery hashes
+    const pubFetch = await apiFetch(`/api/quizzes/${privateSlug}`, {}, playerJar);
+    assert.equal(pubFetch.res.status, 200);
+    const rawBody = JSON.stringify(pubFetch.json);
+    assert.equal(rawBody.includes('correctOptionIndex'), false);
+    assert.equal(rawBody.includes('recoveryCodeHash'), false);
+    assert.equal(rawBody.includes('scrypt:'), false);
+    assert.equal(rawBody.includes('Chai beats everything'), false);
+    assert.equal(rawBody.includes('"note"'), false);
+
+    // 6. Unauthorized browser cannot access creator dashboard, details, PATCH, or DELETE
+    const forgedJar = new CookieJar();
+    forgedJar.rawSet('fc_creator', 'forged-token-value-1234567890');
+    assert.equal((await apiFetch(`/api/quizzes/${privateSlug}/dashboard`, {}, otherCreatorJar)).res.status, 401);
+    assert.equal((await apiFetch(`/api/quizzes/${privateSlug}/creator`, {}, forgedJar)).res.status, 401);
+    assert.equal(
+      (
+        await apiFetch(
+          `/api/quizzes/${privateSlug}`,
+          { method: 'PATCH', body: JSON.stringify({ title: 'Hacked' }) },
+          otherCreatorJar,
+        )
+      ).res.status,
+      401,
+    );
+    assert.equal(
+      (await apiFetch(`/api/quizzes/${privateSlug}`, { method: 'DELETE' }, otherCreatorJar)).res.status,
+      401,
+    );
+
+    const questions = pubFetch.json['quiz'].questions as Array<{ id: string }>;
+
+    // 7. Submitting WITHOUT starting play session returns 400
+    const noPlaySubmit = await apiFetch(
+      `/api/quizzes/${privateSlug}/attempts`,
+      {
+        method: 'POST',
+        body: JSON.stringify({
+          playerName: 'Cheater',
+          answers: questions.map((q) => ({ questionId: q.id, selectedOptionIndex: 0 })),
+        }),
+      },
+      playerJar,
+    );
+    assert.equal(noPlaySubmit.res.status, 400);
+
+    // 8. Start play session, then reject spoofed durationSeconds field (strict Zod schema)
+    const playStart = await apiFetch(`/api/quizzes/${privateSlug}/play`, { method: 'POST' }, playerJar);
+    assert.equal(playStart.res.status, 200);
+    assert.equal(playStart.json['alreadySubmitted'], false);
+
+    const spoofDuration = await apiFetch(
+      `/api/quizzes/${privateSlug}/attempts`,
+      {
+        method: 'POST',
+        body: JSON.stringify({
+          playerName: 'SpeedHacker',
+          durationSeconds: 1,
+          answers: questions.map((q) => ({ questionId: q.id, selectedOptionIndex: 0 })),
+        }),
+      },
+      playerJar,
+    );
+    assert.equal(spoofDuration.res.status, 400);
+
+    // Wait >1s so server-calculated duration is genuinely >= 1s
+    await new Promise((r) => setTimeout(r, 1100));
+
+    // 9. Valid submission scored strictly server-side (2/3 correct -> 67%)
+    const submitRes = await apiFetch(
+      `/api/quizzes/${privateSlug}/attempts`,
+      {
+        method: 'POST',
+        body: JSON.stringify({
+          playerName: 'Riya',
+          answers: [
+            { questionId: questions[0].id, selectedOptionIndex: 0 }, // correct
+            { questionId: questions[1].id, selectedOptionIndex: 1 }, // correct
+            { questionId: questions[2].id, selectedOptionIndex: 0 }, // wrong (2 is correct)
+          ],
+        }),
+      },
+      playerJar,
+    );
+    assert.equal(submitRes.res.status, 201);
+    assert.equal(submitRes.json['result'].score, 2);
+    assert.equal(submitRes.json['result'].totalQuestions, 3);
+    assert.equal(submitRes.json['result'].percentage, 67);
+    assert.ok(submitRes.json['result'].durationSeconds >= 1);
+    assert.equal(
+      submitRes.json['result'].breakdown[0].note,
+      'Chai beats everything on Sunday.',
+    );
+
+    // 10. Duplicate submission rejected with 409
+    const dupRes = await apiFetch(
+      `/api/quizzes/${privateSlug}/attempts`,
+      {
+        method: 'POST',
+        body: JSON.stringify({
+          playerName: 'Riya Again',
+          answers: questions.map((q) => ({ questionId: q.id, selectedOptionIndex: 0 })),
+        }),
+      },
+      playerJar,
+    );
+    assert.equal(dupRes.res.status, 409);
+
+    // 11. Participant own-result isolation
+    const myResult = await apiFetch(`/api/quizzes/${privateSlug}/my-result`, {}, playerJar);
+    assert.equal(myResult.res.status, 200);
+    assert.equal(myResult.json['result'].playerName, 'Riya');
+    const strangerResult = await apiFetch(`/api/quizzes/${privateSlug}/my-result`, {}, secondPlayerJar);
+    assert.equal(strangerResult.res.status, 404);
+
+    // 12. Public leaderboard excludes individual answers
+    const lbRes = await apiFetch(`/api/quizzes/${privateSlug}/leaderboard`);
+    assert.equal(lbRes.res.status, 200);
+    assert.equal((lbRes.json['entries'] as unknown[]).length, 1);
+    assert.equal(JSON.stringify(lbRes.json).includes('selectedOptionIndex'), false);
+    assert.equal(JSON.stringify(lbRes.json).includes('answers'), false);
+
+    // 13. Locked quiz: presentation edit allowed, question edit blocked with 409
+    const editTitle = await apiFetch(
+      `/api/quizzes/${privateSlug}`,
+      { method: 'PATCH', body: JSON.stringify({ title: 'Test Private Quiz Renamed' }) },
+      creatorJar,
+    );
+    assert.equal(editTitle.res.status, 200);
+    assert.equal(editTitle.json['quiz'].title, 'Test Private Quiz Renamed');
+
+    const editQuestions = await apiFetch(
+      `/api/quizzes/${privateSlug}`,
+      { method: 'PATCH', body: JSON.stringify({ questions: sampleQuestions() }) },
+      creatorJar,
+    );
+    assert.equal(editQuestions.res.status, 409);
+
+    // 14. Close quiz -> blocks new play/attempts with 403; reopen restores
+    const closeRes = await apiFetch(
+      `/api/quizzes/${privateSlug}`,
+      { method: 'PATCH', body: JSON.stringify({ isClosed: true }) },
+      creatorJar,
+    );
+    assert.equal(closeRes.res.status, 200);
+    assert.equal(closeRes.json['quiz'].isClosed, true);
+
+    const closedPlay = await apiFetch(`/api/quizzes/${privateSlug}/play`, { method: 'POST' }, secondPlayerJar);
+    assert.equal(closedPlay.res.status, 403);
+
+    const reopenRes = await apiFetch(
+      `/api/quizzes/${privateSlug}`,
+      { method: 'PATCH', body: JSON.stringify({ isClosed: false }) },
+      creatorJar,
+    );
+    assert.equal(reopenRes.res.status, 200);
+
+    // 15. Creator dashboard returns full stats, leaderboard, and participant answers
+    const dashRes = await apiFetch(`/api/quizzes/${privateSlug}/dashboard`, {}, creatorJar);
+    assert.equal(dashRes.res.status, 200);
+    assert.equal(dashRes.json['stats'].totalSubmissions, 1);
+    assert.equal(dashRes.json['participants'][0].playerName, 'Riya');
+    assert.equal(dashRes.json['participants'][0].answers.length, 3);
+
+    // 16. Soft delete hides quiz everywhere
+    const delRes = await apiFetch(`/api/quizzes/${privateSlug}`, { method: 'DELETE' }, creatorJar);
+    assert.equal(delRes.res.status, 200);
+    assert.equal((await apiFetch(`/api/quizzes/${privateSlug}`)).res.status, 404);
+    const myAfterDel = await apiFetch('/api/my-quizzes', {}, creatorJar);
+    assert.ok(!(myAfterDel.json['quizzes'] as Array<{ slug: string }>).some((q) => q.slug === privateSlug));
+  });
+
+  test('concurrent first submission and question edit serialize cleanly', async () => {
+    const creatorJar = new CookieJar();
+    const playerJar = new CookieJar();
+
+    const created = await apiFetch(
+      '/api/quizzes',
+      {
+        method: 'POST',
+        body: JSON.stringify({
+          title: 'Concurrency Test Quiz',
+          category: 'Habits',
+          creatorName: 'RaceTester',
+          questions: sampleQuestions(),
+        }),
+      },
+      creatorJar,
+    );
+    assert.equal(created.res.status, 201);
+    const slug = created.json['quiz'].slug as string;
+    createdSlugsToCleanup.push({ slug, jar: creatorJar });
+
+    const pub = await apiFetch(`/api/quizzes/${slug}`, {}, playerJar);
+    const questions = pub.json['quiz'].questions as Array<{ id: string }>;
+    await apiFetch(`/api/quizzes/${slug}/play`, { method: 'POST' }, playerJar);
+
+    const [attemptOutcome, editOutcome] = await Promise.all([
+      apiFetch(
+        `/api/quizzes/${slug}/attempts`,
+        {
+          method: 'POST',
+          body: JSON.stringify({
+            playerName: 'ConcurrentPlayer',
+            answers: questions.map((q) => ({ questionId: q.id, selectedOptionIndex: 0 })),
+          }),
+        },
+        playerJar,
+      ),
+      apiFetch(
+        `/api/quizzes/${slug}`,
+        {
+          method: 'PATCH',
+          body: JSON.stringify({
+            questions: [
+              {
+                prompt: 'Changed prompt?',
+                options: ['Yes', 'No'],
+                correctOptionIndex: 1,
+              },
+            ],
+          }),
+        },
+        creatorJar,
+      ),
+    ]);
+
+    const afterState = await apiFetch(`/api/quizzes/${slug}/creator`, {}, creatorJar);
+    assert.equal(afterState.res.status, 200);
+    assert.equal(afterState.json['quiz'].isLocked, true);
+    assert.equal(afterState.json['quiz'].submissionCount, 1);
+
+    // Either attempt succeeded and edit got 409, or edit completed before attempt scored (400 stale IDs)
+    if (attemptOutcome.res.status === 201) {
+      assert.equal(editOutcome.res.status, 409);
+      assert.equal(afterState.json['quiz'].questions.length, 3);
+    } else {
+      assert.equal(editOutcome.res.status, 200);
+      assert.equal(attemptOutcome.res.status, 400);
+    }
+  });
+
+  test('recovery code brute-force lockout triggers 429 and blocks even valid code', async () => {
+    const creatorJar = new CookieJar();
+    const attackerJar = new CookieJar();
+
+    const created = await apiFetch(
+      '/api/quizzes',
+      {
+        method: 'POST',
+        body: JSON.stringify({
+          title: 'Lockout Test Quiz',
+          category: 'Food',
+          creatorName: 'Defender',
+          questions: sampleQuestions(),
+        }),
+      },
+      creatorJar,
+    );
+    assert.equal(created.res.status, 201);
+    const slug = created.json['quiz'].slug as string;
+    const validCode = created.json['recoveryCode'] as string;
+    createdSlugsToCleanup.push({ slug, jar: creatorJar });
+
+    const statuses: number[] = [];
+    for (let i = 0; i < 5; i += 1) {
+      const attempt = await apiFetch(
+        `/api/quizzes/${slug}/creator/session`,
+        {
+          method: 'POST',
+          body: JSON.stringify({ recoveryCode: `FC-AAAA-BBBB-000${i}` }),
+        },
+        attackerJar,
+      );
+      statuses.push(attempt.res.status);
+    }
+    assert.deepEqual(statuses.slice(0, 4), [401, 401, 401, 401]);
+    assert.equal(statuses[4], 429);
+
+    // Valid code must still be rejected during lockout
+    const lockedOut = await apiFetch(
+      `/api/quizzes/${slug}/creator/session`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ recoveryCode: validCode }),
+      },
+      attackerJar,
+    );
+    assert.equal(lockedOut.res.status, 429);
+  });
+
+  test('spoofed leftmost X-Forwarded-For cannot bypass persistent rate limiter', async () => {
+    const uniqueSlug = `ratelimit_${Date.now()}`;
+    const statuses: number[] = [];
+    for (let i = 0; i < 14; i += 1) {
+      const { res } = await apiFetch(`/api/quizzes/${uniqueSlug}/creator/session`, {
+        method: 'POST',
+        headers: {
+          // Simulate a proxy appending real client IP 198.51.100.77 after a spoofed leftmost value
+          'X-Forwarded-For': `203.0.113.${i}, 198.51.100.77`,
+        },
+        body: JSON.stringify({ recoveryCode: 'FC-TEST-TEST-TEST' }),
+      });
+      statuses.push(res.status);
+    }
+    assert.ok(statuses.includes(429), `expected 429 in statuses, got ${statuses.join(',')}`);
+  });
+
+  test('malformed JSON, oversized question lists, and unknown API routes return safe JSON', async () => {
+    const badJson = await fetch(`${BASE_URL}/api/quizzes`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: '{"broken": ',
+    });
+    assert.equal(badJson.status, 400);
+    const badJsonText = await badJson.text();
+    assert.equal(badJsonText.includes('at '), false);
+
+    const tooMany = await apiFetch('/api/quizzes', {
+      method: 'POST',
+      body: JSON.stringify({
+        title: 'Too many Qs',
+        category: 'Friendship',
+        creatorName: 'Tester',
+        questions: Array.from({ length: 11 }, (_, i) => ({
+          prompt: `Q${i + 1}`,
+          options: ['A', 'B'],
+          correctOptionIndex: 0,
+        })),
+      }),
+    });
+    assert.equal(tooMany.res.status, 400);
+
+    const missingApi = await apiFetch('/api/does-not-exist');
+    assert.equal(missingApi.res.status, 404);
+    assert.equal(missingApi.json['error'], 'API endpoint not found.');
+  });
+});

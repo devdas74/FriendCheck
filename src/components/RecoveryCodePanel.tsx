@@ -142,7 +142,7 @@ export function RecoveryCodePanel({
             onClick={() => onDone('library')}
             className="cursor-pointer rounded-lg border border-[var(--color-hairline)] bg-[var(--color-surface)] px-4 py-2.5 text-sm font-semibold text-[var(--color-ink)] transition-colors hover:border-[#cfcfc7] disabled:cursor-not-allowed disabled:opacity-50"
           >
-            Go to My Quizzes
+            Open Dashboard
           </button>
           <button
             type="button"

@@ -41,6 +41,7 @@ export const createQuizSchema = z
     creatorName: z.string().trim().min(1, 'Creator name is required.').max(32),
     coverKey: coverKeySchema.optional(),
     locale: z.enum(['en', 'hi']).optional(),
+    isPublic: z.boolean().optional(),
     questions: z
       .array(questionInputSchema)
       .min(1, 'Add at least 1 question.')
@@ -55,6 +56,8 @@ export const updateQuizSchema = z
     category: quizCategorySchema.optional(),
     creatorName: z.string().trim().min(1).max(32).optional(),
     coverKey: coverKeySchema.optional(),
+    isPublic: z.boolean().optional(),
+    isClosed: z.boolean().optional(),
     questions: z
       .array(questionInputSchema)
       .min(1, 'Add at least 1 question.')
@@ -69,6 +72,8 @@ export const updateQuizSchema = z
       payload.category !== undefined ||
       payload.creatorName !== undefined ||
       payload.coverKey !== undefined ||
+      payload.isPublic !== undefined ||
+      payload.isClosed !== undefined ||
       payload.questions !== undefined,
     { message: 'Provide at least one field to update.' },
   );
@@ -79,10 +84,10 @@ export const creatorSessionSchema = z
   })
   .strict();
 
+// Server computes duration strictly from play_sessions.started_at — never trust client durationSeconds
 export const submitAttemptSchema = z
   .object({
     playerName: z.string().trim().max(32).optional(),
-    durationSeconds: z.number().int().min(1).max(36000),
     answers: z
       .array(
         z

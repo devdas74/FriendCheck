@@ -69,6 +69,7 @@ export function CreateQuizView({
   const [category, setCategory] = useState<QuizCategory>(
     editingQuiz?.category ?? 'Friendship',
   );
+  const [isPublic, setIsPublic] = useState<boolean>(editingQuiz?.isPublic ?? false);
   const [questions, setQuestions] = useState<QuizQuestion[]>(() =>
     createInitialQuestions(editingQuiz),
   );
@@ -179,6 +180,7 @@ export function CreateQuizView({
           description: description.trim(),
           category,
           creatorName: cleanCreator,
+          isPublic,
         });
         return;
       }
@@ -191,6 +193,7 @@ export function CreateQuizView({
         description: description.trim(),
         category,
         creatorName: cleanCreator,
+        isPublic,
         questions: cleanedQuestions,
       });
       return;
@@ -215,6 +218,7 @@ export function CreateQuizView({
       creatorName: cleanCreator,
       coverKey: coverByCategory[category],
       locale: 'en',
+      isPublic,
       questions: cleanedQuestions,
     });
   };
@@ -325,6 +329,22 @@ export function CreateQuizView({
               </select>
             </div>
           </div>
+
+          <label className="flex cursor-pointer items-start gap-3 border-t border-[var(--color-hairline)] pt-4">
+            <input
+              type="checkbox"
+              checked={isPublic}
+              onChange={(e) => setIsPublic(e.target.checked)}
+              className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--color-cobalt)]"
+            />
+            <span className="text-sm leading-snug text-[var(--color-ink)]">
+              <span className="font-medium">List this quiz publicly on Discover</span>
+              <span className="mt-0.5 block text-xs text-[var(--color-muted)]">
+                Off by default. When unchecked, only people with your share link can open it.
+                It will always stay in your private My Quizzes list.
+              </span>
+            </span>
+          </label>
         </section>
 
         <section className="space-y-4">

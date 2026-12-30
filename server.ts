@@ -11,18 +11,26 @@ import {
   isSecureRequest,
 } from './src/server/crypto.ts';
 import {
-  createRateLimiter,
-  getClientKey,
+  createMemoryRateLimiter,
+  createPersistentRateLimiter,
+  getTrustedClientIp,
   verifySameOrigin,
 } from './src/server/rateLimit.ts';
 import {
   AppHttpError,
   authenticateCreatorWithRecoveryCode,
   createQuizInDb,
+  getCreatorDashboard,
   getCreatorQuizDetails,
+  getParticipantOwnResult,
   getPublicQuizBySlug,
+  getPublicQuizLeaderboard,
+  listCreatorQuizzes,
   listPublicQuizzes,
-  revokeCreatorSessionToken,
+  revokeAllCreatorSessions,
+  revokeCreatorSessionForSlug,
+  softDeleteQuizAsCreator,
+  startPlaySession,
   submitQuizAttempt,
   updateQuizAsCreator,
 } from './src/server/quizService.ts';
@@ -42,17 +50,14 @@ const port = Number(process.env['PORT'] || 3000);
 const host = '0.0.0.0';
 
 const PARTICIPANT_COOKIE_MAX_AGE_MS = 365 * 24 * 60 * 60 * 1000;
+const CREATOR_COOKIE_PATH = '/api';
 
-function creatorCookiePath(slug: string): string {
-  return `/api/quizzes/${encodeURIComponent(slug)}`;
-}
-
-function setCreatorCookie(req: Request, res: Response, slug: string, token: string, expires: Date) {
+function setCreatorCookie(req: Request, res: Response, token: string, expires: Date) {
   res.cookie(CREATOR_COOKIE_NAME, token, {
     httpOnly: true,
     secure: isSecureRequest(req),
     sameSite: 'lax',
-    path: creatorCookiePath(slug),
+    path: CREATOR_COOKIE_PATH,
     expires,
   });
 }
@@ -78,9 +83,11 @@ function handleRouteError(res: Response, error: unknown) {
     res.status(error.status).json({ error: error.message });
     return;
   }
-  const message =
-    error instanceof Error ? error.message : 'Something went wrong. Please try again.';
-  res.status(500).json({ error: message });
+  // Never expose internal exception messages, SQL errors, or stack traces to clients
+  console.error('Unhandled API error:', error);
+  res.status(500).json({
+    error: 'An unexpected server error occurred. Please try again later.',
+  });
 }
 
 function parseSlugOrRespond(req: Request, res: Response): string | null {
@@ -97,10 +104,17 @@ function readCreatorCookie(req: Request): string | undefined {
   return typeof val === 'string' ? val : undefined;
 }
 
+function readParticipantCookieHash(req: Request): string | null {
+  const val = req.cookies?.[PARTICIPANT_COOKIE_NAME];
+  return typeof val === 'string' && val.length >= 16 ? hashToken(val) : null;
+}
+
 async function startServer() {
   const app = express();
 
   app.disable('x-powered-by');
+  // Trust the single immediate reverse proxy hop (Cloud Run / AI Studio) so req.ip
+  // reads the proxy-appended client IP rather than client-spoofed leftmost headers.
   app.set('trust proxy', 1);
   app.use(express.json({ limit: '32kb' }));
   app.use(cookieParser());
@@ -129,36 +143,49 @@ async function startServer() {
       res.status(400).json({ error: 'Invalid JSON request body.' });
       return;
     }
-    if (err && typeof err === 'object' && 'type' in err && (err as { type?: string }).type === 'entity.too.large') {
+    if (
+      err &&
+      typeof err === 'object' &&
+      'type' in err &&
+      (err as { type?: string }).type === 'entity.too.large'
+    ) {
       res.status(413).json({ error: 'Request payload is too large.' });
       return;
     }
     next(err);
   });
 
-  const publicReadLimit = createRateLimiter({
+  // Bounded in-memory limiter for high-frequency public reads
+  const publicReadLimit = createMemoryRateLimiter({
     name: 'public_read',
     windowMs: 60 * 1000,
     maxRequests: 120,
   });
 
-  const createQuizLimit = createRateLimiter({
+  // PostgreSQL-backed persistent limiters for writes & auth so limits survive restarts
+  const createQuizLimit = createPersistentRateLimiter({
     name: 'create_quiz',
     windowMs: 15 * 60 * 1000,
-    maxRequests: 25,
+    maxRequests: 30,
   });
 
-  const submitAttemptLimit = createRateLimiter({
+  const startPlayLimit = createPersistentRateLimiter({
+    name: 'start_play',
+    windowMs: 10 * 60 * 1000,
+    maxRequests: 100,
+  });
+
+  const submitAttemptLimit = createPersistentRateLimiter({
     name: 'submit_attempt',
     windowMs: 10 * 60 * 1000,
-    maxRequests: 40,
+    maxRequests: 60,
   });
 
-  const recoveryAuthLimit = createRateLimiter({
+  const recoveryAuthLimit = createPersistentRateLimiter({
     name: 'recovery_auth',
     windowMs: 15 * 60 * 1000,
     maxRequests: 12,
-    keyFn: (req) => `${getClientKey(req)}:${String(req.params['slug'] ?? '')}`,
+    keyFn: (req) => `${getTrustedClientIp(req)}:${String(req.params['slug'] ?? '')}`,
   });
 
   app.get('/api/health', (_req, res) => {
@@ -180,7 +207,7 @@ async function startServer() {
     }
   });
 
-  // List recent public quizzes (no answer keys, no notes, no recovery hashes)
+  // Public Discover list: strictly returns explicitly public quizzes (isPublic = true)
   app.get('/api/quizzes', publicReadLimit, async (_req, res) => {
     try {
       const quizzes = await listPublicQuizzes(24);
@@ -188,6 +215,28 @@ async function startServer() {
     } catch (error) {
       handleRouteError(res, error);
     }
+  });
+
+  // Private My Quizzes list: strictly scoped to the caller's HttpOnly fc_creator cookie
+  app.get('/api/my-quizzes', publicReadLimit, async (req, res) => {
+    try {
+      const quizzes = await listCreatorQuizzes(readCreatorCookie(req));
+      res.json({ quizzes });
+    } catch (error) {
+      handleRouteError(res, error);
+    }
+  });
+
+  // Sign out across all quizzes linked to this browser's creator cookie
+  app.post('/api/my-quizzes/logout', verifySameOrigin, async (req, res) => {
+    await revokeAllCreatorSessions(readCreatorCookie(req));
+    res.clearCookie(CREATOR_COOKIE_NAME, {
+      httpOnly: true,
+      secure: isSecureRequest(req),
+      sameSite: 'lax',
+      path: CREATOR_COOKIE_PATH,
+    });
+    res.json({ authenticated: false });
   });
 
   // Create quiz (default UI: 5 questions, server cap: 10). Returns recoveryCode ONCE.
@@ -202,11 +251,10 @@ async function startServer() {
     }
 
     try {
-      const created = await createQuizInDb(parsed.data);
+      const created = await createQuizInDb(parsed.data, readCreatorCookie(req));
       setCreatorCookie(
         req,
         res,
-        created.quiz.slug,
         created.creatorSessionToken,
         created.creatorSessionExpiresAt,
       );
@@ -227,13 +275,7 @@ async function startServer() {
     if (!slug) return;
 
     try {
-      const rawParticipant = req.cookies?.[PARTICIPANT_COOKIE_NAME];
-      const participantHash =
-        typeof rawParticipant === 'string' && rawParticipant.length >= 16
-          ? hashToken(rawParticipant)
-          : null;
-
-      const quiz = await getPublicQuizBySlug(slug, participantHash);
+      const quiz = await getPublicQuizBySlug(slug, readParticipantCookieHash(req));
       if (!quiz) {
         res.status(404).json({ error: 'Quiz not found.' });
         return;
@@ -241,6 +283,55 @@ async function startServer() {
 
       ensureParticipantToken(req, res);
       res.json({ quiz });
+    } catch (error) {
+      handleRouteError(res, error);
+    }
+  });
+
+  // Public leaderboard for a quiz (ranked scores only; no individual answers)
+  app.get('/api/quizzes/:slug/leaderboard', publicReadLimit, async (req, res) => {
+    const slug = parseSlugOrRespond(req, res);
+    if (!slug) return;
+
+    try {
+      const leaderboard = await getPublicQuizLeaderboard(slug);
+      res.json(leaderboard);
+    } catch (error) {
+      handleRouteError(res, error);
+    }
+  });
+
+  // Record server-authoritative quiz start timestamp (prevents duration tampering)
+  app.post(
+    '/api/quizzes/:slug/play',
+    verifySameOrigin,
+    startPlayLimit,
+    async (req, res) => {
+      const slug = parseSlugOrRespond(req, res);
+      if (!slug) return;
+
+      try {
+        const participantToken = ensureParticipantToken(req, res);
+        const session = await startPlaySession(slug, hashToken(participantToken));
+        res.json(session);
+      } catch (error) {
+        handleRouteError(res, error);
+      }
+    },
+  );
+
+  // Participant's own completed result (scoped strictly to fc_participant cookie)
+  app.get('/api/quizzes/:slug/my-result', publicReadLimit, async (req, res) => {
+    const slug = parseSlugOrRespond(req, res);
+    if (!slug) return;
+
+    try {
+      const result = await getParticipantOwnResult(slug, readParticipantCookieHash(req));
+      if (!result) {
+        res.status(404).json({ error: 'No submission found for this browser.' });
+        return;
+      }
+      res.json({ result });
     } catch (error) {
       handleRouteError(res, error);
     }
@@ -265,8 +356,9 @@ async function startServer() {
         const session = await authenticateCreatorWithRecoveryCode(
           slug,
           parsed.data.recoveryCode,
+          readCreatorCookie(req),
         );
-        setCreatorCookie(req, res, slug, session.sessionToken, session.expiresAt);
+        setCreatorCookie(req, res, session.sessionToken, session.expiresAt);
         res.json({ authenticated: true });
       } catch (error) {
         handleRouteError(res, error);
@@ -274,6 +366,7 @@ async function startServer() {
     },
   );
 
+  // Revoke creator access for this specific quiz only
   app.post(
     '/api/quizzes/:slug/creator/logout',
     verifySameOrigin,
@@ -281,13 +374,7 @@ async function startServer() {
       const slug = parseSlugOrRespond(req, res);
       if (!slug) return;
 
-      await revokeCreatorSessionToken(readCreatorCookie(req));
-      res.clearCookie(CREATOR_COOKIE_NAME, {
-        httpOnly: true,
-        secure: isSecureRequest(req),
-        sameSite: 'lax',
-        path: creatorCookiePath(slug),
-      });
+      await revokeCreatorSessionForSlug(slug, readCreatorCookie(req));
       res.json({ authenticated: false });
     },
   );
@@ -305,7 +392,20 @@ async function startServer() {
     }
   });
 
-  // Protected presentation/question update (questions locked atomically after first submission)
+  // Protected full creator dashboard (stats, leaderboard, participants & answers)
+  app.get('/api/quizzes/:slug/dashboard', publicReadLimit, async (req, res) => {
+    const slug = parseSlugOrRespond(req, res);
+    if (!slug) return;
+
+    try {
+      const dashboard = await getCreatorDashboard(slug, readCreatorCookie(req));
+      res.json(dashboard);
+    } catch (error) {
+      handleRouteError(res, error);
+    }
+  });
+
+  // Protected presentation/visibility/close/question update (questions locked after first submission)
   app.patch('/api/quizzes/:slug', verifySameOrigin, async (req, res) => {
     const slug = parseSlugOrRespond(req, res);
     if (!slug) return;
@@ -325,7 +425,20 @@ async function startServer() {
     }
   });
 
-  // Server-side scoring & atomic quiz lock on first submission
+  // Protected soft-delete (marks deleted_at and revokes creator sessions for the quiz)
+  app.delete('/api/quizzes/:slug', verifySameOrigin, async (req, res) => {
+    const slug = parseSlugOrRespond(req, res);
+    if (!slug) return;
+
+    try {
+      await softDeleteQuizAsCreator(slug, readCreatorCookie(req));
+      res.json({ deleted: true });
+    } catch (error) {
+      handleRouteError(res, error);
+    }
+  });
+
+  // Server-side scoring, server-computed duration, & atomic quiz lock on first submission
   app.post(
     '/api/quizzes/:slug/attempts',
     verifySameOrigin,
@@ -376,6 +489,19 @@ async function startServer() {
       res.sendFile(path.join(distDir, 'index.html'));
     });
   }
+
+  // Final Express error handler guarantees safe generic 500 JSON responses
+  app.use((err: unknown, req: Request, res: Response, _next: NextFunction) => {
+    console.error('Unhandled server error:', err);
+    if (res.headersSent) return;
+    if (req.path.startsWith('/api')) {
+      res.status(500).json({
+        error: 'An unexpected server error occurred. Please try again later.',
+      });
+      return;
+    }
+    res.status(500).send('An unexpected server error occurred.');
+  });
 
   app.listen(port, host, () => {
     console.log(`FriendCheck server listening on http://${host}:${port}`);

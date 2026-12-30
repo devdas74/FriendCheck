@@ -23,9 +23,13 @@ export interface Quiz {
   category: QuizCategory;
   creatorName: string;
   createdAt: string;
+  updatedAt?: string;
   questions: QuizQuestion[];
   questionCount?: number;
   submissionCount?: number;
+  averagePercentage?: number | null;
+  isPublic?: boolean;
+  isClosed?: boolean;
   isLocked?: boolean;
   alreadySubmitted?: boolean;
   coverKey?: QuizCoverKey;
@@ -43,6 +47,16 @@ export interface QuizAttempt {
   percentage: number;
   durationSeconds: number;
   answers: number[];
+  completedAt: string;
+}
+
+export interface LeaderboardEntry {
+  rank: number;
+  playerName: string;
+  score: number;
+  totalQuestions: number;
+  percentage: number;
+  durationSeconds: number;
   completedAt: string;
 }
 
@@ -68,4 +82,40 @@ export interface ServerAttemptResult {
   breakdown: ServerAttemptBreakdownItem[];
 }
 
-export type AppView = 'discover' | 'create' | 'library' | 'leaderboard' | 'play';
+export interface CreatorParticipant {
+  attemptId: string;
+  playerName: string;
+  score: number;
+  totalQuestions: number;
+  percentage: number;
+  durationSeconds: number;
+  completedAt: string;
+  answers: Array<{
+    questionId: string;
+    prompt: string;
+    options: string[];
+    selectedOptionIndex: number;
+    correctOptionIndex: number;
+    isCorrect: boolean;
+  }>;
+}
+
+export interface CreatorDashboard {
+  quiz: Quiz;
+  stats: {
+    totalSubmissions: number;
+    averagePercentage: number | null;
+    highestScore: number | null;
+    fastestDurationSeconds: number | null;
+  };
+  leaderboard: LeaderboardEntry[];
+  participants: CreatorParticipant[];
+}
+
+export type AppView =
+  | 'discover'
+  | 'create'
+  | 'library'
+  | 'leaderboard'
+  | 'play'
+  | 'dashboard';

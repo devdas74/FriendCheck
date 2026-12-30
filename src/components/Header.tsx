@@ -6,7 +6,7 @@ interface HeaderProps {
   onStartCreate: () => void;
 }
 
-const NAV_ITEMS: Array<{ id: Exclude<AppView, 'play'>; label: string }> = [
+const NAV_ITEMS: Array<{ id: Exclude<AppView, 'play' | 'dashboard'>; label: string }> = [
   { id: 'discover', label: 'Discover' },
   { id: 'create', label: 'Create' },
   { id: 'library', label: 'My Quizzes' },
@@ -14,6 +14,9 @@ const NAV_ITEMS: Array<{ id: Exclude<AppView, 'play'>; label: string }> = [
 ];
 
 export function Header({ activeView, onNavigate, onStartCreate }: HeaderProps) {
+  const isNavItemActive = (id: string) =>
+    activeView === id || (activeView === 'dashboard' && id === 'library');
+
   return (
     <header className="sticky top-0 z-30 border-b border-[var(--color-hairline)] bg-[var(--color-paper)]/95 backdrop-blur-sm">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-8 px-4 py-3.5 sm:px-6">
@@ -30,7 +33,7 @@ export function Header({ activeView, onNavigate, onStartCreate }: HeaderProps) {
           className="hidden md:flex items-center gap-7 text-sm font-medium"
         >
           {NAV_ITEMS.map((item) => {
-            const isActive = activeView === item.id;
+            const isActive = isNavItemActive(item.id);
             return (
               <button
                 key={item.id}
@@ -70,7 +73,7 @@ export function Header({ activeView, onNavigate, onStartCreate }: HeaderProps) {
         className="flex md:hidden items-center gap-5 overflow-x-auto border-t border-[var(--color-hairline)] px-4 py-2 text-sm font-medium"
       >
         {NAV_ITEMS.map((item) => {
-          const isActive = activeView === item.id;
+          const isActive = isNavItemActive(item.id);
           return (
             <button
               key={item.id}

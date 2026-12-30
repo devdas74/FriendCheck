@@ -1,5 +1,6 @@
 import {
   boolean,
+  index,
   integer,
   jsonb,
   pgTable,
@@ -7,7 +8,6 @@ import {
   timestamp,
   uniqueIndex,
   uuid,
-  index,
 } from 'drizzle-orm/pg-core';
 
 export const quizzes = pgTable(
@@ -21,6 +21,8 @@ export const quizzes = pgTable(
     creatorName: text('creator_name').notNull(),
     coverKey: text('cover_key'),
     locale: text('locale').notNull().default('en'),
+    isPublic: boolean('is_public').notNull().default(false),
+    isClosed: boolean('is_closed').notNull().default(false),
     recoveryCodeHash: text('recovery_code_hash').notNull(),
     recoveryFailedAttempts: integer('recovery_failed_attempts').notNull().default(0),
     recoveryLockedUntil: timestamp('recovery_locked_until', { withTimezone: true }),
@@ -54,6 +56,7 @@ export const quizQuestions = pgTable(
   ],
 );
 
+// Many-to-many link between a single HttpOnly browser session token hash and authorized quizzes
 export const creatorSessions = pgTable(
   'creator_sessions',
   {
@@ -61,14 +64,35 @@ export const creatorSessions = pgTable(
     quizId: uuid('quiz_id')
       .notNull()
       .references(() => quizzes.id, { onDelete: 'cascade' }),
-    tokenHash: text('token_hash').notNull().unique(),
+    tokenHash: text('token_hash').notNull(),
     expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
     revokedAt: timestamp('revoked_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   },
   (table) => [
+    uniqueIndex('creator_sessions_token_quiz_uidx').on(table.tokenHash, table.quizId),
     index('creator_sessions_quiz_id_idx').on(table.quizId),
     index('creator_sessions_expires_at_idx').on(table.expiresAt),
+  ],
+);
+
+// Server-recorded start timestamps prevent client manipulation of submission duration
+export const playSessions = pgTable(
+  'play_sessions',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    quizId: uuid('quiz_id')
+      .notNull()
+      .references(() => quizzes.id, { onDelete: 'cascade' }),
+    participantTokenHash: text('participant_token_hash').notNull(),
+    startedAt: timestamp('started_at', { withTimezone: true }).defaultNow().notNull(),
+    submittedAt: timestamp('submitted_at', { withTimezone: true }),
+  },
+  (table) => [
+    uniqueIndex('play_sessions_quiz_participant_uidx').on(
+      table.quizId,
+      table.participantTokenHash,
+    ),
   ],
 );
 
@@ -117,8 +141,16 @@ export const attemptAnswers = pgTable(
   ],
 );
 
+// Persistent rate-limit windows stored in PostgreSQL (no paid Redis required)
+export const rateLimits = pgTable('rate_limits', {
+  key: text('key').primaryKey(),
+  count: integer('count').notNull().default(0),
+  resetAt: timestamp('reset_at', { withTimezone: true }).notNull(),
+});
+
 export type QuizRow = typeof quizzes.$inferSelect;
 export type QuizQuestionRow = typeof quizQuestions.$inferSelect;
 export type CreatorSessionRow = typeof creatorSessions.$inferSelect;
+export type PlaySessionRow = typeof playSessions.$inferSelect;
 export type AttemptRow = typeof attempts.$inferSelect;
 export type AttemptAnswerRow = typeof attemptAnswers.$inferSelect;

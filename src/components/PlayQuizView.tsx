@@ -3,15 +3,31 @@ import {
   ArrowLeft,
   ArrowRight,
   Check,
+  Copy,
   Link2,
+  Lock,
+  MessageCircle,
   RotateCcw,
+  Share2,
   Volume2,
   VolumeX,
   X,
 } from 'lucide-react';
 import type { Quiz, QuizAttempt, ServerAttemptResult } from '../types';
-import { ApiError, apiSubmitAttempt } from '../utils/api';
+import {
+  ApiError,
+  apiGetMyResult,
+  apiStartPlaySession,
+  apiSubmitAttempt,
+} from '../utils/api';
+import {
+  buildChallengeMessage,
+  buildShareUrl,
+  buildWhatsAppShareUrl,
+  formatDuration,
+} from '../utils/share';
 import { playTone } from '../utils/sound';
+import { EN_COPY } from '../i18n/en';
 
 interface PlayQuizViewProps {
   quiz: Quiz;
@@ -19,7 +35,7 @@ interface PlayQuizViewProps {
   existingAttempts: QuizAttempt[];
   onSaveAttempt: (attempt: QuizAttempt) => void;
   onExit: () => void;
-  onViewLeaderboard: (quizId: string) => void;
+  onViewLeaderboard: (quiz: Quiz) => void;
   onCopyLink: (quiz: Quiz) => void;
 }
 
@@ -40,11 +56,40 @@ export function PlayQuizView({
   const [currentIndex, setCurrentIndex] = useState(0);
   const [selectedAnswers, setSelectedAnswers] = useState<number[]>([]);
   const [muted, setMuted] = useState(false);
+  const [isStarting, setIsStarting] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [startError, setStartError] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [loadingOwnResult, setLoadingOwnResult] = useState(false);
+  const [copiedChallenge, setCopiedChallenge] = useState(false);
   const [lastAttempt, setLastAttempt] = useState<QuizAttempt | null>(null);
   const [serverResult, setServerResult] = useState<ServerAttemptResult | null>(null);
-  const startedAtRef = useRef<number>(Date.now());
+  const starterStartedAtRef = useRef<number>(Date.now());
+
+  // Automatically restore participant's own result when revisiting a completed backend quiz
+  useEffect(() => {
+    if (!isBackendQuiz || !quiz.slug || !quiz.alreadySubmitted) return;
+    let cancelled = false;
+    setLoadingOwnResult(true);
+    apiGetMyResult(quiz.slug)
+      .then((res) => {
+        if (!cancelled) {
+          setServerResult(res);
+          setStage('results');
+        }
+      })
+      .catch(() => {
+        // Stay on intro with alreadySubmitted message if cookie result isn't retrievable
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setLoadingOwnResult(false);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isBackendQuiz, quiz.slug, quiz.alreadySubmitted]);
 
   const currentQuestion = quiz.questions[currentIndex];
   const chosenOption = selectedAnswers[currentIndex];
@@ -65,14 +110,41 @@ export function PlayQuizView({
       .slice(0, 5);
   }, [existingAttempts, quiz.id]);
 
-  const handleStart = (e?: React.FormEvent) => {
+  const handleStart = async (e?: React.FormEvent) => {
     e?.preventDefault();
+    setStartError(null);
     setSubmitError(null);
     setSelectedAnswers([]);
     setCurrentIndex(0);
     setLastAttempt(null);
     setServerResult(null);
-    startedAtRef.current = Date.now();
+
+    if (isBackendQuiz && quiz.slug) {
+      setIsStarting(true);
+      try {
+        const session = await apiStartPlaySession(quiz.slug);
+        if (session.alreadySubmitted) {
+          const own = await apiGetMyResult(quiz.slug).catch(() => null);
+          if (own) {
+            setServerResult(own);
+            setStage('results');
+            return;
+          }
+          setStartError(EN_COPY.play.alreadySubmittedBody);
+          return;
+        }
+        setStage('active');
+      } catch (err) {
+        setStartError(
+          err instanceof ApiError ? err.message : 'Could not start this quiz right now.',
+        );
+      } finally {
+        setIsStarting(false);
+      }
+      return;
+    }
+
+    starterStartedAtRef.current = Date.now();
     setStage('active');
   };
 
@@ -103,18 +175,13 @@ export function PlayQuizView({
       return;
     }
 
-    const durationSeconds = Math.max(
-      1,
-      Math.round((Date.now() - startedAtRef.current) / 1000),
-    );
-
     if (isBackendQuiz && quiz.slug) {
       setIsSubmitting(true);
       setSubmitError(null);
       try {
+        // Duration is calculated strictly on the server from play_sessions.started_at
         const result = await apiSubmitAttempt(quiz.slug, {
           ...(playerName.trim() ? { playerName: playerName.trim() } : {}),
-          durationSeconds,
           answers: quiz.questions.map((q, idx) => ({
             questionId: q.id,
             selectedOptionIndex: selectedAnswers[idx],
@@ -148,6 +215,10 @@ export function PlayQuizView({
     }
 
     // Starter editorial quiz (no private user answer key)
+    const durationSeconds = Math.max(
+      1,
+      Math.round((Date.now() - starterStartedAtRef.current) / 1000),
+    );
     const displayName =
       playerName.trim() || `Guest ${Math.floor(100 + Math.random() * 900)}`;
     const score = quiz.questions.reduce(
@@ -208,7 +279,7 @@ export function PlayQuizView({
     setCurrentIndex(0);
     setLastAttempt(null);
     setServerResult(null);
-    startedAtRef.current = Date.now();
+    starterStartedAtRef.current = Date.now();
     setStage('active');
   };
 
@@ -221,6 +292,41 @@ export function PlayQuizView({
   };
 
   const summary = serverResult ?? lastAttempt;
+  const shareUrl = buildShareUrl(quiz);
+  const challengeText = summary
+    ? buildChallengeMessage(
+        quiz.title,
+        summary.score,
+        summary.totalQuestions,
+        summary.percentage,
+        shareUrl,
+      )
+    : '';
+  const canNativeShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
+
+  const handleCopyChallenge = () => {
+    if (!challengeText) return;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard
+        .writeText(challengeText)
+        .then(() => {
+          setCopiedChallenge(true);
+          window.setTimeout(() => setCopiedChallenge(false), 1800);
+        })
+        .catch(() => {});
+    }
+  };
+
+  const handleNativeShare = () => {
+    if (!canNativeShare || !challengeText) return;
+    navigator
+      .share({
+        title: `FriendCheck — ${quiz.title}`,
+        text: challengeText,
+        url: shareUrl,
+      })
+      .catch(() => {});
+  };
 
   return (
     <div className="mx-auto max-w-2xl pb-16 pt-6 sm:pt-10">
@@ -266,7 +372,13 @@ export function PlayQuizView({
         </div>
       </div>
 
-      {stage === 'intro' && (
+      {loadingOwnResult && (
+        <section className="rounded-xl border border-[var(--color-hairline)] bg-[var(--color-surface)] p-10 text-center text-sm text-[var(--color-muted)]">
+          Loading your previous score...
+        </section>
+      )}
+
+      {!loadingOwnResult && stage === 'intro' && (
         <section className="animate-rise rounded-xl border border-[var(--color-hairline)] bg-[var(--color-surface)] p-6 sm:p-8">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[var(--color-muted)]">
             <span>{quiz.category}</span>
@@ -276,6 +388,15 @@ export function PlayQuizView({
             </span>
             <span aria-hidden="true">·</span>
             <span>By {quiz.creatorName}</span>
+            {quiz.isClosed && (
+              <>
+                <span aria-hidden="true">·</span>
+                <span className="inline-flex items-center gap-1 font-semibold text-[var(--color-crimson-ink)]">
+                  <Lock className="h-3 w-3" aria-hidden="true" />
+                  Closed
+                </span>
+              </>
+            )}
           </div>
 
           <h1 className="font-display mt-3 text-3xl font-bold leading-tight text-[var(--color-ink)] [text-wrap:balance]">
@@ -286,12 +407,35 @@ export function PlayQuizView({
           </p>
 
           {isBackendQuiz && quiz.alreadySubmitted ? (
-            <div className="mt-6 rounded-lg border border-[var(--color-hairline)] bg-[var(--color-paper)] p-4 text-sm text-[var(--color-muted)]">
-              This browser has already submitted an attempt for this quiz. Share the link to
-              challenge another friend!
+            <div className="mt-6 space-y-4 rounded-lg border border-[var(--color-hairline)] bg-[var(--color-paper)] p-5 text-sm text-[var(--color-muted)]">
+              <p className="font-semibold text-[var(--color-ink)]">
+                {EN_COPY.play.alreadySubmittedHeading}
+              </p>
+              <p>{EN_COPY.play.alreadySubmittedBody}</p>
+              <button
+                type="button"
+                onClick={() => onViewLeaderboard(quiz)}
+                className="cursor-pointer rounded-lg border border-[var(--color-hairline)] bg-[var(--color-surface)] px-4 py-2 text-xs font-semibold text-[var(--color-ink)] transition-colors hover:border-[#cfcfc7]"
+              >
+                View Leaderboard
+              </button>
+            </div>
+          ) : isBackendQuiz && quiz.isClosed ? (
+            <div className="mt-6 space-y-4 rounded-lg border border-[var(--color-crimson-ink)]/25 bg-[var(--color-crimson-soft)] p-5 text-sm text-[var(--color-ink)]">
+              <p className="font-semibold text-[var(--color-crimson-ink)]">
+                {EN_COPY.play.closedHeading}
+              </p>
+              <p className="text-[var(--color-muted)]">{EN_COPY.play.closedBody}</p>
+              <button
+                type="button"
+                onClick={() => onViewLeaderboard(quiz)}
+                className="cursor-pointer rounded-lg bg-[var(--color-cobalt)] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[var(--color-cobalt-hover)]"
+              >
+                View Leaderboard
+              </button>
             </div>
           ) : (
-            <form onSubmit={handleStart} className="mt-8 space-y-4">
+            <form onSubmit={(e) => void handleStart(e)} className="mt-8 space-y-4">
               <div>
                 <label
                   htmlFor="player-name"
@@ -311,11 +455,21 @@ export function PlayQuizView({
                 />
               </div>
 
+              {startError && (
+                <p
+                  role="alert"
+                  className="rounded-lg border border-[var(--color-crimson-ink)]/30 bg-[var(--color-crimson-soft)] px-3.5 py-2.5 text-sm font-medium text-[var(--color-crimson-ink)]"
+                >
+                  {startError}
+                </p>
+              )}
+
               <button
                 type="submit"
-                className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-[var(--color-cobalt)] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[var(--color-cobalt-hover)] sm:w-auto"
+                disabled={isStarting}
+                className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-[var(--color-cobalt)] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[var(--color-cobalt-hover)] disabled:opacity-60 sm:w-auto"
               >
-                Start Quiz
+                {isStarting ? 'Starting...' : 'Start Quiz'}
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </button>
             </form>
@@ -346,7 +500,7 @@ export function PlayQuizView({
         </section>
       )}
 
-      {stage === 'active' && currentQuestion && (
+      {!loadingOwnResult && stage === 'active' && currentQuestion && (
         <section className="animate-rise rounded-xl border border-[var(--color-hairline)] bg-[var(--color-surface)] p-6 sm:p-8">
           <div className="flex items-center justify-between text-xs font-medium text-[var(--color-muted)]">
             <span className="tabular-nums">
@@ -491,53 +645,94 @@ export function PlayQuizView({
         </section>
       )}
 
-      {stage === 'results' && summary && (
+      {!loadingOwnResult && stage === 'results' && summary && (
         <section className="animate-rise space-y-6">
-          <div className="rounded-xl border border-[var(--color-hairline)] bg-[var(--color-surface)] p-6 sm:p-8">
-            <p className="text-xs font-medium text-[var(--color-muted)]">
-              {quiz.title} · {summary.playerName}
-            </p>
-            <div className="mt-3 flex flex-wrap items-baseline gap-4">
-              <p className="font-display text-5xl font-bold tracking-tight text-[var(--color-ink)] tabular-nums">
-                {summary.score}/{summary.totalQuestions}
+          {/* Shareable Score Card */}
+          <div className="overflow-hidden rounded-xl border border-[var(--color-hairline)] bg-[var(--color-surface)]">
+            <div className="border-b border-[var(--color-hairline)] bg-[#f2f4fc] px-6 py-4 sm:px-8">
+              <p className="text-xs font-semibold text-[var(--color-cobalt)]">
+                FriendCheck Score Card
               </p>
-              <p className="text-lg font-semibold text-[var(--color-cobalt)] tabular-nums">
-                {summary.percentage}% match
-              </p>
-              <p className="text-sm text-[var(--color-muted)] tabular-nums">
-                {summary.durationSeconds}s
+              <p className="mt-0.5 text-sm font-medium text-[var(--color-ink)]">
+                {quiz.title} · {summary.playerName}
               </p>
             </div>
-            <p className="mt-2 text-base text-[var(--color-muted)]">
-              {verdictLabel(summary.percentage)}
-            </p>
 
-            <div className="mt-6 flex flex-wrap items-center gap-3">
-              {!isBackendQuiz && (
+            <div className="p-6 sm:p-8">
+              <div className="flex flex-wrap items-baseline gap-4">
+                <p className="font-display text-5xl font-bold tracking-tight text-[var(--color-ink)] tabular-nums">
+                  {summary.score}/{summary.totalQuestions}
+                </p>
+                <p className="text-lg font-semibold text-[var(--color-cobalt)] tabular-nums">
+                  {summary.percentage}% match
+                </p>
+                <p className="text-sm text-[var(--color-muted)] tabular-nums">
+                  {formatDuration(summary.durationSeconds)}
+                </p>
+              </div>
+              <p className="mt-2 text-base text-[var(--color-muted)]">
+                {verdictLabel(summary.percentage)}
+              </p>
+
+              <div className="mt-6 flex flex-wrap items-center gap-2.5">
+                <a
+                  href={buildWhatsAppShareUrl(challengeText)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 rounded-lg bg-[var(--color-cobalt)] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[var(--color-cobalt-hover)] whitespace-nowrap shrink-0"
+                >
+                  <MessageCircle className="h-4 w-4" aria-hidden="true" />
+                  {EN_COPY.play.shareWhatsApp}
+                </a>
+
                 <button
                   type="button"
-                  onClick={handleRestart}
-                  className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-[var(--color-cobalt)] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[var(--color-cobalt-hover)] whitespace-nowrap shrink-0"
+                  onClick={handleCopyChallenge}
+                  className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[var(--color-hairline)] bg-[var(--color-surface)] px-4 py-2.5 text-sm font-semibold text-[var(--color-ink)] transition-colors hover:border-[#cfcfc7] whitespace-nowrap shrink-0"
                 >
-                  <RotateCcw className="h-4 w-4" aria-hidden="true" />
-                  Play Again
+                  {copiedChallenge ? (
+                    <>
+                      <Check className="h-4 w-4 text-[var(--color-emerald-ink)]" aria-hidden="true" />
+                      Copied Challenge
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-4 w-4" aria-hidden="true" />
+                      {EN_COPY.play.shareChallenge}
+                    </>
+                  )}
                 </button>
-              )}
-              <button
-                type="button"
-                onClick={() => onCopyLink(quiz)}
-                className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-[var(--color-cobalt)] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[var(--color-cobalt-hover)] whitespace-nowrap shrink-0"
-              >
-                <Link2 className="h-4 w-4" aria-hidden="true" />
-                Challenge a Friend
-              </button>
-              <button
-                type="button"
-                onClick={() => onViewLeaderboard(quiz.id)}
-                className="cursor-pointer rounded-lg border border-[var(--color-hairline)] bg-[var(--color-surface)] px-4 py-2.5 text-sm font-semibold text-[var(--color-ink)] transition-colors hover:border-[#cfcfc7] whitespace-nowrap shrink-0"
-              >
-                View Leaderboard
-              </button>
+
+                {canNativeShare && (
+                  <button
+                    type="button"
+                    onClick={handleNativeShare}
+                    className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[var(--color-hairline)] bg-[var(--color-surface)] px-3.5 py-2.5 text-sm font-medium text-[var(--color-ink)] transition-colors hover:border-[#cfcfc7] whitespace-nowrap shrink-0"
+                  >
+                    <Share2 className="h-4 w-4" aria-hidden="true" />
+                    Share
+                  </button>
+                )}
+
+                {!isBackendQuiz && (
+                  <button
+                    type="button"
+                    onClick={handleRestart}
+                    className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[var(--color-hairline)] bg-[var(--color-surface)] px-3.5 py-2.5 text-sm font-medium text-[var(--color-ink)] transition-colors hover:border-[#cfcfc7] whitespace-nowrap shrink-0"
+                  >
+                    <RotateCcw className="h-4 w-4" aria-hidden="true" />
+                    Play Again
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => onViewLeaderboard(quiz)}
+                  className="cursor-pointer rounded-lg px-3.5 py-2.5 text-sm font-semibold text-[var(--color-cobalt)] transition-colors hover:bg-[var(--color-cobalt-soft)] whitespace-nowrap shrink-0"
+                >
+                  View Leaderboard
+                </button>
+              </div>
             </div>
           </div>
 

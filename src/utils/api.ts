@@ -1,4 +1,7 @@
 import type {
+  CreatorDashboard,
+  CreatorParticipant,
+  LeaderboardEntry,
   Quiz,
   QuizCategory,
   QuizCoverKey,
@@ -12,6 +15,7 @@ export interface CreateQuizRequestPayload {
   creatorName: string;
   coverKey?: QuizCoverKey;
   locale?: 'en' | 'hi';
+  isPublic?: boolean;
   questions: Array<{
     prompt: string;
     options: string[];
@@ -26,6 +30,8 @@ export interface UpdateQuizRequestPayload {
   category?: QuizCategory;
   creatorName?: string;
   coverKey?: QuizCoverKey;
+  isPublic?: boolean;
+  isClosed?: boolean;
   questions?: Array<{
     prompt: string;
     options: string[];
@@ -42,10 +48,14 @@ interface ApiQuizSummary {
   category: QuizCategory;
   creatorName: string;
   coverKey: QuizCoverKey | null;
+  isPublic: boolean;
+  isClosed: boolean;
   isLocked: boolean;
   questionCount: number;
   submissionCount: number;
+  averagePercentage?: number | null;
   createdAt: string;
+  updatedAt?: string;
 }
 
 interface ApiPublicQuiz extends Omit<ApiQuizSummary, 'questionCount'> {
@@ -109,10 +119,14 @@ function mapSummaryToQuiz(row: ApiQuizSummary): Quiz {
     category: row.category,
     creatorName: row.creatorName,
     createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
     coverKey: row.coverKey ?? undefined,
+    isPublic: row.isPublic,
+    isClosed: row.isClosed,
     isLocked: row.isLocked,
     questionCount: row.questionCount,
     submissionCount: row.submissionCount,
+    averagePercentage: row.averagePercentage ?? null,
     questions: [],
     isStarter: false,
     source: 'backend',
@@ -129,6 +143,8 @@ function mapPublicQuizToQuiz(row: ApiPublicQuiz): Quiz {
     creatorName: row.creatorName,
     createdAt: row.createdAt,
     coverKey: row.coverKey ?? undefined,
+    isPublic: row.isPublic,
+    isClosed: row.isClosed,
     isLocked: row.isLocked,
     questionCount: row.questions.length,
     submissionCount: row.submissionCount,
@@ -153,7 +169,10 @@ function mapCreatorQuizToQuiz(row: ApiCreatorQuiz): Quiz {
     category: row.category,
     creatorName: row.creatorName,
     createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
     coverKey: row.coverKey ?? undefined,
+    isPublic: row.isPublic,
+    isClosed: row.isClosed,
     isLocked: row.isLocked,
     questionCount: row.questions.length,
     submissionCount: row.submissionCount,
@@ -174,11 +193,53 @@ export async function apiListPublicQuizzes(): Promise<Quiz[]> {
   return data.quizzes.map(mapSummaryToQuiz);
 }
 
+export async function apiListMyQuizzes(): Promise<Quiz[]> {
+  const data = await requestJson<{ quizzes: ApiQuizSummary[] }>('/api/my-quizzes');
+  return data.quizzes.map(mapSummaryToQuiz);
+}
+
+export async function apiLogoutAllMyQuizzes(): Promise<void> {
+  await requestJson<{ authenticated: boolean }>('/api/my-quizzes/logout', {
+    method: 'POST',
+  });
+}
+
 export async function apiGetPublicQuiz(slug: string): Promise<Quiz> {
   const data = await requestJson<{ quiz: ApiPublicQuiz }>(
     `/api/quizzes/${encodeURIComponent(slug)}`,
   );
   return mapPublicQuizToQuiz(data.quiz);
+}
+
+export async function apiGetPublicLeaderboard(slug: string): Promise<{
+  quiz: {
+    id: string;
+    slug: string;
+    title: string;
+    category: QuizCategory;
+    creatorName: string;
+    submissionCount: number;
+  };
+  entries: LeaderboardEntry[];
+}> {
+  return requestJson(`/api/quizzes/${encodeURIComponent(slug)}/leaderboard`);
+}
+
+export async function apiStartPlaySession(slug: string): Promise<{
+  startedAt: string | null;
+  alreadySubmitted: boolean;
+  isClosed: boolean;
+}> {
+  return requestJson(`/api/quizzes/${encodeURIComponent(slug)}/play`, {
+    method: 'POST',
+  });
+}
+
+export async function apiGetMyResult(slug: string): Promise<ServerAttemptResult> {
+  const data = await requestJson<{ result: ServerAttemptResult }>(
+    `/api/quizzes/${encodeURIComponent(slug)}/my-result`,
+  );
+  return data.result;
 }
 
 export async function apiCreateQuiz(payload: CreateQuizRequestPayload): Promise<{
@@ -214,11 +275,35 @@ export async function apiUnlockCreatorSession(
   );
 }
 
+export async function apiLogoutCreatorQuiz(slug: string): Promise<void> {
+  await requestJson<{ authenticated: boolean }>(
+    `/api/quizzes/${encodeURIComponent(slug)}/creator/logout`,
+    {
+      method: 'POST',
+    },
+  );
+}
+
 export async function apiGetCreatorQuiz(slug: string): Promise<Quiz> {
   const data = await requestJson<{ quiz: ApiCreatorQuiz }>(
     `/api/quizzes/${encodeURIComponent(slug)}/creator`,
   );
   return mapCreatorQuizToQuiz(data.quiz);
+}
+
+export async function apiGetCreatorDashboard(slug: string): Promise<CreatorDashboard> {
+  const data = await requestJson<{
+    quiz: ApiCreatorQuiz;
+    stats: CreatorDashboard['stats'];
+    leaderboard: LeaderboardEntry[];
+    participants: CreatorParticipant[];
+  }>(`/api/quizzes/${encodeURIComponent(slug)}/dashboard`);
+  return {
+    quiz: mapCreatorQuizToQuiz(data.quiz),
+    stats: data.stats,
+    leaderboard: data.leaderboard,
+    participants: data.participants,
+  };
 }
 
 export async function apiUpdateQuiz(
@@ -235,11 +320,19 @@ export async function apiUpdateQuiz(
   return mapCreatorQuizToQuiz(data.quiz);
 }
 
+export async function apiDeleteQuiz(slug: string): Promise<void> {
+  await requestJson<{ deleted: boolean }>(
+    `/api/quizzes/${encodeURIComponent(slug)}`,
+    {
+      method: 'DELETE',
+    },
+  );
+}
+
 export async function apiSubmitAttempt(
   slug: string,
   payload: {
     playerName?: string;
-    durationSeconds: number;
     answers: Array<{ questionId: string; selectedOptionIndex: number }>;
   },
 ): Promise<ServerAttemptResult> {

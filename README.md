@@ -1,19 +1,23 @@
 # FriendCheck
 
-A mobile-first social quiz website. Create a quiz about yourself, share a link with friends (no accounts required), and review scores and answers in a protected creator dashboard.
+A mobile-first social quiz website where friends create quick multiple-choice quizzes, share non-expiring links, take quizzes without signing up, compare scores on a live leaderboard, and manage results from a private creator dashboard.
 
-## Current Status (Stage 1 Complete)
+## Features
+- **Quiz Creation & Editing**: Starts with 5 questions (up to 10 max) with ready-made prompts, custom questions, private notes revealed after submission, and a **private-by-link** default (optional public listing on Discover).
+- **One-Time Recovery Code**: Every published quiz returns a single-use-display recovery code (`FC-XXXX-XXXX-XXXX`) stored only as a salted `scrypt` hash for restoring creator access on any device.
+- **Private My Quizzes & Creator Dashboard**: Browser-scoped `HttpOnly` creator cookie lists only quizzes you created or unlocked. Manage stats, live leaderboard, searchable participant answer reviews, read-only answer key, presentation editing, Discover visibility, close/reopen, soft delete, and sign out.
+- **Participant Flow**: Open any `?quiz=<slug>` link or paste it into Discover's **Have a quiz link?** box. Optional nickname, server-timed scoring, answer review after submission, own-result persistence, shareable Score Card, copy challenge message, native share, and WhatsApp sharing.
+- **Live Public Leaderboard**: Ranked by accuracy, score, and server-measured completion time — individual answer choices stay private.
+- **Starter Packs**: Curated editorial starter quizzes run locally for instant exploration.
 
-- **Frontend:** React 19 + TypeScript + Vite 6 + Tailwind CSS v4 (existing UI prototype preserved).
-- **Backend:** Express (`server.ts`) mounting Vite middleware in development and serving `dist/` in production on port `3000`.
-- **Database:** Google AI Studio Cloud SQL for PostgreSQL (Developer Edition) — instance `ai-studio-c1739b07` in project `cohesive-chain-l2w8r` (`asia-southeast1`, PostgreSQL 18.7).
-- **Schema & ORM:** Drizzle ORM (`src/db/schema.ts`, `src/db/index.ts`, `src/db/drizzle.config.ts`).
+## Local Development
+```bash
+npm install
+npm run dev      # Express 5 + Vite middleware on http://localhost:3000
+npm run lint     # TypeScript check (tsc --noEmit)
+npm run build    # Production Vite build
+npm test         # Repeatable security & API test suite (requires running server + dev DB)
+```
 
-See [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md) for verified integration details, schema structure, security invariants, billing boundaries, and the staged roadmap.
-
-## Commands
-
-- `npm run dev` — Start Express + Vite dev server on `http://0.0.0.0:3000`
-- `npm run build` — Build frontend bundle into `dist/`
-- `npm run start` — Start production Express server serving `dist/` and `/api/*`
-- `npm run lint` — Type-check with TypeScript (`tsc --noEmit`)
+## Documentation
+See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for schema details, API endpoints, security invariants, environment boundaries, and known limitations.
