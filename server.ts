@@ -688,7 +688,7 @@ async function startServer() {
         .type("html")
         .send(
           quiz
-            ? renderQuizSeoHtml(template, quiz)
+            ? renderQuizSeoHtml(template, quiz, req.query["manage"] === "1")
             : renderNoIndexHtml(template),
         );
     } catch (error) {
