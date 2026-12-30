@@ -1,0 +1,61 @@
+name: Auto Format
+
+on:
+  push:
+    branches:
+      - Development
+    paths:
+      - '**/*.js'
+      - '**/*.jsx'
+      - '**/*.ts'
+      - '**/*.tsx'
+      - '**/*.json'
+      - '**/*.css'
+      - '**/*.scss'
+      - '**/*.md'
+      - '**/*.mdx'
+      - '**/*.html'
+      - '**/*.yml'
+      - '**/*.yaml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: friendcheck-auto-format
+  cancel-in-progress: false
+
+jobs:
+  format:
+    name: Format changed files and commit fixes
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out latest Development
+        uses: actions/checkout@v4
+        with:
+          ref: Development
+          fetch-depth: 0
+
+      - name: Detect and format changed files
+        env:
+          BEFORE_SHA: ${{ github.event.before }}
+        run: |
+          if [ "$BEFORE_SHA" = "0000000000000000000000000000000000000000" ]; then
+            git ls-files -z
+          else
+            git diff --name-only --diff-filter=ACMR -z "$BEFORE_SHA" HEAD
+          fi | xargs -0 -r npx --yes prettier@3 --write --ignore-unknown
+
+      - name: Commit formatting fixes
+        run: |
+          if git diff --quiet; then
+            echo "All changed files are already correctly formatted."
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -u
+          git commit -m "style: automatically format changed files"
+          git push origin HEAD:Development
