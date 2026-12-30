@@ -23,7 +23,7 @@ const RESERVED_NICKNAMES = /^(?:admin|administrator|support|moderator|staff|offi
 export function isAcceptableNickname(value: string): boolean {
   const normalized = value
     .normalize("NFKC")
-    .replace(/[\\u200B-\\u200F\\u202A-\\u202E\\u2060\\uFEFF]/g, "")
+    .replace(/[\u200B-\u200F\u202A-\u202E\u2060\uFEFF]/g, "")
     .trim();
   return isAcceptableUserContent(normalized) && !RESERVED_NICKNAMES.test(normalized);
 }
