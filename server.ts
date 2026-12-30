@@ -408,8 +408,22 @@ async function startServer() {
     const slug = parseSlugOrRespond(req, res);
     if (!slug) return;
 
+    const rawPage = req.query['page'];
+    let page = 1;
+    if (rawPage !== undefined) {
+      if (typeof rawPage !== 'string' || !/^\\d+$/.test(rawPage)) {
+        res.status(400).json({ error: 'Invalid participant page.' });
+        return;
+      }
+      page = Number(rawPage);
+      if (!Number.isSafeInteger(page) || page < 1 || page > 100000) {
+        res.status(400).json({ error: 'Invalid participant page.' });
+        return;
+      }
+    }
+
     try {
-      const dashboard = await getCreatorDashboard(slug, readCreatorCookie(req));
+      const dashboard = await getCreatorDashboard(slug, readCreatorCookie(req), page);
       res.json(dashboard);
     } catch (error) {
       handleRouteError(res, error);
