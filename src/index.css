@@ -69,3 +69,70 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Follow the browser or device appearance preference automatically. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --color-paper: #101318;
+    --color-surface: #191f27;
+    --color-ink: #edf1f7;
+    --color-muted: #a5afbd;
+    --color-hairline: #303a47;
+    --color-cobalt: #8da7ff;
+    --color-cobalt-hover: #abc0ff;
+    --color-cobalt-soft: #202b47;
+    --color-emerald-ink: #65d6a5;
+    --color-emerald-soft: #17382f;
+    --color-crimson-ink: #ff9292;
+    --color-crimson-soft: #3c2226;
+  }
+
+  html,
+  body {
+    color-scheme: dark;
+  }
+
+  input,
+  textarea,
+  select,
+  button {
+    color-scheme: dark;
+  }
+
+  input::placeholder,
+  textarea::placeholder {
+    color: #8995a5;
+    opacity: 1;
+  }
+
+  /* Neutral surfaces that still use fixed light-theme utility colors. */
+  [class*="bg-[#ecece7]"],
+  [class*="bg-[#f1f1ec]"] {
+    background-color: #252d38 !important;
+  }
+
+  [class*="from-[#eef1fd]"] {
+    background-image: linear-gradient(135deg, #202b47, #191f27 58%, #252d38) !important;
+  }
+
+  [class*="hover:bg-[#ecece7]"]:hover,
+  [class*="hover:bg-white"]:hover {
+    background-color: #303b49 !important;
+  }
+
+  [class*="hover:border-[#cfcfc7]"]:hover,
+  [class*="hover:border-[#b9b9b0]"]:hover {
+    border-color: #596779 !important;
+  }
+
+  [class*="focus:bg-white"]:focus {
+    background-color: var(--color-surface) !important;
+  }
+
+  ::selection {
+    color: #ffffff;
+    background: #3856a8;
+  }
+}
+
