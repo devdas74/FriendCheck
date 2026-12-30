@@ -1046,5 +1046,21 @@ describe("FriendCheck backend security & workflows", () => {
       String(abusiveNickname.json["error"]),
       /nickname|abusive|threatening/i,
     );
+
+    const impersonatingNickname = await apiFetch(
+      `/api/quizzes/${slug}/attempts`,
+      {
+        method: "POST",
+        body: JSON.stringify({
+          playerName: "FriendCheck Support",
+          answers: questions.map((question) => ({
+            questionId: question.id,
+            selectedOptionIndex: 0,
+          })),
+        }),
+      },
+      playerJar,
+    );
+    assert.equal(impersonatingNickname.res.status, 400);
   });
 });
