@@ -53,7 +53,7 @@ jobs:
         run: npm install --no-package-lock --no-audit --no-fund
 
       - name: Create isolated test schema
-        run: npx drizzle-kit push --force
+        run: npx drizzle-kit push --force --config=src/db/drizzle.config.ts
 
       - name: TypeScript validation
         run: npm run lint
@@ -80,4 +80,9 @@ jobs:
 
       - name: Print server log on failure
         if: failure()
-        run: cat /tmp/friendcheck-server.log
+        run: |
+          if [ -f /tmp/friendcheck-server.log ]; then
+            cat /tmp/friendcheck-server.log
+          else
+            echo "The test server was not started; inspect the preceding failed step."
+          fi
