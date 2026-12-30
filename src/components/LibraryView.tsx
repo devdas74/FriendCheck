@@ -1,15 +1,8 @@
-import { useMemo, useState } from 'react';
-import {
-  ArrowRight,
-  BarChart3,
-  Link2,
-  Lock,
-  LogOut,
-  Plus,
-} from 'lucide-react';
-import type { Quiz, QuizAttempt } from '../types';
-import { EN_COPY } from '../i18n/en';
-import { extractQuizSlug } from '../utils/share';
+import { useMemo, useState } from "react";
+import { ArrowRight, BarChart3, Link2, Lock, LogOut, Plus } from "lucide-react";
+import type { Quiz, QuizAttempt } from "../types";
+import { EN_COPY } from "../i18n/en";
+import { extractQuizSlug } from "../utils/share";
 
 interface LibraryViewProps {
   myQuizzes: Quiz[];
@@ -38,8 +31,8 @@ export function LibraryView({
   onSignOutAll,
   onCopyLink,
 }: LibraryViewProps) {
-  const [unlockInput, setUnlockInput] = useState('');
-  const [unlockCode, setUnlockCode] = useState('');
+  const [unlockInput, setUnlockInput] = useState("");
+  const [unlockCode, setUnlockCode] = useState("");
   const [unlockError, setUnlockError] = useState<string | null>(null);
   const [isUnlocking, setIsUnlocking] = useState(false);
 
@@ -56,17 +49,21 @@ export function LibraryView({
     const cleanSlug = extractQuizSlug(unlockInput);
     const cleanCode = unlockCode.trim();
     if (!cleanSlug || !cleanCode) {
-      setUnlockError('Enter a valid quiz link (or code) and your recovery code.');
+      setUnlockError(
+        "Enter a valid quiz link (or code) and your recovery code.",
+      );
       return;
     }
     setIsUnlocking(true);
     setUnlockError(null);
     try {
       await onUnlockAndManage(cleanSlug, cleanCode);
-      setUnlockCode('');
-      setUnlockInput('');
+      setUnlockCode("");
+      setUnlockInput("");
     } catch (err) {
-      setUnlockError(err instanceof Error ? err.message : 'Could not unlock quiz.');
+      setUnlockError(
+        err instanceof Error ? err.message : "Could not unlock quiz.",
+      );
     } finally {
       setIsUnlocking(false);
     }
@@ -76,17 +73,21 @@ export function LibraryView({
     const cleanSlug = extractQuizSlug(unlockInput);
     const cleanCode = unlockCode.trim();
     if (!cleanSlug || !cleanCode) {
-      setUnlockError('Enter a valid quiz link (or code) and your recovery code.');
+      setUnlockError(
+        "Enter a valid quiz link (or code) and your recovery code.",
+      );
       return;
     }
     setIsUnlocking(true);
     setUnlockError(null);
     try {
       await onRestoreDeleted(cleanSlug, cleanCode);
-      setUnlockCode('');
-      setUnlockInput('');
+      setUnlockCode("");
+      setUnlockInput("");
     } catch (err) {
-      setUnlockError(err instanceof Error ? err.message : 'Could not restore deleted quiz.');
+      setUnlockError(
+        err instanceof Error ? err.message : "Could not restore deleted quiz.",
+      );
     } finally {
       setIsUnlocking(false);
     }
@@ -170,25 +171,28 @@ export function LibraryView({
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[var(--color-muted)]">
                     <span>{quiz.category}</span>
                     <span aria-hidden="true">·</span>
-                    <span>{quiz.isPublic ? 'Public on Discover' : 'Private link'}</span>
+                    <span>
+                      {quiz.isPublic ? "Public on Discover" : "Private link"}
+                    </span>
                     <span aria-hidden="true">·</span>
                     <span className="tabular-nums">
-                      {qCount} {qCount === 1 ? 'question' : 'questions'}
+                      {qCount} {qCount === 1 ? "question" : "questions"}
                     </span>
                     <span aria-hidden="true">·</span>
                     <span className="tabular-nums">
                       {plays > 0
-                        ? `${plays} ${plays === 1 ? 'submission' : 'submissions'}`
-                        : 'No submissions yet'}
+                        ? `${plays} ${plays === 1 ? "submission" : "submissions"}`
+                        : "No submissions yet"}
                     </span>
-                    {quiz.averagePercentage !== null && quiz.averagePercentage !== undefined && (
-                      <>
-                        <span aria-hidden="true">·</span>
-                        <span className="font-medium text-[var(--color-cobalt)] tabular-nums">
-                          {quiz.averagePercentage}% avg
-                        </span>
-                      </>
-                    )}
+                    {quiz.averagePercentage !== null &&
+                      quiz.averagePercentage !== undefined && (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span className="font-medium text-[var(--color-cobalt)] tabular-nums">
+                            {quiz.averagePercentage}% avg
+                          </span>
+                        </>
+                      )}
                     {quiz.isClosed && (
                       <>
                         <span aria-hidden="true">·</span>
@@ -251,11 +255,15 @@ export function LibraryView({
           Unlock a quiz with your recovery code
         </h2>
         <p className="mt-1 text-sm text-[var(--color-muted)]">
-          Switching devices or cleared cookies? Enter your quiz link and recovery code to unlock it.
-          To restore a deleted quiz, use the separate restore action within 30 days.
+          Switching devices or cleared cookies? Enter your quiz link and
+          recovery code to unlock it. To restore a deleted quiz, use the
+          separate restore action within 30 days.
         </p>
 
-        <form onSubmit={(e) => void handleUnlockSubmit(e)} className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <form
+          onSubmit={(e) => void handleUnlockSubmit(e)}
+          className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3"
+        >
           <input
             type="text"
             aria-label="Quiz link or code"
@@ -278,7 +286,7 @@ export function LibraryView({
             disabled={isUnlocking}
             className="cursor-pointer rounded-lg border border-[var(--color-hairline)] bg-[var(--color-ink)] px-4 py-2.5 text-sm font-semibold text-[var(--color-paper)] transition-opacity hover:opacity-90 disabled:opacity-60"
           >
-            {isUnlocking ? 'Checking...' : 'Unlock Dashboard'}
+            {isUnlocking ? "Checking..." : "Unlock Dashboard"}
           </button>
           <button
             type="button"
@@ -286,12 +294,15 @@ export function LibraryView({
             onClick={() => void handleRestoreSubmit()}
             className="cursor-pointer rounded-lg border border-[var(--color-hairline)] px-4 py-2.5 text-sm font-semibold text-[var(--color-ink)] transition-colors hover:bg-[var(--color-paper)] disabled:opacity-60"
           >
-            {isUnlocking ? 'Restoring...' : 'Restore Deleted Quiz'}
+            {isUnlocking ? "Restoring..." : "Restore Deleted Quiz"}
           </button>
         </form>
 
         {unlockError && (
-          <p role="alert" className="mt-2.5 text-xs font-medium text-[var(--color-crimson-ink)]">
+          <p
+            role="alert"
+            className="mt-2.5 text-xs font-medium text-[var(--color-crimson-ink)]"
+          >
             {unlockError}
           </p>
         )}
@@ -312,10 +323,13 @@ export function LibraryView({
                   <p className="truncate font-medium text-[var(--color-ink)]">
                     {attempt.quizTitle}
                   </p>
-                  <p className="text-xs text-[var(--color-muted)]">{attempt.playerName}</p>
+                  <p className="text-xs text-[var(--color-muted)]">
+                    {attempt.playerName}
+                  </p>
                 </div>
                 <p className="shrink-0 font-semibold text-[var(--color-ink)] tabular-nums">
-                  {attempt.score}/{attempt.totalQuestions} · {attempt.percentage}%
+                  {attempt.score}/{attempt.totalQuestions} ·{" "}
+                  {attempt.percentage}%
                 </p>
               </div>
             ))}
