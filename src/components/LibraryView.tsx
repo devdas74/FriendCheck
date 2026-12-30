@@ -118,7 +118,7 @@ export function LibraryView({
           <button
             type="button"
             onClick={onCreate}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-[var(--color-cobalt)] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[var(--color-cobalt-hover)] whitespace-nowrap"
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-[var(--color-cobalt)] px-4 py-2.5 text-sm font-semibold text-[var(--color-on-cobalt)] transition-colors hover:bg-[var(--color-cobalt-hover)] whitespace-nowrap"
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
             New Quiz
@@ -150,7 +150,7 @@ export function LibraryView({
           <button
             type="button"
             onClick={onCreate}
-            className="mt-6 inline-flex cursor-pointer items-center gap-2 rounded-lg bg-[var(--color-cobalt)] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[var(--color-cobalt-hover)]"
+            className="mt-6 inline-flex cursor-pointer items-center gap-2 rounded-lg bg-[var(--color-cobalt)] px-5 py-2.5 text-sm font-semibold text-[var(--color-on-cobalt)] transition-colors hover:bg-[var(--color-cobalt-hover)]"
           >
             Create Your First Quiz
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -219,7 +219,7 @@ export function LibraryView({
                   <button
                     type="button"
                     onClick={() => onManage(quiz)}
-                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-[var(--color-cobalt)] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[var(--color-cobalt-hover)] whitespace-nowrap"
+                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-[var(--color-cobalt)] px-3.5 py-2 text-xs font-semibold text-[var(--color-on-cobalt)] transition-colors hover:bg-[var(--color-cobalt-hover)] whitespace-nowrap"
                   >
                     <BarChart3 className="h-3.5 w-3.5" aria-hidden="true" />
                     Manage
@@ -276,7 +276,7 @@ export function LibraryView({
           <button
             type="submit"
             disabled={isUnlocking}
-            className="cursor-pointer rounded-lg border border-[var(--color-hairline)] bg-[var(--color-ink)] px-4 py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-60"
+            className="cursor-pointer rounded-lg border border-[var(--color-hairline)] bg-[var(--color-ink)] px-4 py-2.5 text-sm font-semibold text-[var(--color-paper)] transition-opacity hover:opacity-90 disabled:opacity-60"
           >
             {isUnlocking ? 'Checking...' : 'Unlock Dashboard'}
           </button>
