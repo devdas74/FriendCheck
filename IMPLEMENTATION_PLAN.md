@@ -17,7 +17,7 @@
 
 ## Release-candidate completion work
 
-The following release gaps were identified in the December 30, 2026 source audit. Implementation is in progress on `Development`; do not treat these items as verified until the manual backend and UI workflows pass.
+The following release gaps were identified in the December 30, 2026 source audit. The source implementation is committed on `Development`; do not treat these items as verified until the manual backend and UI workflows pass.
 
 1. **30-day deletion and recovery:** immediate hide/close/session revocation; original recovery code required for restoration within 30 days; restored quizzes private and closed; bounded permanent purge after expiry.
 2. **Creator preview:** preview the complete draft and answer key privately before the explicit publish request; no quiz row or recovery code before confirmation.
