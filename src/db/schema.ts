@@ -142,11 +142,15 @@ export const attemptAnswers = pgTable(
 );
 
 // Persistent rate-limit windows stored in PostgreSQL (no paid Redis required)
-export const rateLimits = pgTable('rate_limits', {
-  key: text('key').primaryKey(),
-  count: integer('count').notNull().default(0),
-  resetAt: timestamp('reset_at', { withTimezone: true }).notNull(),
-});
+export const rateLimits = pgTable(
+  'rate_limits',
+  {
+    key: text('key').primaryKey(),
+    count: integer('count').notNull().default(0),
+    resetAt: timestamp('reset_at', { withTimezone: true }).notNull(),
+  },
+  (table) => [index('rate_limits_reset_at_idx').on(table.resetAt)],
+);
 
 export type QuizRow = typeof quizzes.$inferSelect;
 export type QuizQuestionRow = typeof quizQuestions.$inferSelect;
