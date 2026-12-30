@@ -375,6 +375,81 @@ export async function listPublicQuizzes(
 /**
  * Strictly returns only quizzes authorized by the caller's HttpOnly creator cookie.
  */
+/**
+ * SEO discovery is deliberately narrower than private-by-link quiz retrieval:
+ * only open, explicitly public, non-deleted quizzes may enter the sitemap.
+ */
+export async function listIndexablePublicQuizzes(): Promise<
+  Array<{ slug: string; updatedAt: string }>
+> {
+  try {
+    const rows = await db
+      .select({ slug: quizzes.slug, updatedAt: quizzes.updatedAt })
+      .from(quizzes)
+      .where(
+        and(
+          eq(quizzes.isPublic, true),
+          eq(quizzes.isClosed, false),
+          isNull(quizzes.deletedAt),
+        ),
+      )
+      .orderBy(desc(quizzes.updatedAt))
+      .limit(49996);
+
+    return rows.map((row) => ({
+      slug: row.slug,
+      updatedAt: row.updatedAt.toISOString(),
+    }));
+  } catch (error) {
+    console.error("Failed to list indexable quizzes:", error);
+    throw new Error("Could not build the sitemap right now.", { cause: error });
+  }
+}
+
+/**
+ * Metadata lookup is public-only and never reads questions, answer keys or creator data.
+ * Closed public quizzes can still be opened by their link, but are marked noindex.
+ */
+export async function getPublicQuizSeoMetadata(
+  slug: string,
+): Promise<{
+  slug: string;
+  title: string;
+  description: string;
+  category: string;
+  creatorName: string;
+  isClosed: boolean;
+  updatedAt: string;
+} | null> {
+  try {
+    const [row] = await db
+      .select({
+        slug: quizzes.slug,
+        title: quizzes.title,
+        description: quizzes.description,
+        category: quizzes.category,
+        creatorName: quizzes.creatorName,
+        isClosed: quizzes.isClosed,
+        updatedAt: quizzes.updatedAt,
+      })
+      .from(quizzes)
+      .where(
+        and(
+          eq(quizzes.slug, slug),
+          eq(quizzes.isPublic, true),
+          isNull(quizzes.deletedAt),
+        ),
+      )
+      .limit(1);
+
+    if (!row) return null;
+    return { ...row, updatedAt: row.updatedAt.toISOString() };
+  } catch (error) {
+    console.error("Failed to load public quiz SEO metadata:", error);
+    throw new Error("Could not load quiz metadata right now.", { cause: error });
+  }
+}
+
 export async function listCreatorQuizzes(
   rawSessionToken: string | undefined,
 ): Promise<CreatorQuizSummaryDto[]> {
