@@ -18,6 +18,13 @@ export function isAcceptableUserContent(value: string): boolean {
   );
 }
 
+const RESERVED_NICKNAMES = /^(?:admin|administrator|support|moderator|staff|official|friendcheck(?:\\s+(?:team|support|admin))?)$/i;
+
+export function isAcceptableNickname(value: string): boolean {
+  const normalized = value.normalize("NFKC").trim();
+  return isAcceptableUserContent(normalized) && !RESERVED_NICKNAMES.test(normalized);
+}
+
 function addContentIssue(
   value: string | undefined,
   ctx: z.RefinementCtx,
@@ -142,8 +149,8 @@ export const submitAttemptSchema = z
       .trim()
       .max(32)
       .refine(
-        isAcceptableUserContent,
-        "Please choose a nickname without abusive or threatening language.",
+        isAcceptableNickname,
+        "Please choose a nickname without abusive language or reserved staff names.",
       )
       .optional(),
     answers: z
