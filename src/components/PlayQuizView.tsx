@@ -346,7 +346,7 @@ export function PlayQuizView({
               type="button"
               onClick={() => setMuted((prev) => !prev)}
               aria-label={muted ? 'Unmute sounds' : 'Mute sounds'}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium text-[var(--color-muted)] transition-colors hover:bg-[#ecece7] hover:text-[var(--color-ink)]"
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium text-[var(--color-muted)] transition-colors hover:bg-[var(--color-hover-surface)] hover:text-[var(--color-ink)]"
             >
               {muted ? (
                 <>
@@ -364,7 +364,7 @@ export function PlayQuizView({
           <button
             type="button"
             onClick={() => onCopyLink(quiz)}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium text-[var(--color-muted)] transition-colors hover:bg-[#ecece7] hover:text-[var(--color-ink)]"
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium text-[var(--color-muted)] transition-colors hover:bg-[var(--color-hover-surface)] hover:text-[var(--color-ink)]"
           >
             <Link2 className="h-3.5 w-3.5" aria-hidden="true" />
             Share
@@ -415,7 +415,7 @@ export function PlayQuizView({
               <button
                 type="button"
                 onClick={() => onViewLeaderboard(quiz)}
-                className="cursor-pointer rounded-lg border border-[var(--color-hairline)] bg-[var(--color-surface)] px-4 py-2 text-xs font-semibold text-[var(--color-ink)] transition-colors hover:border-[#cfcfc7]"
+                className="cursor-pointer rounded-lg border border-[var(--color-hairline)] bg-[var(--color-surface)] px-4 py-2 text-xs font-semibold text-[var(--color-ink)] transition-colors hover:border-[var(--color-hover-border)]"
               >
                 View Leaderboard
               </button>
@@ -451,7 +451,7 @@ export function PlayQuizView({
                   placeholder="Leave blank for a guest name"
                   maxLength={32}
                   autoFocus
-                  className="mt-1.5 w-full rounded-lg border border-[var(--color-hairline)] bg-[var(--color-paper)] px-3.5 py-2.5 text-base text-[var(--color-ink)] placeholder:text-[#8c8c85] focus:border-[var(--color-cobalt)] focus:bg-white focus:outline-none"
+                  className="mt-1.5 w-full rounded-lg border border-[var(--color-hairline)] bg-[var(--color-paper)] px-3.5 py-2.5 text-base text-[var(--color-ink)] placeholder:text-[var(--color-placeholder)] focus:border-[var(--color-cobalt)] focus:bg-[var(--color-surface)] focus:outline-none"
                 />
               </div>
 
@@ -511,7 +511,7 @@ export function PlayQuizView({
 
           <div
             aria-hidden="true"
-            className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-[#ecece7]"
+            className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-[var(--color-surface-muted)]"
           >
             <div
               className="h-full origin-left bg-[var(--color-cobalt)] transition-transform duration-200 ease-out"
@@ -531,7 +531,7 @@ export function PlayQuizView({
                 isStarterRevealed && optionIdx === currentQuestion.correctIndex;
 
               let buttonStyle =
-                'border-[var(--color-hairline)] bg-[var(--color-paper)] text-[var(--color-ink)] hover:border-[#b9b9b0] hover:bg-white';
+                'border-[var(--color-hairline)] bg-[var(--color-paper)] text-[var(--color-ink)] hover:border-[var(--color-hover-border)] hover:bg-[var(--color-hover-surface)]';
               let statusText: string | null = null;
 
               if (isBackendQuiz) {
@@ -688,7 +688,7 @@ export function PlayQuizView({
                 <button
                   type="button"
                   onClick={handleCopyChallenge}
-                  className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[var(--color-hairline)] bg-[var(--color-surface)] px-4 py-2.5 text-sm font-semibold text-[var(--color-ink)] transition-colors hover:border-[#cfcfc7] whitespace-nowrap shrink-0"
+                  className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[var(--color-hairline)] bg-[var(--color-surface)] px-4 py-2.5 text-sm font-semibold text-[var(--color-ink)] transition-colors hover:border-[var(--color-hover-border)] whitespace-nowrap shrink-0"
                 >
                   {copiedChallenge ? (
                     <>
@@ -707,7 +707,7 @@ export function PlayQuizView({
                   <button
                     type="button"
                     onClick={handleNativeShare}
-                    className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[var(--color-hairline)] bg-[var(--color-surface)] px-3.5 py-2.5 text-sm font-medium text-[var(--color-ink)] transition-colors hover:border-[#cfcfc7] whitespace-nowrap shrink-0"
+                    className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[var(--color-hairline)] bg-[var(--color-surface)] px-3.5 py-2.5 text-sm font-medium text-[var(--color-ink)] transition-colors hover:border-[var(--color-hover-border)] whitespace-nowrap shrink-0"
                   >
                     <Share2 className="h-4 w-4" aria-hidden="true" />
                     Share
@@ -718,7 +718,7 @@ export function PlayQuizView({
                   <button
                     type="button"
                     onClick={handleRestart}
-                    className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[var(--color-hairline)] bg-[var(--color-surface)] px-3.5 py-2.5 text-sm font-medium text-[var(--color-ink)] transition-colors hover:border-[#cfcfc7] whitespace-nowrap shrink-0"
+                    className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[var(--color-hairline)] bg-[var(--color-surface)] px-3.5 py-2.5 text-sm font-medium text-[var(--color-ink)] transition-colors hover:border-[var(--color-hover-border)] whitespace-nowrap shrink-0"
                   >
                     <RotateCcw className="h-4 w-4" aria-hidden="true" />
                     Play Again
