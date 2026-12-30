@@ -334,7 +334,7 @@ export function CreateQuizView({
             type="button"
             disabled={isSaving}
             onClick={() => setShowPreview(false)}
-            className="cursor-pointer rounded-lg px-4 py-2.5 text-sm font-medium text-[var(--color-muted)] hover:bg-[#ecece7] disabled:opacity-50"
+            className="cursor-pointer rounded-lg px-4 py-2.5 text-sm font-medium text-[var(--color-muted)] hover:bg-[var(--color-hover-surface)] disabled:opacity-50"
           >
             Back to editing
           </button>
@@ -392,7 +392,7 @@ export function CreateQuizView({
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="e.g. How Well Do You Know Maya?"
                 maxLength={72}
-                className="mt-1.5 w-full rounded-lg border border-[var(--color-hairline)] bg-[var(--color-paper)] px-3.5 py-2.5 text-sm text-[var(--color-ink)] placeholder:text-[#8c8c85] focus:border-[var(--color-cobalt)] focus:bg-white focus:outline-none"
+                className="mt-1.5 w-full rounded-lg border border-[var(--color-hairline)] bg-[var(--color-paper)] px-3.5 py-2.5 text-sm text-[var(--color-ink)] placeholder:text-[var(--color-placeholder)] focus:border-[var(--color-cobalt)] focus:bg-[var(--color-surface)] focus:outline-none"
               />
             </div>
 
@@ -410,7 +410,7 @@ export function CreateQuizView({
                 onChange={(e) => setCreatorName(e.target.value)}
                 placeholder="e.g. Maya"
                 maxLength={32}
-                className="mt-1.5 w-full rounded-lg border border-[var(--color-hairline)] bg-[var(--color-paper)] px-3.5 py-2.5 text-sm text-[var(--color-ink)] placeholder:text-[#8c8c85] focus:border-[var(--color-cobalt)] focus:bg-white focus:outline-none"
+                className="mt-1.5 w-full rounded-lg border border-[var(--color-hairline)] bg-[var(--color-paper)] px-3.5 py-2.5 text-sm text-[var(--color-ink)] placeholder:text-[var(--color-placeholder)] focus:border-[var(--color-cobalt)] focus:bg-[var(--color-surface)] focus:outline-none"
               />
             </div>
           </div>
@@ -430,7 +430,7 @@ export function CreateQuizView({
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="Optional note shown before friends start"
                 maxLength={140}
-                className="mt-1.5 w-full rounded-lg border border-[var(--color-hairline)] bg-[var(--color-paper)] px-3.5 py-2.5 text-sm text-[var(--color-ink)] placeholder:text-[#8c8c85] focus:border-[var(--color-cobalt)] focus:bg-white focus:outline-none"
+                className="mt-1.5 w-full rounded-lg border border-[var(--color-hairline)] bg-[var(--color-paper)] px-3.5 py-2.5 text-sm text-[var(--color-ink)] placeholder:text-[var(--color-placeholder)] focus:border-[var(--color-cobalt)] focus:bg-[var(--color-surface)] focus:outline-none"
               />
             </div>
 
@@ -445,7 +445,7 @@ export function CreateQuizView({
                 id="quiz-category"
                 value={category}
                 onChange={(e) => setCategory(e.target.value as QuizCategory)}
-                className="mt-1.5 w-full rounded-lg border border-[var(--color-hairline)] bg-[var(--color-paper)] px-3.5 py-2.5 text-sm text-[var(--color-ink)] focus:border-[var(--color-cobalt)] focus:bg-white focus:outline-none"
+                className="mt-1.5 w-full rounded-lg border border-[var(--color-hairline)] bg-[var(--color-paper)] px-3.5 py-2.5 text-sm text-[var(--color-ink)] focus:border-[var(--color-cobalt)] focus:bg-[var(--color-surface)] focus:outline-none"
               >
                 {QUIZ_CATEGORIES.map((cat) => (
                   <option key={cat} value={cat}>
@@ -492,7 +492,7 @@ export function CreateQuizView({
                 type="button"
                 disabled={atQuestionCap}
                 onClick={addQuestion}
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--color-hairline)] bg-[var(--color-surface)] px-3.5 py-2 text-xs font-semibold text-[var(--color-ink)] transition-colors hover:border-[#cfcfc7] disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--color-hairline)] bg-[var(--color-surface)] px-3.5 py-2 text-xs font-semibold text-[var(--color-ink)] transition-colors hover:border-[var(--color-hover-border)] disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                 {atQuestionCap ? "Maximum 10 reached" : "Add Question"}
@@ -548,7 +548,7 @@ export function CreateQuizView({
                   }
                   placeholder="Write your question..."
                   maxLength={140}
-                  className="mt-2.5 w-full rounded-lg border border-[var(--color-hairline)] bg-[var(--color-paper)] px-3.5 py-2.5 text-sm font-medium text-[var(--color-ink)] placeholder:text-[#8c8c85] focus:border-[var(--color-cobalt)] focus:bg-white focus:outline-none disabled:cursor-not-allowed"
+                  className="mt-2.5 w-full rounded-lg border border-[var(--color-hairline)] bg-[var(--color-paper)] px-3.5 py-2.5 text-sm font-medium text-[var(--color-ink)] placeholder:text-[var(--color-placeholder)] focus:border-[var(--color-cobalt)] focus:bg-[var(--color-surface)] focus:outline-none disabled:cursor-not-allowed"
                 />
 
                 <p className="mt-4 text-xs text-[var(--color-muted)]">
@@ -574,7 +574,7 @@ export function CreateQuizView({
                           className={`inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg border text-xs font-semibold transition-colors disabled:cursor-not-allowed ${
                             isCorrect
                               ? "border-[var(--color-emerald-ink)] bg-[var(--color-emerald-soft)] text-[var(--color-emerald-ink)]"
-                              : "border-[var(--color-hairline)] bg-[var(--color-paper)] text-[var(--color-muted)] hover:border-[#b9b9b0]"
+                              : "border-[var(--color-hairline)] bg-[var(--color-paper)] text-[var(--color-muted)] hover:border-[var(--color-hover-border)]"
                           }`}
                         >
                           {isCorrect ? (
@@ -593,7 +593,7 @@ export function CreateQuizView({
                           }
                           placeholder={`Option ${optIndex + 1}${optIndex >= 2 ? " (optional)" : ""}`}
                           maxLength={80}
-                          className="w-full rounded-lg border border-[var(--color-hairline)] bg-[var(--color-paper)] px-3 py-2 text-sm text-[var(--color-ink)] placeholder:text-[#8c8c85] focus:border-[var(--color-cobalt)] focus:bg-white focus:outline-none disabled:cursor-not-allowed"
+                          className="w-full rounded-lg border border-[var(--color-hairline)] bg-[var(--color-paper)] px-3 py-2 text-sm text-[var(--color-ink)] placeholder:text-[var(--color-placeholder)] focus:border-[var(--color-cobalt)] focus:bg-[var(--color-surface)] focus:outline-none disabled:cursor-not-allowed"
                         />
                       </div>
                     );
@@ -610,7 +610,7 @@ export function CreateQuizView({
                   }
                   placeholder="Optional note revealed only after friends submit"
                   maxLength={140}
-                  className="mt-3 w-full rounded-lg border border-[var(--color-hairline)] bg-transparent px-3.5 py-2 text-xs text-[var(--color-ink)] placeholder:text-[#8c8c85] focus:border-[var(--color-cobalt)] focus:bg-white focus:outline-none disabled:cursor-not-allowed"
+                  className="mt-3 w-full rounded-lg border border-[var(--color-hairline)] bg-transparent px-3.5 py-2 text-xs text-[var(--color-ink)] placeholder:text-[var(--color-placeholder)] focus:border-[var(--color-cobalt)] focus:bg-[var(--color-surface)] focus:outline-none disabled:cursor-not-allowed"
                 />
               </div>
             ))}
@@ -636,7 +636,7 @@ export function CreateQuizView({
                     )
                   }
                   onClick={() => addFromBank(item)}
-                  className="flex cursor-pointer items-center justify-between gap-2 rounded-lg border border-[var(--color-hairline)] bg-[var(--color-surface)] px-3.5 py-2.5 text-left text-xs font-medium text-[var(--color-ink)] transition-colors hover:border-[#cfcfc7] disabled:cursor-not-allowed disabled:opacity-50"
+                  className="flex cursor-pointer items-center justify-between gap-2 rounded-lg border border-[var(--color-hairline)] bg-[var(--color-surface)] px-3.5 py-2.5 text-left text-xs font-medium text-[var(--color-ink)] transition-colors hover:border-[var(--color-hover-border)] disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   <span className="truncate">{item.prompt}</span>
                   <Plus
@@ -663,7 +663,7 @@ export function CreateQuizView({
             type="button"
             disabled={isSaving}
             onClick={onCancel}
-            className="cursor-pointer rounded-lg px-4 py-2.5 text-sm font-medium text-[var(--color-muted)] transition-colors hover:bg-[#ecece7] hover:text-[var(--color-ink)] disabled:opacity-50"
+            className="cursor-pointer rounded-lg px-4 py-2.5 text-sm font-medium text-[var(--color-muted)] transition-colors hover:bg-[var(--color-hover-surface)] hover:text-[var(--color-ink)] disabled:opacity-50"
           >
             Cancel
           </button>
