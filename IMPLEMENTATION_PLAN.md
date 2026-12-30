@@ -15,6 +15,16 @@
 - Gemini/AI Studio is not used for routine maintenance, security fixes, or regular improvements.
 - Keep backup branches unchanged during normal development.
 
+## Release-candidate completion work
+
+The following release gaps were identified in the December 30, 2026 source audit. Implementation is in progress on `Development`; do not treat these items as verified until the manual backend and UI workflows pass.
+
+1. **30-day deletion and recovery:** immediate hide/close/session revocation; original recovery code required for restoration within 30 days; restored quizzes private and closed; bounded permanent purge after expiry.
+2. **Creator preview:** preview the complete draft and answer key privately before the explicit publish request; no quiz row or recovery code before confirmation.
+3. **Abuse filtering:** server-side baseline text filtering for participant nicknames and creator-provided quiz titles, descriptions, prompts, options, and notes. This is not comprehensive moderation.
+4. **Privacy and retention notice:** disclose quiz/participant data, cookies, local storage, IP-based temporary rate-limit records, 30-day recovery and backup-retention limitations.
+5. **Verification:** extend existing manual backend and UI workflows; no deployment or publishing.
+
 This plan defines delivery stages and acceptance criteria, not a mandatory technology stack. Google AI Studio should inspect the project and choose an appropriate architecture. Do not build every stage in one unreviewed jump.
 
 ## Stage 0 — Repository and platform feasibility
