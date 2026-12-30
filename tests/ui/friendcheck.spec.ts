@@ -67,12 +67,15 @@ test("creator and participant journeys work on desktop and mobile", async ({
   );
   expect(unlabeledInputs, "form inputs should have accessible labels").toBe(0);
 
-  // Activate the publish action from the keyboard, not only by pointer.
-  const publishButton = page.getByRole("button", {
-    name: "Publish & Get Recovery Code",
-  });
-  await publishButton.focus();
+  // Preview first; no recovery code or publish receipt exists until confirmation.
+  const previewButton = page.getByRole("button", { name: "Preview Quiz" });
+  await previewButton.focus();
   await page.keyboard.press("Enter");
+  await expect(page.getByText("Private creator preview")).toBeVisible();
+  await expect(page.getByText("Correct answer", { exact: false }).first()).toBeVisible();
+  await expect(page.getByRole("button", { name: "Confirm & Publish" })).toBeVisible();
+  await expect(page.getByTestId("recovery-code-value")).toHaveCount(0);
+  await page.getByRole("button", { name: "Confirm & Publish" }).click();
 
   await expect(page.getByTestId("recovery-code-value")).toHaveText(
     /^FC-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/,
