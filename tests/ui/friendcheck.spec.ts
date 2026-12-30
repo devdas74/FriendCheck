@@ -32,6 +32,7 @@ test('creator publishes a quiz, a friend submits it, and creator reviews the res
 
   await page.getByLabel('I have saved my recovery code in a safe place.').check();
   await page.getByRole('button', { name: 'Open Quiz Link' }).click();
+  await page.getByLabel(/Nickname/).fill('Participant 1');
   await page.getByRole('button', { name: 'Start Quiz' }).click();
 
   for (let index = 0; index < 5; index += 1) {
