@@ -617,15 +617,10 @@ async function startServer() {
   // by deleted_at in the restore transaction, independent of this timer.
   const runExpiredQuizPurge = async () => {
     try {
-      let totalDeleted = 0;
-      let batchDeleted = 0;
-      do {
-        batchDeleted = await purgeExpiredDeletedQuizzes();
-        totalDeleted += batchDeleted;
-      } while (batchDeleted === 100);
-      if (totalDeleted > 0) {
+      const deleted = await purgeExpiredDeletedQuizzes();
+      if (deleted > 0) {
         console.log(
-          `Permanently deleted ${totalDeleted} expired FriendCheck quiz(es).`,
+          `Permanently deleted ${deleted} expired FriendCheck quiz(es) in this cleanup batch.`,
         );
       }
     } catch (error) {
