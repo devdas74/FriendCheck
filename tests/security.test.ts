@@ -1005,7 +1005,7 @@ describe("FriendCheck backend security & workflows", () => {
     assert.match(String(abusiveCreate.json["error"]), /abusive|threatening/i);
 
     const abusiveQuestions = sampleQuestions();
-    abusiveQuestions[0].prompt = "You are an asshole";
+    abusiveQuestions[0]!.prompt = "You are an asshole";
     const abusiveQuestionCreate = await apiFetch("/api/quizzes", {
       method: "POST",
       body: JSON.stringify({
