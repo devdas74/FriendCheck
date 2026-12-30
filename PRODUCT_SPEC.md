@@ -189,7 +189,6 @@ These must be resolved through product/technical investigation rather than silen
 - Restored quizzes return as private and closed; the creator must explicitly reopen or list them.
 - After expiry, restoration is rejected even if the physical cleanup task has not yet run. The cleanup worker permanently removes expired quiz rows in bounded batches; foreign-key cascades remove associated questions, sessions, attempts, and answers.
 - Cleanup runs at startup, every five minutes while an instance is active, and on the first request after an idle interval. If the service is idle or scaled to zero, physical purge may wait until the next request; the recovery cutoff remains enforced independently.
-- Physical cleanup runs at server startup and hourly while an application instance remains active. If the hosting platform scales all instances to zero, physical deletion can wait until the next instance startup; the 30-day restore cutoff remains enforced independently.
 
 ## 11. Decision discipline
 
