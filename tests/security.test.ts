@@ -2,6 +2,7 @@ import test, { after, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { createPersistentRateLimiter } from '../src/server/rateLimit.ts';
 import { pool } from '../src/db/index.ts';
+import { purgeExpiredDeletedQuizzes } from '../src/server/quizService.ts';
 import {
   buildChallengeMessage,
   buildWhatsAppShareUrl,
@@ -720,4 +721,121 @@ describe('FriendCheck backend security & workflows', () => {
     assert.equal(missingApi.res.status, 404);
     assert.equal(missingApi.json['error'], 'API endpoint not found.');
   });
+
+  test('deleted quizzes can be restored with the original code only inside 30 days', async () => {
+    const creatorJar = new CookieJar();
+    const created = await apiFetch(
+      '/api/quizzes',
+      {
+        method: 'POST',
+        body: JSON.stringify({
+          title: 'Recoverable Quiz',
+          category: 'Friendship',
+          creatorName: 'Recovery Tester',
+          isPublic: true,
+          questions: sampleQuestions(),
+        }),
+      },
+      creatorJar,
+    );
+    assert.equal(created.res.status, 201);
+    const slug = created.json['quiz'].slug as string;
+    const recoveryCode = created.json['recoveryCode'] as string;
+
+    const deleted = await apiFetch(`/api/quizzes/${slug}`, { method: 'DELETE' }, creatorJar);
+    assert.equal(deleted.res.status, 200);
+    assert.equal((await apiFetch(`/api/quizzes/${slug}`)).res.status, 404);
+
+    const restored = await apiFetch(
+      `/api/quizzes/${slug}/restore`,
+      { method: 'POST', body: JSON.stringify({ recoveryCode }) },
+      creatorJar,
+    );
+    assert.equal(restored.res.status, 200);
+    assert.equal(restored.json['restored'], true);
+
+    const dashboard = await apiFetch(`/api/quizzes/${slug}/dashboard`, {}, creatorJar);
+    assert.equal(dashboard.res.status, 200);
+    assert.equal(dashboard.json['quiz'].isPublic, false);
+    assert.equal(dashboard.json['quiz'].isClosed, true);
+    const listed = await apiFetch('/api/quizzes');
+    assert.equal(
+      (listed.json['quizzes'] as Array<{ slug: string }>).some((quiz) => quiz.slug === slug),
+      false,
+    );
+
+    const wrongCode = await apiFetch(
+      `/api/quizzes/${slug}/restore`,
+      { method: 'POST', body: JSON.stringify({ recoveryCode: 'FC-AAAA-BBBB-CCCC' }) },
+      new CookieJar(),
+    );
+    assert.equal(wrongCode.res.status, 404);
+    createdSlugsToCleanup.push({ slug, jar: creatorJar });
+  });
+
+  test('expired deleted quizzes cannot be restored and are permanently purged with child records', async () => {
+    const creatorJar = new CookieJar();
+    const playerJar = new CookieJar();
+    const created = await apiFetch(
+      '/api/quizzes',
+      {
+        method: 'POST',
+        body: JSON.stringify({
+          title: 'Expired Quiz',
+          category: 'Friendship',
+          creatorName: 'Expiry Tester',
+          questions: sampleQuestions(),
+        }),
+      },
+      creatorJar,
+    );
+    assert.equal(created.res.status, 201);
+    const slug = created.json['quiz'].slug as string;
+    const recoveryCode = created.json['recoveryCode'] as string;
+    const publicQuiz = await apiFetch(`/api/quizzes/${slug}`, {}, playerJar);
+    const questions = publicQuiz.json['quiz'].questions as Array<{ id: string }>;
+    assert.equal(publicQuiz.res.status, 200);
+    await apiFetch(`/api/quizzes/${slug}/play`, { method: 'POST' }, playerJar);
+    const submitted = await apiFetch(
+      `/api/quizzes/${slug}/attempts`,
+      {
+        method: 'POST',
+        body: JSON.stringify({
+          playerName: 'Expiry Participant',
+          answers: questions.map((question) => ({
+            questionId: question.id,
+            selectedOptionIndex: 0,
+          })),
+        }),
+      },
+      playerJar,
+    );
+    assert.equal(submitted.res.status, 201);
+    const deleted = await apiFetch(`/api/quizzes/${slug}`, { method: 'DELETE' }, creatorJar);
+    assert.equal(deleted.res.status, 200);
+
+    await pool.query(
+      "UPDATE quizzes SET deleted_at = NOW() - INTERVAL '31 days' WHERE slug = $1",
+      [slug],
+    );
+    const restore = await apiFetch(
+      `/api/quizzes/${slug}/restore`,
+      { method: 'POST', body: JSON.stringify({ recoveryCode }) },
+      creatorJar,
+    );
+    assert.equal(restore.res.status, 404);
+
+    await purgeExpiredDeletedQuizzes();
+    const remaining = await pool.query(
+      'SELECT id FROM quizzes WHERE slug = $1',
+      [slug],
+    );
+    const childRows = await pool.query(
+      'SELECT (SELECT COUNT(*) FROM quiz_questions WHERE quiz_id = q.id)::int AS questions, (SELECT COUNT(*) FROM attempts WHERE quiz_id = q.id)::int AS attempts FROM quizzes q WHERE q.slug = $1',
+      [slug],
+    );
+    assert.equal(remaining.rowCount, 0);
+    assert.equal(childRows.rowCount, 0);
+  });
+
 });
