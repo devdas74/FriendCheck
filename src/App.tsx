@@ -669,7 +669,7 @@ export function App() {
               <p>
                 Active quizzes and their results remain stored until the creator
                 deletes them. Deletion immediately hides the quiz and closes
-                submissions. The creator can restore it with the original
+                submissions. The creator can restore it using the quiz link or ID and original
                 recovery code for 30 days. If the original recovery code is
                 lost, restoration is not possible. After that period, the quiz
                 and its linked participant records are permanently deleted from
