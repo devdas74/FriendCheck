@@ -46,6 +46,7 @@ test("sitemap emits absolute canonical URLs and escaped XML", () => {
   ]);
   assert.match(xml, /<loc>https:\/\/friendcheck\.ai\.studio\/<\/loc>/);
   assert.match(xml, /<lastmod>2026-12-30<\/lastmod>/);
+  assert.ok(xml.includes("?q=one&amp;mode=two"));
   assert.match(
     xml,
     /<urlset xmlns="http:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.9">/,
