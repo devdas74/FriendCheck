@@ -6,6 +6,7 @@ const DISALLOWED_CONTENT_PATTERNS = [
   /\b(?:bitch|bitches)\b/i,
   /\b(?:asshole|dickhead)\b/i,
   /\b(?:kill yourself|go die|kys)\b/i,
+  /\b(?:nigger|nigga|faggot|dyke|chink|gook|spic|wetback|kike|paki|raghead|towelhead|retard)\b/i,
 ];
 
 export function isAcceptableUserContent(value: string): boolean {
