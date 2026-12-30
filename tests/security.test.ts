@@ -995,7 +995,7 @@ describe("FriendCheck backend security & workflows", () => {
     const abusiveCreate = await apiFetch("/api/quizzes", {
       method: "POST",
       body: JSON.stringify({
-        title: "Fuck this quiz",
+        title: "Fuuuuuck this quiz",
         category: "Friendship",
         creatorName: "Normal Creator",
         questions: sampleQuestions(),
