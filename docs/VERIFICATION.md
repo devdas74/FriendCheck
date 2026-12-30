@@ -59,7 +59,7 @@ Failure traces and test reports are uploaded for three days to help diagnose bro
 
 ## Retention verification notes
 
-The backend test suite ages a deleted test quiz past 30 days, confirms the restore endpoint rejects it, invokes the bounded purge service, and verifies that the quiz and its linked child rows are removed. The UI journey verifies the creator-facing delete and restore path. The cleanup worker runs at startup and on the first request after each hourly interval. An idle or scale-to-zero platform can delay physical purge until the next request, but cannot extend the recovery window.
+The backend test suite ages a deleted test quiz past 30 days, confirms the restore endpoint rejects it, invokes the bounded purge service, and verifies that the quiz and its linked child rows are removed. The UI journey verifies the creator-facing delete and restore path. The cleanup worker runs at startup and on the first request after each five-minute interval. An idle or scale-to-zero platform can delay physical purge until the next request, but cannot extend the recovery window.
 
 ## Release procedure
 
