@@ -11,7 +11,7 @@ No user registration, email, password, or Google login is required for creators 
 - **Database Credentials**: Loaded server-side via platform-injected `SQL_HOST`, `SQL_USER`, `SQL_PASSWORD`, and `SQL_DB_NAME` environment variables (`src/db/index.ts`).
 
 ## Database Schema (`src/db/schema.ts`)
-- `quizzes`: quiz metadata, opaque `slug`, `is_public` (default `false`), `is_closed` (default `false`), `is_locked`, `submission_count`, `recovery_code_hash` (`scrypt`), lockout counters (`recovery_failed_attempts`, `recovery_locked_until`), `deleted_at` (soft delete).
+- `quizzes`: quiz metadata, opaque `slug`, `is_public` (default `false`), `is_closed` (default `false`), `is_locked`, `submission_count`, `recovery_code_hash` (`scrypt`), lockout counters (`recovery_failed_attempts`, `recovery_locked_until`), `deleted_at` (30-day recoverable deletion; indexed by `quizzes_deleted_at_idx`).
 - `quiz_questions`: ordered questions, `options` (`jsonb`), private `correct_option_index`, private post-submit `note`.
 - `creator_sessions`: many-to-many link `(token_hash, quiz_id)` allowing one `HttpOnly` `fc_creator` cookie (`Path=/api`) to authorize only the quizzes created or unlocked by that browser.
 - `play_sessions`: server-recorded `started_at` and `submitted_at` per `(quiz_id, participant_token_hash)` so submission duration cannot be forged by the client.
@@ -34,11 +34,12 @@ No user registration, email, password, or Google login is required for creators 
 - `GET /api/my-quizzes` — lists **only** quizzes linked to the caller's `fc_creator` cookie
 - `POST /api/my-quizzes/logout` — revokes all creator sessions for the caller's cookie
 - `POST /api/quizzes/:slug/creator/session` — unlocks creator access via recovery code (`scrypt` + `timingSafeEqual`), 5-failure 15-minute lockout (`429`)
+- `POST /api/quizzes/:slug/restore` — explicitly restores a deleted quiz within 30 days using its original recovery code and the same lockout/rate-limit controls; restored quizzes are private and closed
 - `POST /api/quizzes/:slug/creator/logout` — revokes creator access for a single quiz
 - `GET /api/quizzes/:slug/creator` — creator quiz details with answer key
 - `GET /api/quizzes/:slug/dashboard` — creator stats, leaderboard, participants list with individual answer breakdowns, and read-only answer key
 - `PATCH /api/quizzes/:slug` — updates presentation, `isPublic`, and `isClosed` anytime; blocks question edits with `409` after first submission
-- `DELETE /api/quizzes/:slug` — soft-deletes quiz and revokes creator sessions
+- `DELETE /api/quizzes/:slug` — immediately hides and closes the quiz, records `deleted_at`, and revokes creator sessions; recovery is allowed for 30 days
 
 ## Security Controls
 1. **No client-exposed answer keys**: Public endpoints explicitly project public columns only.
@@ -48,9 +49,17 @@ No user registration, email, password, or Google login is required for creators 
 5. **Cookie-only creator auth**: `fc_creator` uses `HttpOnly`, `SameSite=Lax`, `Path=/api`, and `Secure` over HTTPS. No auth credentials are stored in `localStorage` or `sessionStorage`.
 6. **Trusted client IP & persistent rate limiting**: Uses Express `req.ip` with `trust proxy: 1` (ignores spoofed leftmost `X-Forwarded-For` values), bounded in-memory limiter for high-frequency reads, and PostgreSQL `rate_limits` table for writes and recovery auth.
 7. **Safe error responses**: Only `AppHttpError` messages are returned to clients; unexpected errors return generic 500 JSON responses without stack traces or SQL details.
+8. **Abuse filtering**: Zod validation applies server-side language checks to nicknames, creator names, quiz titles/descriptions, question prompts, options, and notes. This is a baseline text filter, not comprehensive human moderation.
+9. **Deleted quiz retention**: Restoration checks the timestamp in a locked transaction, so expiry is enforced even if cleanup is delayed. A bounded PostgreSQL cleanup worker deletes expired quizzes in batches; foreign-key cascades remove linked participant data.
 
 ## Localization Readiness
 Core English copy is centralized in `src/i18n/en.ts`, and `quizzes.locale` supports `'en'` and `'hi'` for future Hindi UI support.
+
+## Privacy and retention
+- The footer privacy disclosure describes quiz and participant data, creator/participant cookies, browser local storage, and the 30-day deletion/recovery lifecycle.
+- Active quizzes and results remain until creator deletion. Deleted quiz data is recoverable for 30 days, then is eligible for permanent deletion from the live database.
+- Cleanup runs at server startup and hourly while an instance is active. A scale-to-zero host may delay physical purge until the next startup; restore is still rejected after expiry.
+- Database backup retention is not yet independently verified. Live-database deletion does not imply immediate erasure from backups.
 
 ## Known Limitations
 - **Repeat-submission prevention**: Cookie-based deduplication prevents accidental repeat submissions in the same browser session, but clearing cookies or switching browsers allows a new attempt without requiring accounts.
