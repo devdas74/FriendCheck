@@ -659,7 +659,9 @@ async function startServer() {
         return;
       }
       const template = await readFile(seoTemplatePath, "utf8");
-      res.type("html").send(renderQuizSeoHtml(template, quiz));
+      res.type("html").send(
+        renderQuizSeoHtml(template, quiz, req.query["manage"] === "1"),
+      );
     } catch (error) {
       console.error("Quiz SEO page rendering failed:", error);
       res
