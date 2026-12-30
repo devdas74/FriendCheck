@@ -68,6 +68,7 @@ jobs:
 
           const html = readFileSync('dist/index.html', 'utf8');
           const requiredTags = [
+            ['Open Graph canonical URL', /<meta\\s+property="og:url"\\s+content="https:\\/\\/friendcheck\\.ai\\.studio\\/"\\s*\\/?\\s*>/i],
             ['Open Graph title', /<meta\s+property="og:title"\s+content="FriendCheck — How well do your friends know you\?"\s*\/?\s*>/i],
             ['Open Graph description', /<meta\s+property="og:description"\s+content="Create a quiz\. Challenge your friends\. Find out who knows you best\."\s*\/?\s*>/i],
             ['Open Graph image URL', /<meta\s+property="og:image"\s+content="https:\/\/friendcheck\.ai\.studio\/friendcheck-social\.png"\s*\/?\s*>/i],
@@ -117,8 +118,9 @@ jobs:
             process.exitCode = 1;
           };
 
+          const whatsappUserAgent = 'WhatsApp/2.22.20.72 A';
           const pageResponse = await fetch(pageUrl, {
-            headers: { 'user-agent': 'FriendCheck-LinkPreview-Test/1.0' },
+            headers: { 'user-agent': whatsappUserAgent },
             redirect: 'follow',
             signal: AbortSignal.timeout(20000),
           });
@@ -126,7 +128,13 @@ jobs:
             throw new Error(`Live website returned HTTP ${pageResponse.status}`);
           }
           const pageHtml = await pageResponse.text();
-          console.log(`Live website responded: HTTP ${pageResponse.status} (${pageResponse.url})`);
+          console.log(`Live website responded to WhatsApp-style crawler: HTTP ${pageResponse.status} (${pageResponse.url})`);
+          const headEnd = pageHtml.toLowerCase().indexOf('</head>');
+          if (headEnd < 0 || Buffer.byteLength(pageHtml.slice(0, headEnd + 7), 'utf8') > 300 * 1024) {
+            fail('Open Graph metadata is missing a closing head tag or appears after the first 300 KB');
+          } else {
+            console.log('PASS: metadata is inside head and within the first 300 KB');
+          }
 
           const meta = (key) => {
             const patterns = [
@@ -141,6 +149,7 @@ jobs:
           };
 
           const required = [
+            ['og:url', 'https://friendcheck.ai.studio/'],
             ['og:title', 'FriendCheck — How well do your friends know you?'],
             ['og:description', 'Create a quiz. Challenge your friends. Find out who knows you best.'],
             ['og:image:width', '1200'],
@@ -169,7 +178,7 @@ jobs:
                 fail(`Live og:image must use HTTPS: ${imageUrl}`);
               } else {
                 const imageResponse = await fetch(parsedImageUrl, {
-                  headers: { 'user-agent': 'FriendCheck-LinkPreview-Test/1.0' },
+                  headers: { 'user-agent': whatsappUserAgent },
                   redirect: 'follow',
                   signal: AbortSignal.timeout(20000),
                 });
