@@ -693,6 +693,128 @@ export async function authenticateCreatorWithRecoveryCode(
   }
 }
 
+export const DELETED_QUIZ_RECOVERY_MS = 30 * 24 * 60 * 60 * 1000;
+const DELETED_QUIZ_PURGE_BATCH_SIZE = 100;
+
+/**
+ * Restore a quiz only while its server-recorded deletion timestamp is inside
+ * the 30-day recovery window. The row lock serializes restore against purge.
+ */
+export async function restoreDeletedQuizWithRecoveryCode(
+  slug: string,
+  recoveryCode: string,
+  existingCreatorToken?: string,
+): Promise<{ sessionToken: string; expiresAt: Date }> {
+  try {
+    const result = await db.transaction(async (tx) => {
+      const now = new Date();
+      const recoveryCutoff = new Date(now.getTime() - DELETED_QUIZ_RECOVERY_MS);
+      const [quizRow] = await tx
+        .select()
+        .from(quizzes)
+        .where(
+          and(
+            eq(quizzes.slug, slug),
+            gt(quizzes.deletedAt, recoveryCutoff),
+          ),
+        )
+        .for('update')
+        .limit(1);
+
+      if (!quizRow) return { kind: 'not_found' as const };
+      if (quizRow.recoveryLockedUntil && quizRow.recoveryLockedUntil > now) {
+        return { kind: 'locked' as const };
+      }
+
+      const ok = await verifyRecoveryCode(recoveryCode, quizRow.recoveryCodeHash);
+      if (!ok) {
+        const nextFailures = quizRow.recoveryFailedAttempts + 1;
+        const lockUntil =
+          nextFailures >= MAX_RECOVERY_FAILURES
+            ? new Date(now.getTime() + RECOVERY_LOCKOUT_MS)
+            : null;
+        await tx
+          .update(quizzes)
+          .set({
+            recoveryFailedAttempts: nextFailures,
+            recoveryLockedUntil: lockUntil,
+            updatedAt: now,
+          })
+          .where(eq(quizzes.id, quizRow.id));
+        return lockUntil ? { kind: 'locked' as const } : { kind: 'invalid' as const };
+      }
+
+      await tx
+        .update(quizzes)
+        .set({
+          deletedAt: null,
+          isPublic: false,
+          isClosed: true,
+          recoveryFailedAttempts: 0,
+          recoveryLockedUntil: null,
+          updatedAt: now,
+        })
+        .where(eq(quizzes.id, quizRow.id));
+
+      const sessionToken = resolveSessionToken(existingCreatorToken);
+      const expiresAt = new Date(now.getTime() + SESSION_TTL_MS);
+      await tx
+        .insert(creatorSessions)
+        .values({
+          quizId: quizRow.id,
+          tokenHash: hashToken(sessionToken),
+          expiresAt,
+          revokedAt: null,
+        })
+        .onConflictDoUpdate({
+          target: [creatorSessions.tokenHash, creatorSessions.quizId],
+          set: { expiresAt, revokedAt: null },
+        });
+
+      return { kind: 'ok' as const, sessionToken, expiresAt };
+    });
+
+    if (result.kind === 'not_found') {
+      throw new AppHttpError(404, 'Deleted quiz not found or its 30-day recovery period has expired.');
+    }
+    if (result.kind === 'locked') {
+      throw new AppHttpError(429, 'Too many invalid recovery attempts. Try again in 15 minutes.');
+    }
+    if (result.kind === 'invalid') {
+      throw new AppHttpError(401, 'Invalid recovery code.');
+    }
+    return { sessionToken: result.sessionToken, expiresAt: result.expiresAt };
+  } catch (error) {
+    if (error instanceof AppHttpError) throw error;
+    console.error('Deleted quiz restoration failed:', error);
+    throw new Error('Could not restore this quiz right now.', { cause: error });
+  }
+}
+
+/**
+ * Permanently removes expired deleted quizzes in small, concurrency-safe batches.
+ * Restore checks the timestamp independently, so delayed cleanup never extends
+ * the 30-day recovery period.
+ */
+export async function purgeExpiredDeletedQuizzes(): Promise<number> {
+  const cutoff = new Date(Date.now() - DELETED_QUIZ_RECOVERY_MS);
+  const result = await db.execute(sql`
+    WITH expired AS (
+      SELECT id
+      FROM quizzes
+      WHERE deleted_at IS NOT NULL AND deleted_at <= ${cutoff}
+      ORDER BY deleted_at
+      LIMIT ${DELETED_QUIZ_PURGE_BATCH_SIZE}
+      FOR UPDATE SKIP LOCKED
+    )
+    DELETE FROM quizzes AS q
+    USING expired
+    WHERE q.id = expired.id
+    RETURNING q.id
+  `);
+  return result.rowCount ?? 0;
+}
+
 export async function getCreatorQuizDetails(
   slug: string,
   rawSessionToken: string | undefined,
