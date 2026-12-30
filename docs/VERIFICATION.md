@@ -18,6 +18,7 @@ Workflow: `.github/workflows/backend-verification.yml`
 It starts a temporary PostgreSQL 16 service inside the GitHub Actions job, creates the schema from `src/db/schema.ts`, runs the TypeScript check and frontend build, starts the application against that isolated database, and runs `npm test`.
 
 The integration suite includes:
+
 - Public answer-key secrecy and server-side scoring.
 - Creator authorization and recovery lockout.
 - Persistent rate-limit storage failures return 503 without calling the protected route.
@@ -39,6 +40,7 @@ Workflow: `.github/workflows/ui-verification.yml`
 It starts its own temporary PostgreSQL 16 service and runs Playwright in desktop Chromium and a Pixel 7 mobile Chromium profile.
 
 The browser journey covers:
+
 - Home and create navigation.
 - Quiz creation, private pre-publish preview, and recovery-code display only after explicit publish confirmation.
 - Preview answer-key visibility for the creator without creating a quiz or recovery code.
