@@ -97,25 +97,49 @@ export function renderQuizSeoHtml(template: string, quiz: SeoQuiz): string {
   );
 
   const metaValues: Array<[RegExp, string]> = [
-    [/property="og:type"\s+content="[^"]*"/i, 'property="og:type" content="website"'],
-    [/property="og:url"\s+content="[^"]*"/i, `property="og:url" content="${canonicalUrl}"`],
-    [/property="og:site_name"\s+content="[^"]*"/i, 'property="og:site_name" content="FriendCheck"'],
-    [/property="og:title"\s+content="[^"]*"/i, `property="og:title" content="${escapeHtml(title)}"`],
-    [/property="og:description"\s+content="[^"]*"/i, `property="og:description" content="${escapeHtml(description)}"`],
-    [/property="og:image"\s+content="[^"]*"/i, `property="og:image" content="${imageUrl}"`],
-    [/name="twitter:title"\s+content="[^"]*"/i, `name="twitter:title" content="${escapeHtml(title)}"`],
-    [/name="twitter:description"\s+content="[^"]*"/i, `name="twitter:description" content="${escapeHtml(description)}"`],
-    [/name="twitter:image"\s+content="[^"]*"/i, `name="twitter:image" content="${imageUrl}"`],
+    [
+      /property="og:type"\s+content="[^"]*"/i,
+      'property="og:type" content="website"',
+    ],
+    [
+      /property="og:url"\s+content="[^"]*"/i,
+      `property="og:url" content="${canonicalUrl}"`,
+    ],
+    [
+      /property="og:site_name"\s+content="[^"]*"/i,
+      'property="og:site_name" content="FriendCheck"',
+    ],
+    [
+      /property="og:title"\s+content="[^"]*"/i,
+      `property="og:title" content="${escapeHtml(title)}"`,
+    ],
+    [
+      /property="og:description"\s+content="[^"]*"/i,
+      `property="og:description" content="${escapeHtml(description)}"`,
+    ],
+    [
+      /property="og:image"\s+content="[^"]*"/i,
+      `property="og:image" content="${imageUrl}"`,
+    ],
+    [
+      /name="twitter:title"\s+content="[^"]*"/i,
+      `name="twitter:title" content="${escapeHtml(title)}"`,
+    ],
+    [
+      /name="twitter:description"\s+content="[^"]*"/i,
+      `name="twitter:description" content="${escapeHtml(description)}"`,
+    ],
+    [
+      /name="twitter:image"\s+content="[^"]*"/i,
+      `name="twitter:image" content="${imageUrl}"`,
+    ],
   ];
   for (const [pattern, replacement] of metaValues) {
     html = html.replace(pattern, replacement);
   }
 
   const canonicalTag = `<link rel="canonical" href="${canonicalUrl}" />`;
-  html = html.replace(
-    /<link\s+rel="canonical"[^>]*\/?\s*>/i,
-    canonicalTag,
-  );
+  html = html.replace(/<link\s+rel="canonical"[^>]*\/?\s*>/i, canonicalTag);
 
   if (quiz.isClosed) {
     html = html.replace(
@@ -142,7 +166,10 @@ export function renderQuizSeoHtml(template: string, quiz: SeoQuiz): string {
   );
 
   const fallback = `<main class="seo-fallback"><h1>${escapeHtml(quiz.title)}</h1><p>${escapeHtml(description)}</p><p>Created by ${escapeHtml(quiz.creatorName)} · ${escapeHtml(quiz.category)}</p><p><a href="/?quiz=${encodeURIComponent(quiz.slug)}">Take this quiz on FriendCheck</a></p></main>`;
-  html = html.replace('<div id="root"></div>', `<div id="root">${fallback}</div>`);
+  html = html.replace(
+    '<div id="root"></div>',
+    `<div id="root">${fallback}</div>`,
+  );
   return html;
 }
 
