@@ -61,6 +61,62 @@ jobs:
       - name: Production frontend build
         run: npm run build
 
+      - name: Verify SEO build assets
+        run: |
+          node --input-type=module <<'NODE'
+          import { readFileSync, existsSync } from 'node:fs';
+
+          const html = readFileSync('dist/index.html', 'utf8');
+          const checks = [
+            ['homepage canonical URL', /<link\\s+rel="canonical"\\s+href="https:\\/\\/friendcheck\\.ai\\.studio\\/"\\s*\\/?\\s*>/i],
+            ['homepage WebSite structured data', /"@type":\\s*"WebSite"/],
+            ['homepage Organization structured data', /"@type":\\s*"Organization"/],
+            ['homepage SoftwareApplication structured data', /"@type":\\s*"SoftwareApplication"/],
+          ];
+          for (const [label, pattern] of checks) {
+            if (!pattern.test(html)) {
+              console.error(`FAIL: ${label}`);
+              process.exitCode = 1;
+            } else {
+              console.log(`PASS: ${label}`);
+            }
+          }
+
+          const requiredFiles = [
+            'dist/robots.txt',
+            'dist/guides/best-friend-quiz/index.html',
+            'dist/guides/friendship-quizzes/index.html',
+            'dist/guides/group-quiz/index.html',
+          ];
+          for (const file of requiredFiles) {
+            if (!existsSync(file)) {
+              console.error(`FAIL: missing ${file}`);
+              process.exitCode = 1;
+            } else {
+              console.log(`PASS: ${file}`);
+            }
+          }
+
+          const robots = readFileSync('dist/robots.txt', 'utf8');
+          if (!robots.includes('Sitemap: https://friendcheck.ai.studio/sitemap.xml')) {
+            console.error('FAIL: robots.txt is missing the canonical sitemap URL');
+            process.exitCode = 1;
+          } else {
+            console.log('PASS: robots.txt sitemap reference');
+          }
+
+          for (const file of requiredFiles.slice(1)) {
+            const page = readFileSync(file, 'utf8');
+            if (!page.includes('<link rel="canonical"') || !page.includes('application/ld+json')) {
+              console.error(`FAIL: canonical or structured data missing in ${file}`);
+              process.exitCode = 1;
+            }
+          }
+
+          if (process.exitCode) process.exit(process.exitCode);
+          console.log('SEO build asset verification passed.');
+          NODE
+
       - name: Verify social sharing preview assets
         run: |
           node --input-type=module <<'NODE'
