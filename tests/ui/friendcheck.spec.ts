@@ -69,7 +69,7 @@ test("creator and participant journeys work on desktop and mobile", async ({
     const ratio = await locator.evaluate((element) => {
       const parse = (value: string) =>
         value
-          .match(/[\\d.]+/g)
+          .match(/[\d.]+/g)
           ?.slice(0, 3)
           .map(Number) ?? [];
       const [foreground, background] = [
