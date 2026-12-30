@@ -110,7 +110,7 @@ export function LibraryView({
             <button
               type="button"
               onClick={onSignOutAll}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--color-hairline)] bg-[var(--color-surface)] px-3.5 py-2.5 text-xs font-medium text-[var(--color-muted)] transition-colors hover:border-[#cfcfc7] hover:text-[var(--color-ink)] whitespace-nowrap"
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--color-hairline)] bg-[var(--color-surface)] px-3.5 py-2.5 text-xs font-medium text-[var(--color-muted)] transition-colors hover:border-[var(--color-hover-border)] hover:text-[var(--color-ink)] whitespace-nowrap"
             >
               <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
               {EN_COPY.library.signOutAll}
@@ -270,7 +270,7 @@ export function LibraryView({
             value={unlockInput}
             onChange={(e) => setUnlockInput(e.target.value)}
             placeholder="Quiz link or code"
-            className="rounded-lg border border-[var(--color-hairline)] bg-[var(--color-paper)] px-3.5 py-2.5 text-sm text-[var(--color-ink)] placeholder:text-[#8c8c85] focus:border-[var(--color-cobalt)] focus:bg-white focus:outline-none"
+            className="rounded-lg border border-[var(--color-hairline)] bg-[var(--color-paper)] px-3.5 py-2.5 text-sm text-[var(--color-ink)] placeholder:text-[var(--color-placeholder)] focus:border-[var(--color-cobalt)] focus:bg-[var(--color-surface)] focus:outline-none"
           />
           <input
             type="password"
@@ -279,7 +279,7 @@ export function LibraryView({
             onChange={(e) => setUnlockCode(e.target.value)}
             placeholder="FC-XXXX-XXXX-XXXX"
             autoComplete="off"
-            className="rounded-lg border border-[var(--color-hairline)] bg-[var(--color-paper)] px-3.5 py-2.5 font-mono text-sm text-[var(--color-ink)] placeholder:font-sans placeholder:text-[#8c8c85] focus:border-[var(--color-cobalt)] focus:bg-white focus:outline-none"
+            className="rounded-lg border border-[var(--color-hairline)] bg-[var(--color-paper)] px-3.5 py-2.5 font-mono text-sm text-[var(--color-ink)] placeholder:font-sans placeholder:text-[var(--color-placeholder)] focus:border-[var(--color-cobalt)] focus:bg-[var(--color-surface)] focus:outline-none"
           />
           <button
             type="submit"
