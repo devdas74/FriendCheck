@@ -64,7 +64,7 @@ export function RecoveryCodePanel({
                   window.setTimeout(() => setCopiedCode(false), 1800);
                 })
               }
-              className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-[var(--color-hairline)] bg-[var(--color-surface)] px-4 py-2 text-xs font-semibold text-[var(--color-ink)] transition-colors hover:border-[#cfcfc7] whitespace-nowrap shrink-0"
+              className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-[var(--color-hairline)] bg-[var(--color-surface)] px-4 py-2 text-xs font-semibold text-[var(--color-ink)] transition-colors hover:border-[var(--color-hover-border)] whitespace-nowrap shrink-0"
             >
               {copiedCode ? (
                 <>
@@ -102,7 +102,7 @@ export function RecoveryCodePanel({
                   window.setTimeout(() => setCopiedLink(false), 1800);
                 })
               }
-              className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-[var(--color-hairline)] bg-[var(--color-surface)] px-4 py-2 text-xs font-semibold text-[var(--color-ink)] transition-colors hover:border-[#cfcfc7] whitespace-nowrap shrink-0"
+              className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-[var(--color-hairline)] bg-[var(--color-surface)] px-4 py-2 text-xs font-semibold text-[var(--color-ink)] transition-colors hover:border-[var(--color-hover-border)] whitespace-nowrap shrink-0"
             >
               {copiedLink ? (
                 <>
@@ -149,7 +149,7 @@ export function RecoveryCodePanel({
             type="button"
             disabled={!savedChecked}
             onClick={() => onDone("library")}
-            className="cursor-pointer rounded-lg border border-[var(--color-hairline)] bg-[var(--color-surface)] px-4 py-2.5 text-sm font-semibold text-[var(--color-ink)] transition-colors hover:border-[#cfcfc7] disabled:cursor-not-allowed disabled:opacity-50"
+            className="cursor-pointer rounded-lg border border-[var(--color-hairline)] bg-[var(--color-surface)] px-4 py-2.5 text-sm font-semibold text-[var(--color-ink)] transition-colors hover:border-[var(--color-hover-border)] disabled:cursor-not-allowed disabled:opacity-50"
           >
             Open Dashboard
           </button>
