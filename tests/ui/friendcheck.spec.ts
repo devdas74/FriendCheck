@@ -46,8 +46,8 @@ test("creator and participant journeys work on desktop and mobile", async ({
 
   const assertNoHardcodedThemeUtilities = async () => {
     const hardcoded = await page.locator("[class]").evaluateAll((elements) => {
-      const fixedColor = /^(?:dark:)?(?:bg|text|border|from|via|to|placeholder:text|hover:bg|hover:border|focus:bg)-(?:white|black|slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)(?:-|\\/|$)/i;
-      const arbitraryHex = /^(?:dark:)?(?:bg|text|border|from|via|to|placeholder:text|hover:bg|hover:border|focus:bg)-\\[#(?:[0-9a-f]{3,8})\\]$/i;
+      const fixedColor = /^(?:dark:)?(?:bg|text|border|from|via|to|placeholder:text|hover:bg|hover:border|focus:bg)-(?:white|black|slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)(?:-|\/|$)/i;
+      const arbitraryHex = /^(?:dark:)?(?:bg|text|border|from|via|to|placeholder:text|hover:bg|hover:border|focus:bg)-\[#(?:[0-9a-f]{3,8})\]$/i;
       return elements.flatMap((element) =>
         Array.from(element.classList)
           .filter((name) => fixedColor.test(name) || arbitraryHex.test(name))
