@@ -1023,7 +1023,9 @@ describe("FriendCheck backend security & workflows", () => {
 
     const playerJar = new CookieJar();
     const publicQuiz = await apiFetch(`/api/quizzes/${slug}`, {}, playerJar);
-    const questions = publicQuiz.json["quiz"].questions as Array<{ id: string }>;
+    const questions = publicQuiz.json["quiz"].questions as Array<{
+      id: string;
+    }>;
     await apiFetch(`/api/quizzes/${slug}/play`, { method: "POST" }, playerJar);
     const abusiveNickname = await apiFetch(
       `/api/quizzes/${slug}/attempts`,
@@ -1040,7 +1042,9 @@ describe("FriendCheck backend security & workflows", () => {
       playerJar,
     );
     assert.equal(abusiveNickname.res.status, 400);
-    assert.match(String(abusiveNickname.json["error"]), /nickname|abusive|threatening/i);
+    assert.match(
+      String(abusiveNickname.json["error"]),
+      /nickname|abusive|threatening/i,
+    );
   });
-
 });
