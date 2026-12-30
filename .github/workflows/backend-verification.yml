@@ -108,6 +108,100 @@ jobs:
           console.log('Social sharing preview verification passed.');
           NODE
 
+      - name: Verify live social sharing preview
+        run: |
+          node --input-type=module <<'NODE'
+          const pageUrl = 'https://friendcheck.ai.studio/';
+          const fail = (message) => {
+            console.error(`FAIL: ${message}`);
+            process.exitCode = 1;
+          };
+
+          const pageResponse = await fetch(pageUrl, {
+            headers: { 'user-agent': 'FriendCheck-LinkPreview-Test/1.0' },
+            redirect: 'follow',
+            signal: AbortSignal.timeout(20000),
+          });
+          if (!pageResponse.ok) {
+            throw new Error(`Live website returned HTTP ${pageResponse.status}`);
+          }
+          const pageHtml = await pageResponse.text();
+          console.log(`Live website responded: HTTP ${pageResponse.status} (${pageResponse.url})`);
+
+          const meta = (key, value) => {
+            const escaped = value.replace(/[.*+?^${}()|[\]\\]/g, '\\      - name: Start test server
+');
+            const patterns = [
+              new RegExp(`<meta\\b[^>]*\\bproperty=["']${key}["'][^>]*\\bcontent=["']([^"']*)["'][^>]*>`, 'i'),
+              new RegExp(`<meta\\b[^>]*\\bname=["']${key}["'][^>]*\\bcontent=["']([^"']*)["'][^>]*>`, 'i'),
+            ];
+            for (const pattern of patterns) {
+              const match = pageHtml.match(pattern);
+              if (match) return match[1];
+            }
+            return null;
+          };
+
+          const required = [
+            ['og:title', 'FriendCheck — How well do your friends know you?'],
+            ['og:description', 'Create a quiz. Challenge your friends. Find out who knows you best.'],
+            ['og:image:width', '1200'],
+            ['og:image:height', '630'],
+            ['twitter:card', 'summary_large_image'],
+          ];
+          for (const [key, expected] of required) {
+            const actual = meta(key);
+            if (actual !== expected) fail(`Live page ${key}: expected "${expected}", got "${actual}"`);
+            else console.log(`PASS: live ${key}`);
+          }
+
+          const imageUrl = meta('og:image');
+          if (!imageUrl) {
+            fail('Live page is missing og:image');
+          } else {
+            let parsedImageUrl;
+            try {
+              parsedImageUrl = new URL(imageUrl, pageResponse.url);
+            } catch {
+              fail(`Live og:image is not a valid URL: ${imageUrl}`);
+            }
+
+            if (parsedImageUrl) {
+              if (parsedImageUrl.protocol !== 'https:') {
+                fail(`Live og:image must use HTTPS: ${imageUrl}`);
+              } else {
+                const imageResponse = await fetch(parsedImageUrl, {
+                  headers: { 'user-agent': 'FriendCheck-LinkPreview-Test/1.0' },
+                  redirect: 'follow',
+                  signal: AbortSignal.timeout(20000),
+                });
+                if (!imageResponse.ok) {
+                  fail(`Live social image returned HTTP ${imageResponse.status}: ${parsedImageUrl}`);
+                } else {
+                  const contentType = imageResponse.headers.get('content-type') || '';
+                  const image = Buffer.from(await imageResponse.arrayBuffer());
+                  const signature = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
+                  const validPng = image.length >= 24 && image.subarray(0, 8).equals(signature);
+                  const width = validPng ? image.readUInt32BE(16) : 0;
+                  const height = validPng ? image.readUInt32BE(20) : 0;
+                  if (!contentType.toLowerCase().includes('image/png')) {
+                    fail(`Live social image has unexpected content-type: ${contentType}`);
+                  }
+                  if (!validPng || width !== 1200 || height !== 630) {
+                    fail(`Live social image must be a valid 1200x630 PNG; got ${width}x${height}`);
+                  }
+                  if (process.exitCode !== 1) {
+                    console.log(`PASS: live social image HTTP ${imageResponse.status}, ${contentType}, ${width}x${height}`);
+                  }
+                }
+              }
+            }
+          }
+
+          if (process.exitCode) process.exit(process.exitCode);
+          console.log('Live social sharing preview verification passed.');
+          NODE
+
       - name: Start test server
         run: |
           npm run dev > /tmp/friendcheck-server.log 2>&1 &
