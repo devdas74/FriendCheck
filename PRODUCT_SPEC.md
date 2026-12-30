@@ -57,6 +57,8 @@ Participants should not need to register or provide an email address.
 - Creators can manually close a quiz.
 - A closed quiz remains viewable, but new submissions are rejected with a clear explanation.
 - Do not silently delete a quiz or its results when it is closed.
+- When a creator deletes a quiz, hide it immediately, close submissions, and revoke creator sessions.
+- Keep deleted quiz data recoverable with the original recovery code for 30 days. After the window, permanently delete the quiz and linked participant records from the live database.
 
 ### Editing and fairness
 - Creators may edit presentation details such as the title and welcome text after publishing.
@@ -98,6 +100,7 @@ Participants should not need to register or provide an email address.
 - Never log or expose the plaintext code in analytics, error messages, URLs, or public client data.
 - Store only a secure hash of the code on the trusted side.
 - Require secure verification before showing the creator dashboard or allowing edits/closure.
+- The same original code may restore a deleted quiz during its 30-day recovery window. Restored quizzes must be private and closed until the creator explicitly reopens them.
 - Recovery/reset behaviour is not yet settled. Do not invent an insecure reset path or promise email recovery.
 - Email recovery is a possible later enhancement, not an MVP commitment. It would require a secure recovery process and a suitable email delivery provider.
 
@@ -110,7 +113,7 @@ The implementation must:
 - Validate submissions and calculate scores in a trusted environment; do not trust client-calculated scores.
 - Prevent unauthorised access to creator dashboards and participant details.
 - Apply server-side validation and reasonable request limits to quiz creation and submissions.
-- Limit and filter nicknames to reduce impersonation, slurs, harassment, and unsafe content.
+- Apply server-side abuse filtering to participant nicknames and creator-generated quiz titles, descriptions, prompts, options, and notes. Filtering should be proportionate and avoid blocking ordinary language.
 - Avoid exposing internal identifiers or security credentials in public pages.
 - Provide a way to close a quiz.
 - Include a concise privacy notice explaining what is collected, why, and how long it is retained.
@@ -159,13 +162,22 @@ Use privacy-conscious aggregate metrics. Do not make success depend on collectin
 ## 9. Open decisions
 
 These must be resolved through product/technical investigation rather than silently assumed:
-- Exact creator recovery and reset process.
-- Data retention and deletion policy details.
+- Whether to add stronger identity or reporting-based abuse moderation beyond the MVP's baseline server-side language filter.
+- Exact backup retention and erasure schedule, which must be confirmed from hosting configuration before making stronger deletion claims.
 - Whether Hindi launches with English or follows after initial validation.
 - Which ready-made question packs are included at launch and how their content is reviewed/licensed.
 - Whether any future monetization feature has enough demand to justify implementation.
 - Final hosting, database, authentication, and email choices.
 
-## 10. Decision discipline
+## 10. Agreed deletion policy
+
+- Recovery period: 30 days from the server-recorded `deleted_at` timestamp.
+- Deletion immediately hides the quiz, closes submissions, and revokes creator sessions.
+- Restoration requires the original recovery code and existing rate-limit/lockout protections.
+- Restored quizzes return as private and closed; the creator must explicitly reopen or list them.
+- After expiry, restoration is rejected even if the physical cleanup task has not yet run. The cleanup worker permanently removes expired quiz rows in bounded batches; foreign-key cascades remove associated questions, sessions, attempts, and answers.
+- Physical cleanup runs at server startup and hourly while an application instance remains active. If the hosting platform scales all instances to zero, physical deletion can wait until the next instance startup; the 30-day restore cutoff remains enforced independently.
+
+## 11. Decision discipline
 
 The agreed user experience and product rules in this document should not be changed without explaining the impact and asking for approval. Ordinary technical choices may be made by the implementation agent when they meet the requirements and guardrails in `AI_INSTRUCTIONS.md`.
