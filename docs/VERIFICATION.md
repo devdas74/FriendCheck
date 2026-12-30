@@ -20,6 +20,8 @@ It starts a temporary PostgreSQL 16 service inside the GitHub Actions job, creat
 The integration suite includes:
 - Public answer-key secrecy and server-side scoring.
 - Creator authorization and recovery lockout.
+- Persistent rate-limit storage failures return 503 without calling the protected route.
+- Invalid recovery slugs are rejected before persistent limiter records are created.
 - Same-origin rejection for missing and foreign origins.
 - Concurrent first submission versus question editing.
 - Dashboard aggregates and participant pagination with 101 submissions.
