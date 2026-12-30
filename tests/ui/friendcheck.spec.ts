@@ -51,6 +51,14 @@ test('creator and participant journeys work on desktop and mobile', async ({ pag
     await secondOptions.nth(index).fill(`Choice 2 for question ${index + 1}`);
   }
 
+  const unlabeledInputs = await page.locator('input').evaluateAll((elements) =>
+    elements.filter((element) => {
+      const input = element as HTMLInputElement;
+      return !input.labels?.length && !input.getAttribute('aria-label');
+    }).length,
+  );
+  expect(unlabeledInputs, 'form inputs should have accessible labels').toBe(0);
+
   // Activate the publish action from the keyboard, not only by pointer.
   const publishButton = page.getByRole('button', { name: 'Publish & Get Recovery Code' });
   await publishButton.focus();
