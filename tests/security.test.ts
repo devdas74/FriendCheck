@@ -324,17 +324,30 @@ describe("FriendCheck backend security & workflows", () => {
     const publicSeoResponse = await fetch(`${BASE_URL}/quizzes/${publicSlug}/`);
     assert.equal(publicSeoResponse.status, 200);
     const publicSeoHtml = await publicSeoResponse.text();
-    assert.ok(publicSeoHtml.includes("<title>Test Public Quiz | FriendCheck</title>"));
-    assert.ok(publicSeoHtml.includes(`rel="canonical" href="https://friendcheck.ai.studio/quizzes/${publicSlug}/"`));
+    assert.ok(
+      publicSeoHtml.includes("<title>Test Public Quiz | FriendCheck</title>"),
+    );
+    assert.ok(
+      publicSeoHtml.includes(
+        `rel="canonical" href="https://friendcheck.ai.studio/quizzes/${publicSlug}/"`,
+      ),
+    );
     assert.match(publicSeoHtml, /property="og:url"/);
     assert.equal(publicSeoHtml.includes("correctOptionIndex"), false);
 
-    const privateSeoResponse = await fetch(`${BASE_URL}/quizzes/${privateSlug}/`);
+    const privateSeoResponse = await fetch(
+      `${BASE_URL}/quizzes/${privateSlug}/`,
+    );
     assert.equal(privateSeoResponse.status, 404);
-    const privateLegacyResponse = await fetch(`${BASE_URL}/?quiz=${privateSlug}`);
+    const privateLegacyResponse = await fetch(
+      `${BASE_URL}/?quiz=${privateSlug}`,
+    );
     assert.equal(privateLegacyResponse.status, 200);
     const privateLegacyHtml = await privateLegacyResponse.text();
-    assert.match(privateLegacyHtml, /name="robots" content="noindex, nofollow"/);
+    assert.match(
+      privateLegacyHtml,
+      /name="robots" content="noindex, nofollow"/,
+    );
     assert.equal(privateLegacyHtml.includes("Test Private Quiz"), false);
 
     // 4. My Quizzes shows BOTH owned quizzes for creatorJar, ZERO for otherCreatorJar
