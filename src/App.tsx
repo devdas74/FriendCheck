@@ -636,34 +636,42 @@ export function App() {
             </summary>
             <div className="mt-3 max-w-4xl space-y-3 text-xs leading-relaxed">
               <p>
-                FriendCheck uses the information needed to create and run quizzes, record submissions,
-                show results, and protect the service. Quiz data includes titles, descriptions, creator
-                display names, questions, answer choices and private answer keys. Participant data can
-                include a nickname or generated guest name, selected answers, score, completion time and
-                quiz duration.
+                FriendCheck uses the information needed to create and run
+                quizzes, record submissions, show results, and protect the
+                service. Quiz data includes titles, descriptions, creator
+                display names, questions, answer choices and private answer
+                keys. Participant data can include a nickname or generated guest
+                name, selected answers, score, completion time and quiz
+                duration.
               </p>
               <p>
-                Creator recovery codes are shown once and stored as secure hashes. Creator and participant
-                browser tokens are stored as HttpOnly cookies and represented by hashes in the database.
-                Creator cookies last up to 7 days; participant cookies last up to 1 year. Security rate-limit
-                records are temporary and used to protect quiz creation, submissions and recovery.
+                Creator recovery codes are shown once and stored as secure
+                hashes. Creator and participant browser tokens are stored as
+                HttpOnly cookies and represented by hashes in the database.
+                Creator cookies last up to 7 days; participant cookies last up
+                to 1 year. Security rate-limit records are temporary and used to
+                protect quiz creation, submissions and recovery.
               </p>
               <p>
-                This app does not require accounts, email addresses or phone numbers. Your browser stores
-                your chosen player name and local attempt history in local storage. These remain on this
-                device until you clear the site's browser data.
+                This app does not require accounts, email addresses or phone
+                numbers. Your browser stores your chosen player name and local
+                attempt history in local storage. These remain on this device
+                until you clear the site's browser data.
               </p>
               <p>
-                Active quizzes and their results remain stored until the creator deletes them. Deletion
-                immediately hides the quiz and closes submissions. The creator can restore it with the
-                original recovery code for 30 days. After that period, the quiz and its linked participant
-                records are permanently deleted from the live database.
+                Active quizzes and their results remain stored until the creator
+                deletes them. Deletion immediately hides the quiz and closes
+                submissions. The creator can restore it with the original
+                recovery code for 30 days. After that period, the quiz and its
+                linked participant records are permanently deleted from the live
+                database.
               </p>
               <p>
-                Deletion from the live database may not immediately remove copies in database backups.
-                Backup retention is controlled by the hosting provider and may follow a separate retention
-                schedule. Do not include passwords, financial details or other sensitive personal
-                information in quiz content.
+                Deletion from the live database may not immediately remove
+                copies in database backups. Backup retention is controlled by
+                the hosting provider and may follow a separate retention
+                schedule. Do not include passwords, financial details or other
+                sensitive personal information in quiz content.
               </p>
             </div>
           </details>
