@@ -68,10 +68,10 @@ jobs:
 
           const html = readFileSync('dist/index.html', 'utf8');
           const checks = [
-            ['homepage canonical URL', /<link\\s+rel="canonical"\\s+href="https:\\/\\/friendcheck\\.ai\\.studio\\/"\\s*\\/?\\s*>/i],
-            ['homepage WebSite structured data', /"@type":\\s*"WebSite"/],
-            ['homepage Organization structured data', /"@type":\\s*"Organization"/],
-            ['homepage SoftwareApplication structured data', /"@type":\\s*"SoftwareApplication"/],
+            ['homepage canonical URL', /<link\s+rel="canonical"\s+href="https:\/\/friendcheck\.ai\.studio\/"\s*\/?\s*>/i],
+            ['homepage WebSite structured data', /"@type":\s*"WebSite"/],
+            ['homepage Organization structured data', /"@type":\s*"Organization"/],
+            ['homepage SoftwareApplication structured data', /"@type":\s*"SoftwareApplication"/],
           ];
           for (const [label, pattern] of checks) {
             if (!pattern.test(html)) {
