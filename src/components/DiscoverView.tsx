@@ -177,7 +177,7 @@ export function DiscoverView({
             </div>
             <button
               type="submit"
-              className="cursor-pointer rounded-lg bg-[var(--color-ink)] px-4 py-2 text-xs font-semibold text-white transition-opacity hover:opacity-90 whitespace-nowrap shrink-0"
+              className="cursor-pointer rounded-lg bg-[var(--color-ink)] px-4 py-2 text-xs font-semibold text-[var(--color-paper)] transition-opacity hover:opacity-90 whitespace-nowrap shrink-0"
             >
               {EN_COPY.discover.openLinkCta}
             </button>
