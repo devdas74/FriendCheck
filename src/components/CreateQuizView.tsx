@@ -83,6 +83,8 @@ export function CreateQuizView({
     createInitialQuestions(editingQuiz),
   );
   const [validationError, setValidationError] = useState<string | null>(null);
+  const [pendingPayload, setPendingPayload] = useState<CreateQuizRequestPayload | null>(null);
+  const [showPreview, setShowPreview] = useState(false);
 
   const atQuestionCap = questions.length >= MAX_QUESTIONS;
 
@@ -227,7 +229,7 @@ export function CreateQuizView({
       "Pop Culture": COVER_KEYS[cleanedQuestions.length % COVER_KEYS.length],
     };
 
-    onCreateQuiz({
+    setPendingPayload({
       title: cleanTitle,
       ...(description.trim() ? { description: description.trim() } : {}),
       category,
@@ -237,9 +239,106 @@ export function CreateQuizView({
       isPublic,
       questions: cleanedQuestions,
     });
+    setShowPreview(true);
   };
 
   const displayedError = validationError ?? serverError;
+
+  if (showPreview && pendingPayload) {
+    return (
+      <div className="mx-auto max-w-3xl space-y-6 pb-16 pt-6 sm:pt-10">
+        <div>
+          <button
+            type="button"
+            onClick={() => setShowPreview(false)}
+            className="mb-5 inline-flex cursor-pointer items-center gap-1.5 text-sm font-medium text-[var(--color-muted)] hover:text-[var(--color-ink)]"
+          >
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            Back to editing
+          </button>
+          <p className="text-xs font-semibold uppercase tracking-wide text-[var(--color-cobalt)]">
+            Private creator preview
+          </p>
+          <h1 className="mt-1 font-display text-3xl font-bold tracking-tight text-[var(--color-ink)]">
+            Preview your quiz
+          </h1>
+          <p className="mt-1.5 text-sm text-[var(--color-muted)]">
+            Check the presentation and answer key. Nothing has been published and no recovery code has been created.
+          </p>
+        </div>
+
+        <section className="space-y-3 rounded-xl border border-[var(--color-hairline)] bg-[var(--color-surface)] p-6">
+          <p className="text-xs font-semibold text-[var(--color-muted)]">
+            {pendingPayload.category} · By {pendingPayload.creatorName}
+          </p>
+          <h2 className="font-display text-2xl font-bold text-[var(--color-ink)]">
+            {pendingPayload.title}
+          </h2>
+          {pendingPayload.description && (
+            <p className="text-sm leading-relaxed text-[var(--color-muted)]">
+              {pendingPayload.description}
+            </p>
+          )}
+          <p className="text-xs text-[var(--color-muted)]">
+            {pendingPayload.isPublic ? "Will be listed on Discover" : "Private link only"}
+          </p>
+        </section>
+
+        {pendingPayload.questions.map((question, index) => (
+          <section
+            key={index}
+            className="space-y-3 rounded-xl border border-[var(--color-hairline)] bg-[var(--color-surface)] p-5 sm:p-6"
+          >
+            <p className="text-xs font-semibold text-[var(--color-muted)]">
+              Question {index + 1} of {pendingPayload.questions.length}
+            </p>
+            <h3 className="font-semibold text-[var(--color-ink)]">{question.prompt}</h3>
+            <ol className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              {question.options.map((option, optionIndex) => (
+                <li
+                  key={optionIndex}
+                  className={`rounded-lg border px-3 py-2.5 text-sm ${optionIndex === question.correctOptionIndex ? "border-[var(--color-emerald-ink)] bg-[var(--color-emerald-soft)] font-semibold text-[var(--color-emerald-ink)]" : "border-[var(--color-hairline)] text-[var(--color-ink)]"}`}
+                >
+                  {option}
+                  {optionIndex === question.correctOptionIndex && (
+                    <span className="ml-2 text-xs">(Correct answer)</span>
+                  )}
+                </li>
+              ))}
+            </ol>
+            {question.note && (
+              <p className="text-xs text-[var(--color-muted)]">After-submission note: {question.note}</p>
+            )}
+          </section>
+        ))}
+
+        {displayedError && (
+          <p role="alert" className="rounded-lg border border-[var(--color-crimson-ink)]/30 bg-[var(--color-crimson-soft)] px-4 py-3 text-sm font-medium text-[var(--color-crimson-ink)]">
+            {displayedError}
+          </p>
+        )}
+
+        <div className="flex flex-wrap justify-end gap-3 border-t border-[var(--color-hairline)] pt-6">
+          <button
+            type="button"
+            disabled={isSaving}
+            onClick={() => setShowPreview(false)}
+            className="cursor-pointer rounded-lg px-4 py-2.5 text-sm font-medium text-[var(--color-muted)] hover:bg-[#ecece7] disabled:opacity-50"
+          >
+            Back to editing
+          </button>
+          <button
+            type="button"
+            disabled={isSaving}
+            onClick={() => onCreateQuiz(pendingPayload)}
+            className="cursor-pointer rounded-lg bg-[var(--color-cobalt)] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[var(--color-cobalt-hover)] disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {isSaving ? "Publishing..." : "Confirm & Publish"}
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="mx-auto max-w-3xl pb-16 pt-6 sm:pt-10">
@@ -566,7 +665,7 @@ export function CreateQuizView({
               ? "Saving..."
               : editingQuiz
                 ? "Save Changes"
-                : "Publish & Get Recovery Code"}
+                : "Preview Quiz"}
           </button>
         </div>
       </form>
