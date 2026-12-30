@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from "zod";
 
 const DISALLOWED_CONTENT_PATTERNS = [
   /\b(?:fuck|fucking|motherfucker)\b/i,
@@ -10,10 +10,12 @@ const DISALLOWED_CONTENT_PATTERNS = [
 
 export function isAcceptableUserContent(value: string): boolean {
   const normalized = value
-    .normalize('NFKC')
-    .replace(/[\u200B-\u200F\u202A-\u202E\u2060\uFEFF]/g, '')
-    .replace(/(.)\1{4,}/gu, '$1$1');
-  return !DISALLOWED_CONTENT_PATTERNS.some((pattern) => pattern.test(normalized));
+    .normalize("NFKC")
+    .replace(/[\u200B-\u200F\u202A-\u202E\u2060\uFEFF]/g, "")
+    .replace(/(.)\1{4,}/gu, "$1$1");
+  return !DISALLOWED_CONTENT_PATTERNS.some((pattern) =>
+    pattern.test(normalized),
+  );
 }
 
 function addContentIssue(
@@ -23,70 +25,73 @@ function addContentIssue(
 ) {
   if (value !== undefined && !isAcceptableUserContent(value)) {
     ctx.addIssue({
-      code: 'custom',
+      code: "custom",
       path,
-      message: 'Please remove abusive or threatening language before continuing.',
+      message:
+        "Please remove abusive or threatening language before continuing.",
     });
   }
 }
 
 export const QUIZ_CATEGORIES = [
-  'Friendship',
-  'Habits',
-  'Music',
-  'Food',
-  'Pop Culture',
+  "Friendship",
+  "Habits",
+  "Music",
+  "Food",
+  "Pop Culture",
 ] as const;
 
-export const COVER_KEYS = ['hero', 'weekend', 'music', 'food'] as const;
+export const COVER_KEYS = ["hero", "weekend", "music", "food"] as const;
 
 export const slugParamSchema = z
   .string()
-  .regex(/^[A-Za-z0-9_-]{6,32}$/, 'Invalid quiz link identifier.');
+  .regex(/^[A-Za-z0-9_-]{6,32}$/, "Invalid quiz link identifier.");
 
 export const quizCategorySchema = z.enum(QUIZ_CATEGORIES);
 export const coverKeySchema = z.enum(COVER_KEYS);
 
 export const questionInputSchema = z
   .object({
-    prompt: z.string().trim().min(1, 'Question prompt is required.').max(140),
+    prompt: z.string().trim().min(1, "Question prompt is required.").max(140),
     options: z
-      .array(z.string().trim().min(1, 'Options cannot be blank.').max(80))
-      .min(2, 'Each question needs at least 2 options.')
-      .max(4, 'Each question can have at most 4 options.'),
+      .array(z.string().trim().min(1, "Options cannot be blank.").max(80))
+      .min(2, "Each question needs at least 2 options.")
+      .max(4, "Each question can have at most 4 options."),
     correctOptionIndex: z.number().int().min(0).max(3),
     note: z.string().trim().max(140).optional(),
   })
   .strict()
   .refine((q) => q.correctOptionIndex < q.options.length, {
-    message: 'Correct option index must match one of the provided options.',
-    path: ['correctOptionIndex'],
+    message: "Correct option index must match one of the provided options.",
+    path: ["correctOptionIndex"],
   })
   .superRefine((question, ctx) => {
-    addContentIssue(question.prompt, ctx, ['prompt']);
-    question.options.forEach((option, index) => addContentIssue(option, ctx, ['options', index]));
-    addContentIssue(question.note, ctx, ['note']);
+    addContentIssue(question.prompt, ctx, ["prompt"]);
+    question.options.forEach((option, index) =>
+      addContentIssue(option, ctx, ["options", index]),
+    );
+    addContentIssue(question.note, ctx, ["note"]);
   });
 
 export const createQuizSchema = z
   .object({
-    title: z.string().trim().min(1, 'Quiz title is required.').max(72),
+    title: z.string().trim().min(1, "Quiz title is required.").max(72),
     description: z.string().trim().max(140).optional(),
     category: quizCategorySchema,
-    creatorName: z.string().trim().min(1, 'Creator name is required.').max(32),
+    creatorName: z.string().trim().min(1, "Creator name is required.").max(32),
     coverKey: coverKeySchema.optional(),
-    locale: z.enum(['en', 'hi']).optional(),
+    locale: z.enum(["en", "hi"]).optional(),
     isPublic: z.boolean().optional(),
     questions: z
       .array(questionInputSchema)
-      .min(1, 'Add at least 1 question.')
-      .max(10, 'Maximum 10 questions allowed.'),
+      .min(1, "Add at least 1 question.")
+      .max(10, "Maximum 10 questions allowed."),
   })
   .strict()
   .superRefine((quiz, ctx) => {
-    addContentIssue(quiz.title, ctx, ['title']);
-    addContentIssue(quiz.description, ctx, ['description']);
-    addContentIssue(quiz.creatorName, ctx, ['creatorName']);
+    addContentIssue(quiz.title, ctx, ["title"]);
+    addContentIssue(quiz.description, ctx, ["description"]);
+    addContentIssue(quiz.creatorName, ctx, ["creatorName"]);
   });
 
 export const updateQuizSchema = z
@@ -100,8 +105,8 @@ export const updateQuizSchema = z
     isClosed: z.boolean().optional(),
     questions: z
       .array(questionInputSchema)
-      .min(1, 'Add at least 1 question.')
-      .max(10, 'Maximum 10 questions allowed.')
+      .min(1, "Add at least 1 question.")
+      .max(10, "Maximum 10 questions allowed.")
       .optional(),
   })
   .strict()
@@ -115,17 +120,17 @@ export const updateQuizSchema = z
       payload.isPublic !== undefined ||
       payload.isClosed !== undefined ||
       payload.questions !== undefined,
-    { message: 'Provide at least one field to update.' },
+    { message: "Provide at least one field to update." },
   )
   .superRefine((quiz, ctx) => {
-    addContentIssue(quiz.title, ctx, ['title']);
-    addContentIssue(quiz.description, ctx, ['description']);
-    addContentIssue(quiz.creatorName, ctx, ['creatorName']);
+    addContentIssue(quiz.title, ctx, ["title"]);
+    addContentIssue(quiz.description, ctx, ["description"]);
+    addContentIssue(quiz.creatorName, ctx, ["creatorName"]);
   });
 
 export const creatorSessionSchema = z
   .object({
-    recoveryCode: z.string().trim().min(4, 'Enter your recovery code.').max(64),
+    recoveryCode: z.string().trim().min(4, "Enter your recovery code.").max(64),
   })
   .strict();
 
@@ -136,7 +141,10 @@ export const submitAttemptSchema = z
       .string()
       .trim()
       .max(32)
-      .refine(isAcceptableUserContent, 'Please choose a nickname without abusive or threatening language.')
+      .refine(
+        isAcceptableUserContent,
+        "Please choose a nickname without abusive or threatening language.",
+      )
       .optional(),
     answers: z
       .array(
