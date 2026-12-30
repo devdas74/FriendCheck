@@ -96,7 +96,7 @@ export function DiscoverView({
               <button
                 type="button"
                 onClick={() => onPlayQuiz(firstQuiz)}
-                className="cursor-pointer rounded-lg border border-[var(--color-hairline)] bg-[var(--color-surface)] px-5 py-3 text-sm font-semibold text-[var(--color-ink)] transition-colors hover:border-[#cfcfc7] whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-cobalt)]"
+                className="cursor-pointer rounded-lg border border-[var(--color-hairline)] bg-[var(--color-surface)] px-5 py-3 text-sm font-semibold text-[var(--color-ink)] transition-colors hover:border-[var(--color-hover-border)] whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-cobalt)]"
               >
                 Play a Starter Quiz
               </button>
@@ -105,7 +105,7 @@ export function DiscoverView({
         </div>
 
         <div className="lg:col-span-6">
-          <div className="h-full overflow-hidden rounded-xl border border-[var(--color-hairline)] bg-[#f1f1ec]">
+          <div className="h-full overflow-hidden rounded-xl border border-[var(--color-hairline)] bg-[var(--color-placeholder-surface)]">
             {!heroImgFailed ? (
               <img
                 src={COVER_IMAGES.hero}
@@ -183,7 +183,7 @@ export function DiscoverView({
                   if (linkError) setLinkError(null);
                 }}
                 placeholder={EN_COPY.discover.openLinkPlaceholder}
-                className="w-full rounded-lg border border-[var(--color-hairline)] bg-[var(--color-surface)] py-2 pl-9 pr-3 text-sm text-[var(--color-ink)] placeholder:text-[#8c8c85] focus:border-[var(--color-cobalt)] focus:outline-none"
+                className="w-full rounded-lg border border-[var(--color-hairline)] bg-[var(--color-surface)] py-2 pl-9 pr-3 text-sm text-[var(--color-ink)] placeholder:text-[var(--color-placeholder)] focus:border-[var(--color-cobalt)] focus:outline-none"
               />
             </div>
             <button
@@ -219,7 +219,7 @@ export function DiscoverView({
           <div
             role="tablist"
             aria-label="Filter quizzes by category"
-            className="flex flex-wrap items-center gap-1 rounded-lg bg-[#ecece7] p-1"
+            className="flex flex-wrap items-center gap-1 rounded-lg bg-[var(--color-surface-muted)] p-1"
           >
             {(["All", ...QUIZ_CATEGORIES] as const).map((cat) => {
               const active = selectedCategory === cat;
