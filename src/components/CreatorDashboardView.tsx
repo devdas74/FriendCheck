@@ -34,6 +34,7 @@ interface CreatorDashboardViewProps {
   onTogglePublic: (quiz: Quiz) => void;
   onDelete: (quiz: Quiz) => void;
   onLogout: (quiz: Quiz) => void;
+  onParticipantPageChange: (page: number) => void;
 }
 
 type DashboardTab = 'leaderboard' | 'participants' | 'key';
@@ -48,8 +49,9 @@ export function CreatorDashboardView({
   onTogglePublic,
   onDelete,
   onLogout,
+  onParticipantPageChange,
 }: CreatorDashboardViewProps) {
-  const { quiz, stats, leaderboard, participants } = dashboard;
+  const { quiz, stats, leaderboard, participants, participantPagination } = dashboard;
   const [tab, setTab] = useState<DashboardTab>('leaderboard');
   const [searchQuery, setSearchQuery] = useState('');
   const [expandedAttemptId, setExpandedAttemptId] = useState<string | null>(null);
@@ -258,7 +260,7 @@ export function CreatorDashboardView({
               { id: 'leaderboard', label: 'Leaderboard' },
               {
                 id: 'participants',
-                label: `Participants (${participants.length})`,
+                label: `Participants (${participantPagination.totalParticipants})`,
               },
               {
                 id: 'key',
@@ -354,7 +356,7 @@ export function CreatorDashboardView({
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Filter by friend name..."
+                  placeholder="Filter this page by friend name..."
                   className="w-full rounded-lg border border-[var(--color-hairline)] bg-[var(--color-surface)] py-2 pl-9 pr-3 text-sm text-[var(--color-ink)] placeholder:text-[#8c8c85] focus:border-[var(--color-cobalt)] focus:outline-none"
                 />
               </div>
@@ -461,6 +463,39 @@ export function CreatorDashboardView({
                 })}
               </div>
             )}
+
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--color-hairline)] pt-4">
+              <p className="text-xs text-[var(--color-muted)] tabular-nums">
+                Showing {participantPagination.totalParticipants === 0
+                  ? 0
+                  : (participantPagination.page - 1) * participantPagination.pageSize + 1}
+                –{Math.min(
+                  participantPagination.page * participantPagination.pageSize,
+                  participantPagination.totalParticipants,
+                )} of {participantPagination.totalParticipants}
+              </p>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={isBusy || participantPagination.page <= 1}
+                  onClick={() => onParticipantPageChange(participantPagination.page - 1)}
+                  className="rounded-lg border border-[var(--color-hairline)] px-3 py-2 text-xs font-semibold text-[var(--color-ink)] disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  Previous
+                </button>
+                <span className="text-xs text-[var(--color-muted)] tabular-nums">
+                  Page {participantPagination.page} of {participantPagination.totalPages}
+                </span>
+                <button
+                  type="button"
+                  disabled={isBusy || participantPagination.page >= participantPagination.totalPages}
+                  onClick={() => onParticipantPageChange(participantPagination.page + 1)}
+                  className="rounded-lg border border-[var(--color-hairline)] px-3 py-2 text-xs font-semibold text-[var(--color-ink)] disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  Next
+                </button>
+              </div>
+            </div>
           </div>
         )}
 
