@@ -12,7 +12,7 @@ export function isAcceptableUserContent(value: string): boolean {
   const normalized = value
     .normalize("NFKC")
     .replace(/[\u200B-\u200F\u202A-\u202E\u2060\uFEFF]/g, "")
-    .replace(/(.)\1{4,}/gu, "$1$1");
+    .replace(/(.)\1{2,}/gu, "$1");
   return !DISALLOWED_CONTENT_PATTERNS.some((pattern) =>
     pattern.test(normalized),
   );
