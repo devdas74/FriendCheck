@@ -87,7 +87,7 @@ export function CreatorDashboardView({
           type="button"
           disabled={isBusy}
           onClick={() => onLogout(quiz)}
-          className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--color-hairline)] bg-[var(--color-surface)] px-3 py-1.5 text-xs font-medium text-[var(--color-muted)] transition-colors hover:border-[#cfcfc7] hover:text-[var(--color-ink)] disabled:opacity-50"
+          className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--color-hairline)] bg-[var(--color-surface)] px-3 py-1.5 text-xs font-medium text-[var(--color-muted)] transition-colors hover:border-[var(--color-hover-border)] hover:text-[var(--color-ink)] disabled:opacity-50"
         >
           <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
           Lock & sign out
@@ -145,7 +145,7 @@ export function CreatorDashboardView({
             href={whatsAppInviteUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--color-hairline)] bg-[var(--color-surface)] px-3.5 py-2 text-xs font-semibold text-[var(--color-ink)] transition-colors hover:border-[#cfcfc7]"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--color-hairline)] bg-[var(--color-surface)] px-3.5 py-2 text-xs font-semibold text-[var(--color-ink)] transition-colors hover:border-[var(--color-hover-border)]"
           >
             <MessageCircle
               className="h-3.5 w-3.5 text-[var(--color-emerald-ink)]"
@@ -158,7 +158,7 @@ export function CreatorDashboardView({
             type="button"
             disabled={isBusy}
             onClick={() => onEdit(quiz)}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--color-hairline)] bg-[var(--color-surface)] px-3.5 py-2 text-xs font-semibold text-[var(--color-ink)] transition-colors hover:border-[#cfcfc7] disabled:opacity-50"
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--color-hairline)] bg-[var(--color-surface)] px-3.5 py-2 text-xs font-semibold text-[var(--color-ink)] transition-colors hover:border-[var(--color-hover-border)] disabled:opacity-50"
           >
             <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
             {quiz.isLocked ? "Edit Details" : "Edit Quiz"}
@@ -168,7 +168,7 @@ export function CreatorDashboardView({
             type="button"
             disabled={isBusy}
             onClick={() => onTogglePublic(quiz)}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--color-hairline)] bg-[var(--color-surface)] px-3.5 py-2 text-xs font-medium text-[var(--color-ink)] transition-colors hover:border-[#cfcfc7] disabled:opacity-50"
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--color-hairline)] bg-[var(--color-surface)] px-3.5 py-2 text-xs font-medium text-[var(--color-ink)] transition-colors hover:border-[var(--color-hover-border)] disabled:opacity-50"
           >
             {quiz.isPublic ? (
               <>
@@ -187,7 +187,7 @@ export function CreatorDashboardView({
             type="button"
             disabled={isBusy}
             onClick={() => onToggleClosed(quiz)}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--color-hairline)] bg-[var(--color-surface)] px-3.5 py-2 text-xs font-medium text-[var(--color-ink)] transition-colors hover:border-[#cfcfc7] disabled:opacity-50"
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--color-hairline)] bg-[var(--color-surface)] px-3.5 py-2 text-xs font-medium text-[var(--color-ink)] transition-colors hover:border-[var(--color-hover-border)] disabled:opacity-50"
           >
             <Eye className="h-3.5 w-3.5" aria-hidden="true" />
             {quiz.isClosed ? "Reopen Quiz" : "Close Quiz"}
@@ -222,7 +222,7 @@ export function CreatorDashboardView({
                 type="button"
                 disabled={isBusy}
                 onClick={() => setConfirmingDelete(false)}
-                className="cursor-pointer rounded px-2 py-1 text-xs font-medium text-[var(--color-ink)] hover:bg-white/60"
+                className="cursor-pointer rounded px-2 py-1 text-xs font-medium text-[var(--color-ink)] hover:bg-[var(--color-hover-surface)]"
               >
                 Cancel
               </button>
@@ -279,7 +279,7 @@ export function CreatorDashboardView({
         <div
           role="tablist"
           aria-label="Dashboard sections"
-          className="inline-flex flex-wrap items-center gap-1 rounded-lg bg-[#ecece7] p-1"
+          className="inline-flex flex-wrap items-center gap-1 rounded-lg bg-[var(--color-surface-muted)] p-1"
         >
           {(
             [
@@ -386,7 +386,7 @@ export function CreatorDashboardView({
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Filter this page by friend name..."
-                  className="w-full rounded-lg border border-[var(--color-hairline)] bg-[var(--color-surface)] py-2 pl-9 pr-3 text-sm text-[var(--color-ink)] placeholder:text-[#8c8c85] focus:border-[var(--color-cobalt)] focus:outline-none"
+                  className="w-full rounded-lg border border-[var(--color-hairline)] bg-[var(--color-surface)] py-2 pl-9 pr-3 text-sm text-[var(--color-ink)] placeholder:text-[var(--color-placeholder)] focus:border-[var(--color-cobalt)] focus:outline-none"
                 />
               </div>
             )}
