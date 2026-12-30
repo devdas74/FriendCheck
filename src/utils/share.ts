@@ -17,7 +17,9 @@ export function buildShareUrl(quiz: Quiz): string {
 }
 
 export function buildManageUrl(quiz: Quiz): string {
-  return `${buildShareUrl(quiz)}&manage=1`;
+  const url = new URL(buildShareUrl(quiz));
+  url.searchParams.set("manage", "1");
+  return url.toString();
 }
 
 export function getQuizSlugFromUrl(): string | null {
