@@ -429,7 +429,7 @@ export function PlayQuizView({
               <button
                 type="button"
                 onClick={() => onViewLeaderboard(quiz)}
-                className="cursor-pointer rounded-lg bg-[var(--color-cobalt)] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[var(--color-cobalt-hover)]"
+                className="cursor-pointer rounded-lg bg-[var(--color-cobalt)] px-4 py-2 text-xs font-semibold text-[var(--color-on-cobalt)] transition-colors hover:bg-[var(--color-cobalt-hover)]"
               >
                 View Leaderboard
               </button>
@@ -467,7 +467,7 @@ export function PlayQuizView({
               <button
                 type="submit"
                 disabled={isStarting}
-                className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-[var(--color-cobalt)] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[var(--color-cobalt-hover)] disabled:opacity-60 sm:w-auto"
+                className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-[var(--color-cobalt)] px-5 py-3 text-sm font-semibold text-[var(--color-on-cobalt)] transition-colors hover:bg-[var(--color-cobalt-hover)] disabled:opacity-60 sm:w-auto"
               >
                 {isStarting ? 'Starting...' : 'Start Quiz'}
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -631,7 +631,7 @@ export function PlayQuizView({
                 type="button"
                 disabled={isSubmitting}
                 onClick={() => void handleNext()}
-                className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-[var(--color-cobalt)] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[var(--color-cobalt-hover)] whitespace-nowrap shrink-0 disabled:cursor-not-allowed disabled:opacity-60"
+                className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-[var(--color-cobalt)] px-5 py-2.5 text-sm font-semibold text-[var(--color-on-cobalt)] transition-colors hover:bg-[var(--color-cobalt-hover)] whitespace-nowrap shrink-0 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {isSubmitting
                   ? 'Scoring...'
@@ -649,7 +649,7 @@ export function PlayQuizView({
         <section className="animate-rise space-y-6">
           {/* Shareable Score Card */}
           <div className="overflow-hidden rounded-xl border border-[var(--color-hairline)] bg-[var(--color-surface)]">
-            <div className="border-b border-[var(--color-hairline)] bg-[#f2f4fc] px-6 py-4 sm:px-8">
+            <div className="border-b border-[var(--color-hairline)] bg-[var(--color-cobalt-soft)] px-6 py-4 sm:px-8">
               <p className="text-xs font-semibold text-[var(--color-cobalt)]">
                 FriendCheck Score Card
               </p>
@@ -679,7 +679,7 @@ export function PlayQuizView({
                   href={buildWhatsAppShareUrl(challengeText)}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 rounded-lg bg-[var(--color-cobalt)] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[var(--color-cobalt-hover)] whitespace-nowrap shrink-0"
+                  className="inline-flex items-center gap-2 rounded-lg bg-[var(--color-cobalt)] px-4 py-2.5 text-sm font-semibold text-[var(--color-on-cobalt)] transition-colors hover:bg-[var(--color-cobalt-hover)] whitespace-nowrap shrink-0"
                 >
                   <MessageCircle className="h-4 w-4" aria-hidden="true" />
                   {EN_COPY.play.shareWhatsApp}
