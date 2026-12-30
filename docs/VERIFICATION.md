@@ -57,6 +57,10 @@ The browser journey covers:
 
 Failure traces and test reports are uploaded for three days to help diagnose browser-only failures.
 
+## Schema update note
+
+The release adds the `quizzes_deleted_at_idx` index to the Drizzle schema; it does not add or rename columns. The temporary PostgreSQL workflows apply the schema with `npx drizzle-kit push --force --config=src/db/drizzle.config.ts`. Before using the new source against the Cloud SQL development database, review the Drizzle schema diff and apply the additive index there with the same config. This is a database schema operation, not a deployment.
+
 ## Retention verification notes
 
 The backend test suite ages a deleted test quiz past 30 days, confirms the restore endpoint rejects it, invokes the bounded purge service, and verifies that the quiz and its linked child rows are removed. The UI journey verifies the creator-facing delete and restore path. The cleanup worker runs at startup, every five minutes while an instance is active, and on the first request after an idle interval. An idle or scale-to-zero platform can delay physical purge until the next request, but cannot extend the recovery window.
