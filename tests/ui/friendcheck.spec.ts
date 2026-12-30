@@ -1,23 +1,28 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from "@playwright/test";
 
-test('creator and participant journeys work on desktop and mobile', async ({ page }) => {
+test("creator and participant journeys work on desktop and mobile", async ({
+  page,
+}) => {
   const pageErrors: string[] = [];
   const consoleErrors: string[] = [];
   const apiFailures: string[] = [];
-  const appOrigin = 'http://127.0.0.1:3000';
+  const appOrigin = "http://127.0.0.1:3000";
 
-  page.on('pageerror', (error) => pageErrors.push(error.message));
-  page.on('console', (message) => {
-    if (message.type() === 'error' && message.location().url.startsWith(appOrigin)) {
+  page.on("pageerror", (error) => pageErrors.push(error.message));
+  page.on("console", (message) => {
+    if (
+      message.type() === "error" &&
+      message.location().url.startsWith(appOrigin)
+    ) {
       consoleErrors.push(message.text());
     }
   });
-  page.on('response', (response) => {
-    if (response.url().includes('/api/') && response.status() >= 500) {
+  page.on("response", (response) => {
+    if (response.url().includes("/api/") && response.status() >= 500) {
       apiFailures.push(`${response.status()} ${response.url()}`);
     }
   });
-  page.on('requestfailed', (request) => {
+  page.on("requestfailed", (request) => {
     if (request.url().startsWith(appOrigin)) {
       apiFailures.push(`Request failed: ${request.url()}`);
     }
@@ -27,22 +32,24 @@ test('creator and participant journeys work on desktop and mobile', async ({ pag
     const fits = await page.evaluate(
       () => document.documentElement.scrollWidth <= window.innerWidth + 1,
     );
-    expect(fits, 'page should not overflow horizontally').toBeTruthy();
+    expect(fits, "page should not overflow horizontally").toBeTruthy();
   };
 
-  await page.goto('/');
-  await expect(page.getByRole('button', { name: 'Create a Quiz' })).toBeVisible();
+  await page.goto("/");
+  await expect(
+    page.getByRole("button", { name: "Create a Quiz" }),
+  ).toBeVisible();
   await assertNoHorizontalOverflow();
-  await page.getByRole('button', { name: 'Create a Quiz' }).click();
+  await page.getByRole("button", { name: "Create a Quiz" }).click();
 
   const quizTitle = `UI Audit ${Date.now()}`;
   const updatedTitle = `${quizTitle} Updated`;
-  await page.getByLabel('Quiz title').fill(quizTitle);
-  await page.getByLabel('Your name').fill('UI Auditor');
+  await page.getByLabel("Quiz title").fill(quizTitle);
+  await page.getByLabel("Your name").fill("UI Auditor");
 
-  const prompts = page.getByPlaceholder('Write your question...');
-  const firstOptions = page.getByPlaceholder('Option 1');
-  const secondOptions = page.getByPlaceholder('Option 2');
+  const prompts = page.getByPlaceholder("Write your question...");
+  const firstOptions = page.getByPlaceholder("Option 1");
+  const secondOptions = page.getByPlaceholder("Option 2");
 
   await expect(prompts).toHaveCount(5);
   for (let index = 0; index < 5; index += 1) {
@@ -51,78 +58,89 @@ test('creator and participant journeys work on desktop and mobile', async ({ pag
     await secondOptions.nth(index).fill(`Choice 2 for question ${index + 1}`);
   }
 
-  const unlabeledInputs = await page.locator('input').evaluateAll((elements) =>
-    elements.filter((element) => {
-      const input = element as HTMLInputElement;
-      return !input.labels?.length && !input.getAttribute('aria-label');
-    }).length,
+  const unlabeledInputs = await page.locator("input").evaluateAll(
+    (elements) =>
+      elements.filter((element) => {
+        const input = element as HTMLInputElement;
+        return !input.labels?.length && !input.getAttribute("aria-label");
+      }).length,
   );
-  expect(unlabeledInputs, 'form inputs should have accessible labels').toBe(0);
+  expect(unlabeledInputs, "form inputs should have accessible labels").toBe(0);
 
   // Activate the publish action from the keyboard, not only by pointer.
-  const publishButton = page.getByRole('button', { name: 'Publish & Get Recovery Code' });
+  const publishButton = page.getByRole("button", {
+    name: "Publish & Get Recovery Code",
+  });
   await publishButton.focus();
-  await page.keyboard.press('Enter');
+  await page.keyboard.press("Enter");
 
-  await expect(page.getByTestId('recovery-code-value')).toHaveText(
+  await expect(page.getByTestId("recovery-code-value")).toHaveText(
     /^FC-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/,
   );
-  const recoveryCode = (await page.getByTestId('recovery-code-value').textContent())?.trim();
+  const recoveryCode = (
+    await page.getByTestId("recovery-code-value").textContent()
+  )?.trim();
   const shareUrlText = await page.getByText(/\?quiz=/).textContent();
   expect(recoveryCode).toBeTruthy();
   expect(shareUrlText).toBeTruthy();
-  const quizSlug = new URL(shareUrlText!.trim()).searchParams.get('quiz');
+  const quizSlug = new URL(shareUrlText!.trim()).searchParams.get("quiz");
   expect(quizSlug).toBeTruthy();
 
-  await page.getByLabel('I have saved my recovery code in a safe place.').check();
-  await page.getByRole('button', { name: 'Open Quiz Link' }).click();
-  await page.getByLabel(/Nickname/).fill('Participant 1');
-  await page.getByRole('button', { name: 'Start Quiz' }).click();
+  await page
+    .getByLabel("I have saved my recovery code in a safe place.")
+    .check();
+  await page.getByRole("button", { name: "Open Quiz Link" }).click();
+  await page.getByLabel(/Nickname/).fill("Participant 1");
+  await page.getByRole("button", { name: "Start Quiz" }).click();
 
   for (let index = 0; index < 5; index += 1) {
     await page
-      .getByRole('button', { name: new RegExp(`Choice 1 for question ${index + 1}`) })
+      .getByRole("button", {
+        name: new RegExp(`Choice 1 for question ${index + 1}`),
+      })
       .click();
     await page
-      .getByRole('button', {
-        name: index === 4 ? 'Submit & See Results' : 'Next Question',
+      .getByRole("button", {
+        name: index === 4 ? "Submit & See Results" : "Next Question",
       })
       .click();
   }
 
-  await expect(page.getByText('FriendCheck Score Card')).toBeVisible();
-  await page.getByRole('button', { name: 'My Quizzes' }).click();
-  await page.getByRole('button', { name: 'Manage' }).first().click();
+  await expect(page.getByText("FriendCheck Score Card")).toBeVisible();
+  await page.getByRole("button", { name: "My Quizzes" }).click();
+  await page.getByRole("button", { name: "Manage" }).first().click();
 
-  await expect(page.getByRole('heading', { name: quizTitle })).toBeVisible();
+  await expect(page.getByRole("heading", { name: quizTitle })).toBeVisible();
   await assertNoHorizontalOverflow();
 
-  const leaderboardTab = page.getByRole('tab', { name: 'Leaderboard' });
+  const leaderboardTab = page.getByRole("tab", { name: "Leaderboard" });
   await leaderboardTab.click();
-  await expect(page.getByText('Participant 1')).toBeVisible();
+  await expect(page.getByText("Participant 1")).toBeVisible();
 
-  const participantsTab = page.getByRole('tab', { name: 'Participants (1)' });
+  const participantsTab = page.getByRole("tab", { name: "Participants (1)" });
   await participantsTab.click();
-  await expect(page.getByText('Participant 1')).toBeVisible();
-  await page.getByRole('button', { name: /Participant 1/ }).click();
-  await expect(page.getByText('Question 1?')).toBeVisible();
-  await expect(page.getByText('Picked: Choice 1 for question 1', { exact: true })).toBeVisible();
+  await expect(page.getByText("Participant 1")).toBeVisible();
+  await page.getByRole("button", { name: /Participant 1/ }).click();
+  await expect(page.getByText("Question 1?")).toBeVisible();
+  await expect(
+    page.getByText("Picked: Choice 1 for question 1", { exact: true }),
+  ).toBeVisible();
 
-  const whatsAppInvite = page.getByRole('link', { name: 'WhatsApp Invite' });
-  await expect(whatsAppInvite).toHaveAttribute('href', /wa\.me/);
+  const whatsAppInvite = page.getByRole("link", { name: "WhatsApp Invite" });
+  await expect(whatsAppInvite).toHaveAttribute("href", /wa\.me/);
 
   // After the first submission, only presentation details may be edited.
-  await page.getByRole('button', { name: 'Edit Details' }).click();
-  await page.getByLabel('Quiz title').fill(updatedTitle);
-  await page.getByRole('button', { name: 'Save Changes' }).click();
-  await expect(page.getByRole('heading', { name: updatedTitle })).toBeVisible();
+  await page.getByRole("button", { name: "Edit Details" }).click();
+  await page.getByLabel("Quiz title").fill(updatedTitle);
+  await page.getByRole("button", { name: "Save Changes" }).click();
+  await expect(page.getByRole("heading", { name: updatedTitle })).toBeVisible();
 
   // Verify that sign-out and the one-time recovery code restore creator access.
-  await page.getByRole('button', { name: 'Lock & sign out' }).click();
-  await page.getByLabel('Quiz link or code').fill(quizSlug!);
-  await page.getByLabel('Recovery code').fill(recoveryCode!);
-  await page.getByRole('button', { name: 'Unlock Dashboard' }).click();
-  await expect(page.getByRole('heading', { name: updatedTitle })).toBeVisible();
+  await page.getByRole("button", { name: "Lock & sign out" }).click();
+  await page.getByLabel("Quiz link or code").fill(quizSlug!);
+  await page.getByLabel("Recovery code").fill(recoveryCode!);
+  await page.getByRole("button", { name: "Unlock Dashboard" }).click();
+  await expect(page.getByRole("heading", { name: updatedTitle })).toBeVisible();
 
   expect(pageErrors).toEqual([]);
   expect(consoleErrors).toEqual([]);
