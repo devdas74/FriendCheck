@@ -22,8 +22,8 @@ export function QuizCard({ quiz, attemptCount, onPlay, onCopyLink }: QuizCardPro
   };
 
   return (
-    <article className="group flex flex-col overflow-hidden rounded-xl border border-[var(--color-hairline)] bg-[var(--color-surface)] transition-colors hover:border-[#cfcfc7]">
-      <div className="relative aspect-[4/3] w-full overflow-hidden border-b border-[var(--color-hairline)] bg-[#f1f1ec]">
+    <article className="group flex flex-col overflow-hidden rounded-xl border border-[var(--color-hairline)] bg-[var(--color-surface)] transition-colors hover:border-[var(--color-hover-border)]">
+      <div className="relative aspect-[4/3] w-full overflow-hidden border-b border-[var(--color-hairline)] bg-[var(--color-placeholder-surface)]">
         {imageSrc && !imgFailed ? (
           <img
             src={imageSrc}
@@ -33,7 +33,7 @@ export function QuizCard({ quiz, attemptCount, onPlay, onCopyLink }: QuizCardPro
             className="h-full w-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.02]"
           />
         ) : (
-          <div className="flex h-full w-full flex-col justify-between bg-gradient-to-br from-[#eef1fd] via-[#f7f7f4] to-[#e9eae3] p-5">
+          <div className="flex h-full w-full flex-col justify-between bg-gradient-to-br from-[var(--color-cobalt-soft)] via-[var(--color-paper)] to-[var(--color-surface-muted)] p-5">
             <span className="text-xs font-medium text-[var(--color-cobalt)]">
               {quiz.category}
             </span>
