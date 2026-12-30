@@ -36,5 +36,9 @@ Treat `PRODUCT_SPEC.md` as the authority for agreed product behaviour. Preserve 
 - Do not weaken production security to accommodate preview limitations.
 - Do not implement payment processing in the MVP.
 - Do not silently change agreed product behaviour.
+- Creator deletion must follow the approved 30-day recovery policy: hide/close immediately, revoke sessions, require the original recovery code to restore, and restore as private/closed.
+- New quiz creation must show a private preview before any publish request or recovery-code generation.
+- Apply server-side content validation to creator quiz text and participant nicknames; do not rely on client-only checks.
+- Keep the privacy notice aligned with actual cookies, local storage, request metadata, retention and backup limitations.
 
 If preview or publishing requires a code change, permission change, paid service, or material security/privacy trade-off, stop and report it. Make the correction in GitHub only after it has been reviewed through the normal maintenance workflow.
