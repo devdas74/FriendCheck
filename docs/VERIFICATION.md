@@ -55,7 +55,7 @@ The browser journey covers:
 - WhatsApp sharing link.
 - Horizontal overflow, page errors, application console errors, and failed API requests.
 
-The journey captures seven named full-page visual checkpoints per browser profile: home (light and dark), creator preview (light), score card (light and dark), creator dashboard (dark), delete confirmation (dark), and restored quiz (light). Desktop and Pixel 7 mobile profiles therefore produce 14 screenshots per successful run. Screenshots, the Playwright HTML report, and failure diagnostics are uploaded together as one GitHub Actions artifact on both successful and failed runs, with three-day retention.
+The journey captures eight named full-page visual checkpoints per browser profile: home (light and dark), creator preview (light), score card (light and dark), creator dashboard (dark), delete confirmation (dark), and restored quiz (light). Desktop and Pixel 7 mobile profiles therefore produce 16 screenshots per successful run. Screenshots, the Playwright HTML report, and failure diagnostics are uploaded together as one GitHub Actions artifact on both successful and failed runs, with three-day retention.
 
 ## Schema update note
 
