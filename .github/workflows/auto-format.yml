@@ -5,6 +5,7 @@ on:
     branches:
       - Development
     paths:
+      - '.prettierignore'
       - '**/*.js'
       - '**/*.jsx'
       - '**/*.ts'
