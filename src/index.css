@@ -11,6 +11,8 @@
   --color-cobalt: #2447e6;
   --color-cobalt-hover: #1b38bd;
   --color-cobalt-soft: #eef1fd;
+  --color-on-cobalt: #ffffff;
+  --color-on-crimson: #ffffff;
   --color-emerald-ink: #0d7a52;
   --color-emerald-soft: #eaf6f1;
   --color-crimson-ink: #c23030;
@@ -82,6 +84,8 @@
     --color-cobalt: #8da7ff;
     --color-cobalt-hover: #abc0ff;
     --color-cobalt-soft: #202b47;
+    --color-on-cobalt: #101318;
+    --color-on-crimson: #241315;
     --color-emerald-ink: #65d6a5;
     --color-emerald-soft: #17382f;
     --color-crimson-ink: #ff9292;
