@@ -35,6 +35,7 @@ export const quizzes = pgTable(
   (table) => [
     index('quizzes_created_at_idx').on(table.createdAt),
     index('quizzes_category_idx').on(table.category),
+    index('quizzes_deleted_at_idx').on(table.deletedAt),
   ],
 );
 
