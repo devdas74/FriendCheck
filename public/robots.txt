@@ -1,7 +1,5 @@
 User-agent: *
 Allow: /
 Disallow: /api/
-Disallow: /library
-Disallow: /dashboard
 
 Sitemap: https://friendcheck.ai.studio/sitemap.xml
