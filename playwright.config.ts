@@ -6,7 +6,7 @@ export default defineConfig({
   testDir: './tests/ui',
   fullyParallel: false,
   retries: process.env.CI ? 1 : 0,
-  reporter: 'list',
+  reporter: [['list'], ['html', { outputFolder: 'playwright-report', open: 'never' }]],
   use: {
     baseURL,
     trace: 'retain-on-failure',
