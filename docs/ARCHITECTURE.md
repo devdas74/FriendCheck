@@ -66,3 +66,13 @@ Core English copy is centralized in `src/i18n/en.ts`, and `quizzes.locale` suppo
 - **Embedded preview iframe**: Third-party iframe cookie policies inside the AI Studio preview pane may restrict `HttpOnly` cookie persistence differently than top-level browser navigation; always verify top-level URL behavior during controlled testing.
 - **Developer Edition**: Cloud SQL Developer Edition is strictly for development/testing. Production launch requires a separately provisioned production database, tested backup/restore plan, and migration procedure.
 - **GitHub sync**: This AI Studio workspace snapshot has no `.git` directory; `PRODUCT_SPEC.md`, `IMPLEMENTATION_PLAN.md`, and `AI_INSTRUCTIONS.md` live in the external repository and were not present inside the container.
+
+## Search engine visibility and SEO
+
+- The Express server serves `/robots.txt` and a database-backed `/sitemap.xml`.
+- The sitemap includes curated public guides and only quizzes that are explicitly public, open, and not soft-deleted.
+- Public quizzes have clean `/quizzes/:slug/` HTML responses with per-quiz title, description, canonical and social metadata. The response selects metadata only; question and answer data remain in the existing API.
+- Private-by-link, deleted and closed quizzes are excluded from the sitemap. Closed public quiz pages are marked noindex. Legacy `/?quiz=...` links remain supported; non-public or deleted slugs receive noindex metadata without exposing their title.
+- Public quiz share URLs use the clean canonical route. Private quizzes continue to use their opaque query-string link.
+- Curated, crawlable guides live under `/guides/`. Homepage and guide metadata include canonical URLs and conservative JSON-LD structured data.
+- See `docs/SEO.md` for route inventory, privacy rules and verification details.
