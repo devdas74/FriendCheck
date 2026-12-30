@@ -57,6 +57,13 @@ The browser journey covers:
 
 The journey captures eight named full-page visual checkpoints per browser profile: home (light and dark), creator preview (light), score card (light and dark), creator dashboard (dark), delete confirmation (dark), and restored quiz (light). Desktop and Pixel 7 mobile profiles therefore produce 16 screenshots per successful run. Screenshots, the Playwright HTML report, and failure diagnostics are uploaded together as one GitHub Actions artifact on both successful and failed runs, with three-day retention.
 
+Theme consistency checks:
+
+- Theme-dependent component colours must use semantic CSS variables defined in `src/index.css`; do not add fixed Tailwind colour utilities or arbitrary hex colours to UI component classes.
+- The semantic tokens cover muted surfaces, image placeholders, hover surfaces/borders, placeholder text, and success accents in addition to the primary palette.
+- The dark-mode CSS should only switch token values; it must not need selector-based overrides targeting individual hardcoded Tailwind classes.
+- The Playwright journey scans rendered UI classes at home, creator preview, score card, creator dashboard, and restored-quiz checkpoints for fixed colour utilities. Keep this check when adding new UI.
+
 ## Schema update note
 
 The release adds the `quizzes_deleted_at_idx` index to the Drizzle schema; it does not add or rename columns. The temporary PostgreSQL workflows apply the schema with `npx drizzle-kit push --force --config=src/db/drizzle.config.ts`. Before using the new source against the Cloud SQL development database, review the Drizzle schema diff and apply the additive index there with the same config. This is a database schema operation, not a deployment.
