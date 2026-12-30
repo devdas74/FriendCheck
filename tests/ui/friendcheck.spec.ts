@@ -160,7 +160,7 @@ test("creator and participant journeys work on desktop and mobile", async ({
   ).toBeVisible();
   await page.getByRole("button", { name: "Confirm" }).click();
   await expect(
-    page.getByText(/restore it with its recovery code for 30 days/i),
+    page.getByText(/restored with its recovery code for 30 days/i),
   ).toBeVisible();
   await page.getByLabel("Quiz link or code").fill(quizSlug!);
   await page.getByLabel("Recovery code").fill(recoveryCode!);
