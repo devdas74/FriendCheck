@@ -58,7 +58,7 @@ Core English copy is centralized in `src/i18n/en.ts`, and `quizzes.locale` suppo
 ## Privacy and retention
 - The footer privacy disclosure describes quiz and participant data, creator/participant cookies, browser local storage, and the 30-day deletion/recovery lifecycle.
 - Active quizzes and results remain until creator deletion. Deleted quiz data is recoverable for 30 days, then is eligible for permanent deletion from the live database.
-- Cleanup runs at startup and on the first request after each hourly interval. An idle or scale-to-zero host may delay physical purge until the next request; restore is still rejected after expiry.
+- Cleanup runs at startup and on the first request after each five-minute interval. An idle or scale-to-zero host may delay physical purge until the next request; restore is still rejected after expiry.
 - Database backup retention is not yet independently verified. Live-database deletion does not imply immediate erasure from backups.
 
 ## Known Limitations
