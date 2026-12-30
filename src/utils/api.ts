@@ -275,6 +275,19 @@ export async function apiUnlockCreatorSession(
   );
 }
 
+export async function apiRestoreDeletedQuiz(
+  slug: string,
+  recoveryCode: string,
+): Promise<void> {
+  await requestJson<{ restored: boolean }>(
+    `/api/quizzes/${encodeURIComponent(slug)}/restore`,
+    {
+      method: 'POST',
+      body: JSON.stringify({ recoveryCode }),
+    },
+  );
+}
+
 export async function apiLogoutCreatorQuiz(slug: string): Promise<void> {
   await requestJson<{ authenticated: boolean }>(
     `/api/quizzes/${encodeURIComponent(slug)}/creator/logout`,
