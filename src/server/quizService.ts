@@ -410,9 +410,7 @@ export async function listIndexablePublicQuizzes(): Promise<
  * Metadata lookup is public-only and never reads questions, answer keys or creator data.
  * Closed public quizzes can still be opened by their link, but are marked noindex.
  */
-export async function getPublicQuizSeoMetadata(
-  slug: string,
-): Promise<{
+export async function getPublicQuizSeoMetadata(slug: string): Promise<{
   slug: string;
   title: string;
   description: string;
@@ -446,7 +444,9 @@ export async function getPublicQuizSeoMetadata(
     return { ...row, updatedAt: row.updatedAt.toISOString() };
   } catch (error) {
     console.error("Failed to load public quiz SEO metadata:", error);
-    throw new Error("Could not load quiz metadata right now.", { cause: error });
+    throw new Error("Could not load quiz metadata right now.", {
+      cause: error,
+    });
   }
 }
 
@@ -1231,9 +1231,7 @@ export async function softDeleteQuizAsCreator(
       const [quizRow] = await tx
         .select({ id: quizzes.id })
         .from(quizzes)
-        .where(
-          and(eq(quizzes.id, session.quizId), isNull(quizzes.deletedAt)),
-        )
+        .where(and(eq(quizzes.id, session.quizId), isNull(quizzes.deletedAt)))
         .for("update")
         .limit(1);
       if (!quizRow) {
