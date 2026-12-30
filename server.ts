@@ -145,12 +145,12 @@ async function startServer() {
   app.use(cookieParser());
 
   // Opportunistic retention cleanup works on persistent and scale-to-zero hosts:
-  // run once at startup and on the first request after each hourly interval.
+  // run once at startup and on the first request after each five-minute interval.
   let lastRetentionCleanupAt = 0;
   let retentionCleanupInFlight: Promise<void> | null = null;
   const runExpiredQuizPurge = async () => {
     if (retentionCleanupInFlight) return retentionCleanupInFlight;
-    if (Date.now() - lastRetentionCleanupAt < 60 * 60 * 1000) return;
+    if (Date.now() - lastRetentionCleanupAt < 5 * 60 * 1000) return;
     lastRetentionCleanupAt = Date.now();
     retentionCleanupInFlight = (async () => {
       try {
