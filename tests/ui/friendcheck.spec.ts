@@ -77,6 +77,15 @@ test("creator and participant journeys work on desktop and mobile", async ({
   await expect
     .poll(() => page.evaluate(() => getComputedStyle(document.body).color))
     .toBe("rgb(237, 241, 247)");
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        getComputedStyle(document.documentElement)
+          .getPropertyValue("--color-hover-surface")
+          .trim(),
+      ),
+    )
+    .toBe("#303b49");
   const openQuizButton = page.getByRole("button", { name: "Open Quiz" });
   await expect(openQuizButton).toHaveCSS(
     "background-color",
@@ -99,6 +108,15 @@ test("creator and participant journeys work on desktop and mobile", async ({
   await expect
     .poll(() => page.evaluate(() => getComputedStyle(document.body).color))
     .toBe("rgb(20, 20, 19)");
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        getComputedStyle(document.documentElement)
+          .getPropertyValue("--color-hover-surface")
+          .trim(),
+      ),
+    )
+    .toBe("#ecece7");
   await page.screenshot({
     path: testInfo.outputPath("home-light.png"),
     fullPage: true,
