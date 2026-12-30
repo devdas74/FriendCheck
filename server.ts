@@ -99,6 +99,16 @@ function parseSlugOrRespond(req: Request, res: Response): string | null {
   return parsed.data;
 }
 
+function validateSlugParam(req: Request, res: Response, next: NextFunction): void {
+  const parsed = slugParamSchema.safeParse(req.params['slug']);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Invalid quiz link.' });
+    return;
+  }
+  req.params['slug'] = parsed.data;
+  next();
+}
+
 function readCreatorCookie(req: Request): string | undefined {
   const val = req.cookies?.[CREATOR_COOKIE_NAME];
   return typeof val === 'string' ? val : undefined;
@@ -341,6 +351,7 @@ async function startServer() {
   app.post(
     '/api/quizzes/:slug/creator/session',
     verifySameOrigin,
+    validateSlugParam,
     recoveryAuthLimit,
     async (req, res) => {
       const slug = parseSlugOrRespond(req, res);
