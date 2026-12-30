@@ -20,6 +20,7 @@ Public quiz share links use the clean quiz URL when the quiz is explicitly publi
 - A private, deleted or non-public quiz has no clean SEO page and is excluded from the sitemap.
 - Legacy query-string links are preserved. If the slug is private, deleted, invalid or unavailable as a public quiz, the response carries `noindex, nofollow` and does not include the quiz title.
 - Closed public quizzes remain accessible through their existing public link, but their HTML is marked `noindex, follow` and they are excluded from the sitemap.
+- Creator management URLs (`manage=1`) are marked `noindex, follow` even when the underlying quiz is public.
 
 ## Page metadata and structured data
 
