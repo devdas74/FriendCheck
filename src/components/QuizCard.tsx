@@ -49,13 +49,15 @@ export function QuizCard({ quiz, attemptCount, onPlay, onCopyLink }: QuizCardPro
           <span>{quiz.category}</span>
           <span aria-hidden="true">·</span>
           <span className="tabular-nums">
-            {quiz.questions.length} {quiz.questions.length === 1 ? 'question' : 'questions'}
+            {quiz.questionCount ?? quiz.questions.length}{' '}
+            {(quiz.questionCount ?? quiz.questions.length) === 1 ? 'question' : 'questions'}
           </span>
-          {attemptCount > 0 && (
+          {(quiz.submissionCount ?? attemptCount) > 0 && (
             <>
               <span aria-hidden="true">·</span>
               <span className="tabular-nums">
-                {attemptCount} {attemptCount === 1 ? 'play' : 'plays'}
+                {quiz.submissionCount ?? attemptCount}{' '}
+                {(quiz.submissionCount ?? attemptCount) === 1 ? 'play' : 'plays'}
               </span>
             </>
           )}

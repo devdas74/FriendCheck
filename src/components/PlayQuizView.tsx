@@ -9,7 +9,8 @@ import {
   VolumeX,
   X,
 } from 'lucide-react';
-import type { Quiz, QuizAttempt } from '../types';
+import type { Quiz, QuizAttempt, ServerAttemptResult } from '../types';
+import { ApiError, apiSubmitAttempt } from '../utils/api';
 import { playTone } from '../utils/sound';
 
 interface PlayQuizViewProps {
@@ -33,13 +34,16 @@ export function PlayQuizView({
   onViewLeaderboard,
   onCopyLink,
 }: PlayQuizViewProps) {
+  const isBackendQuiz = quiz.source === 'backend' && Boolean(quiz.slug);
   const [stage, setStage] = useState<Stage>('intro');
   const [playerName, setPlayerName] = useState(defaultPlayerName);
-  const [nameError, setNameError] = useState('');
   const [currentIndex, setCurrentIndex] = useState(0);
   const [selectedAnswers, setSelectedAnswers] = useState<number[]>([]);
   const [muted, setMuted] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const [lastAttempt, setLastAttempt] = useState<QuizAttempt | null>(null);
+  const [serverResult, setServerResult] = useState<ServerAttemptResult | null>(null);
   const startedAtRef = useRef<number>(Date.now());
 
   const currentQuestion = quiz.questions[currentIndex];
@@ -49,6 +53,7 @@ export function PlayQuizView({
 
   const progressPercent = useMemo(() => {
     if (stage === 'results') return 100;
+    if (quiz.questions.length === 0) return 0;
     const completed = hasAnsweredCurrent ? currentIndex + 1 : currentIndex;
     return Math.round((completed / quiz.questions.length) * 100);
   }, [stage, currentIndex, hasAnsweredCurrent, quiz.questions.length]);
@@ -62,64 +67,120 @@ export function PlayQuizView({
 
   const handleStart = (e?: React.FormEvent) => {
     e?.preventDefault();
-    const cleaned = playerName.trim();
-    if (!cleaned) {
-      setNameError('Enter your name so your score can be ranked.');
-      return;
-    }
-    setNameError('');
+    setSubmitError(null);
     setSelectedAnswers([]);
     setCurrentIndex(0);
     setLastAttempt(null);
+    setServerResult(null);
     startedAtRef.current = Date.now();
     setStage('active');
   };
 
   const handleSelectOption = useCallback(
     (optionIndex: number) => {
-      if (stage !== 'active' || hasAnsweredCurrent || !currentQuestion) return;
-      const isCorrect = optionIndex === currentQuestion.correctIndex;
-      playTone(isCorrect ? 'correct' : 'wrong', muted);
+      if (stage !== 'active' || !currentQuestion) return;
+      if (!isBackendQuiz && hasAnsweredCurrent) return;
+
+      if (!isBackendQuiz && currentQuestion.correctIndex !== undefined) {
+        const isCorrect = optionIndex === currentQuestion.correctIndex;
+        playTone(isCorrect ? 'correct' : 'wrong', muted);
+      }
+
       setSelectedAnswers((prev) => {
         const next = [...prev];
         next[currentIndex] = optionIndex;
         return next;
       });
     },
-    [stage, hasAnsweredCurrent, currentQuestion, muted, currentIndex],
+    [stage, hasAnsweredCurrent, currentQuestion, muted, currentIndex, isBackendQuiz],
   );
 
-  const handleNext = useCallback(() => {
-    if (!hasAnsweredCurrent) return;
-    if (isLastQuestion) {
-      const score = quiz.questions.reduce(
-        (sum, q, idx) => sum + (selectedAnswers[idx] === q.correctIndex ? 1 : 0),
-        0,
-      );
-      const durationSeconds = Math.max(
-        1,
-        Math.round((Date.now() - startedAtRef.current) / 1000),
-      );
-      const attempt: QuizAttempt = {
-        id: `attempt-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-        quizId: quiz.id,
-        quizTitle: quiz.title,
-        playerName: playerName.trim(),
-        score,
-        totalQuestions: quiz.questions.length,
-        percentage: Math.round((score / quiz.questions.length) * 100),
-        durationSeconds,
-        answers: selectedAnswers,
-        completedAt: new Date().toISOString(),
-      };
-      setLastAttempt(attempt);
-      onSaveAttempt(attempt);
-      playTone('finish', muted);
-      setStage('results');
-    } else {
+  const handleNext = useCallback(async () => {
+    if (!hasAnsweredCurrent || isSubmitting) return;
+
+    if (!isLastQuestion) {
       setCurrentIndex((prev) => prev + 1);
+      return;
     }
-  }, [hasAnsweredCurrent, isLastQuestion, quiz, selectedAnswers, playerName, onSaveAttempt, muted]);
+
+    const durationSeconds = Math.max(
+      1,
+      Math.round((Date.now() - startedAtRef.current) / 1000),
+    );
+
+    if (isBackendQuiz && quiz.slug) {
+      setIsSubmitting(true);
+      setSubmitError(null);
+      try {
+        const result = await apiSubmitAttempt(quiz.slug, {
+          ...(playerName.trim() ? { playerName: playerName.trim() } : {}),
+          durationSeconds,
+          answers: quiz.questions.map((q, idx) => ({
+            questionId: q.id,
+            selectedOptionIndex: selectedAnswers[idx],
+          })),
+        });
+        setServerResult(result);
+        onSaveAttempt({
+          id: result.attemptId,
+          quizId: quiz.id,
+          quizTitle: quiz.title,
+          playerName: result.playerName,
+          score: result.score,
+          totalQuestions: result.totalQuestions,
+          percentage: result.percentage,
+          durationSeconds: result.durationSeconds,
+          answers: result.breakdown.map((b) => b.selectedOptionIndex),
+          completedAt: result.completedAt,
+        });
+        playTone('finish', muted);
+        setStage('results');
+      } catch (error) {
+        const message =
+          error instanceof ApiError
+            ? error.message
+            : 'Could not submit your answers. Please try again.';
+        setSubmitError(message);
+      } finally {
+        setIsSubmitting(false);
+      }
+      return;
+    }
+
+    // Starter editorial quiz (no private user answer key)
+    const displayName =
+      playerName.trim() || `Guest ${Math.floor(100 + Math.random() * 900)}`;
+    const score = quiz.questions.reduce(
+      (sum, q, idx) => sum + (selectedAnswers[idx] === q.correctIndex ? 1 : 0),
+      0,
+    );
+    const attempt: QuizAttempt = {
+      id: `attempt-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      quizId: quiz.id,
+      quizTitle: quiz.title,
+      playerName: displayName,
+      score,
+      totalQuestions: quiz.questions.length,
+      percentage: Math.round((score / quiz.questions.length) * 100),
+      durationSeconds,
+      answers: selectedAnswers,
+      completedAt: new Date().toISOString(),
+    };
+    setLastAttempt(attempt);
+    onSaveAttempt(attempt);
+    playTone('finish', muted);
+    setStage('results');
+  }, [
+    hasAnsweredCurrent,
+    isSubmitting,
+    isLastQuestion,
+    isBackendQuiz,
+    quiz,
+    selectedAnswers,
+    playerName,
+    onSaveAttempt,
+    muted,
+  ]);
 
   useEffect(() => {
     if (stage !== 'active') return;
@@ -127,7 +188,7 @@ export function PlayQuizView({
       if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) {
         return;
       }
-      if (!hasAnsweredCurrent && ['1', '2', '3', '4'].includes(event.key)) {
+      if (['1', '2', '3', '4'].includes(event.key)) {
         const idx = Number(event.key) - 1;
         if (currentQuestion && idx < currentQuestion.options.length) {
           event.preventDefault();
@@ -135,7 +196,7 @@ export function PlayQuizView({
         }
       } else if (hasAnsweredCurrent && event.key === 'Enter') {
         event.preventDefault();
-        handleNext();
+        void handleNext();
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -146,6 +207,7 @@ export function PlayQuizView({
     setSelectedAnswers([]);
     setCurrentIndex(0);
     setLastAttempt(null);
+    setServerResult(null);
     startedAtRef.current = Date.now();
     setStage('active');
   };
@@ -157,6 +219,8 @@ export function PlayQuizView({
     if (percentage >= 40) return 'Time to catch up over coffee.';
     return 'Plenty left to learn next hangout.';
   };
+
+  const summary = serverResult ?? lastAttempt;
 
   return (
     <div className="mx-auto max-w-2xl pb-16 pt-6 sm:pt-10">
@@ -221,44 +285,43 @@ export function PlayQuizView({
             {quiz.description}
           </p>
 
-          <form onSubmit={handleStart} className="mt-8 space-y-4">
-            <div>
-              <label
-                htmlFor="player-name"
-                className="block text-sm font-medium text-[var(--color-ink)]"
-              >
-                Your name
-              </label>
-              <input
-                id="player-name"
-                type="text"
-                value={playerName}
-                onChange={(e) => {
-                  setPlayerName(e.target.value);
-                  if (nameError) setNameError('');
-                }}
-                placeholder="e.g. Jordan"
-                maxLength={32}
-                autoFocus
-                className="mt-1.5 w-full rounded-lg border border-[var(--color-hairline)] bg-[var(--color-paper)] px-3.5 py-2.5 text-base text-[var(--color-ink)] placeholder:text-[#8c8c85] focus:border-[var(--color-cobalt)] focus:bg-white focus:outline-none"
-              />
-              {nameError && (
-                <p className="mt-1.5 text-xs font-medium text-[var(--color-crimson-ink)]">
-                  {nameError}
-                </p>
-              )}
+          {isBackendQuiz && quiz.alreadySubmitted ? (
+            <div className="mt-6 rounded-lg border border-[var(--color-hairline)] bg-[var(--color-paper)] p-4 text-sm text-[var(--color-muted)]">
+              This browser has already submitted an attempt for this quiz. Share the link to
+              challenge another friend!
             </div>
+          ) : (
+            <form onSubmit={handleStart} className="mt-8 space-y-4">
+              <div>
+                <label
+                  htmlFor="player-name"
+                  className="block text-sm font-medium text-[var(--color-ink)]"
+                >
+                  Nickname <span className="font-normal text-[var(--color-muted)]">(optional)</span>
+                </label>
+                <input
+                  id="player-name"
+                  type="text"
+                  value={playerName}
+                  onChange={(e) => setPlayerName(e.target.value)}
+                  placeholder="Leave blank for a guest name"
+                  maxLength={32}
+                  autoFocus
+                  className="mt-1.5 w-full rounded-lg border border-[var(--color-hairline)] bg-[var(--color-paper)] px-3.5 py-2.5 text-base text-[var(--color-ink)] placeholder:text-[#8c8c85] focus:border-[var(--color-cobalt)] focus:bg-white focus:outline-none"
+                />
+              </div>
 
-            <button
-              type="submit"
-              className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-[var(--color-cobalt)] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[var(--color-cobalt-hover)] sm:w-auto"
-            >
-              Start Quiz
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </button>
-          </form>
+              <button
+                type="submit"
+                className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-[var(--color-cobalt)] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[var(--color-cobalt-hover)] sm:w-auto"
+              >
+                Start Quiz
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </form>
+          )}
 
-          {quizLeaderboard.length > 0 && (
+          {!isBackendQuiz && quizLeaderboard.length > 0 && (
             <div className="mt-8 border-t border-[var(--color-hairline)] pt-6">
               <h2 className="text-sm font-semibold text-[var(--color-ink)]">
                 Top scores on this quiz
@@ -289,7 +352,7 @@ export function PlayQuizView({
             <span className="tabular-nums">
               Question {currentIndex + 1} of {quiz.questions.length}
             </span>
-            <span>{playerName.trim()}</span>
+            <span>{playerName.trim() || 'Guest player'}</span>
           </div>
 
           <div
@@ -297,7 +360,7 @@ export function PlayQuizView({
             className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-[#ecece7]"
           >
             <div
-              className="h-full bg-[var(--color-cobalt)] transition-transform duration-200 ease-out origin-left"
+              className="h-full origin-left bg-[var(--color-cobalt)] transition-transform duration-200 ease-out"
               style={{ transform: `scaleX(${progressPercent / 100})` }}
             />
           </div>
@@ -309,13 +372,21 @@ export function PlayQuizView({
           <div className="mt-6 space-y-2.5">
             {currentQuestion.options.map((option, optionIdx) => {
               const isSelected = chosenOption === optionIdx;
-              const isCorrectOption = optionIdx === currentQuestion.correctIndex;
+              const isStarterRevealed = !isBackendQuiz && hasAnsweredCurrent;
+              const isCorrectOption =
+                isStarterRevealed && optionIdx === currentQuestion.correctIndex;
 
               let buttonStyle =
                 'border-[var(--color-hairline)] bg-[var(--color-paper)] text-[var(--color-ink)] hover:border-[#b9b9b0] hover:bg-white';
               let statusText: string | null = null;
 
-              if (hasAnsweredCurrent) {
+              if (isBackendQuiz) {
+                if (isSelected) {
+                  buttonStyle =
+                    'border-[var(--color-cobalt)] bg-[var(--color-cobalt-soft)] text-[var(--color-ink)]';
+                  statusText = 'Selected';
+                }
+              } else if (isStarterRevealed) {
                 if (isCorrectOption) {
                   buttonStyle =
                     'border-[var(--color-emerald-ink)] bg-[var(--color-emerald-soft)] text-[var(--color-ink)]';
@@ -334,7 +405,7 @@ export function PlayQuizView({
                 <button
                   key={`${currentQuestion.id}-${optionIdx}`}
                   type="button"
-                  disabled={hasAnsweredCurrent}
+                  disabled={isStarterRevealed || isSubmitting}
                   onClick={() => handleSelectOption(optionIdx)}
                   className={`flex w-full cursor-pointer items-center justify-between gap-4 rounded-lg border px-4 py-3.5 text-left text-sm font-medium transition-colors disabled:cursor-default focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-cobalt)] sm:text-[15px] ${buttonStyle}`}
                 >
@@ -348,12 +419,16 @@ export function PlayQuizView({
                   {statusText && (
                     <span
                       className={`inline-flex shrink-0 items-center gap-1 text-xs font-semibold ${
-                        isCorrectOption
-                          ? 'text-[var(--color-emerald-ink)]'
-                          : 'text-[var(--color-crimson-ink)]'
+                        isBackendQuiz
+                          ? 'text-[var(--color-cobalt)]'
+                          : isCorrectOption
+                            ? 'text-[var(--color-emerald-ink)]'
+                            : 'text-[var(--color-crimson-ink)]'
                       }`}
                     >
-                      {isCorrectOption ? (
+                      {isBackendQuiz ? (
+                        <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                      ) : isCorrectOption ? (
                         <Check className="h-3.5 w-3.5" aria-hidden="true" />
                       ) : (
                         <X className="h-3.5 w-3.5" aria-hidden="true" />
@@ -366,29 +441,49 @@ export function PlayQuizView({
             })}
           </div>
 
+          {submitError && (
+            <p
+              role="alert"
+              className="mt-4 rounded-lg border border-[var(--color-crimson-ink)]/30 bg-[var(--color-crimson-soft)] px-4 py-2.5 text-sm font-medium text-[var(--color-crimson-ink)]"
+            >
+              {submitError}
+            </p>
+          )}
+
           {hasAnsweredCurrent && (
             <div className="mt-6 flex flex-col gap-4 border-t border-[var(--color-hairline)] pt-5 sm:flex-row sm:items-center sm:justify-between">
               <div className="text-sm leading-relaxed text-[var(--color-muted)]">
-                <span
-                  className={`mr-1.5 font-semibold ${
-                    chosenOption === currentQuestion.correctIndex
-                      ? 'text-[var(--color-emerald-ink)]'
-                      : 'text-[var(--color-crimson-ink)]'
-                  }`}
-                >
-                  {chosenOption === currentQuestion.correctIndex
-                    ? 'Spot on.'
-                    : 'Not quite.'}
-                </span>
-                {currentQuestion.note || 'Move on to the next question when ready.'}
+                {isBackendQuiz ? (
+                  'Answers are scored securely on the server when you submit the final question.'
+                ) : (
+                  <>
+                    <span
+                      className={`mr-1.5 font-semibold ${
+                        chosenOption === currentQuestion.correctIndex
+                          ? 'text-[var(--color-emerald-ink)]'
+                          : 'text-[var(--color-crimson-ink)]'
+                      }`}
+                    >
+                      {chosenOption === currentQuestion.correctIndex
+                        ? 'Spot on.'
+                        : 'Not quite.'}
+                    </span>
+                    {currentQuestion.note || 'Move on to the next question when ready.'}
+                  </>
+                )}
               </div>
 
               <button
                 type="button"
-                onClick={handleNext}
-                className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-[var(--color-cobalt)] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[var(--color-cobalt-hover)] whitespace-nowrap shrink-0"
+                disabled={isSubmitting}
+                onClick={() => void handleNext()}
+                className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-[var(--color-cobalt)] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[var(--color-cobalt-hover)] whitespace-nowrap shrink-0 disabled:cursor-not-allowed disabled:opacity-60"
               >
-                {isLastQuestion ? 'See Results' : 'Next Question'}
+                {isSubmitting
+                  ? 'Scoring...'
+                  : isLastQuestion
+                    ? 'Submit & See Results'
+                    : 'Next Question'}
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
@@ -396,35 +491,45 @@ export function PlayQuizView({
         </section>
       )}
 
-      {stage === 'results' && lastAttempt && (
+      {stage === 'results' && summary && (
         <section className="animate-rise space-y-6">
           <div className="rounded-xl border border-[var(--color-hairline)] bg-[var(--color-surface)] p-6 sm:p-8">
             <p className="text-xs font-medium text-[var(--color-muted)]">
-              {quiz.title} · {lastAttempt.playerName}
+              {quiz.title} · {summary.playerName}
             </p>
             <div className="mt-3 flex flex-wrap items-baseline gap-4">
               <p className="font-display text-5xl font-bold tracking-tight text-[var(--color-ink)] tabular-nums">
-                {lastAttempt.score}/{lastAttempt.totalQuestions}
+                {summary.score}/{summary.totalQuestions}
               </p>
               <p className="text-lg font-semibold text-[var(--color-cobalt)] tabular-nums">
-                {lastAttempt.percentage}% match
+                {summary.percentage}% match
               </p>
               <p className="text-sm text-[var(--color-muted)] tabular-nums">
-                {lastAttempt.durationSeconds}s
+                {summary.durationSeconds}s
               </p>
             </div>
             <p className="mt-2 text-base text-[var(--color-muted)]">
-              {verdictLabel(lastAttempt.percentage)}
+              {verdictLabel(summary.percentage)}
             </p>
 
             <div className="mt-6 flex flex-wrap items-center gap-3">
+              {!isBackendQuiz && (
+                <button
+                  type="button"
+                  onClick={handleRestart}
+                  className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-[var(--color-cobalt)] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[var(--color-cobalt-hover)] whitespace-nowrap shrink-0"
+                >
+                  <RotateCcw className="h-4 w-4" aria-hidden="true" />
+                  Play Again
+                </button>
+              )}
               <button
                 type="button"
-                onClick={handleRestart}
+                onClick={() => onCopyLink(quiz)}
                 className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-[var(--color-cobalt)] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[var(--color-cobalt-hover)] whitespace-nowrap shrink-0"
               >
-                <RotateCcw className="h-4 w-4" aria-hidden="true" />
-                Play Again
+                <Link2 className="h-4 w-4" aria-hidden="true" />
+                Challenge a Friend
               </button>
               <button
                 type="button"
@@ -432,14 +537,6 @@ export function PlayQuizView({
                 className="cursor-pointer rounded-lg border border-[var(--color-hairline)] bg-[var(--color-surface)] px-4 py-2.5 text-sm font-semibold text-[var(--color-ink)] transition-colors hover:border-[#cfcfc7] whitespace-nowrap shrink-0"
               >
                 View Leaderboard
-              </button>
-              <button
-                type="button"
-                onClick={() => onCopyLink(quiz)}
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-2.5 text-sm font-medium text-[var(--color-muted)] transition-colors hover:bg-[#ecece7] hover:text-[var(--color-ink)] whitespace-nowrap shrink-0"
-              >
-                <Link2 className="h-4 w-4" aria-hidden="true" />
-                Challenge a Friend
               </button>
             </div>
           </div>
@@ -449,45 +546,87 @@ export function PlayQuizView({
               Answer Review
             </h2>
             <ol className="mt-4 divide-y divide-[var(--color-hairline)]">
-              {quiz.questions.map((question, idx) => {
-                const picked = lastAttempt.answers[idx];
-                const correct = picked === question.correctIndex;
-                return (
-                  <li key={question.id} className="py-4 first:pt-0 last:pb-0">
-                    <div className="flex items-start justify-between gap-4">
-                      <p className="text-sm font-semibold text-[var(--color-ink)]">
-                        <span className="mr-2 text-[var(--color-muted)] tabular-nums">
-                          {idx + 1}.
-                        </span>
-                        {question.prompt}
-                      </p>
-                      <span
-                        className={`shrink-0 text-xs font-semibold ${
-                          correct
-                            ? 'text-[var(--color-emerald-ink)]'
-                            : 'text-[var(--color-crimson-ink)]'
-                        }`}
-                      >
-                        {correct ? 'Correct' : 'Missed'}
-                      </span>
-                    </div>
-                    <p className="mt-1.5 pl-5 text-sm text-[var(--color-muted)]">
-                      Your pick:{' '}
-                      <span className="text-[var(--color-ink)]">
-                        {question.options[picked] ?? '—'}
-                      </span>
-                      {!correct && (
-                        <>
-                          {' · '}Answer:{' '}
-                          <span className="font-medium text-[var(--color-emerald-ink)]">
-                            {question.options[question.correctIndex]}
+              {serverResult
+                ? serverResult.breakdown.map((item, idx) => (
+                    <li key={item.questionId} className="py-4 first:pt-0 last:pb-0">
+                      <div className="flex items-start justify-between gap-4">
+                        <p className="text-sm font-semibold text-[var(--color-ink)]">
+                          <span className="mr-2 text-[var(--color-muted)] tabular-nums">
+                            {idx + 1}.
                           </span>
-                        </>
+                          {item.prompt}
+                        </p>
+                        <span
+                          className={`shrink-0 text-xs font-semibold ${
+                            item.isCorrect
+                              ? 'text-[var(--color-emerald-ink)]'
+                              : 'text-[var(--color-crimson-ink)]'
+                          }`}
+                        >
+                          {item.isCorrect ? 'Correct' : 'Missed'}
+                        </span>
+                      </div>
+                      <p className="mt-1.5 pl-5 text-sm text-[var(--color-muted)]">
+                        Your pick:{' '}
+                        <span className="text-[var(--color-ink)]">
+                          {item.options[item.selectedOptionIndex] ?? '—'}
+                        </span>
+                        {!item.isCorrect && (
+                          <>
+                            {' · '}Answer:{' '}
+                            <span className="font-medium text-[var(--color-emerald-ink)]">
+                              {item.options[item.correctOptionIndex]}
+                            </span>
+                          </>
+                        )}
+                      </p>
+                      {item.note && (
+                        <p className="mt-1 pl-5 text-xs text-[var(--color-muted)]">
+                          {item.note}
+                        </p>
                       )}
-                    </p>
-                  </li>
-                );
-              })}
+                    </li>
+                  ))
+                : lastAttempt &&
+                  quiz.questions.map((question, idx) => {
+                    const picked = lastAttempt.answers[idx];
+                    const correct = picked === question.correctIndex;
+                    return (
+                      <li key={question.id} className="py-4 first:pt-0 last:pb-0">
+                        <div className="flex items-start justify-between gap-4">
+                          <p className="text-sm font-semibold text-[var(--color-ink)]">
+                            <span className="mr-2 text-[var(--color-muted)] tabular-nums">
+                              {idx + 1}.
+                            </span>
+                            {question.prompt}
+                          </p>
+                          <span
+                            className={`shrink-0 text-xs font-semibold ${
+                              correct
+                                ? 'text-[var(--color-emerald-ink)]'
+                                : 'text-[var(--color-crimson-ink)]'
+                            }`}
+                          >
+                            {correct ? 'Correct' : 'Missed'}
+                          </span>
+                        </div>
+                        <p className="mt-1.5 pl-5 text-sm text-[var(--color-muted)]">
+                          Your pick:{' '}
+                          <span className="text-[var(--color-ink)]">
+                            {question.options[picked] ?? '—'}
+                          </span>
+                          {!correct && question.correctIndex !== undefined && (
+                            <>
+                              {' · '}Answer:{' '}
+                              <span className="font-medium text-[var(--color-emerald-ink)]">
+                                {question.options[question.correctIndex]}
+                              </span>
+                            </>
+                          )}
+                        </p>
+                      </li>
+                    );
+                  })}
             </ol>
           </div>
         </section>

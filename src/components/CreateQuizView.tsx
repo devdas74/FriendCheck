@@ -1,12 +1,19 @@
 import { useState } from 'react';
-import { ArrowLeft, Check, Plus, Trash2 } from 'lucide-react';
+import { ArrowLeft, Check, Lock, Plus, Trash2 } from 'lucide-react';
 import type { Quiz, QuizCategory, QuizQuestion } from '../types';
 import { QUESTION_BANK, QUIZ_CATEGORIES } from '../data/starterQuizzes';
+import type { CreateQuizRequestPayload, UpdateQuizRequestPayload } from '../utils/api';
+
+const DEFAULT_QUESTION_COUNT = 5;
+const MAX_QUESTIONS = 10;
 
 interface CreateQuizViewProps {
   defaultCreatorName: string;
   editingQuiz: Quiz | null;
-  onSaveQuiz: (quiz: Quiz, openImmediately: boolean) => void;
+  isSaving: boolean;
+  serverError: string | null;
+  onCreateQuiz: (payload: CreateQuizRequestPayload) => void;
+  onUpdateQuiz: (slug: string, payload: UpdateQuizRequestPayload) => void;
   onCancel: () => void;
 }
 
@@ -19,7 +26,7 @@ const COVER_KEYS: Array<NonNullable<Quiz['coverKey']>> = [
 
 function createBlankQuestion(): QuizQuestion {
   return {
-    id: `q-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    id: `q-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
     prompt: '',
     options: ['', '', '', ''],
     correctIndex: 0,
@@ -27,12 +34,33 @@ function createBlankQuestion(): QuizQuestion {
   };
 }
 
+function createInitialQuestions(editingQuiz: Quiz | null): QuizQuestion[] {
+  if (editingQuiz && editingQuiz.questions.length > 0) {
+    return editingQuiz.questions.map((q) => {
+      const padded = [...q.options];
+      while (padded.length < 4) padded.push('');
+      return {
+        id: q.id,
+        prompt: q.prompt,
+        options: padded.slice(0, 4),
+        correctIndex: q.correctIndex ?? 0,
+        note: q.note ?? '',
+      };
+    });
+  }
+  return Array.from({ length: DEFAULT_QUESTION_COUNT }, () => createBlankQuestion());
+}
+
 export function CreateQuizView({
   defaultCreatorName,
   editingQuiz,
-  onSaveQuiz,
+  isSaving,
+  serverError,
+  onCreateQuiz,
+  onUpdateQuiz,
   onCancel,
 }: CreateQuizViewProps) {
+  const isLocked = Boolean(editingQuiz?.isLocked);
   const [title, setTitle] = useState(editingQuiz?.title ?? '');
   const [description, setDescription] = useState(editingQuiz?.description ?? '');
   const [creatorName, setCreatorName] = useState(
@@ -41,20 +69,22 @@ export function CreateQuizView({
   const [category, setCategory] = useState<QuizCategory>(
     editingQuiz?.category ?? 'Friendship',
   );
-  const [questions, setQuestions] = useState<QuizQuestion[]>(
-    editingQuiz?.questions.length
-      ? editingQuiz.questions.map((q) => ({ ...q, options: [...q.options] }))
-      : [createBlankQuestion(), createBlankQuestion()],
+  const [questions, setQuestions] = useState<QuizQuestion[]>(() =>
+    createInitialQuestions(editingQuiz),
   );
-  const [error, setError] = useState<string | null>(null);
+  const [validationError, setValidationError] = useState<string | null>(null);
+
+  const atQuestionCap = questions.length >= MAX_QUESTIONS;
 
   const updateQuestion = (index: number, patch: Partial<QuizQuestion>) => {
+    if (isLocked) return;
     setQuestions((prev) =>
       prev.map((q, idx) => (idx === index ? { ...q, ...patch } : q)),
     );
   };
 
   const updateOption = (qIndex: number, optIndex: number, value: string) => {
+    if (isLocked) return;
     setQuestions((prev) =>
       prev.map((q, idx) => {
         if (idx !== qIndex) return q;
@@ -66,36 +96,39 @@ export function CreateQuizView({
   };
 
   const addQuestion = () => {
+    if (isLocked || atQuestionCap) return;
     setQuestions((prev) => [...prev, createBlankQuestion()]);
   };
 
   const addFromBank = (bankItem: Omit<QuizQuestion, 'id'>) => {
-    setQuestions((prev) => [
-      ...prev,
-      {
-        id: `q-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    if (isLocked || atQuestionCap) return;
+    setQuestions((prev) => {
+      if (prev.length >= MAX_QUESTIONS) return prev;
+      // Fill the first completely empty slot so creators starting with 5 blanks stay tidy
+      const emptyIndex = prev.findIndex(
+        (q) => !q.prompt.trim() && q.options.every((opt) => !opt.trim()),
+      );
+      const nextQuestion: QuizQuestion = {
+        id: `q-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
         prompt: bankItem.prompt,
         options: [...bankItem.options],
-        correctIndex: bankItem.correctIndex,
+        correctIndex: bankItem.correctIndex ?? 0,
         note: bankItem.note ?? '',
-      },
-    ]);
+      };
+      if (emptyIndex !== -1) {
+        return prev.map((q, idx) => (idx === emptyIndex ? nextQuestion : q));
+      }
+      return [...prev, nextQuestion];
+    });
   };
 
   const removeQuestion = (index: number) => {
-    if (questions.length <= 1) return;
+    if (isLocked || questions.length <= 1) return;
     setQuestions((prev) => prev.filter((_, idx) => idx !== index));
   };
 
-  const buildValidatedQuiz = (): Quiz | null => {
-    const cleanTitle = title.trim();
-    const cleanCreator = creatorName.trim() || 'Anonymous';
-    if (!cleanTitle) {
-      setError('Give your quiz a title before saving.');
-      return null;
-    }
-
-    const cleanedQuestions: QuizQuestion[] = [];
+  const validateQuestions = () => {
+    const cleanedQuestions: CreateQuizRequestPayload['questions'] = [];
     for (let i = 0; i < questions.length; i += 1) {
       const q = questions[i];
       const prompt = q.prompt.trim();
@@ -104,32 +137,69 @@ export function CreateQuizView({
         .filter((item) => item.text.length > 0);
 
       if (!prompt) {
-        setError(`Question ${i + 1} needs a prompt.`);
+        setValidationError(`Question ${i + 1} needs a prompt.`);
         return null;
       }
       if (nonEmptyOptions.length < 2) {
-        setError(`Question ${i + 1} needs at least two answer choices.`);
+        setValidationError(`Question ${i + 1} needs at least two answer choices.`);
         return null;
       }
-
       const mappedCorrect = nonEmptyOptions.findIndex(
-        (item) => item.originalIndex === q.correctIndex,
+        (item) => item.originalIndex === (q.correctIndex ?? 0),
       );
       if (mappedCorrect === -1) {
-        setError(`Select a filled-in correct answer for question ${i + 1}.`);
+        setValidationError(`Select a filled-in correct answer for question ${i + 1}.`);
         return null;
       }
 
       cleanedQuestions.push({
-        id: q.id,
         prompt,
         options: nonEmptyOptions.map((item) => item.text),
-        correctIndex: mappedCorrect,
-        note: q.note?.trim() || undefined,
+        correctOptionIndex: mappedCorrect,
+        ...(q.note?.trim() ? { note: q.note.trim() } : {}),
       });
     }
+    return cleanedQuestions;
+  };
 
-    setError(null);
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanTitle = title.trim();
+    const cleanCreator = creatorName.trim() || 'Anonymous';
+    if (!cleanTitle) {
+      setValidationError('Give your quiz a title before saving.');
+      return;
+    }
+
+    if (editingQuiz && editingQuiz.slug) {
+      if (isLocked) {
+        setValidationError(null);
+        onUpdateQuiz(editingQuiz.slug, {
+          title: cleanTitle,
+          description: description.trim(),
+          category,
+          creatorName: cleanCreator,
+        });
+        return;
+      }
+
+      const cleanedQuestions = validateQuestions();
+      if (!cleanedQuestions) return;
+      setValidationError(null);
+      onUpdateQuiz(editingQuiz.slug, {
+        title: cleanTitle,
+        description: description.trim(),
+        category,
+        creatorName: cleanCreator,
+        questions: cleanedQuestions,
+      });
+      return;
+    }
+
+    const cleanedQuestions = validateQuestions();
+    if (!cleanedQuestions) return;
+    setValidationError(null);
+
     const coverByCategory: Record<QuizCategory, NonNullable<Quiz['coverKey']>> = {
       Friendship: 'hero',
       Habits: 'weekend',
@@ -138,26 +208,18 @@ export function CreateQuizView({
       'Pop Culture': COVER_KEYS[cleanedQuestions.length % COVER_KEYS.length],
     };
 
-    return {
-      id: editingQuiz?.id ?? `quiz-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    onCreateQuiz({
       title: cleanTitle,
-      description:
-        description.trim() ||
-        `A ${cleanedQuestions.length}-question ${category.toLowerCase()} quiz created by ${cleanCreator}.`,
+      ...(description.trim() ? { description: description.trim() } : {}),
       category,
       creatorName: cleanCreator,
-      createdAt: editingQuiz?.createdAt ?? new Date().toISOString(),
-      coverKey: editingQuiz?.coverKey ?? coverByCategory[category],
+      coverKey: coverByCategory[category],
+      locale: 'en',
       questions: cleanedQuestions,
-      isStarter: false,
-    };
+    });
   };
 
-  const handleSubmit = (openImmediately: boolean) => {
-    const built = buildValidatedQuiz();
-    if (!built) return;
-    onSaveQuiz(built, openImmediately);
-  };
+  const displayedError = validationError ?? serverError;
 
   return (
     <div className="mx-auto max-w-3xl pb-16 pt-6 sm:pt-10">
@@ -172,13 +234,15 @@ export function CreateQuizView({
         </button>
       </div>
 
-      <div className="space-y-8">
+      <form onSubmit={handleSubmit} className="space-y-8">
         <div>
           <h1 className="font-display text-3xl font-bold tracking-tight text-[var(--color-ink)]">
             {editingQuiz ? 'Edit Quiz' : 'Create a New Quiz'}
           </h1>
           <p className="mt-1.5 text-sm text-[var(--color-muted)] sm:text-base">
-            Add your questions, mark the right answers, and share the link with friends.
+            {editingQuiz
+              ? 'Update your quiz details. Questions stay editable only until the first friend submits.'
+              : 'Starts with 5 questions (up to 10 max). Mark the right answers and publish a private share link.'}
           </p>
         </div>
 
@@ -265,30 +329,52 @@ export function CreateQuizView({
 
         <section className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="font-display text-xl font-bold text-[var(--color-ink)]">
-              Questions ({questions.length})
-            </h2>
-            <button
-              type="button"
-              onClick={addQuestion}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--color-hairline)] bg-[var(--color-surface)] px-3.5 py-2 text-xs font-semibold text-[var(--color-ink)] transition-colors hover:border-[#cfcfc7]"
-            >
-              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-              Add Question
-            </button>
+            <div className="flex items-center gap-2.5">
+              <h2 className="font-display text-xl font-bold text-[var(--color-ink)]">
+                Questions
+              </h2>
+              <span className="text-xs font-medium text-[var(--color-muted)] tabular-nums">
+                {questions.length} / {MAX_QUESTIONS}
+              </span>
+            </div>
+
+            {!isLocked && (
+              <button
+                type="button"
+                disabled={atQuestionCap}
+                onClick={addQuestion}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--color-hairline)] bg-[var(--color-surface)] px-3.5 py-2 text-xs font-semibold text-[var(--color-ink)] transition-colors hover:border-[#cfcfc7] disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                {atQuestionCap ? 'Maximum 10 reached' : 'Add Question'}
+              </button>
+            )}
           </div>
+
+          {isLocked && (
+            <div className="flex items-start gap-2.5 rounded-xl border border-[var(--color-hairline)] bg-[var(--color-paper)] px-4 py-3 text-sm text-[var(--color-muted)]">
+              <Lock className="mt-0.5 h-4 w-4 shrink-0 text-[var(--color-ink)]" aria-hidden="true" />
+              <span>
+                Questions and answer keys are locked because at least one friend has already
+                submitted answers. You can still update the title, description, creator name,
+                and category above.
+              </span>
+            </div>
+          )}
 
           <div className="space-y-4">
             {questions.map((question, qIndex) => (
               <div
                 key={question.id}
-                className="rounded-xl border border-[var(--color-hairline)] bg-[var(--color-surface)] p-5 sm:p-6"
+                className={`rounded-xl border border-[var(--color-hairline)] bg-[var(--color-surface)] p-5 sm:p-6 ${
+                  isLocked ? 'opacity-80' : ''
+                }`}
               >
                 <div className="flex items-center justify-between gap-3">
                   <span className="text-xs font-semibold text-[var(--color-muted)] tabular-nums">
                     Question {qIndex + 1}
                   </span>
-                  {questions.length > 1 && (
+                  {!isLocked && questions.length > 1 && (
                     <button
                       type="button"
                       onClick={() => removeQuestion(qIndex)}
@@ -302,11 +388,12 @@ export function CreateQuizView({
 
                 <input
                   type="text"
+                  disabled={isLocked}
                   value={question.prompt}
                   onChange={(e) => updateQuestion(qIndex, { prompt: e.target.value })}
                   placeholder="Write your question..."
                   maxLength={140}
-                  className="mt-2.5 w-full rounded-lg border border-[var(--color-hairline)] bg-[var(--color-paper)] px-3.5 py-2.5 text-sm font-medium text-[var(--color-ink)] placeholder:text-[#8c8c85] focus:border-[var(--color-cobalt)] focus:bg-white focus:outline-none"
+                  className="mt-2.5 w-full rounded-lg border border-[var(--color-hairline)] bg-[var(--color-paper)] px-3.5 py-2.5 text-sm font-medium text-[var(--color-ink)] placeholder:text-[#8c8c85] focus:border-[var(--color-cobalt)] focus:bg-white focus:outline-none disabled:cursor-not-allowed"
                 />
 
                 <p className="mt-4 text-xs text-[var(--color-muted)]">
@@ -315,14 +402,15 @@ export function CreateQuizView({
 
                 <div className="mt-2 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                   {question.options.map((opt, optIndex) => {
-                    const isCorrect = question.correctIndex === optIndex;
+                    const isCorrect = (question.correctIndex ?? 0) === optIndex;
                     return (
                       <div key={`${question.id}-opt-${optIndex}`} className="flex items-center gap-2">
                         <button
                           type="button"
+                          disabled={isLocked}
                           aria-label={`Mark option ${optIndex + 1} as correct`}
                           onClick={() => updateQuestion(qIndex, { correctIndex: optIndex })}
-                          className={`inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg border text-xs font-semibold transition-colors ${
+                          className={`inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg border text-xs font-semibold transition-colors disabled:cursor-not-allowed ${
                             isCorrect
                               ? 'border-[var(--color-emerald-ink)] bg-[var(--color-emerald-soft)] text-[var(--color-emerald-ink)]'
                               : 'border-[var(--color-hairline)] bg-[var(--color-paper)] text-[var(--color-muted)] hover:border-[#b9b9b0]'
@@ -332,11 +420,12 @@ export function CreateQuizView({
                         </button>
                         <input
                           type="text"
+                          disabled={isLocked}
                           value={opt}
                           onChange={(e) => updateOption(qIndex, optIndex, e.target.value)}
                           placeholder={`Option ${optIndex + 1}${optIndex >= 2 ? ' (optional)' : ''}`}
                           maxLength={80}
-                          className="w-full rounded-lg border border-[var(--color-hairline)] bg-[var(--color-paper)] px-3 py-2 text-sm text-[var(--color-ink)] placeholder:text-[#8c8c85] focus:border-[var(--color-cobalt)] focus:bg-white focus:outline-none"
+                          className="w-full rounded-lg border border-[var(--color-hairline)] bg-[var(--color-paper)] px-3 py-2 text-sm text-[var(--color-ink)] placeholder:text-[#8c8c85] focus:border-[var(--color-cobalt)] focus:bg-white focus:outline-none disabled:cursor-not-allowed"
                         />
                       </div>
                     );
@@ -345,69 +434,74 @@ export function CreateQuizView({
 
                 <input
                   type="text"
+                  disabled={isLocked}
                   value={question.note ?? ''}
                   onChange={(e) => updateQuestion(qIndex, { note: e.target.value })}
-                  placeholder="Optional fun note revealed after friends answer"
+                  placeholder="Optional note revealed only after friends submit"
                   maxLength={140}
-                  className="mt-3 w-full rounded-lg border border-[var(--color-hairline)] bg-transparent px-3.5 py-2 text-xs text-[var(--color-ink)] placeholder:text-[#8c8c85] focus:border-[var(--color-cobalt)] focus:bg-white focus:outline-none"
+                  className="mt-3 w-full rounded-lg border border-[var(--color-hairline)] bg-transparent px-3.5 py-2 text-xs text-[var(--color-ink)] placeholder:text-[#8c8c85] focus:border-[var(--color-cobalt)] focus:bg-white focus:outline-none disabled:cursor-not-allowed"
                 />
               </div>
             ))}
           </div>
         </section>
 
-        <section className="space-y-3 border-t border-[var(--color-hairline)] pt-6">
-          <p className="text-xs font-semibold text-[var(--color-muted)]">
-            Need inspiration? Add a prompt from the question bank:
-          </p>
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            {QUESTION_BANK.map((item) => (
-              <button
-                key={item.prompt}
-                type="button"
-                onClick={() => addFromBank(item)}
-                className="flex cursor-pointer items-center justify-between gap-2 rounded-lg border border-[var(--color-hairline)] bg-[var(--color-surface)] px-3.5 py-2.5 text-left text-xs font-medium text-[var(--color-ink)] transition-colors hover:border-[#cfcfc7]"
-              >
-                <span className="truncate">{item.prompt}</span>
-                <Plus className="h-3.5 w-3.5 shrink-0 text-[var(--color-cobalt)]" aria-hidden="true" />
-              </button>
-            ))}
-          </div>
-        </section>
+        {!isLocked && (
+          <section className="space-y-3 border-t border-[var(--color-hairline)] pt-6">
+            <p className="text-xs font-semibold text-[var(--color-muted)]">
+              Ready-made prompts (click to fill an empty slot or add up to 10):
+            </p>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              {QUESTION_BANK.map((item) => (
+                <button
+                  key={item.prompt}
+                  type="button"
+                  disabled={
+                    atQuestionCap &&
+                    !questions.some((q) => !q.prompt.trim() && q.options.every((opt) => !opt.trim()))
+                  }
+                  onClick={() => addFromBank(item)}
+                  className="flex cursor-pointer items-center justify-between gap-2 rounded-lg border border-[var(--color-hairline)] bg-[var(--color-surface)] px-3.5 py-2.5 text-left text-xs font-medium text-[var(--color-ink)] transition-colors hover:border-[#cfcfc7] disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  <span className="truncate">{item.prompt}</span>
+                  <Plus className="h-3.5 w-3.5 shrink-0 text-[var(--color-cobalt)]" aria-hidden="true" />
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
 
-        {error && (
+        {displayedError && (
           <p
             role="alert"
             className="rounded-lg border border-[var(--color-crimson-ink)]/30 bg-[var(--color-crimson-soft)] px-4 py-3 text-sm font-medium text-[var(--color-crimson-ink)]"
           >
-            {error}
+            {displayedError}
           </p>
         )}
 
         <div className="flex flex-wrap items-center justify-end gap-3 border-t border-[var(--color-hairline)] pt-6">
           <button
             type="button"
+            disabled={isSaving}
             onClick={onCancel}
-            className="cursor-pointer rounded-lg px-4 py-2.5 text-sm font-medium text-[var(--color-muted)] transition-colors hover:bg-[#ecece7] hover:text-[var(--color-ink)]"
+            className="cursor-pointer rounded-lg px-4 py-2.5 text-sm font-medium text-[var(--color-muted)] transition-colors hover:bg-[#ecece7] hover:text-[var(--color-ink)] disabled:opacity-50"
           >
             Cancel
           </button>
           <button
-            type="button"
-            onClick={() => handleSubmit(false)}
-            className="cursor-pointer rounded-lg border border-[var(--color-hairline)] bg-[var(--color-surface)] px-4 py-2.5 text-sm font-semibold text-[var(--color-ink)] transition-colors hover:border-[#cfcfc7]"
+            type="submit"
+            disabled={isSaving}
+            className="cursor-pointer rounded-lg bg-[var(--color-cobalt)] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[var(--color-cobalt-hover)] disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {editingQuiz ? 'Save Changes' : 'Save to My Quizzes'}
-          </button>
-          <button
-            type="button"
-            onClick={() => handleSubmit(true)}
-            className="cursor-pointer rounded-lg bg-[var(--color-cobalt)] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[var(--color-cobalt-hover)]"
-          >
-            {editingQuiz ? 'Save & Preview' : 'Save & Share Link'}
+            {isSaving
+              ? 'Saving...'
+              : editingQuiz
+                ? 'Save Changes'
+                : 'Publish & Get Recovery Code'}
           </button>
         </div>
-      </div>
+      </form>
     </div>
   );
 }

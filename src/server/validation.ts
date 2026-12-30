@@ -1,0 +1,102 @@
+import { z } from 'zod';
+
+export const QUIZ_CATEGORIES = [
+  'Friendship',
+  'Habits',
+  'Music',
+  'Food',
+  'Pop Culture',
+] as const;
+
+export const COVER_KEYS = ['hero', 'weekend', 'music', 'food'] as const;
+
+export const slugParamSchema = z
+  .string()
+  .regex(/^[A-Za-z0-9_-]{6,32}$/, 'Invalid quiz link identifier.');
+
+export const quizCategorySchema = z.enum(QUIZ_CATEGORIES);
+export const coverKeySchema = z.enum(COVER_KEYS);
+
+export const questionInputSchema = z
+  .object({
+    prompt: z.string().trim().min(1, 'Question prompt is required.').max(140),
+    options: z
+      .array(z.string().trim().min(1, 'Options cannot be blank.').max(80))
+      .min(2, 'Each question needs at least 2 options.')
+      .max(4, 'Each question can have at most 4 options.'),
+    correctOptionIndex: z.number().int().min(0).max(3),
+    note: z.string().trim().max(140).optional(),
+  })
+  .strict()
+  .refine((q) => q.correctOptionIndex < q.options.length, {
+    message: 'Correct option index must match one of the provided options.',
+    path: ['correctOptionIndex'],
+  });
+
+export const createQuizSchema = z
+  .object({
+    title: z.string().trim().min(1, 'Quiz title is required.').max(72),
+    description: z.string().trim().max(140).optional(),
+    category: quizCategorySchema,
+    creatorName: z.string().trim().min(1, 'Creator name is required.').max(32),
+    coverKey: coverKeySchema.optional(),
+    locale: z.enum(['en', 'hi']).optional(),
+    questions: z
+      .array(questionInputSchema)
+      .min(1, 'Add at least 1 question.')
+      .max(10, 'Maximum 10 questions allowed.'),
+  })
+  .strict();
+
+export const updateQuizSchema = z
+  .object({
+    title: z.string().trim().min(1).max(72).optional(),
+    description: z.string().trim().max(140).optional(),
+    category: quizCategorySchema.optional(),
+    creatorName: z.string().trim().min(1).max(32).optional(),
+    coverKey: coverKeySchema.optional(),
+    questions: z
+      .array(questionInputSchema)
+      .min(1, 'Add at least 1 question.')
+      .max(10, 'Maximum 10 questions allowed.')
+      .optional(),
+  })
+  .strict()
+  .refine(
+    (payload) =>
+      payload.title !== undefined ||
+      payload.description !== undefined ||
+      payload.category !== undefined ||
+      payload.creatorName !== undefined ||
+      payload.coverKey !== undefined ||
+      payload.questions !== undefined,
+    { message: 'Provide at least one field to update.' },
+  );
+
+export const creatorSessionSchema = z
+  .object({
+    recoveryCode: z.string().trim().min(4, 'Enter your recovery code.').max(64),
+  })
+  .strict();
+
+export const submitAttemptSchema = z
+  .object({
+    playerName: z.string().trim().max(32).optional(),
+    durationSeconds: z.number().int().min(1).max(36000),
+    answers: z
+      .array(
+        z
+          .object({
+            questionId: z.string().uuid(),
+            selectedOptionIndex: z.number().int().min(0).max(3),
+          })
+          .strict(),
+      )
+      .min(1)
+      .max(10),
+  })
+  .strict();
+
+export type CreateQuizInput = z.infer<typeof createQuizSchema>;
+export type UpdateQuizInput = z.infer<typeof updateQuizSchema>;
+export type SubmitAttemptInput = z.infer<typeof submitAttemptSchema>;

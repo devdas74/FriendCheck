@@ -1,5 +1,5 @@
-import { useMemo } from 'react';
-import { ArrowRight, Link2, Pencil, Plus, Trash2 } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { ArrowRight, Link2, Lock, Pencil, Plus, Trash2 } from 'lucide-react';
 import type { Quiz, QuizAttempt } from '../types';
 
 interface LibraryViewProps {
@@ -8,6 +8,7 @@ interface LibraryViewProps {
   onCreate: () => void;
   onPlay: (quiz: Quiz) => void;
   onEdit: (quiz: Quiz) => void;
+  onUnlockAndEdit: (slug: string, recoveryCode: string) => Promise<void>;
   onDelete: (quizId: string) => void;
   onCopyLink: (quiz: Quiz) => void;
 }
@@ -18,9 +19,15 @@ export function LibraryView({
   onCreate,
   onPlay,
   onEdit,
+  onUnlockAndEdit,
   onDelete,
   onCopyLink,
 }: LibraryViewProps) {
+  const [unlockSlug, setUnlockSlug] = useState('');
+  const [unlockCode, setUnlockCode] = useState('');
+  const [unlockError, setUnlockError] = useState<string | null>(null);
+  const [isUnlocking, setIsUnlocking] = useState(false);
+
   const attemptStats = useMemo(() => {
     const map = new Map<string, { count: number; avg: number }>();
     const grouped = new Map<string, number[]>();
@@ -44,6 +51,26 @@ export function LibraryView({
     [attempts],
   );
 
+  const handleUnlockSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanSlug = unlockSlug.trim();
+    const cleanCode = unlockCode.trim();
+    if (!cleanSlug || !cleanCode) {
+      setUnlockError('Enter both the quiz link code and your recovery code.');
+      return;
+    }
+    setIsUnlocking(true);
+    setUnlockError(null);
+    try {
+      await onUnlockAndEdit(cleanSlug, cleanCode);
+      setUnlockCode('');
+    } catch (err) {
+      setUnlockError(err instanceof Error ? err.message : 'Could not unlock quiz.');
+    } finally {
+      setIsUnlocking(false);
+    }
+  };
+
   return (
     <div className="space-y-10 pb-16 pt-6 sm:pt-10">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
@@ -52,7 +79,7 @@ export function LibraryView({
             My Quizzes
           </h1>
           <p className="mt-1 text-sm text-[var(--color-muted)]">
-            Manage the quizzes you built or saved from shared links. Saved locally in your browser.
+            Manage published quizzes saved on the server. Editing requires a valid creator session or recovery code.
           </p>
         </div>
 
@@ -72,8 +99,8 @@ export function LibraryView({
             No custom quizzes yet
           </h2>
           <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-[var(--color-muted)]">
-            Build your first quiz in under a minute. Every saved quiz gets a shareable link you
-            can drop directly into a group chat.
+            Build your first quiz in under a minute. Every published quiz gets a non-expiring
+            share link and a private recovery code.
           </p>
           <button
             type="button"
@@ -88,6 +115,8 @@ export function LibraryView({
         <section className="divide-y divide-[var(--color-hairline)] overflow-hidden rounded-xl border border-[var(--color-hairline)] bg-[var(--color-surface)]">
           {customQuizzes.map((quiz) => {
             const stats = attemptStats.get(quiz.id);
+            const qCount = quiz.questionCount ?? quiz.questions.length;
+            const plays = quiz.submissionCount ?? stats?.count ?? 0;
             return (
               <div
                 key={quiz.id}
@@ -98,13 +127,23 @@ export function LibraryView({
                     <span>{quiz.category}</span>
                     <span aria-hidden="true">·</span>
                     <span className="tabular-nums">
-                      {quiz.questions.length}{' '}
-                      {quiz.questions.length === 1 ? 'question' : 'questions'}
+                      {qCount} {qCount === 1 ? 'question' : 'questions'}
                     </span>
                     <span aria-hidden="true">·</span>
                     <span className="tabular-nums">
-                      {stats ? `${stats.count} plays (${stats.avg}% avg)` : 'No plays yet'}
+                      {plays > 0
+                        ? `${plays} ${plays === 1 ? 'play' : 'plays'}`
+                        : 'No plays yet'}
                     </span>
+                    {quiz.isLocked && (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <span className="inline-flex items-center gap-1 font-medium text-[var(--color-ink)]">
+                          <Lock className="h-3 w-3" aria-hidden="true" />
+                          Questions locked
+                        </span>
+                      </>
+                    )}
                   </div>
                   <h2 className="font-display mt-1.5 truncate text-xl font-bold text-[var(--color-ink)]">
                     {quiz.title}
@@ -139,21 +178,64 @@ export function LibraryView({
                     <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
                     Edit
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => onDelete(quiz.id)}
-                    aria-label={`Delete ${quiz.title}`}
-                    className="inline-flex cursor-pointer items-center gap-1 rounded-lg px-2.5 py-2 text-xs font-medium text-[var(--color-muted)] transition-colors hover:bg-[var(--color-crimson-soft)] hover:text-[var(--color-crimson-ink)]"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                    Delete
-                  </button>
+                  {quiz.source !== 'backend' && (
+                    <button
+                      type="button"
+                      onClick={() => onDelete(quiz.id)}
+                      aria-label={`Delete ${quiz.title}`}
+                      className="inline-flex cursor-pointer items-center gap-1 rounded-lg px-2.5 py-2 text-xs font-medium text-[var(--color-muted)] transition-colors hover:bg-[var(--color-crimson-soft)] hover:text-[var(--color-crimson-ink)]"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      Delete
+                    </button>
+                  )}
                 </div>
               </div>
             );
           })}
         </section>
       )}
+
+      <section className="rounded-xl border border-[var(--color-hairline)] bg-[var(--color-surface)] p-6">
+        <h2 className="font-display text-lg font-bold text-[var(--color-ink)]">
+          Unlock a quiz with your recovery code
+        </h2>
+        <p className="mt-1 text-sm text-[var(--color-muted)]">
+          Switching devices or cleared cookies? Enter the quiz link slug and your private
+          recovery code to start a secure creator session.
+        </p>
+
+        <form onSubmit={(e) => void handleUnlockSubmit(e)} className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <input
+            type="text"
+            value={unlockSlug}
+            onChange={(e) => setUnlockSlug(e.target.value)}
+            placeholder="Quiz link ID (from ?quiz=...)"
+            className="rounded-lg border border-[var(--color-hairline)] bg-[var(--color-paper)] px-3.5 py-2.5 text-sm text-[var(--color-ink)] placeholder:text-[#8c8c85] focus:border-[var(--color-cobalt)] focus:bg-white focus:outline-none"
+          />
+          <input
+            type="password"
+            value={unlockCode}
+            onChange={(e) => setUnlockCode(e.target.value)}
+            placeholder="FC-XXXX-XXXX-XXXX"
+            autoComplete="off"
+            className="rounded-lg border border-[var(--color-hairline)] bg-[var(--color-paper)] px-3.5 py-2.5 font-mono text-sm text-[var(--color-ink)] placeholder:font-sans placeholder:text-[#8c8c85] focus:border-[var(--color-cobalt)] focus:bg-white focus:outline-none"
+          />
+          <button
+            type="submit"
+            disabled={isUnlocking}
+            className="cursor-pointer rounded-lg border border-[var(--color-hairline)] bg-[var(--color-ink)] px-4 py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-60"
+          >
+            {isUnlocking ? 'Checking...' : 'Unlock & Edit'}
+          </button>
+        </form>
+
+        {unlockError && (
+          <p role="alert" className="mt-2.5 text-xs font-medium text-[var(--color-crimson-ink)]">
+            {unlockError}
+          </p>
+        )}
+      </section>
 
       {recentAttempts.length > 0 && (
         <section className="space-y-4">
