@@ -34,7 +34,7 @@ No user registration, email, password, or Google login is required for creators 
 - `GET /api/my-quizzes` — lists **only** quizzes linked to the caller's `fc_creator` cookie
 - `POST /api/my-quizzes/logout` — revokes all creator sessions for the caller's cookie
 - `POST /api/quizzes/:slug/creator/session` — unlocks creator access via recovery code (`scrypt` + `timingSafeEqual`), 5-failure 15-minute lockout (`429`)
-- `POST /api/quizzes/:slug/restore` — explicitly restores a deleted quiz within 30 days using its original recovery code and the same lockout/rate-limit controls; restored quizzes are private and closed
+- `POST /api/quizzes/:slug/restore` — explicitly restores a deleted quiz within 30 days using its quiz link or ID, original recovery code, and the same lockout/rate-limit controls; restored quizzes are private and closed
 - `POST /api/quizzes/:slug/creator/logout` — revokes creator access for a single quiz
 - `GET /api/quizzes/:slug/creator` — creator quiz details with answer key
 - `GET /api/quizzes/:slug/dashboard` — creator stats, leaderboard, participants list with individual answer breakdowns, and read-only answer key
