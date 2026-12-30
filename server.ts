@@ -144,6 +144,41 @@ async function startServer() {
   app.use(express.json({ limit: "32kb" }));
   app.use(cookieParser());
 
+  // Opportunistic retention cleanup works on persistent and scale-to-zero hosts:
+  // run once at startup and on the first request after each hourly interval.
+  let lastRetentionCleanupAt = 0;
+  let retentionCleanupInFlight: Promise<void> | null = null;
+  const runExpiredQuizPurge = async () => {
+    if (retentionCleanupInFlight) return retentionCleanupInFlight;
+    if (Date.now() - lastRetentionCleanupAt < 60 * 60 * 1000) return;
+    lastRetentionCleanupAt = Date.now();
+    retentionCleanupInFlight = (async () => {
+      try {
+        const deleted = await purgeExpiredDeletedQuizzes();
+        if (deleted > 0) {
+          console.log(
+            `Permanently deleted ${deleted} expired FriendCheck quiz(es) in this cleanup batch.`,
+          );
+        }
+      } catch (error) {
+        console.error(
+          "Expired quiz cleanup failed; it will retry on the next eligible pass:",
+          error,
+        );
+      }
+    })();
+    try {
+      await retentionCleanupInFlight;
+    } finally {
+      retentionCleanupInFlight = null;
+    }
+  };
+  void runExpiredQuizPurge();
+  app.use((_req, _res, next) => {
+    void runExpiredQuizPurge();
+    next();
+  });
+
   // Security headers for API and SPA responses
   app.use((_req, res, next) => {
     res.setHeader("X-Content-Type-Options", "nosniff");
@@ -612,30 +647,7 @@ async function startServer() {
     console.log(`FriendCheck server listening on http://${host}:${port}`);
   });
 
-  // Opportunistic retention worker: run at startup and hourly while an instance
-  // is alive. Each pass deletes at most 100 rows; restore eligibility is enforced
-  // by deleted_at in the restore transaction, independent of this timer.
-  const runExpiredQuizPurge = async () => {
-    try {
-      const deleted = await purgeExpiredDeletedQuizzes();
-      if (deleted > 0) {
-        console.log(
-          `Permanently deleted ${deleted} expired FriendCheck quiz(es) in this cleanup batch.`,
-        );
-      }
-    } catch (error) {
-      console.error(
-        "Expired quiz cleanup failed; it will retry on the next pass:",
-        error,
-      );
-    }
-  };
-  void runExpiredQuizPurge();
-  const retentionTimer = setInterval(
-    () => void runExpiredQuizPurge(),
-    60 * 60 * 1000,
-  );
-  retentionTimer.unref();
+
 }
 
 startServer().catch((err) => {
