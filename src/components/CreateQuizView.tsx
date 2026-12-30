@@ -1,8 +1,11 @@
-import { useState } from 'react';
-import { ArrowLeft, Check, Lock, Plus, Trash2 } from 'lucide-react';
-import type { Quiz, QuizCategory, QuizQuestion } from '../types';
-import { QUESTION_BANK, QUIZ_CATEGORIES } from '../data/starterQuizzes';
-import type { CreateQuizRequestPayload, UpdateQuizRequestPayload } from '../utils/api';
+import { useState } from "react";
+import { ArrowLeft, Check, Lock, Plus, Trash2 } from "lucide-react";
+import type { Quiz, QuizCategory, QuizQuestion } from "../types";
+import { QUESTION_BANK, QUIZ_CATEGORIES } from "../data/starterQuizzes";
+import type {
+  CreateQuizRequestPayload,
+  UpdateQuizRequestPayload,
+} from "../utils/api";
 
 const DEFAULT_QUESTION_COUNT = 5;
 const MAX_QUESTIONS = 10;
@@ -17,20 +20,20 @@ interface CreateQuizViewProps {
   onCancel: () => void;
 }
 
-const COVER_KEYS: Array<NonNullable<Quiz['coverKey']>> = [
-  'hero',
-  'weekend',
-  'music',
-  'food',
+const COVER_KEYS: Array<NonNullable<Quiz["coverKey"]>> = [
+  "hero",
+  "weekend",
+  "music",
+  "food",
 ];
 
 function createBlankQuestion(): QuizQuestion {
   return {
     id: `q-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-    prompt: '',
-    options: ['', '', '', ''],
+    prompt: "",
+    options: ["", "", "", ""],
     correctIndex: 0,
-    note: '',
+    note: "",
   };
 }
 
@@ -38,17 +41,19 @@ function createInitialQuestions(editingQuiz: Quiz | null): QuizQuestion[] {
   if (editingQuiz && editingQuiz.questions.length > 0) {
     return editingQuiz.questions.map((q) => {
       const padded = [...q.options];
-      while (padded.length < 4) padded.push('');
+      while (padded.length < 4) padded.push("");
       return {
         id: q.id,
         prompt: q.prompt,
         options: padded.slice(0, 4),
         correctIndex: q.correctIndex ?? 0,
-        note: q.note ?? '',
+        note: q.note ?? "",
       };
     });
   }
-  return Array.from({ length: DEFAULT_QUESTION_COUNT }, () => createBlankQuestion());
+  return Array.from({ length: DEFAULT_QUESTION_COUNT }, () =>
+    createBlankQuestion(),
+  );
 }
 
 export function CreateQuizView({
@@ -61,15 +66,19 @@ export function CreateQuizView({
   onCancel,
 }: CreateQuizViewProps) {
   const isLocked = Boolean(editingQuiz?.isLocked);
-  const [title, setTitle] = useState(editingQuiz?.title ?? '');
-  const [description, setDescription] = useState(editingQuiz?.description ?? '');
+  const [title, setTitle] = useState(editingQuiz?.title ?? "");
+  const [description, setDescription] = useState(
+    editingQuiz?.description ?? "",
+  );
   const [creatorName, setCreatorName] = useState(
     editingQuiz?.creatorName ?? defaultCreatorName,
   );
   const [category, setCategory] = useState<QuizCategory>(
-    editingQuiz?.category ?? 'Friendship',
+    editingQuiz?.category ?? "Friendship",
   );
-  const [isPublic, setIsPublic] = useState<boolean>(editingQuiz?.isPublic ?? false);
+  const [isPublic, setIsPublic] = useState<boolean>(
+    editingQuiz?.isPublic ?? false,
+  );
   const [questions, setQuestions] = useState<QuizQuestion[]>(() =>
     createInitialQuestions(editingQuiz),
   );
@@ -101,7 +110,7 @@ export function CreateQuizView({
     setQuestions((prev) => [...prev, createBlankQuestion()]);
   };
 
-  const addFromBank = (bankItem: Omit<QuizQuestion, 'id'>) => {
+  const addFromBank = (bankItem: Omit<QuizQuestion, "id">) => {
     if (isLocked || atQuestionCap) return;
     setQuestions((prev) => {
       if (prev.length >= MAX_QUESTIONS) return prev;
@@ -114,7 +123,7 @@ export function CreateQuizView({
         prompt: bankItem.prompt,
         options: [...bankItem.options],
         correctIndex: bankItem.correctIndex ?? 0,
-        note: bankItem.note ?? '',
+        note: bankItem.note ?? "",
       };
       if (emptyIndex !== -1) {
         return prev.map((q, idx) => (idx === emptyIndex ? nextQuestion : q));
@@ -129,7 +138,7 @@ export function CreateQuizView({
   };
 
   const validateQuestions = () => {
-    const cleanedQuestions: CreateQuizRequestPayload['questions'] = [];
+    const cleanedQuestions: CreateQuizRequestPayload["questions"] = [];
     for (let i = 0; i < questions.length; i += 1) {
       const q = questions[i];
       const prompt = q.prompt.trim();
@@ -142,14 +151,18 @@ export function CreateQuizView({
         return null;
       }
       if (nonEmptyOptions.length < 2) {
-        setValidationError(`Question ${i + 1} needs at least two answer choices.`);
+        setValidationError(
+          `Question ${i + 1} needs at least two answer choices.`,
+        );
         return null;
       }
       const mappedCorrect = nonEmptyOptions.findIndex(
         (item) => item.originalIndex === (q.correctIndex ?? 0),
       );
       if (mappedCorrect === -1) {
-        setValidationError(`Select a filled-in correct answer for question ${i + 1}.`);
+        setValidationError(
+          `Select a filled-in correct answer for question ${i + 1}.`,
+        );
         return null;
       }
 
@@ -166,9 +179,9 @@ export function CreateQuizView({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const cleanTitle = title.trim();
-    const cleanCreator = creatorName.trim() || 'Anonymous';
+    const cleanCreator = creatorName.trim() || "Anonymous";
     if (!cleanTitle) {
-      setValidationError('Give your quiz a title before saving.');
+      setValidationError("Give your quiz a title before saving.");
       return;
     }
 
@@ -203,12 +216,15 @@ export function CreateQuizView({
     if (!cleanedQuestions) return;
     setValidationError(null);
 
-    const coverByCategory: Record<QuizCategory, NonNullable<Quiz['coverKey']>> = {
-      Friendship: 'hero',
-      Habits: 'weekend',
-      Music: 'music',
-      Food: 'food',
-      'Pop Culture': COVER_KEYS[cleanedQuestions.length % COVER_KEYS.length],
+    const coverByCategory: Record<
+      QuizCategory,
+      NonNullable<Quiz["coverKey"]>
+    > = {
+      Friendship: "hero",
+      Habits: "weekend",
+      Music: "music",
+      Food: "food",
+      "Pop Culture": COVER_KEYS[cleanedQuestions.length % COVER_KEYS.length],
     };
 
     onCreateQuiz({
@@ -217,7 +233,7 @@ export function CreateQuizView({
       category,
       creatorName: cleanCreator,
       coverKey: coverByCategory[category],
-      locale: 'en',
+      locale: "en",
       isPublic,
       questions: cleanedQuestions,
     });
@@ -241,12 +257,12 @@ export function CreateQuizView({
       <form onSubmit={handleSubmit} className="space-y-8">
         <div>
           <h1 className="font-display text-3xl font-bold tracking-tight text-[var(--color-ink)]">
-            {editingQuiz ? 'Edit Quiz' : 'Create a New Quiz'}
+            {editingQuiz ? "Edit Quiz" : "Create a New Quiz"}
           </h1>
           <p className="mt-1.5 text-sm text-[var(--color-muted)] sm:text-base">
             {editingQuiz
-              ? 'Update your quiz details. Questions stay editable only until the first friend submits.'
-              : 'Starts with 5 questions (up to 10 max). Mark the right answers and publish a private share link.'}
+              ? "Update your quiz details. Questions stay editable only until the first friend submits."
+              : "Starts with 5 questions (up to 10 max). Mark the right answers and publish a private share link."}
           </p>
         </div>
 
@@ -338,10 +354,13 @@ export function CreateQuizView({
               className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--color-cobalt)]"
             />
             <span className="text-sm leading-snug text-[var(--color-ink)]">
-              <span className="font-medium">List this quiz publicly on Discover</span>
+              <span className="font-medium">
+                List this quiz publicly on Discover
+              </span>
               <span className="mt-0.5 block text-xs text-[var(--color-muted)]">
-                Off by default. When unchecked, only people with your share link can open it.
-                It will always stay in your private My Quizzes list.
+                Off by default. When unchecked, only people with your share link
+                can open it. It will always stay in your private My Quizzes
+                list.
               </span>
             </span>
           </label>
@@ -366,18 +385,21 @@ export function CreateQuizView({
                 className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--color-hairline)] bg-[var(--color-surface)] px-3.5 py-2 text-xs font-semibold text-[var(--color-ink)] transition-colors hover:border-[#cfcfc7] disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                {atQuestionCap ? 'Maximum 10 reached' : 'Add Question'}
+                {atQuestionCap ? "Maximum 10 reached" : "Add Question"}
               </button>
             )}
           </div>
 
           {isLocked && (
             <div className="flex items-start gap-2.5 rounded-xl border border-[var(--color-hairline)] bg-[var(--color-paper)] px-4 py-3 text-sm text-[var(--color-muted)]">
-              <Lock className="mt-0.5 h-4 w-4 shrink-0 text-[var(--color-ink)]" aria-hidden="true" />
+              <Lock
+                className="mt-0.5 h-4 w-4 shrink-0 text-[var(--color-ink)]"
+                aria-hidden="true"
+              />
               <span>
-                Questions and answer keys are locked because at least one friend has already
-                submitted answers. You can still update the title, description, creator name,
-                and category above.
+                Questions and answer keys are locked because at least one friend
+                has already submitted answers. You can still update the title,
+                description, creator name, and category above.
               </span>
             </div>
           )}
@@ -387,7 +409,7 @@ export function CreateQuizView({
               <div
                 key={question.id}
                 className={`rounded-xl border border-[var(--color-hairline)] bg-[var(--color-surface)] p-5 sm:p-6 ${
-                  isLocked ? 'opacity-80' : ''
+                  isLocked ? "opacity-80" : ""
                 }`}
               >
                 <div className="flex items-center justify-between gap-3">
@@ -411,41 +433,55 @@ export function CreateQuizView({
                   aria-label={`Question ${qIndex + 1} prompt`}
                   disabled={isLocked}
                   value={question.prompt}
-                  onChange={(e) => updateQuestion(qIndex, { prompt: e.target.value })}
+                  onChange={(e) =>
+                    updateQuestion(qIndex, { prompt: e.target.value })
+                  }
                   placeholder="Write your question..."
                   maxLength={140}
                   className="mt-2.5 w-full rounded-lg border border-[var(--color-hairline)] bg-[var(--color-paper)] px-3.5 py-2.5 text-sm font-medium text-[var(--color-ink)] placeholder:text-[#8c8c85] focus:border-[var(--color-cobalt)] focus:bg-white focus:outline-none disabled:cursor-not-allowed"
                 />
 
                 <p className="mt-4 text-xs text-[var(--color-muted)]">
-                  Answer choices (click the button on the left to mark the correct answer)
+                  Answer choices (click the button on the left to mark the
+                  correct answer)
                 </p>
 
                 <div className="mt-2 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                   {question.options.map((opt, optIndex) => {
                     const isCorrect = (question.correctIndex ?? 0) === optIndex;
                     return (
-                      <div key={`${question.id}-opt-${optIndex}`} className="flex items-center gap-2">
+                      <div
+                        key={`${question.id}-opt-${optIndex}`}
+                        className="flex items-center gap-2"
+                      >
                         <button
                           type="button"
                           disabled={isLocked}
                           aria-label={`Mark option ${optIndex + 1} as correct`}
-                          onClick={() => updateQuestion(qIndex, { correctIndex: optIndex })}
+                          onClick={() =>
+                            updateQuestion(qIndex, { correctIndex: optIndex })
+                          }
                           className={`inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg border text-xs font-semibold transition-colors disabled:cursor-not-allowed ${
                             isCorrect
-                              ? 'border-[var(--color-emerald-ink)] bg-[var(--color-emerald-soft)] text-[var(--color-emerald-ink)]'
-                              : 'border-[var(--color-hairline)] bg-[var(--color-paper)] text-[var(--color-muted)] hover:border-[#b9b9b0]'
+                              ? "border-[var(--color-emerald-ink)] bg-[var(--color-emerald-soft)] text-[var(--color-emerald-ink)]"
+                              : "border-[var(--color-hairline)] bg-[var(--color-paper)] text-[var(--color-muted)] hover:border-[#b9b9b0]"
                           }`}
                         >
-                          {isCorrect ? <Check className="h-4 w-4" aria-hidden="true" /> : optIndex + 1}
+                          {isCorrect ? (
+                            <Check className="h-4 w-4" aria-hidden="true" />
+                          ) : (
+                            optIndex + 1
+                          )}
                         </button>
                         <input
                           type="text"
                           aria-label={`Question ${qIndex + 1} option ${optIndex + 1}`}
                           disabled={isLocked}
                           value={opt}
-                          onChange={(e) => updateOption(qIndex, optIndex, e.target.value)}
-                          placeholder={`Option ${optIndex + 1}${optIndex >= 2 ? ' (optional)' : ''}`}
+                          onChange={(e) =>
+                            updateOption(qIndex, optIndex, e.target.value)
+                          }
+                          placeholder={`Option ${optIndex + 1}${optIndex >= 2 ? " (optional)" : ""}`}
                           maxLength={80}
                           className="w-full rounded-lg border border-[var(--color-hairline)] bg-[var(--color-paper)] px-3 py-2 text-sm text-[var(--color-ink)] placeholder:text-[#8c8c85] focus:border-[var(--color-cobalt)] focus:bg-white focus:outline-none disabled:cursor-not-allowed"
                         />
@@ -458,8 +494,10 @@ export function CreateQuizView({
                   type="text"
                   aria-label={`Question ${qIndex + 1} optional note`}
                   disabled={isLocked}
-                  value={question.note ?? ''}
-                  onChange={(e) => updateQuestion(qIndex, { note: e.target.value })}
+                  value={question.note ?? ""}
+                  onChange={(e) =>
+                    updateQuestion(qIndex, { note: e.target.value })
+                  }
                   placeholder="Optional note revealed only after friends submit"
                   maxLength={140}
                   className="mt-3 w-full rounded-lg border border-[var(--color-hairline)] bg-transparent px-3.5 py-2 text-xs text-[var(--color-ink)] placeholder:text-[#8c8c85] focus:border-[var(--color-cobalt)] focus:bg-white focus:outline-none disabled:cursor-not-allowed"
@@ -481,13 +519,20 @@ export function CreateQuizView({
                   type="button"
                   disabled={
                     atQuestionCap &&
-                    !questions.some((q) => !q.prompt.trim() && q.options.every((opt) => !opt.trim()))
+                    !questions.some(
+                      (q) =>
+                        !q.prompt.trim() &&
+                        q.options.every((opt) => !opt.trim()),
+                    )
                   }
                   onClick={() => addFromBank(item)}
                   className="flex cursor-pointer items-center justify-between gap-2 rounded-lg border border-[var(--color-hairline)] bg-[var(--color-surface)] px-3.5 py-2.5 text-left text-xs font-medium text-[var(--color-ink)] transition-colors hover:border-[#cfcfc7] disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   <span className="truncate">{item.prompt}</span>
-                  <Plus className="h-3.5 w-3.5 shrink-0 text-[var(--color-cobalt)]" aria-hidden="true" />
+                  <Plus
+                    className="h-3.5 w-3.5 shrink-0 text-[var(--color-cobalt)]"
+                    aria-hidden="true"
+                  />
                 </button>
               ))}
             </div>
@@ -518,10 +563,10 @@ export function CreateQuizView({
             className="cursor-pointer rounded-lg bg-[var(--color-cobalt)] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[var(--color-cobalt-hover)] disabled:cursor-not-allowed disabled:opacity-60"
           >
             {isSaving
-              ? 'Saving...'
+              ? "Saving..."
               : editingQuiz
-                ? 'Save Changes'
-                : 'Publish & Get Recovery Code'}
+                ? "Save Changes"
+                : "Publish & Get Recovery Code"}
           </button>
         </div>
       </form>
