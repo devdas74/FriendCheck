@@ -373,6 +373,21 @@ export function App() {
     }
   };
 
+  const handleParticipantPageChange = async (page: number) => {
+    const slug = activeDashboard?.quiz.slug;
+    if (!slug) return;
+
+    setIsDashboardBusy(true);
+    try {
+      const dashboard = await apiGetCreatorDashboard(slug, page);
+      setActiveDashboard(dashboard);
+    } catch (err) {
+      showToast(err instanceof ApiError ? err.message : 'Could not load participants.');
+    } finally {
+      setIsDashboardBusy(false);
+    }
+  };
+
   const handleLogoutQuiz = async (quiz: Quiz) => {
     if (!quiz.slug) return;
     setIsDashboardBusy(true);
@@ -509,6 +524,7 @@ export function App() {
             onTogglePublic={(q) => void handleTogglePublic(q)}
             onDelete={(q) => void handleDeleteQuiz(q)}
             onLogout={(q) => void handleLogoutQuiz(q)}
+            onParticipantPageChange={(page) => void handleParticipantPageChange(page)}
           />
         )}
 
