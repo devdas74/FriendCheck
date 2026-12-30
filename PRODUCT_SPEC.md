@@ -17,6 +17,7 @@ Initial audience: India. English is the initial language; the product should be 
 ## 2. Core user journeys
 
 ### 2.1 Creator journey
+
 1. Open FriendCheck and choose to create a quiz.
 2. Choose ready-made questions, write custom questions, or mix both.
 3. Set the quiz title and a personalised welcome message.
@@ -29,6 +30,7 @@ Initial audience: India. English is the initial language; the product should be 
 Creators should not need an account for the MVP.
 
 ### 2.2 Participant journey
+
 1. Open a shared quiz link.
 2. See a personalised welcome page, for example, “How well do you know Rahul?”
 3. Tap Start Quiz and answer the questions.
@@ -43,6 +45,7 @@ Participants should not need to register or provide an email address.
 ## 3. MVP requirements
 
 ### Quiz creation
+
 - Support ready-made questions and custom questions.
 - Allow creators to mix ready-made and custom questions in one quiz.
 - Default quiz length: 5 questions.
@@ -52,6 +55,7 @@ Participants should not need to register or provide an email address.
 - Keep the creation flow usable on a phone.
 
 ### Publishing and availability
+
 - Every published quiz receives a hard-to-guess shareable link.
 - Quizzes do not expire automatically. Links remain active indefinitely by default.
 - Creators can manually close a quiz.
@@ -61,12 +65,14 @@ Participants should not need to register or provide an email address.
 - Keep deleted quiz data recoverable with the original recovery code for 30 days. After the window, permanently delete the quiz and linked participant records from the live database.
 
 ### Editing and fairness
+
 - Creators may edit presentation details such as the title and welcome text after publishing.
 - Once the first participant has submitted, questions and answer keys are locked. This protects fairness and prevents retroactive score changes.
 - Before the first submission, creators may edit questions and answers.
 - Clearly explain the lock to creators before they publish.
 
 ### Participant identity and attempts
+
 - Nickname is optional.
 - If no nickname is supplied, generate a friendly guest name.
 - Enforce reasonable nickname length limits and basic abuse filtering.
@@ -76,6 +82,7 @@ Participants should not need to register or provide an email address.
 - Do not require a participant account.
 
 ### Results
+
 - After submission, show the participant their score and correct answers immediately.
 - Do not expose correct answer keys to participants before submission.
 - Creator dashboard is private and must show:
@@ -85,6 +92,7 @@ Participants should not need to register or provide an email address.
 - Public quiz pages must never expose creator-only dashboard data or private answer keys.
 
 ### Sharing and growth loop
+
 - Generate a shareable score card after a participant completes a quiz.
 - Score card should link to the same quiz.
 - Example challenge: “I scored 8/10 on Rahul’s quiz. Think you know Rahul better?”
@@ -109,6 +117,7 @@ Participants should not need to register or provide an email address.
 Collect the minimum data needed to operate the quiz. Do not require real names, phone numbers, or email addresses from participants.
 
 The implementation must:
+
 - Keep answer keys and creator credentials private.
 - Validate submissions and calculate scores in a trusted environment; do not trust client-calculated scores.
 - Prevent unauthorised access to creator dashboards and participant details.
@@ -125,6 +134,7 @@ The product is social and user-generated. Plan for spam, abusive quiz titles/que
 ## 6. Monetization — hypotheses only
 
 Potential future paid features:
+
 - Premium visual themes.
 - Specialised question packs.
 - Additional quiz customization.
@@ -148,6 +158,7 @@ Do not implement payment processing in the MVP. First validate that people creat
 ## 8. Product success signals
 
 Measure whether the core loop works before expanding features:
+
 - Visitors who start quiz creation.
 - Quiz creation completion rate.
 - Published quizzes that receive at least one participant.
@@ -162,6 +173,7 @@ Use privacy-conscious aggregate metrics. Do not make success depend on collectin
 ## 9. Open decisions
 
 These must be resolved through product/technical investigation rather than silently assumed:
+
 - Whether to add stronger identity or reporting-based abuse moderation beyond the MVP's baseline server-side language filter.
 - Exact backup retention and erasure schedule, which must be confirmed from hosting configuration before making stronger deletion claims.
 - Whether Hindi launches with English or follows after initial validation.
