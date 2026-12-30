@@ -1,18 +1,18 @@
 import { z } from 'zod';
 
 const DISALLOWED_CONTENT_PATTERNS = [
-  /\\b(?:fuck|fucking|motherfucker)\\b/i,
-  /\\b(?:shit|bullshit)\\b/i,
-  /\\b(?:bitch|bitches)\\b/i,
-  /\\b(?:asshole|dickhead)\\b/i,
-  /\\b(?:kill yourself|go die|kys)\\b/i,
+  /\b(?:fuck|fucking|motherfucker)\b/i,
+  /\b(?:shit|bullshit)\b/i,
+  /\b(?:bitch|bitches)\b/i,
+  /\b(?:asshole|dickhead)\b/i,
+  /\b(?:kill yourself|go die|kys)\b/i,
 ];
 
 export function isAcceptableUserContent(value: string): boolean {
   const normalized = value
     .normalize('NFKC')
-    .replace(/[\\u200B-\\u200F\\u202A-\\u202E\\u2060\\uFEFF]/g, '')
-    .replace(/(.)\\1{4,}/gu, '$1$1');
+    .replace(/[\u200B-\u200F\u202A-\u202E\u2060\uFEFF]/g, '')
+    .replace(/(.)\1{4,}/gu, '$1$1');
   return !DISALLOWED_CONTENT_PATTERNS.some((pattern) => pattern.test(normalized));
 }
 
