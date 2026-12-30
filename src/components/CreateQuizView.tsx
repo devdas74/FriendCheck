@@ -83,7 +83,8 @@ export function CreateQuizView({
     createInitialQuestions(editingQuiz),
   );
   const [validationError, setValidationError] = useState<string | null>(null);
-  const [pendingPayload, setPendingPayload] = useState<CreateQuizRequestPayload | null>(null);
+  const [pendingPayload, setPendingPayload] =
+    useState<CreateQuizRequestPayload | null>(null);
   const [showPreview, setShowPreview] = useState(false);
 
   const atQuestionCap = questions.length >= MAX_QUESTIONS;
@@ -263,7 +264,8 @@ export function CreateQuizView({
             Preview your quiz
           </h1>
           <p className="mt-1.5 text-sm text-[var(--color-muted)]">
-            Check the presentation and answer key. Nothing has been published and no recovery code has been created.
+            Check the presentation and answer key. Nothing has been published
+            and no recovery code has been created.
           </p>
         </div>
 
@@ -280,7 +282,9 @@ export function CreateQuizView({
             </p>
           )}
           <p className="text-xs text-[var(--color-muted)]">
-            {pendingPayload.isPublic ? "Will be listed on Discover" : "Private link only"}
+            {pendingPayload.isPublic
+              ? "Will be listed on Discover"
+              : "Private link only"}
           </p>
         </section>
 
@@ -292,7 +296,9 @@ export function CreateQuizView({
             <p className="text-xs font-semibold text-[var(--color-muted)]">
               Question {index + 1} of {pendingPayload.questions.length}
             </p>
-            <h3 className="font-semibold text-[var(--color-ink)]">{question.prompt}</h3>
+            <h3 className="font-semibold text-[var(--color-ink)]">
+              {question.prompt}
+            </h3>
             <ol className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               {question.options.map((option, optionIndex) => (
                 <li
@@ -307,13 +313,18 @@ export function CreateQuizView({
               ))}
             </ol>
             {question.note && (
-              <p className="text-xs text-[var(--color-muted)]">After-submission note: {question.note}</p>
+              <p className="text-xs text-[var(--color-muted)]">
+                After-submission note: {question.note}
+              </p>
             )}
           </section>
         ))}
 
         {displayedError && (
-          <p role="alert" className="rounded-lg border border-[var(--color-crimson-ink)]/30 bg-[var(--color-crimson-soft)] px-4 py-3 text-sm font-medium text-[var(--color-crimson-ink)]">
+          <p
+            role="alert"
+            className="rounded-lg border border-[var(--color-crimson-ink)]/30 bg-[var(--color-crimson-soft)] px-4 py-3 text-sm font-medium text-[var(--color-crimson-ink)]"
+          >
             {displayedError}
           </p>
         )}
