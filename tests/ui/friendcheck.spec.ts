@@ -6,8 +6,17 @@ test("creator and participant journeys work on desktop and mobile", async ({
   const pageErrors: string[] = [];
   const consoleErrors: string[] = [];
   const apiFailures: string[] = [];
+  let createQuizRequests = 0;
   const appOrigin = "http://127.0.0.1:3000";
 
+  page.on("request", (request) => {
+    if (
+      request.url().includes("/api/quizzes") &&
+      request.method() === "POST"
+    ) {
+      createQuizRequests += 1;
+    }
+  });
   page.on("pageerror", (error) => pageErrors.push(error.message));
   page.on("console", (message) => {
     if (
@@ -83,7 +92,9 @@ test("creator and participant journeys work on desktop and mobile", async ({
     page.getByRole("button", { name: "Confirm & Publish" }),
   ).toBeVisible();
   await expect(page.getByTestId("recovery-code-value")).toHaveCount(0);
+  expect(createQuizRequests).toBe(0);
   await page.getByRole("button", { name: "Confirm & Publish" }).click();
+  await expect.poll(() => createQuizRequests).toBe(1);
 
   await expect(page.getByTestId("recovery-code-value")).toHaveText(
     /^FC-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/,
