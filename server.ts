@@ -5,6 +5,7 @@ import express, {
 } from "express";
 import cookieParser from "cookie-parser";
 import path from "node:path";
+import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { verifyDatabaseHealth } from "./src/db/index.ts";
 import {
@@ -31,6 +32,8 @@ import {
   getPublicQuizLeaderboard,
   listCreatorQuizzes,
   listPublicQuizzes,
+  listIndexablePublicQuizzes,
+  getPublicQuizSeoMetadata,
   revokeAllCreatorSessions,
   revokeCreatorSessionForSlug,
   restoreDeletedQuizWithRecoveryCode,
@@ -40,6 +43,12 @@ import {
   submitQuizAttempt,
   updateQuizAsCreator,
 } from "./src/server/quizService.ts";
+import {
+  buildSitemapXml,
+  renderNoIndexHtml,
+  renderQuizSeoHtml,
+  STATIC_SEO_PATHS,
+} from "./src/server/seo.ts";
 import {
   createQuizSchema,
   creatorSessionSchema,
@@ -614,6 +623,67 @@ async function startServer() {
       }
     },
   );
+
+  // SEO endpoints run before static assets and the SPA catch-all.
+  const seoTemplatePath = isProd
+    ? path.resolve(__dirname, "dist/index.html")
+    : path.resolve(__dirname, "index.html");
+
+  app.get("/sitemap.xml", async (_req, res) => {
+    try {
+      const publicQuizzes = await listIndexablePublicQuizzes();
+      const entries = [
+        ...STATIC_SEO_PATHS.map((pagePath) => ({ path: pagePath })),
+        ...publicQuizzes.map((quiz) => ({
+          path: "/quizzes/" + encodeURIComponent(quiz.slug) + "/",
+          lastModified: quiz.updatedAt,
+        })),
+      ];
+      res.type("application/xml").send(buildSitemapXml(entries));
+    } catch (error) {
+      console.error("Sitemap generation failed:", error);
+      res.status(503).type("text/plain").send("Sitemap temporarily unavailable.");
+    }
+  });
+
+  app.get("/quizzes/:slug", async (req, res) => {
+    const slug = parseSlugOrRespond(req, res);
+    if (!slug) return;
+    try {
+      const quiz = await getPublicQuizSeoMetadata(slug);
+      if (!quiz) {
+        res.status(404).type("text/plain").send("Quiz not found.");
+        return;
+      }
+      const template = await readFile(seoTemplatePath, "utf8");
+      res.type("html").send(renderQuizSeoHtml(template, quiz));
+    } catch (error) {
+      console.error("Quiz SEO page rendering failed:", error);
+      res.status(503).type("text/plain").send("Quiz page temporarily unavailable.");
+    }
+  });
+
+  // Keep legacy query links working, but never index private or deleted quizzes.
+  app.get("/", async (req, res, next) => {
+    const rawSlug = req.query["quiz"];
+    if (typeof rawSlug !== "string") {
+      next();
+      return;
+    }
+    try {
+      const parsed = slugParamSchema.safeParse(rawSlug);
+      const quiz = parsed.success
+        ? await getPublicQuizSeoMetadata(parsed.data)
+        : null;
+      const template = await readFile(seoTemplatePath, "utf8");
+      res.type("html").send(
+        quiz ? renderQuizSeoHtml(template, quiz) : renderNoIndexHtml(template),
+      );
+    } catch (error) {
+      console.error("Legacy quiz SEO rendering failed:", error);
+      res.status(503).type("text/plain").send("Quiz page temporarily unavailable.");
+    }
+  });
 
   // Unknown API route JSON 404 (never fall through to SPA index.html)
   app.use("/api", (_req, res) => {
