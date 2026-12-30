@@ -137,7 +137,7 @@ export function LeaderboardView({
               <button
                 type="button"
                 onClick={() => onPlayQuiz(activeQuiz)}
-                className="mt-6 inline-flex cursor-pointer items-center gap-2 rounded-lg bg-[var(--color-cobalt)] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[var(--color-cobalt-hover)]"
+                className="mt-6 inline-flex cursor-pointer items-center gap-2 rounded-lg bg-[var(--color-cobalt)] px-5 py-2.5 text-sm font-semibold text-[var(--color-on-cobalt)] transition-colors hover:bg-[var(--color-cobalt-hover)]"
               >
                 Play {activeQuiz.title}
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -195,7 +195,7 @@ export function LeaderboardView({
             <button
               type="button"
               onClick={() => onPlayQuiz(activeQuiz)}
-              className="mt-6 inline-flex cursor-pointer items-center gap-2 rounded-lg bg-[var(--color-cobalt)] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[var(--color-cobalt-hover)]"
+              className="mt-6 inline-flex cursor-pointer items-center gap-2 rounded-lg bg-[var(--color-cobalt)] px-5 py-2.5 text-sm font-semibold text-[var(--color-on-cobalt)] transition-colors hover:bg-[var(--color-cobalt-hover)]"
             >
               Play {activeQuiz.title}
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
