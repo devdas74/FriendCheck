@@ -11,6 +11,7 @@ import {
   apiListPublicQuizzes,
   apiLogoutAllMyQuizzes,
   apiLogoutCreatorQuiz,
+  apiRestoreDeletedQuiz,
   apiUnlockCreatorSession,
   apiUpdateQuiz,
   type CreateQuizRequestPayload,
@@ -289,6 +290,17 @@ export function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const handleRestoreDeletedQuiz = async (slug: string, recoveryCode: string) => {
+    await apiRestoreDeletedQuiz(slug, recoveryCode);
+    const dashboard = await apiGetCreatorDashboard(slug);
+    await refreshMyQuizzes();
+    void refreshPublicQuizzes();
+    setActiveDashboard(dashboard);
+    setActiveView('dashboard');
+    showToast('Quiz restored privately and closed. Reopen it when ready.');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   const handleUpdateQuiz = async (slug: string, payload: UpdateQuizRequestPayload) => {
     setIsSavingQuiz(true);
     setCreateError(null);
@@ -365,7 +377,7 @@ export function App() {
       setMyQuizzes((prev) => prev.filter((item) => item.slug !== quiz.slug));
       setPublicQuizzes((prev) => prev.filter((item) => item.slug !== quiz.slug));
       setActiveView('library');
-      showToast('Quiz deleted');
+      showToast('Quiz deleted. It can be restored with its recovery code for 30 days.');
     } catch (err) {
       showToast(err instanceof ApiError ? err.message : 'Could not delete quiz.');
     } finally {
@@ -508,6 +520,7 @@ export function App() {
             onManage={(q) => void handleOpenDashboard(q)}
             onPlay={(q) => void handlePlayQuiz(q)}
             onUnlockAndManage={handleUnlockAndManage}
+            onRestoreDeleted={handleRestoreDeletedQuiz}
             onSignOutAll={() => void handleSignOutAll()}
             onCopyLink={handleCopyLink}
           />
