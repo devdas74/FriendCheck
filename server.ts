@@ -411,7 +411,7 @@ async function startServer() {
     const rawPage = req.query['page'];
     let page = 1;
     if (rawPage !== undefined) {
-      if (typeof rawPage !== 'string' || !/^\\d+$/.test(rawPage)) {
+      if (typeof rawPage !== 'string' || !/^[0-9]+$/.test(rawPage)) {
         res.status(400).json({ error: 'Invalid participant page.' });
         return;
       }
