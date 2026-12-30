@@ -155,30 +155,31 @@ export function createPersistentRateLimiter(options: {
 }
 
 export function verifySameOrigin(req: Request, res: Response, next: NextFunction): void {
-  const origin = req.headers.origin;
-  if (!origin) {
-    next();
+  // Browser state-changing requests must carry Origin. Referer is accepted only
+  // as a same-origin fallback for older browser clients.
+  const candidate = req.headers.origin || req.headers.referer;
+  const requestHost = req.get('host');
+
+  if (!candidate || !requestHost) {
+    res.status(403).json({ error: 'A same-origin browser request is required.' });
     return;
   }
 
   try {
-    const originHost = new URL(origin).host;
-    const expectedHost = req.get('host');
-    const forwardedHost = req.headers['x-forwarded-host'];
-    const trustedForwarded =
-      typeof forwardedHost === 'string' && forwardedHost.trim()
-        ? forwardedHost.split(',')[0].trim()
-        : null;
+    const candidateUrl = new URL(candidate);
+    const expectedUrl = new URL(`${req.protocol}://${requestHost}`);
 
     if (
-      (expectedHost && originHost === expectedHost) ||
-      (trustedForwarded && originHost === trustedForwarded)
+      (candidateUrl.protocol === 'http:' || candidateUrl.protocol === 'https:') &&
+      !candidateUrl.username &&
+      !candidateUrl.password &&
+      candidateUrl.origin === expectedUrl.origin
     ) {
       next();
       return;
     }
   } catch {
-    // Reject malformed Origin header
+    // Reject malformed Origin or Referer headers.
   }
 
   res.status(403).json({ error: 'Cross-origin request rejected.' });
