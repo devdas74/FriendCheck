@@ -3,6 +3,7 @@
   "appId": "1:696955703731:web:e378b01a6f30541488fbc6",
   "apiKey": "AIzaSyCdUgnXSlgpuSkxuk9ImqhVxL6rZA4AurI",
   "authDomain": "cohesive-chain-l2w8r.firebaseapp.com",
+  "firestoreDatabaseId": "ai-studio-friendcheck-c1739b07-fda9-4acd-943b-7b4121bf2980",
   "storageBucket": "cohesive-chain-l2w8r.firebasestorage.app",
   "messagingSenderId": "696955703731",
   "measurementId": "",
