@@ -1,11 +1,19 @@
-name: Deploy Production (Manual Gate)
+name: Production Build and Deploy (Manual Gate)
 
 on:
   workflow_dispatch:
     inputs:
-      confirm_deploy:
-        description: 'Type DEPLOY to confirm manual Cloudflare Pages production deployment'
+      operation:
+        description: 'Choose validation only, or validate and deploy to production'
         required: true
+        type: choice
+        options:
+          - validate
+          - deploy
+        default: validate
+      confirm_deploy:
+        description: 'For deployment only, type DEPLOY exactly. Leave blank for validation.'
+        required: false
         type: string
       project_name:
         description: 'Cloudflare Pages project name'
@@ -26,8 +34,8 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  deploy:
-    if: inputs.confirm_deploy == 'DEPLOY'
+  validate-and-optionally-deploy:
+    if: inputs.operation == 'validate' || inputs.operation == 'deploy'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
@@ -50,14 +58,23 @@ jobs:
         with:
           bun-version: "1.4.5"
 
-      - name: Verify Cloudflare credentials exist
+      - name: Verify deployment confirmation when deployment was requested
+        if: inputs.operation == 'deploy'
+        run: |
+          if [ "${{ inputs.confirm_deploy }}" != "DEPLOY" ]; then
+            echo "ERROR: Deployment was selected, but confirm_deploy was not exactly DEPLOY. No deployment will occur."
+            exit 1
+          fi
+
+      - name: Verify Cloudflare credentials for deployment
+        if: inputs.operation == 'deploy'
         run: |
           if [ -z "${CLOUDFLARE_API_TOKEN:-}" ] || [ -z "${CLOUDFLARE_ACCOUNT_ID:-}" ]; then
             echo "ERROR: Missing CLOUDFLARE_API_TOKEN or CLOUDFLARE_ACCOUNT_ID repository secrets."
             exit 1
           fi
 
-      - name: Verify public Turnstile Site Key is configured
+      - name: Verify public Turnstile Site Key
         run: |
           SITE_KEY="$(printf '%s' "${VITE_TURNSTILE_SITE_KEY:-}" | tr -d '[:space:]')"
           if [ -z "$SITE_KEY" ]; then
@@ -74,8 +91,13 @@ jobs:
       - name: Build and verify Pages output
         run: npm run build
 
-      - name: Deploy dist to Cloudflare Pages (Direct Upload)
+      - name: Deploy dist to Cloudflare Pages
+        if: inputs.operation == 'deploy'
         run: |
           npx wrangler pages deploy dist \
             --project-name="${{ inputs.project_name }}" \
             --branch="${{ inputs.branch }}"
+
+      - name: Validation-only result
+        if: inputs.operation == 'validate'
+        run: echo "Validation passed. No Cloudflare credentials were used and no deployment was performed."
