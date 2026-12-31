@@ -1,6 +1,6 @@
 import test, { after, describe } from "node:test";
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
+import { spawnSync } from "node:child_process";
 import { INDEXNOW_KEY } from "../src/shared/indexnow.ts";
 
 const BASE_URL = process.env["TEST_BASE_URL"] || "http://127.0.0.1:3000";
@@ -8,7 +8,7 @@ const D1_DB_NAME = "friendcheck-local";
 const D1_PERSIST_DIR = ".wrangler/state";
 
 function queryD1<T extends Record<string, unknown>>(sql: string): T[] {
-  const stdout = execFileSync(
+  const result = spawnSync(
     "npx",
     [
       "wrangler",
@@ -24,7 +24,24 @@ function queryD1<T extends Record<string, unknown>>(sql: string): T[] {
     ],
     { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] },
   );
-  const parsed = JSON.parse(stdout) as Array<{ results?: T[] }>;
+
+  if (result.error || result.status !== 0) {
+    throw new Error(
+      [
+        "Wrangler D1 command failed.",
+        `Exit status: ${String(result.status)}`,
+        `Signal: ${String(result.signal)}`,
+        result.error ? `Process error: ${result.error.message}` : "",
+        `stdout:\n${result.stdout ?? ""}`,
+        `stderr:\n${result.stderr ?? ""}`,
+        `SQL:\n${sql}`,
+      ]
+        .filter(Boolean)
+        .join("\n"),
+    );
+  }
+
+  const parsed = JSON.parse(result.stdout) as Array<{ results?: T[] }>;
   return parsed[0]?.results ?? [];
 }
 
@@ -473,7 +490,19 @@ describe("FriendCheck Cloudflare Pages + D1 security & workflows", () => {
     );
     assert.equal(dupRes.res.status, 409);
 
-    // Direct SQLite trigger enforcement check on locked quiz
+    // Confirm the successful submission actually locked this quiz before
+    // testing the database-level insert guard.
+    const lockState = queryD1<{
+      is_locked: number;
+      submission_count: number;
+    }>(
+      `SELECT is_locked, submission_count FROM quizzes WHERE slug = ${sqlString(privateSlug)}`,
+    );
+    assert.equal(Number(lockState[0]?.is_locked), 1);
+    assert.ok(Number(lockState[0]?.submission_count) > 0);
+
+    // Direct SQLite trigger enforcement check on locked quiz. queryD1 includes
+    // Wrangler's complete process diagnostics when SQLite rejects the insert.
     assert.throws(
       () =>
         queryD1(
@@ -481,17 +510,13 @@ describe("FriendCheck Cloudflare Pages + D1 security & workflows", () => {
            SELECT '00000000-0000-0000-0000-000000000999', id, 99, 'Injected?', '["A","B"]', 0
            FROM quizzes WHERE slug = ${sqlString(privateSlug)}`,
         ),
-      (error: unknown) => {
-        // execFileSync stores the child process stderr on the thrown error;
-        // include it because error.message only says "Command failed".
-        const message = error instanceof Error ? error.message : String(error);
-        const stderr =
-          error && typeof error === "object" && "stderr" in error
-            ? String(error.stderr)
-            : "";
-        return /QUIZ_LOCKED/.test(`${message}\n${stderr}`);
-      },
+      /QUIZ_LOCKED/,
     );
+
+    const injectedQuestion = queryD1<{ count: number }>(
+      "SELECT COUNT(*) AS count FROM quiz_questions WHERE id = '00000000-0000-0000-0000-000000000999'",
+    );
+    assert.equal(Number(injectedQuestion[0]?.count), 0);
 
     // Own-result isolation
     const myResult = await apiFetch(
