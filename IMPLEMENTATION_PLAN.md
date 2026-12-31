@@ -93,7 +93,6 @@ Detailed evidence and acceptance criteria are in `docs/CLOUDFLARE_GEMINI_IMPLEME
 
 **Ownership:** Gemini owns these corrections. ChatGPT must not edit the same files concurrently. After Gemini pushes, ChatGPT will inspect the new diff. Manual backend/UI verification workflows will be run only after user approval because they consume GitHub Actions minutes. Production deployment, Cloudflare resource provisioning, billing and DNS remain separately gated.
 
-
 ## 8. Follow-up audit — Gemini owns all remaining corrections (2026-12-31)
 
 A fresh inspection of the pushed Development source found three remaining issues after the six-item correction pass. They are documented with evidence and acceptance criteria in section 16 of `docs/CLOUDFLARE_GEMINI_IMPLEMENTATION.md`:

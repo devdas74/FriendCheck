@@ -424,7 +424,6 @@ After pushing the correction pass to Development, Gemini must report:
 
 Do not trigger production deployment. The reviewer will inspect the correction commit and then request approval before running manual GitHub verification workflows, because those workflows consume Actions minutes.
 
-
 ## 16. Follow-up independent audit — three remaining corrections (2026-12-31)
 
 A subsequent inspection of the pushed Development source found that the prior correction-pass report overstated completion. The six items above must not be treated as accepted merely because a local report says they passed. The following three focused corrections remain required, and Gemini owns all three in one sequential correction pass:

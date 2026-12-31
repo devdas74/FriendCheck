@@ -131,7 +131,6 @@ Required outcomes:
 
 After the correction commit, provide a file-by-file report, regression tests and exact command results, lockfile/frozen-install evidence, repository-wide searches for stale origins/Firebase references, and the commit SHA. Do not deploy, provision Cloudflare resources, change DNS/nameservers, activate billing or create paid services. Manual verification workflows require user approval before triggering because they consume GitHub Actions minutes.
 
-
 ## 10. Mandatory follow-up correction pass — three findings
 
 The latest independent source audit found three remaining issues documented in section 16 of `docs/CLOUDFLARE_GEMINI_IMPLEMENTATION.md`. Gemini owns all three; ChatGPT is the independent reviewer and must not edit the same files concurrently.
