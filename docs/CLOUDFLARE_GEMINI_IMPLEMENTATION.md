@@ -323,3 +323,97 @@ Check these pages again at implementation/deployment time; provider limits and s
 ---
 
 This plan records the user's approved direction. It does not mean a Cloudflare account, database, Pages project, DNS record, production deployment or billing change has already been created.
+
+
+---
+
+## 15. Independent review findings — correction pass required (2026-12-31)
+
+The initial Gemini rewrite has been pushed to Development. The reviewer inspected the source and configuration at commit `8a7c5c70d973b202b7a35aec7341b359dd068e1d`. The implementation is substantial, but it is **not accepted as complete** until the following findings are corrected and verified.
+
+Gemini owns this focused correction pass. Do not ask ChatGPT to edit these same files while Gemini is working.
+
+### 15.1 Turnstile action must be mandatory
+
+**Observed:** `src/worker/turnstile.ts` rejects a mismatched Siteverify `action`, but a successful Siteverify response with the `action` field absent can pass the action check.
+
+**Required correction:**
+- Require `data.action === expectedAction`; missing, empty, or mismatched action must fail closed.
+- Keep hostname validation exact and fail closed when the hostname is missing or unexpected.
+- Add regression tests for missing action, empty action, wrong action, missing hostname, wrong hostname, and valid matching action/hostname.
+- Do not weaken server-side Siteverify verification or rely on client-side widget success.
+
+**Acceptance:** all invalid cases are rejected; only a valid Siteverify success with the exact expected action and configured hostname is accepted.
+
+### 15.2 Remove retired AI Studio origin from active defaults
+
+**Observed:** the retired `https://friendcheck.ai.studio` origin remains in `src/shared/seo.ts`, `wrangler.toml` default variables, and the backend verification workflow. `.env.example` does not currently provide a useful canonical production default. Preview and production Wrangler environment sections already point to `https://friendcheck.devdas74.com`.
+
+**Required correction:**
+- Make `https://friendcheck.devdas74.com` the canonical production fallback wherever a production/default origin is required.
+- Keep `http://localhost:5173` as the explicit local-development origin.
+- Ensure backend verification tests use a deliberate test origin or the intended canonical hostname, not the retired AI Studio hostname.
+- Search the entire active source, workflows and docs for `friendcheck.ai.studio`; remove stale runtime/config references. Historical notes may mention the old hostname only when clearly labelled historical.
+- Ensure sitemap, canonical metadata, robots and IndexNow URL generation use the configured origin consistently.
+
+**Acceptance:** no active build, test or deployment path emits URLs for `friendcheck.ai.studio`; local development and production origins are explicit and tested.
+
+### 15.3 Fail deployment early when the public Turnstile Site Key is missing
+
+**Observed:** `.github/workflows/deploy-production.yml` injects `VITE_TURNSTILE_SITE_KEY` from the GitHub Actions repository variable `vars.VITE_TURNSTILE_SITE_KEY`, but does not fail early when the value is empty.
+
+**Required correction:**
+- Add a pre-build validation step that fails with a clear message if `VITE_TURNSTILE_SITE_KEY` is unset or blank.
+- Keep the public Site Key as a GitHub Actions **repository variable** (not a secret is required for this public value) or another explicitly documented public build-time configuration.
+- The Turnstile **Secret Key** must remain a Cloudflare Pages/Workers secret and must never be injected into Vite, written to build output, committed, or printed in logs.
+- Document the exact variable/secret names and where each belongs.
+
+**Acceptance:** deployment cannot proceed to build/deploy when the public Site Key is missing; source and built assets contain no Turnstile Secret Key.
+
+### 15.4 Include the full D1 runtime suite in backend verification
+
+**Observed:** `tests/d1-runtime.test.ts` contains the D1 migration/runtime lifecycle, concurrency, trigger, lockout, pagination and backup/restore checks, but `.github/workflows/backend-verification.yml` does not run this file. The workflow currently runs selected worker tests and `tests/security.test.ts`.
+
+**Required correction:**
+- Add `tests/d1-runtime.test.ts` to the backend verification workflow.
+- Ensure it runs against an isolated local/test D1 database with synthetic data only.
+- Keep production D1 inaccessible to all verification workflows.
+- Update `docs/VERIFICATION.md` so its command and workflow descriptions match what CI actually runs.
+
+**Acceptance:** the manual backend workflow log visibly shows the D1 runtime suite executing and passing; no production database binding or credentials are available to the job.
+
+### 15.5 Use deterministic dependency installation in CI
+
+**Observed:** verification workflows use `npm install --no-package-lock`, while the repository has `bun.lock` and no committed `package-lock.json`. This does not provide a frozen dependency install.
+
+**Required correction:**
+- Choose one package manager and one committed lockfile as the repository's source of dependency resolution.
+- Update CI setup/install steps to use the matching frozen/immutable lockfile mode (for example, Bun with `bun install --frozen-lockfile`, if supported by the repository's Bun version).
+- Align documented local commands and CI with that package manager.
+- Do not delete or regenerate the lockfile without checking the package manifest and lockfile format/version.
+
+**Acceptance:** CI fails if the lockfile and package manifest are inconsistent and does not resolve floating dependency versions.
+
+### 15.6 Audit obsolete Firebase/AI Studio files
+
+**Observed:** `firebase-applet-config.json` and `metadata.json` remain in the repository and contain old Firebase/AI Studio environment references.
+
+**Required correction:**
+- Search all workflows, scripts, source, package scripts and tooling to determine whether either file is still consumed.
+- If not required by an active tool, remove them and any obsolete related configuration safely.
+- If a file is still required, document its consumer and remove only obsolete fields/values that are no longer valid.
+- Do not remove Google Search Console verification files or other unrelated site-verification assets.
+
+**Acceptance:** every remaining Firebase/AI Studio artifact has a documented active purpose; otherwise obsolete files/references are removed.
+
+### 15.7 Correction-pass completion report
+
+After pushing the correction pass to Development, Gemini must report:
+1. commit SHA and complete changed-file list;
+2. how each finding 15.1–15.6 was addressed, with file/line references;
+3. regression tests added and exact commands/results;
+4. lockfile/package-manager decision and frozen CI install evidence;
+5. a repository-wide search result for the retired hostname and Firebase/AI Studio references;
+6. confirmation that production deployment, Cloudflare provisioning, billing, DNS and nameservers were not changed.
+
+Do not trigger production deployment. The reviewer will inspect the correction commit and then request approval before running manual GitHub verification workflows, because those workflows consume Actions minutes.
