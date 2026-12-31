@@ -122,10 +122,10 @@ Implementation commits: `a8dcf255344a2859073457bff83774d0719e9994`, `70f1314017a
 
 This verifies the corrected test setup and the exercised local UI journey. It does not replace a full manual accessibility audit or verify production deployment. No production deployment, Cloudflare provisioning, billing, DNS or nameserver changes were made.
 
-
 ## Backup and scheduled cleanup correction (2026-12-31; implementation pending workflow verification)
 
 Development changes add:
+
 - Supported local export command without the invalid `--persist-to` export flag.
 - AES-256-GCM encrypted manual production export/decryption utility using a scrypt-derived key, random salt/nonce, authenticated payload, owner-only encrypted output file, and private temporary plaintext cleanup.
 - Restore target allowlist restricted to `friendcheck-recovery-<label>`; no production overwrite path.
@@ -140,6 +140,7 @@ This is a source implementation only until the user manually triggers Backend Ve
 User-triggered Backend Verification run [#52971462661](https://github.com/devdas74/FriendCheck/actions/runs/52971462661) completed successfully on Development commit `7dc6c83a39dd9ddd634a0907ddcbe37ff7b91a52` (run attempt 1).
 
 The job log confirms:
+
 - Bun 1.4.5 frozen install, client/Worker TypeScript validation, production frontend build and Pages output verification passed.
 - Local D1 migration passed.
 - Worker/SEO/IndexNow/D1 runtime and cleanup tests: **28 passed, 0 failed**.
