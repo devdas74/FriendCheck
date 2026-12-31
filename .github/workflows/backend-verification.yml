@@ -126,7 +126,7 @@ jobs:
 
           const html = readFileSync('dist/index.html', 'utf8');
           const requiredTags = [
-            ['Open Graph canonical URL', /<meta\\s+property="og:url"\\s+content="https:\\/\\/friendcheck\\.ai\\.studio\\/"\\s*\\/?\\s*>/i],
+            ['Open Graph canonical URL', /<meta\s+property="og:url"\s+content="https:\/\/friendcheck\.ai\.studio\/"\s*\/?\s*>/i],
             ['Open Graph title', /<meta\s+property="og:title"\s+content="FriendCheck — How well do your friends know you\?"\s*\/?\s*>/i],
             ['Open Graph description', /<meta\s+property="og:description"\s+content="Create a quiz\. Challenge your friends\. Find out who knows you best\."\s*\/?\s*>/i],
             ['Open Graph image URL', /<meta\s+property="og:image"\s+content="https:\/\/friendcheck\.ai\.studio\/friendcheck-social\.png"\s*\/?\s*>/i],
