@@ -66,16 +66,24 @@ test("creator and participant journeys work on desktop and mobile", async ({
     locator: import("@playwright/test").Locator,
     label: string,
   ) => {
-    const ratio = await locator.evaluate((element) => {
+    const contrast = await locator.evaluate(async (element) => {
+      // Wait for color transitions started by emulateMedia() before sampling.
+      await Promise.all(
+        element
+          .getAnimations()
+          .map((animation) => animation.finished.catch(() => undefined)),
+      );
+
+      const style = getComputedStyle(element);
+      const foregroundColor = style.color;
+      const backgroundColor = style.backgroundColor;
       const parse = (value: string) =>
         value
-          .match(/[\d.]+/g)
+          .match(/[\\d.]+/g)
           ?.slice(0, 3)
           .map(Number) ?? [];
-      const [foreground, background] = [
-        getComputedStyle(element).color,
-        getComputedStyle(element).backgroundColor,
-      ].map(parse);
+      const foreground = parse(foregroundColor);
+      const background = parse(backgroundColor);
       const luminance = (channels: number[]) => {
         const linear = channels.map((channel) => {
           const normalized = channel / 255;
@@ -88,11 +96,15 @@ test("creator and participant journeys work on desktop and mobile", async ({
       const values = [luminance(foreground), luminance(background)].sort(
         (a, b) => b - a,
       );
-      return (values[0] + 0.05) / (values[1] + 0.05);
+      return {
+        ratio: (values[0] + 0.05) / (values[1] + 0.05),
+        foregroundColor,
+        backgroundColor,
+      };
     });
     expect(
-      ratio,
-      `${label} must meet WCAG AA text contrast`,
+      contrast.ratio,
+      `${label} must meet WCAG AA text contrast; foreground: ${contrast.foregroundColor}, background: ${contrast.backgroundColor}, ratio: ${contrast.ratio.toFixed(4)}:1`,
     ).toBeGreaterThanOrEqual(4.5);
   };
 
