@@ -16,18 +16,17 @@ FriendCheck runs on **Cloudflare Pages Free + Cloudflare Pages Functions (Worker
 No Cloudflare account, payment card, or remote resources are needed for local development.
 
 ```bash
-npm install
+bun install --frozen-lockfile
 npm run lint
 npm run build
 npm run db:migrate:local
 npm run dev
 ```
 
-`npm run dev` serves the built SPA, static assets, Pages Functions, and local SQLite D1 state (`.wrangler/state`) on `http://localhost:3000`.
+`bun.lock` is the single committed lockfile (`bun-version: 1.4.5`). CI uses `bun install --frozen-lockfile` so lockfile/manifest drift fails immediately.
 
-## Scripts
-
-- `npm run dev` — Run `wrangler pages dev dist` on port 3000 with local D1 persistence.
+- `npm run dev` — Run `scripts/dev-local.ts` (Vite middleware + Node 22 `node:sqlite` D1 shim serving real `functions/**` routes on port 3000, using `.wrangler/local-dev.sqlite` and default `SITE_ORIGIN=http://localhost:5173`).
+- `npm run dev:pages` — Run `wrangler pages dev dist` on port 3000 with local D1 persistence (`.wrangler/state`).
 - `npm run dev:vite` — Run Vite frontend dev server only.
 - `npm run lint` — Type-check both client (`tsconfig.json`) and Worker (`tsconfig.worker.json`).
 - `npm run build` — Build frontend bundle and run `scripts/verify-pages-output.ts` (`_routes.json`, `_headers`, GSC & IndexNow verification files, SEO tags, 1200×630 PNG, client secret scan).
@@ -39,10 +38,21 @@ npm run dev
 
 ## Required Environment Variables & Secrets
 
-- **Client build variable (`VITE_TURNSTILE_SITE_KEY`)**: Public Turnstile site key. Leave unset in local dev to bypass widget loading.
-- **Worker vars (`wrangler.toml`)**: `ENVIRONMENT`, `SITE_ORIGIN`, `TURNSTILE_REQUIRED`, `ALLOWED_TURNSTILE_HOSTNAMES`.
-- **Worker secret (`TURNSTILE_SECRET_KEY`)**: Configure via `wrangler pages secret put TURNSTILE_SECRET_KEY --project-name=friendcheck` (never commit).
-- **CI deploy secrets (manual workflow only)**: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`.
+| Name | Type / Sensitivity | Where Configured | Purpose |
+| --- | --- | --- | --- |
+| `VITE_TURNSTILE_SITE_KEY` | Public build-time variable | GitHub Actions repository variable (`vars.VITE_TURNSTILE_SITE_KEY`) / local `.env` | Cloudflare Turnstile public Site Key. **Required before production deploy** (`.github/workflows/deploy-production.yml` fails pre-build if unset/blank). |
+| `TURNSTILE_SECRET_KEY` | **Private server-side secret** | Cloudflare Pages secret (`wrangler pages secret put TURNSTILE_SECRET_KEY --project-name=friendcheck`) / local `.dev.vars` | Siteverify server secret. Never place in Vite vars, client bundles, Git, or CI logs. |
+| `ENVIRONMENT` | Worker var | `wrangler.toml` | `"development"`, `"preview"`, or `"production"`. |
+| `SITE_ORIGIN` | Worker var / script env | `wrangler.toml` (`http://localhost:5173` local dev; `https://friendcheck.devdas74.com` preview/prod & fallback) | Canonical origin for sitemap, metadata, and IndexNow URL generation. |
+| `TURNSTILE_REQUIRED` | Worker var | `wrangler.toml` | `"false"` locally; `"true"` in preview/production. |
+| `ALLOWED_TURNSTILE_HOSTNAMES` | Worker var | `wrangler.toml` (`[env.production.vars]`) | Exact comma-separated allowlist for Siteverify `hostname` validation (required in production; fails closed with `503` if missing). |
+| `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | CI deploy secrets | GitHub Actions repository secrets (manual deploy workflow only) | Direct upload authentication for `.github/workflows/deploy-production.yml`. |
+
+## Workspace Metadata Note
+
+- `metadata.json` is retained solely as active **AI Studio workspace manifest metadata** (`name`, `description`, `requestFramePermissions`, `majorCapabilities`). It is not imported by runtime frontend, Worker, or Cloudflare build code.
+- Legacy Firebase configuration (`firebase-applet-config.json`) has been removed because no active code, workflow, or tooling consumes it.
+- Search Console (`public/google41c4af822451fe97.html`) and IndexNow (`public/b0030138-e340-4767-8b5f-b266f9884207.txt`) verification files remain untouched.
 
 ## Security & Free-Tier Guardrails
 

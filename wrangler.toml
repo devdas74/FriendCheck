@@ -22,7 +22,7 @@ migrations_dir = "migrations"
 
 [vars]
 ENVIRONMENT = "development"
-SITE_ORIGIN = "https://friendcheck.ai.studio"
+SITE_ORIGIN = "http://localhost:5173"
 TURNSTILE_REQUIRED = "false"
 
 # Preview environment: ALWAYS bind to the isolated preview/test D1 database, never production.

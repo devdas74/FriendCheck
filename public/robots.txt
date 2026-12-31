@@ -2,4 +2,4 @@ User-agent: *
 Allow: /
 Disallow: /api/
 
-Sitemap: https://friendcheck.ai.studio/sitemap.xml
+Sitemap: https://friendcheck.devdas74.com/sitemap.xml

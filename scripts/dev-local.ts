@@ -363,7 +363,7 @@ async function main(): Promise<void> {
         }),
     } as unknown as Fetcher,
     ENVIRONMENT: "development",
-    SITE_ORIGIN: process.env["SITE_ORIGIN"] ?? "https://friendcheck.ai.studio",
+    SITE_ORIGIN: process.env["SITE_ORIGIN"] ?? "http://localhost:5173",
     TURNSTILE_REQUIRED: process.env["TURNSTILE_REQUIRED"] ?? "false",
     TURNSTILE_SECRET_KEY: process.env["TURNSTILE_SECRET_KEY"],
     ALLOWED_TURNSTILE_HOSTNAMES: process.env["ALLOWED_TURNSTILE_HOSTNAMES"],

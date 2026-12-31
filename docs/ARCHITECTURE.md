@@ -64,7 +64,7 @@ To protect the 100k/day Workers Free request quota, `/` is intentionally exclude
 - Trusted IP extraction (`getTrustedClientIp`) reads `CF-Connecting-IP` exclusively and ignores spoofable `X-Forwarded-For`.
 - Strict JSON body cap (`MAX_JSON_BODY_BYTES = 32 KB`) returns `413`; malformed JSON returns `400`.
 - Strict Zod schemas reject extra fields such as client-spoofed `durationSeconds`.
-- Turnstile verification checks `success === true`, matching `action`, and `ALLOWED_TURNSTILE_HOSTNAMES`, failing closed (`503`) if unconfigured in production or if Siteverify is unreachable.
+- Turnstile verification checks `success === true`, exact non-empty `action === expectedAction`, and exact non-empty `hostname` (against `ALLOWED_TURNSTILE_HOSTNAMES`), failing closed (`503` if `TURNSTILE_SECRET_KEY` or production `ALLOWED_TURNSTILE_HOSTNAMES` is missing or if Siteverify is unreachable; `403` for missing/empty/mismatched `action` or `hostname`).
 - Response security headers (`X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, CSP allowing Turnstile & Google Fonts, `Cache-Control: no-store` on `/api/*`) are set both in `public/_headers` and `functions/_middleware.ts`.
 
 ## 8. Data Retention & Backups
@@ -78,9 +78,11 @@ To protect the 100k/day Workers Free request quota, `/` is intentionally exclude
 
 | Environment                         | D1 Binding Name       | `SITE_ORIGIN`                      | Turnstile          |
 | ----------------------------------- | --------------------- | ---------------------------------- | ------------------ |
-| Local dev (`wrangler.toml` default) | `friendcheck-local`   | `https://friendcheck.ai.studio`    | Off unless key set |
+| Local dev (`wrangler.toml` default) | `friendcheck-local`   | `http://localhost:5173`            | Off unless key set |
 | Preview (`[env.preview]`)           | `friendcheck-preview` | `https://friendcheck.devdas74.com` | Required (`true`)  |
 | Production (`[env.production]`)     | `friendcheck-prod`    | `https://friendcheck.devdas74.com` | Required (`true`)  |
 
+- Production deployment (`.github/workflows/deploy-production.yml`) fails pre-build if `VITE_TURNSTILE_SITE_KEY` (GitHub Actions repository variable) is unset/blank. `TURNSTILE_SECRET_KEY` remains exclusively a Cloudflare Pages/Workers server-side secret.
+- `metadata.json` is retained solely for AI Studio workspace tooling; obsolete `firebase-applet-config.json` has been removed.
 - `devdas74.com` and `livestagix.devdas74.com` remain untouched.
 - `friendcheck.devdas74.com` CNAME is added manually only after Cloudflare Pages project association and explicit user approval.

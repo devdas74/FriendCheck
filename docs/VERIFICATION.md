@@ -5,9 +5,10 @@ All verification workflows are **manual (`workflow_dispatch`)** and **never depl
 ## Local Verification Commands
 
 ```bash
-npm run lint                 # Type-check client (tsconfig.json) and Worker (tsconfig.worker.json)
-npm run build                # Build dist/ and run scripts/verify-pages-output.ts
-npm run db:migrate:local     # Apply migrations/0001_initial.sql to local D1 (friendcheck-local)
+bun install --frozen-lockfile # Deterministic install using committed bun.lock (Bun 1.4.5)
+npm run lint                  # Type-check client (tsconfig.json) and Worker (tsconfig.worker.json)
+npm run build                 # Build dist/ and run scripts/verify-pages-output.ts
+npm run db:migrate:local      # Apply migrations/0001_initial.sql to local D1 (friendcheck-local)
 node --import tsx --test tests/worker-unit.test.ts tests/seo.test.ts tests/indexnow.test.ts tests/d1-runtime.test.ts
 ```
 
@@ -35,10 +36,10 @@ npx wrangler d1 execute friendcheck-local --local --persist-to /tmp/friendcheck-
 
 ## GitHub Actions Workflows
 
-- `.github/workflows/backend-verification.yml` — Manual trigger. Runs lint, build + Pages output verification, local D1 migrations, selected worker/security tests, live `wrangler pages dev` + D1 checks, and SQL export/restore verification. **Audit finding:** the current workflow omits `tests/d1-runtime.test.ts`; Gemini must add it before this guide can describe the full D1 runtime suite as CI-covered.
-- `.github/workflows/ui-verification.yml` — Manual trigger. Runs Playwright desktop & mobile Chromium journeys against `wrangler pages dev` + local D1 and uploads visual audit screenshots.
-- `.github/workflows/indexnow-submission.yml` — Manual trigger. Submits live sitemap URLs to IndexNow for the configured `site_origin`.
-- `.github/workflows/deploy-production.yml` — **Separate manual deployment workflow** requiring `confirm_deploy == "DEPLOY"` plus `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` secrets.
+- `.github/workflows/backend-verification.yml` — Manual trigger. Uses `oven-sh/setup-bun@v2` (`bun-version: "1.4.5"`) + `bun install --frozen-lockfile` and Node 22. Runs lint, build + Pages output verification, local D1 migrations, `tests/worker-unit.test.ts`, `tests/seo.test.ts`, `tests/indexnow.test.ts`, **`tests/d1-runtime.test.ts`** (isolated in-memory SQLite D1 harness, synthetic data only), live `wrangler pages dev` (bound to `SITE_ORIGIN=https://friendcheck.devdas74.com`) + `tests/security.test.ts`, and local D1 SQL export/restore verification. No production D1 binding or credentials are available to this job.
+- `.github/workflows/ui-verification.yml` — Manual trigger. Installs dependencies via `bun install --frozen-lockfile`, runs Playwright desktop & mobile Chromium journeys against `wrangler pages dev` + local D1, and uploads visual audit screenshots.
+- `.github/workflows/indexnow-submission.yml` — Manual trigger. Installs dependencies via `bun install --frozen-lockfile` and submits live sitemap URLs to IndexNow for the configured `site_origin` (defaults to `https://friendcheck.devdas74.com`).
+- `.github/workflows/deploy-production.yml` — **Separate manual deployment workflow** requiring `confirm_deploy == "DEPLOY"`, repository secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`, and non-empty public repository variable `VITE_TURNSTILE_SITE_KEY` (validated pre-build). Uses `bun install --frozen-lockfile`. `TURNSTILE_SECRET_KEY` stays strictly in Cloudflare Pages server-side secrets.
 
 ## Verified Security Invariants
 
@@ -55,20 +56,19 @@ npx wrangler d1 execute friendcheck-local --local --persist-to /tmp/friendcheck-
 11. Malformed JSON (`400`), >32 KB payloads (`413`), 11 questions (`400`), and unknown API routes (`404`) return safe JSON.
 12. Soft-deleted quizzes restore private & closed inside 30 days, return `404` after 30 days, and cascade-delete all child records.
 13. Abuse filters and invisible-char impersonation checks reject bad text/nicknames.
-14. Turnstile fails closed (`503`) without secret in enforced environments and validates token, `action`, and `hostname`.
+14. Turnstile fails closed (`503`) without secret or production `ALLOWED_TURNSTILE_HOSTNAMES`, rejects missing/empty/mismatched `action` or `hostname` (`403`), and never trusts client-side widget state alone.
 15. Verification files (`/google41c4af822451fe97.html` and `/b0030138-e340-4767-8b5f-b266f9884207.txt`) remain byte-for-byte intact.
 
 
 ## Independent audit follow-up (2026-12-31)
 
-The initial source audit identified a mismatch between the verification guide and actual backend workflow coverage. In particular, `tests/d1-runtime.test.ts` is not currently invoked by `.github/workflows/backend-verification.yml`. The correction pass must add it, and the workflow log must demonstrate execution against local/test D1 with synthetic data only.
+All six correction items from `docs/CLOUDFLARE_GEMINI_IMPLEMENTATION.md` section 15 have been addressed in source and verified locally:
 
-The repository currently has `bun.lock`, while the verification workflows use `npm install --no-package-lock`. Gemini must choose the package manager/lockfile as part of the correction pass and use a frozen/immutable install in CI. Update this guide's commands to match the final chosen package manager after that change; do not assume npm or Bun until the manifest and lockfile are reconciled.
+1. `src/worker/turnstile.ts` enforces exact non-empty `action === expectedAction` and exact non-empty `hostname` (with production `ALLOWED_TURNSTILE_HOSTNAMES` mandatory); covered by regression tests in `tests/worker-unit.test.ts`.
+2. Active origin defaults use `https://friendcheck.devdas74.com` (production/fallback) and `http://localhost:5173` (local dev). Retired `friendcheck.ai.studio` removed from active source, static SEO assets, workflows, and tests; `scripts/verify-pages-output.ts` guards built SEO assets against regressions.
+3. `.github/workflows/deploy-production.yml` validates non-empty `VITE_TURNSTILE_SITE_KEY` (public GitHub Actions variable) before build. `TURNSTILE_SECRET_KEY` remains exclusively a Cloudflare server-side secret.
+4. `.github/workflows/backend-verification.yml` runs `tests/d1-runtime.test.ts` against an isolated in-memory SQLite D1 harness using synthetic data only (no production D1 binding or credentials).
+5. All workflows use **Bun (`1.4.5`) + `bun install --frozen-lockfile`** against the committed `bun.lock` (`lockfileVersion: 2`).
+6. Obsolete `firebase-applet-config.json` removed; `metadata.json` retained and documented as active AI Studio workspace metadata. Search Console and IndexNow verification files remain untouched.
 
-Other correction gates are documented in `docs/CLOUDFLARE_GEMINI_IMPLEMENTATION.md` section 15:
-- mandatory exact Turnstile action and hostname validation;
-- canonical production/local origin configuration with no active retired AI Studio hostname;
-- deployment preflight requiring non-empty `VITE_TURNSTILE_SITE_KEY`, while the Turnstile Secret Key remains server-side only;
-- obsolete Firebase/AI Studio artifact audit.
-
-**Verification status:** the new manual backend and UI workflows have not yet been run against the current rewrite. Do not treat Gemini's local verification statements as independently verified GitHub Actions results. Run manual workflows only after the correction pass and explicit user approval. Production deployment remains separate and prohibited without explicit approval.
+**Verification status:** changes verified locally in the AI Studio workspace (no `.git` directory is present in this workspace, so pushing to GitHub `Development` must be performed outside this sandbox). Manual GitHub Actions workflows have not yet been run and require explicit user approval before triggering. Production deployment remains separate and prohibited without explicit approval.

@@ -18,7 +18,7 @@ jobs:
     env:
       NODE_ENV: test
       ENVIRONMENT: development
-      SITE_ORIGIN: https://friendcheck.ai.studio
+      SITE_ORIGIN: https://friendcheck.devdas74.com
       TEST_BASE_URL: http://127.0.0.1:3000
     steps:
       - name: Check out Development
@@ -31,8 +31,13 @@ jobs:
         with:
           node-version: 22
 
-      - name: Install dependencies
-        run: npm install --no-package-lock --no-audit --no-fund
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.4.5"
+
+      - name: Install dependencies (frozen lockfile)
+        run: bun install --frozen-lockfile
 
       - name: TypeScript validation (client and Worker)
         run: npm run lint
@@ -45,12 +50,12 @@ jobs:
           rm -rf .wrangler/state
           npm run db:migrate:local
 
-      - name: Run Workers unit tests (crypto, validation, Turnstile, rate limit, SEO, IndexNow)
-        run: node --import tsx --test tests/worker-unit.test.ts tests/seo.test.ts tests/indexnow.test.ts
+      - name: Run Workers unit, SEO, IndexNow, and isolated D1 runtime tests
+        run: node --import tsx --test tests/worker-unit.test.ts tests/seo.test.ts tests/indexnow.test.ts tests/d1-runtime.test.ts
 
       - name: Start Cloudflare Pages dev server with local D1
         run: |
-          npx wrangler pages dev dist --ip 127.0.0.1 --port 3000 --persist-to .wrangler/state > /tmp/friendcheck-server.log 2>&1 &
+          npx wrangler pages dev dist --ip 127.0.0.1 --port 3000 --persist-to .wrangler/state --binding SITE_ORIGIN="${SITE_ORIGIN}" > /tmp/friendcheck-server.log 2>&1 &
           echo $! > /tmp/friendcheck-server.pid
           for attempt in $(seq 1 40); do
             if curl --fail --silent http://127.0.0.1:3000/api/health/db; then

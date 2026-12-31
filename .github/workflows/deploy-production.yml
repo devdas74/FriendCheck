@@ -45,6 +45,11 @@ jobs:
         with:
           node-version: 22
 
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.4.5"
+
       - name: Verify Cloudflare credentials exist
         run: |
           if [ -z "${CLOUDFLARE_API_TOKEN:-}" ] || [ -z "${CLOUDFLARE_ACCOUNT_ID:-}" ]; then
@@ -52,8 +57,16 @@ jobs:
             exit 1
           fi
 
-      - name: Install dependencies
-        run: npm install --no-package-lock --no-audit --no-fund
+      - name: Verify public Turnstile Site Key is configured
+        run: |
+          SITE_KEY="$(printf '%s' "${VITE_TURNSTILE_SITE_KEY:-}" | tr -d '[:space:]')"
+          if [ -z "$SITE_KEY" ]; then
+            echo "ERROR: Missing repository variable VITE_TURNSTILE_SITE_KEY. Configure the public Turnstile Site Key in GitHub Actions repository variables (not TURNSTILE_SECRET_KEY, which stays strictly in Cloudflare Pages secrets)."
+            exit 1
+          fi
+
+      - name: Install dependencies (frozen lockfile)
+        run: bun install --frozen-lockfile
 
       - name: TypeScript validation
         run: npm run lint

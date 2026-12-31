@@ -234,7 +234,7 @@ function createHarness() {
         }),
     } as unknown as Fetcher,
     ENVIRONMENT: "development",
-    SITE_ORIGIN: "https://friendcheck.ai.studio",
+    SITE_ORIGIN: "https://friendcheck.devdas74.com",
     TURNSTILE_REQUIRED: "false",
   };
 

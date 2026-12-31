@@ -94,6 +94,19 @@ export async function verifyTurnstileToken(
     );
   }
 
+  const allowedHostnames = parseAllowedHostnames(
+    env.ALLOWED_TURNSTILE_HOSTNAMES,
+  );
+  if (!allowedHostnames && env.ENVIRONMENT?.trim().toLowerCase() === "production") {
+    console.error(
+      "Turnstile enforcement in production requires ALLOWED_TURNSTILE_HOSTNAMES.",
+    );
+    throw new AppHttpError(
+      503,
+      "Verification protection is temporarily unavailable. Please try again later.",
+    );
+  }
+
   if (data.success !== true) {
     throw new AppHttpError(
       403,
@@ -101,27 +114,26 @@ export async function verifyTurnstileToken(
     );
   }
 
-  if (
-    typeof data.action === "string" &&
-    data.action.trim() &&
-    data.action.trim() !== expectedAction
-  ) {
+  const action = typeof data.action === "string" ? data.action.trim() : "";
+  if (!action || action !== expectedAction) {
     throw new AppHttpError(
       403,
       "Verification check did not match this action. Please try again.",
     );
   }
 
-  const allowedHostnames = parseAllowedHostnames(
-    env.ALLOWED_TURNSTILE_HOSTNAMES,
-  );
-  if (allowedHostnames) {
-    const hostname = data.hostname?.trim().toLowerCase() ?? "";
-    if (!hostname || !allowedHostnames.has(hostname)) {
-      throw new AppHttpError(
-        403,
-        "Verification check came from an unexpected domain.",
-      );
-    }
+  const hostname =
+    typeof data.hostname === "string" ? data.hostname.trim().toLowerCase() : "";
+  if (!hostname) {
+    throw new AppHttpError(
+      403,
+      "Verification check came from an unexpected domain.",
+    );
+  }
+  if (allowedHostnames && !allowedHostnames.has(hostname)) {
+    throw new AppHttpError(
+      403,
+      "Verification check came from an unexpected domain.",
+    );
   }
 }

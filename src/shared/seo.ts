@@ -1,4 +1,4 @@
-export const DEFAULT_SITE_ORIGIN = "https://friendcheck.ai.studio";
+export const DEFAULT_SITE_ORIGIN = "https://friendcheck.devdas74.com";
 export const SITE_ORIGIN = DEFAULT_SITE_ORIGIN;
 
 export interface SeoQuiz {

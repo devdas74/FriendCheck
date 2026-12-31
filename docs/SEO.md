@@ -2,7 +2,7 @@
 
 ## Canonical public URLs
 
-- Homepage: `https://friendcheck.ai.studio/`
+- Homepage: `https://friendcheck.devdas74.com/`
 - Public quiz pages: `/quizzes/{slug}/`
 - Curated guides:
   - `/guides/best-friend-quiz/`
@@ -41,7 +41,7 @@ The build script (`npm run build` -> `scripts/verify-pages-output.ts`) and manua
 
 ## Operational follow-up
 
-Configure `SITE_ORIGIN` in `wrangler.toml` (`https://friendcheck.ai.studio` in local dev, `https://friendcheck.devdas74.com` in preview/production once the custom domain is approved and attached). After manual production deployment and HTTPS verification, submit `{SITE_ORIGIN}/sitemap.xml` in Google Search Console and Bing Webmaster Tools.
+Configure `SITE_ORIGIN` in `wrangler.toml` (`http://localhost:5173` in local dev, `https://friendcheck.devdas74.com` in preview/production and default fallback once the custom domain is approved and attached). After manual production deployment and HTTPS verification, submit `{SITE_ORIGIN}/sitemap.xml` in Google Search Console and Bing Webmaster Tools.
 
 ## IndexNow
 

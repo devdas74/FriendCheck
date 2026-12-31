@@ -272,9 +272,11 @@ describe("FriendCheck Cloudflare Pages + D1 security & workflows", () => {
     assert.ok(
       publicSeoHtml.includes("<title>Test Public Quiz | FriendCheck</title>"),
     );
+    const expectedOrigin =
+      process.env["SITE_ORIGIN"] || "https://friendcheck.devdas74.com";
     assert.ok(
       publicSeoHtml.includes(
-        `rel="canonical" href="https://friendcheck.ai.studio/quizzes/${publicSlug}/"`,
+        `rel="canonical" href="${expectedOrigin}/quizzes/${publicSlug}/"`,
       ),
     );
     assert.equal(publicSeoHtml.includes("correctOptionIndex"), false);

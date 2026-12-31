@@ -100,7 +100,7 @@ describe("Web Crypto & cookie utilities", () => {
     assert.match(cookieStr, /Path=\/api/i);
 
     const parsed = parseCookies(
-      new Request("https://friendcheck.ai.studio/api/quizzes", {
+      new Request("https://friendcheck.devdas74.com/api/quizzes", {
         headers: { Cookie: "fc_creator=abc123; fc_participant=xyz789" },
       }),
     );
@@ -111,13 +111,13 @@ describe("Web Crypto & cookie utilities", () => {
 
 describe("Trusted IP & same-origin enforcement", () => {
   test("getTrustedClientIp trusts CF-Connecting-IP only and ignores spoofed X-Forwarded-For", () => {
-    const spoofed = new Request("https://friendcheck.ai.studio/api/quizzes", {
+    const spoofed = new Request("https://friendcheck.devdas74.com/api/quizzes", {
       headers: { "X-Forwarded-For": "203.0.113.1, 198.51.100.77" },
     });
     assert.equal(getTrustedClientIp(spoofed), "local-dev");
 
     const cloudflare = new Request(
-      "https://friendcheck.ai.studio/api/quizzes",
+      "https://friendcheck.devdas74.com/api/quizzes",
       {
         headers: {
           "CF-Connecting-IP": "198.51.100.42",
@@ -129,20 +129,20 @@ describe("Trusted IP & same-origin enforcement", () => {
   });
 
   test("verifySameOrigin accepts exact match and rejects missing or cross-origin requests", () => {
-    const missing = new Request("https://friendcheck.ai.studio/api/quizzes", {
+    const missing = new Request("https://friendcheck.devdas74.com/api/quizzes", {
       method: "POST",
     });
     assert.equal(verifySameOrigin(missing)?.status, 403);
 
-    const foreign = new Request("https://friendcheck.ai.studio/api/quizzes", {
+    const foreign = new Request("https://friendcheck.devdas74.com/api/quizzes", {
       method: "POST",
       headers: { Origin: "https://evil.example" },
     });
     assert.equal(verifySameOrigin(foreign)?.status, 403);
 
-    const valid = new Request("https://friendcheck.ai.studio/api/quizzes", {
+    const valid = new Request("https://friendcheck.devdas74.com/api/quizzes", {
       method: "POST",
-      headers: { Origin: "https://friendcheck.ai.studio" },
+      headers: { Origin: "https://friendcheck.devdas74.com" },
     });
     assert.equal(verifySameOrigin(valid), null);
   });
@@ -155,7 +155,7 @@ describe("Persistent rate limiter failure handling", () => {
     try {
       const response = await enforcePersistentRateLimit(
         {} as D1Database,
-        new Request("https://friendcheck.ai.studio/api/quizzes", {
+        new Request("https://friendcheck.devdas74.com/api/quizzes", {
           method: "POST",
           headers: { "CF-Connecting-IP": "198.51.100.99" },
         }),
@@ -194,7 +194,7 @@ describe("Turnstile verification", () => {
         () =>
           verifyTurnstileToken(
             fakeEnv({ TURNSTILE_REQUIRED: "true" }),
-            new Request("https://friendcheck.ai.studio/api/quizzes", {
+            new Request("https://friendcheck.devdas74.com/api/quizzes", {
               method: "POST",
             }),
             "token",
@@ -249,6 +249,43 @@ describe("Turnstile verification", () => {
       (err: any) => err.status === 403,
     );
 
+    // Missing action -> 403
+    await assert.rejects(
+      () =>
+        verifyTurnstileToken(
+          env,
+          req,
+          "missing-action",
+          "create_quiz",
+          async () =>
+            Response.json({
+              success: true,
+              hostname: "friendcheck.devdas74.com",
+            }),
+        ),
+      (err: any) => err.status === 403,
+    );
+
+    // Empty / whitespace action -> 403
+    for (const emptyAction of ["", "   "]) {
+      await assert.rejects(
+        () =>
+          verifyTurnstileToken(
+            env,
+            req,
+            "empty-action",
+            "create_quiz",
+            async () =>
+              Response.json({
+                success: true,
+                action: emptyAction,
+                hostname: "friendcheck.devdas74.com",
+              }),
+          ),
+        (err: any) => err.status === 403,
+      );
+    }
+
     // Wrong action -> 403
     await assert.rejects(
       () =>
@@ -266,6 +303,87 @@ describe("Turnstile verification", () => {
         ),
       (err: any) => err.status === 403,
     );
+
+    // Missing hostname -> 403
+    await assert.rejects(
+      () =>
+        verifyTurnstileToken(
+          env,
+          req,
+          "missing-host",
+          "create_quiz",
+          async () =>
+            Response.json({
+              success: true,
+              action: "create_quiz",
+            }),
+        ),
+      (err: any) => err.status === 403,
+    );
+
+    // Empty / whitespace hostname -> 403
+    for (const emptyHost of ["", "   "]) {
+      await assert.rejects(
+        () =>
+          verifyTurnstileToken(
+            env,
+            req,
+            "empty-host",
+            "create_quiz",
+            async () =>
+              Response.json({
+                success: true,
+                action: "create_quiz",
+                hostname: emptyHost,
+              }),
+          ),
+        (err: any) => err.status === 403,
+      );
+    }
+
+    // Missing hostname even when ALLOWED_TURNSTILE_HOSTNAMES is unset -> 403
+    await assert.rejects(
+      () =>
+        verifyTurnstileToken(
+          fakeEnv({ TURNSTILE_SECRET_KEY: "test-secret" }),
+          req,
+          "missing-host-no-allowlist",
+          "create_quiz",
+          async () =>
+            Response.json({
+              success: true,
+              action: "create_quiz",
+            }),
+        ),
+      (err: any) => err.status === 403,
+    );
+
+    // Missing ALLOWED_TURNSTILE_HOSTNAMES in production -> 503 fail closed
+    const origErrorProd = console.error;
+    console.error = () => {};
+    try {
+      await assert.rejects(
+        () =>
+          verifyTurnstileToken(
+            fakeEnv({
+              ENVIRONMENT: "production",
+              TURNSTILE_SECRET_KEY: "test-secret",
+            }),
+            req,
+            "prod-missing-allowlist",
+            "create_quiz",
+            async () =>
+              Response.json({
+                success: true,
+                action: "create_quiz",
+                hostname: "friendcheck.devdas74.com",
+              }),
+          ),
+        (err: any) => err.status === 503,
+      );
+    } finally {
+      console.error = origErrorProd;
+    }
 
     // Unexpected hostname -> 403
     await assert.rejects(
