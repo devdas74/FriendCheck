@@ -49,7 +49,7 @@ ALLOWED_TURNSTILE_HOSTNAMES = "development.friendcheck.pages.dev"
 [[env.production.d1_databases]]
 binding = "DB"
 database_name = "friendcheck-prod"
-database_id = "REPLACE_WITH_PRODUCTION_D1_DATABASE_ID"
+database_id = "a932aab5-df1b-4455-8a8f-b59cac5665f2"
 migrations_dir = "migrations"
 
 [env.production.vars]
