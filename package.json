@@ -10,7 +10,8 @@
     "preview": "vite preview --host 0.0.0.0 --port 3000",
     "lint": "tsc --noEmit",
     "test": "node --import tsx --test tests/*.test.ts",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "indexnow:submit": "node --import tsx scripts/submit-indexnow.ts"
   },
   "dependencies": {
     "@types/cookie-parser": "^1.4.10",
