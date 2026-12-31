@@ -130,3 +130,16 @@ Required outcomes:
 6. Audit `firebase-applet-config.json` and `metadata.json` plus all Firebase/AI Studio references. Remove obsolete files/configuration only if no active tooling consumes them; otherwise document the consumer and retain only what is necessary.
 
 After the correction commit, provide a file-by-file report, regression tests and exact command results, lockfile/frozen-install evidence, repository-wide searches for stale origins/Firebase references, and the commit SHA. Do not deploy, provision Cloudflare resources, change DNS/nameservers, activate billing or create paid services. Manual verification workflows require user approval before triggering because they consume GitHub Actions minutes.
+
+
+## 10. Mandatory follow-up correction pass — three findings
+
+The latest independent source audit found three remaining issues documented in section 16 of `docs/CLOUDFLARE_GEMINI_IMPLEMENTATION.md`. Gemini owns all three; ChatGPT is the independent reviewer and must not edit the same files concurrently.
+
+1. **Bun lockfile:** regenerate `bun.lock` from the current `package.json` using the pinned Bun version. Remove stale direct dependencies from the root lockfile declarations; do not reintroduce obsolete Express/PostgreSQL/Drizzle packages. Run `bun install --frozen-lockfile` on the exact final committed tree and report the actual result. The lockfile must remain unchanged by the frozen install.
+2. **Preview Turnstile hostname policy:** define the actual preview hostname(s), configure `ALLOWED_TURNSTILE_HOSTNAMES` appropriately, and make every environment where Turnstile is enforced fail closed if its required allowlist is absent. Add tests for missing allowlist, unexpected preview hostname, allowed preview hostname, and preserved production enforcement. Do not use an unjustified wildcard.
+3. **Exact action matching:** compare raw `data.action` directly with `expectedAction`; do not trim or normalize. Add regression tests proving whitespace-padded values are rejected, while exact matching continues to succeed.
+
+Work directly on the existing `Development` branch. Do not create another working branch. Update implementation/verification documentation to match the final code. Provide the final commit SHA, changed-file list, exact commands and results, preview hostname policy, and test evidence.
+
+Do not trigger GitHub Actions, deploy, provision Cloudflare resources, activate billing, or change DNS/nameservers. Manual workflows and all production/domain steps require the user's explicit approval.
