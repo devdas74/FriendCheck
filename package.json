@@ -17,7 +17,6 @@
     "db:migrate:preview": "wrangler d1 migrations apply friendcheck-preview --remote --env preview",
     "db:migrate:prod": "wrangler d1 migrations apply friendcheck-prod --remote --env production",
     "db:export:local": "mkdir -p .wrangler && wrangler d1 export friendcheck-local --local --output .wrangler/backup-local.sql",
-    "db:export:prod": "wrangler d1 export friendcheck-prod --remote --env production --output ./friendcheck-prod-backup.sql",
     "test": "node --import tsx --test tests/*.test.ts",
     "test:e2e": "playwright test",
     "indexnow:submit": "node --import tsx scripts/submit-indexnow.ts",
