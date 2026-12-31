@@ -1,23 +1,39 @@
 # FriendCheck
 
-A mobile-first social quiz website where friends create quick multiple-choice quizzes, share non-expiring links, take quizzes without signing up, compare scores on a live leaderboard, and manage results from a private creator dashboard.
+FriendCheck is a mobile-first social quiz website. Creators make quizzes about themselves, share links with friends, and view participant scores and answers in a private creator dashboard. Participants do not need accounts.
 
-## Features
-- **Quiz Creation & Editing**: Starts with 5 questions (up to 10 max) with ready-made prompts, custom questions, private notes revealed after submission, and a **private-by-link** default (optional public listing on Discover).
-- **One-Time Recovery Code**: Every published quiz returns a single-use-display recovery code (`FC-XXXX-XXXX-XXXX`) stored only as a salted `scrypt` hash for restoring creator access on any device.
-- **Private My Quizzes & Creator Dashboard**: Browser-scoped `HttpOnly` creator cookie lists only quizzes you created or unlocked. Manage stats, live leaderboard, searchable participant answer reviews, read-only answer key, presentation editing, Discover visibility, close/reopen, soft delete, and sign out.
-- **Participant Flow**: Open any `?quiz=<slug>` link or paste it into Discover's **Have a quiz link?** box. Optional nickname, server-timed scoring, answer review after submission, own-result persistence, shareable Score Card, copy challenge message, native share, and WhatsApp sharing.
-- **Live Public Leaderboard**: Ranked by accuracy, score, and server-measured completion time — individual answer choices stay private.
-- **Starter Packs**: Curated editorial starter quizzes run locally for instant exploration.
+## Current project status
 
-## Local Development
-```bash
-npm install
-npm run dev      # Express 5 + Vite middleware on http://localhost:3000
-npm run lint     # TypeScript check (tsc --noEmit)
-npm run build    # Production Vite build
-npm test         # Repeatable security & API test suite (requires running server + dev DB)
-```
+The existing Development source is the pre-migration Express/PostgreSQL implementation. A complete rewrite to Cloudflare Pages + Pages Functions + D1 has been approved but has **not** yet been implemented or deployed.
 
-## Documentation
-See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for schema details, API endpoints, security invariants, environment boundaries, and known limitations.
+Do not assume the old architecture documentation or local commands describe the approved target.
+
+## Start here
+
+Read these documents before making implementation changes:
+
+1. [AI implementation instructions](AI_INSTRUCTIONS.md)
+2. [Product specification](PRODUCT_SPEC.md)
+3. [Implementation plan](IMPLEMENTATION_PLAN.md)
+4. [Complete Cloudflare + Gemini implementation brief](docs/CLOUDFLARE_GEMINI_IMPLEMENTATION.md)
+
+The detailed implementation brief is the technical source for the approved Cloudflare architecture, no-billing rules, Gemini one-pass implementation, security requirements, testing, deployment gates and independent review process.
+
+## Repository rules
+
+- GitHub Development is the source of truth and normal working branch.
+- Gemini is authorized to implement the complete rewrite in one coherent pass.
+- ChatGPT independently reviews Gemini's work, fixes small isolated defects, and returns major rewrites to Gemini.
+- Do not modify archival backup branches.
+- Do not deploy production or change Devdas74 DNS without explicit user approval.
+- Do not add payment information, activate billing, or introduce paid services.
+
+## Domain structure
+
+- devdas74.com — central Devdas74 landing page; leave current hosting and DNS unchanged.
+- friendcheck.devdas74.com — intended FriendCheck hostname; connect only after implementation review and approval.
+- livestagix.devdas74.com — independent LiveStagix project; leave untouched.
+
+## Product requirements
+
+See [PRODUCT_SPEC.md](PRODUCT_SPEC.md). Product behaviour remains authoritative during the technical rewrite. The backend-free share-link design is a fallback only, not the approved primary architecture.
