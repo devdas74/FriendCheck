@@ -575,7 +575,10 @@ async function startServer() {
     }
 
     try {
-      const currentQuiz = await getCreatorQuizDetails(slug, readCreatorCookie(req));
+      const currentQuiz = await getCreatorQuizDetails(
+        slug,
+        readCreatorCookie(req),
+      );
       const quiz = await updateQuizAsCreator(
         slug,
         readCreatorCookie(req),
@@ -596,7 +599,10 @@ async function startServer() {
     if (!slug) return;
 
     try {
-      const currentQuiz = await getCreatorQuizDetails(slug, readCreatorCookie(req));
+      const currentQuiz = await getCreatorQuizDetails(
+        slug,
+        readCreatorCookie(req),
+      );
       await softDeleteQuizAsCreator(slug, readCreatorCookie(req));
       if (currentQuiz.isPublic) {
         void submitIndexNowUrls([buildCanonicalQuizUrl(slug)]);
@@ -674,9 +680,9 @@ async function startServer() {
         return;
       }
       const template = await readFile(seoTemplatePath, "utf8");
-      res.type("html").send(
-        renderQuizSeoHtml(template, quiz, req.query["manage"] === "1"),
-      );
+      res
+        .type("html")
+        .send(renderQuizSeoHtml(template, quiz, req.query["manage"] === "1"));
     } catch (error) {
       console.error("Quiz SEO page rendering failed:", error);
       res
