@@ -82,6 +82,15 @@ jobs:
             }
           }
 
+          const indexNowKey = 'b0030138-e340-4767-8b5f-b266f9884207';
+          const indexNowKeyPath = `dist/${indexNowKey}.txt`;
+          if (!existsSync(indexNowKeyPath) || readFileSync(indexNowKeyPath, 'utf8').trim() !== indexNowKey) {
+            console.error('FAIL: IndexNow key file is missing or its contents do not match its filename');
+            process.exitCode = 1;
+          } else {
+            console.log('PASS: IndexNow key file is present and matches its filename');
+          }
+
           const requiredFiles = [
             'dist/robots.txt',
             'dist/guides/best-friend-quiz/index.html',
