@@ -12,6 +12,9 @@ export default defineConfig({
   ],
   use: {
     baseURL,
+    // Keep visual assertions deterministic; the app also honors this preference
+    // by reducing CSS transition durations.
+    reducedMotion: "reduce",
     trace: "retain-on-failure",
   },
   projects: [
