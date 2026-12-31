@@ -1,6 +1,6 @@
 # FriendCheck — Implementation Plan
 
-**Status:** Implementation pass complete locally; pending independent audit, remote Cloudflare account setup, and production approval.  
+**Status:** Initial implementation pushed; independent audit found six correction items assigned to Gemini. Not accepted as complete. Cloudflare setup and production approval remain pending.  
 **Source branch:** Development  
 **Product authority:** PRODUCT_SPEC.md  
 **AI execution rules:** AI_INSTRUCTIONS.md  
@@ -63,11 +63,11 @@ After Gemini reports completion:
 | Confirm Devdas74 subdomain architecture                   | Approved; DNS untouched |
 | Document Cloudflare/Gemini implementation brief           | Complete                |
 | Update AI instructions to authorize Gemini implementation | Complete                |
-| Full Gemini implementation pass                           | Implemented locally     |
-| Independent source/security review                        | Pending                 |
-| Automated backend and browser verification                | Verifying locally       |
+| Full Gemini implementation pass                           | Pushed to Development; reviewer audit in progress |
+| Independent source/security review                        | Initial pass complete; six correction items sent to Gemini |
+| Automated backend and browser verification                | Pending correction pass; manual GitHub workflows not yet run |
 | Cloudflare Free no-card account check                     | Pending (manual)        |
-| D1 export and restore verification                        | Verified locally        |
+| D1 export and restore verification                        | Gemini-reported local verification; reviewer has not independently reproduced it |
 | Production deployment approval                            | Pending (manual)        |
 | FriendCheck DNS CNAME approval and setup                  | Pending (manual)        |
 | Live-domain HTTPS and mobile verification                 | Pending (manual)        |
@@ -77,3 +77,19 @@ See docs/CLOUDFLARE_GEMINI_IMPLEMENTATION.md for the complete architecture, quot
 ## 6. Historical plan note
 
 The previous stage-by-stage Google AI Studio/Express/PostgreSQL plan has been superseded and removed from the codebase. Current source and `docs/ARCHITECTURE.md` reflect the Cloudflare Pages + Pages Functions + D1 + Turnstile architecture.
+
+
+## 7. First independent audit — Gemini correction pass
+
+The initial implementation at Development commit `8a7c5c70d973b202b7a35aec7341b359dd068e1d` was reviewed. Six issues require correction before acceptance:
+
+1. Turnstile must reject a successful Siteverify response when the expected `action` is missing or empty; add missing/empty/wrong action and hostname regression tests.
+2. Replace active `friendcheck.ai.studio` origin defaults/test configuration with the intended production origin `https://friendcheck.devdas74.com` and explicit local origin `http://localhost:5173`.
+3. Make the production deployment workflow fail before build if `VITE_TURNSTILE_SITE_KEY` is blank; keep the Turnstile Secret Key exclusively as a server-side Cloudflare secret.
+4. Add `tests/d1-runtime.test.ts` to backend CI and ensure it uses isolated local/test D1 only.
+5. Replace `npm install --no-package-lock` with deterministic installation from the committed lockfile using the matching frozen/immutable mode.
+6. Audit `firebase-applet-config.json` and `metadata.json`; remove obsolete files/references if no active tooling requires them, otherwise document their active consumer.
+
+Detailed evidence and acceptance criteria are in `docs/CLOUDFLARE_GEMINI_IMPLEMENTATION.md`, section 15.
+
+**Ownership:** Gemini owns these corrections. ChatGPT must not edit the same files concurrently. After Gemini pushes, ChatGPT will inspect the new diff. Manual backend/UI verification workflows will be run only after user approval because they consume GitHub Actions minutes. Production deployment, Cloudflare resource provisioning, billing and DNS remain separately gated.
