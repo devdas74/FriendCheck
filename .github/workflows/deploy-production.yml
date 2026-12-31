@@ -16,7 +16,7 @@ on:
         description: 'Cloudflare Pages deployment branch label'
         required: true
         type: string
-        default: 'main'
+        default: 'Development'
 
 permissions:
   contents: read
