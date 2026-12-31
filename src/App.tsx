@@ -653,6 +653,7 @@ export function App() {
               onExit={() => handleNavigate("discover")}
               onViewLeaderboard={handleViewLeaderboard}
               onCopyLink={handleCopyLink}
+              onCreateQuiz={handleStartCreate}
             />
           )}
       </main>
