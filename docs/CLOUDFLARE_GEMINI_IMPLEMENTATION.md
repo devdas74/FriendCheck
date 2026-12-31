@@ -255,20 +255,23 @@ Do not mark the migration complete merely because code was generated or the buil
 
 ## 10. Backup and recovery plan
 
-D1 Free provides seven days of Time Travel. This is useful for short-window recovery but does not satisfy a complete independent backup policy.
+Implementation status on Development (2026-12-31):
 
-Before public launch:
+1. `npm run db:export:local` now uses Wrangler's supported local export syntax (no unsupported `--persist-to` flag).
+2. `scripts/d1-backup.ts` implements AES-256-GCM encryption with a scrypt-derived key, random salt and nonce, authenticated decryption, private temporary plaintext files, and cleanup. Production export remains an explicit local operator action; it is not automated.
+3. `npm run db:restore:recovery` decrypts and restores only to a separately named `friendcheck-recovery-<label>` database. It rejects production, preview and local targets. The target D1 database must be separately provisioned; this repository change does not create it.
+4. Backend Verification tests encryption/tamper rejection and exercises the package local-export command, then restores a synthetic probe into a separate local D1 persistence state and verifies the row survived.
+5. A manual policy is documented: weekly encrypted backups and before migrations/releases; retain manual copies no longer than seven days; keep them in user-controlled encrypted storage, never GitHub.
+6. A recovery drill must inspect schema, representative row counts, and foreign keys in the isolated recovery database. Never replace live production from an old dump because it can resurrect records deleted after the backup was taken.
 
-1. Implement and document a repeatable full SQL export using Wrangler's supported D1 export command.
-2. Perform an export from the intended production database only after it contains test data or with the user's explicit approval.
-3. Restore the export into a separate disposable D1 database.
-4. Verify schema, quiz records, attempts, creator access hashes and relationships after restore.
-5. Define where the user can safely retain encrypted backup files outside this public repository.
-6. Never commit production database dumps or participant data to GitHub.
-7. Document backup retention and how it interacts with the product's 30-day deletion policy.
+A separate scheduled Worker (`wrangler.cleanup.toml`) runs bounded expired-quiz and rate-limit cleanup every 15 minutes. It is not auto-deployed and contains a placeholder production D1 ID. Production provisioning/deployment still requires explicit user approval. Pages middleware cleanup remains an opportunistic fallback.
 
-Do not add R2 or another paid/usage-billed backup destination under this plan. If fully automated offsite backups cannot be achieved within the no-card/free constraint, disclose that limitation and require a practical manual backup process before launch.
-
+Limitations that remain launch gates:
+- No production backup has been taken and no remote recovery drill has been performed. Production D1 does not yet exist/configuration still contains placeholders.
+- Manual backup creation/retention is not automated and does not guarantee a recovery-point objective.
+- D1 Time Travel may retain deleted data for up to its documented seven-day window; manual backup retention does not control provider snapshots.
+- The 30-day in-product restore window is independent from the 7-day disaster-recovery backup retention policy. Privacy copy must explain backup/snapshot retention.
+- Do not add R2 or any paid/usage-billed backup destination under the no-card/free constraint.
 ## 11. Independent review and correction loop
 
 After Gemini's one-pass implementation:
