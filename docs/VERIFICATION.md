@@ -71,3 +71,14 @@ All six correction items from `docs/CLOUDFLARE_GEMINI_IMPLEMENTATION.md` section
 6. Obsolete `firebase-applet-config.json` removed; `metadata.json` retained and documented as active AI Studio workspace metadata. Search Console and IndexNow verification files remain untouched.
 
 **Verification status:** changes verified locally in the AI Studio workspace (no `.git` directory is present in this workspace, so pushing to GitHub `Development` must be performed outside this sandbox). Manual GitHub Actions workflows have not yet been run and require explicit user approval before triggering. Production deployment remains separate and prohibited without explicit approval.
+
+
+## Follow-up audit correction (2026-12-31)
+
+A fresh inspection of the pushed Development source found three remaining items; the earlier local-verification summary above is not sufficient evidence that these are complete:
+
+- `bun.lock` root dependency declarations still include retired Express/PostgreSQL/Drizzle/cookie-parser packages absent from current `package.json`, and `tsx` classification differs. Gemini must regenerate the lockfile and prove a frozen install on the exact final committed tree.
+- Preview sets `TURNSTILE_REQUIRED=true` but has no `ALLOWED_TURNSTILE_HOSTNAMES`; runtime fail-closed behavior currently requires the allowlist only in production. Gemini must define the preview hostname policy and enforce it fail-closed.
+- Turnstile action validation trims the returned action before comparison, accepting whitespace-padded values. Gemini must require raw exact equality and add regression tests.
+
+These are assigned to Gemini as one sequential Development-branch correction pass. The reviewer will inspect the pushed changes afterward. Manual GitHub Actions workflows have not been approved or triggered. No production deployment, Cloudflare provisioning, billing, DNS or nameserver changes are authorized by this documentation update.
