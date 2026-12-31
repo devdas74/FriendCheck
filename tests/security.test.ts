@@ -481,7 +481,17 @@ describe("FriendCheck Cloudflare Pages + D1 security & workflows", () => {
            SELECT '00000000-0000-0000-0000-000000000999', id, 99, 'Injected?', '["A","B"]', 0
            FROM quizzes WHERE slug = ${sqlString(privateSlug)}`,
         ),
-      /QUIZ_LOCKED/,
+      (error: unknown) => {
+        // execFileSync stores the child process stderr on the thrown error;
+        // include it because error.message only says "Command failed".
+        const message =
+          error instanceof Error ? error.message : String(error);
+        const stderr =
+          error && typeof error === "object" && "stderr" in error
+            ? String(error.stderr)
+            : "";
+        return /QUIZ_LOCKED/.test(`${message}\n${stderr}`);
+      },
     );
 
     // Own-result isolation
