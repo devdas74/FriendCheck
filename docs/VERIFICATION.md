@@ -90,7 +90,6 @@ All workflow steps passed, including frozen Bun install, TypeScript validation, 
 
 This is a local synthetic-data backup/restore drill only. It does not constitute a production backup, Cloudflare provisioning, or deployment verification.
 
-
 ## UI contrast test stabilization (2026-12-31)
 
 Following UI Verification run [#52968196133](https://github.com/devdas74/FriendCheck/actions/runs/52968196133), the Copy Challenge light-theme contrast assertion failed once at 4.4346:1 and passed on retry. Source review found the tested stable light and dark button color pairs have ample contrast; the assertion switched color schemes and sampled computed styles immediately while the controls used `transition-colors`.
