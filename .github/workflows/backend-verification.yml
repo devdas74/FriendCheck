@@ -51,7 +51,7 @@ jobs:
           npm run db:migrate:local
 
       - name: Run Workers unit, SEO, IndexNow, and isolated D1 runtime tests
-        run: node --import tsx --test tests/worker-unit.test.ts tests/seo.test.ts tests/indexnow.test.ts tests/d1-runtime.test.ts
+        run: node --import tsx --test tests/worker-unit.test.ts tests/seo.test.ts tests/indexnow.test.ts tests/d1-runtime.test.ts tests/cleanup.test.ts
 
       - name: Start Cloudflare Pages dev server with local D1
         run: |
@@ -70,17 +70,23 @@ jobs:
       - name: Run security and D1 integration tests
         run: node --import tsx --test tests/security.test.ts
 
-      - name: Verify local D1 SQL backup export and restore
+      - name: Verify encrypted backup format and recovery target guard
+        run: node --import tsx --test tests/backup.test.ts
+
+      - name: Verify local D1 SQL backup export and isolated restore
         run: |
           set -euo pipefail
-          EXPORT_FILE=/tmp/friendcheck-d1-backup.sql
+          EXPORT_FILE=.wrangler/backup-local.sql
           RESTORE_STATE=/tmp/friendcheck-d1-restore-state
-          rm -f "$EXPORT_FILE"
           rm -rf "$RESTORE_STATE"
-          npx wrangler d1 export friendcheck-local --local --output "$EXPORT_FILE"
+          npx wrangler d1 execute friendcheck-local --local --persist-to .wrangler/state --command "CREATE TABLE backup_restore_probe (id INTEGER PRIMARY KEY, value TEXT NOT NULL); INSERT INTO backup_restore_probe(value) VALUES ('synthetic-backup-check');"
+          npm run db:export:local
           test -s "$EXPORT_FILE"
           npx wrangler d1 execute friendcheck-local --local --persist-to "$RESTORE_STATE" --file "$EXPORT_FILE"
-          npx wrangler d1 execute friendcheck-local --local --persist-to "$RESTORE_STATE" --command "PRAGMA foreign_key_check; SELECT name FROM sqlite_master WHERE type='table' ORDER BY name;"
+          RESTORE_CHECK=$(npx wrangler d1 execute friendcheck-local --local --persist-to "$RESTORE_STATE" --command "SELECT value FROM backup_restore_probe; PRAGMA foreign_key_check; SELECT name FROM sqlite_master WHERE type='table' ORDER BY name;")
+          echo "$RESTORE_CHECK"
+          echo "$RESTORE_CHECK" | grep -q "synthetic-backup-check"
+          npx wrangler d1 execute friendcheck-local --local --persist-to .wrangler/state --command "DROP TABLE backup_restore_probe;"
           rm -rf "$RESTORE_STATE" "$EXPORT_FILE"
 
       - name: Print server log on failure
