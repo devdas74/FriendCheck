@@ -1,0 +1,16 @@
+# Separate scheduled Worker for predictable retention cleanup.
+# Code/configuration only: deployment requires explicit approval and a real D1 ID.
+name = "friendcheck-retention-cleanup"
+main = "src/worker/cleanup.ts"
+compatibility_date = "2026-04-01"
+workers_dev = false
+
+[[d1_databases]]
+binding = "DB"
+database_name = "friendcheck-prod"
+database_id = "REPLACE_WITH_PRODUCTION_D1_DATABASE_ID"
+migrations_dir = "migrations"
+
+[triggers]
+# Four bounded batches per hour; UTC schedule.
+crons = ["*/15 * * * *"]
