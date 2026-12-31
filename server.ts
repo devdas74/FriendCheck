@@ -575,13 +575,13 @@ async function startServer() {
     }
 
     try {
-      const previouslyPublic = await getPublicQuizSeoMetadata(slug);
+      const currentQuiz = await getCreatorQuizDetails(slug, readCreatorCookie(req));
       const quiz = await updateQuizAsCreator(
         slug,
         readCreatorCookie(req),
         parsed.data,
       );
-      if (previouslyPublic || quiz.isPublic) {
+      if (currentQuiz.isPublic || quiz.isPublic) {
         void submitIndexNowUrls([buildCanonicalQuizUrl(slug)]);
       }
       res.json({ quiz });
@@ -596,9 +596,9 @@ async function startServer() {
     if (!slug) return;
 
     try {
-      const previouslyPublic = await getPublicQuizSeoMetadata(slug);
+      const currentQuiz = await getCreatorQuizDetails(slug, readCreatorCookie(req));
       await softDeleteQuizAsCreator(slug, readCreatorCookie(req));
-      if (previouslyPublic) {
+      if (currentQuiz.isPublic) {
         void submitIndexNowUrls([buildCanonicalQuizUrl(slug)]);
       }
       res.json({ deleted: true });
