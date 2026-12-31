@@ -44,6 +44,10 @@ import {
   updateQuizAsCreator,
 } from "./src/server/quizService.ts";
 import {
+  buildCanonicalQuizUrl,
+  submitIndexNowUrls,
+} from "./src/server/indexnow.ts";
+import {
   buildSitemapXml,
   renderNoIndexHtml,
   renderQuizSeoHtml,
@@ -343,6 +347,9 @@ async function startServer() {
           created.creatorSessionToken,
           created.creatorSessionExpiresAt,
         );
+        if (created.quiz.isPublic) {
+          void submitIndexNowUrls([buildCanonicalQuizUrl(created.quiz.slug)]);
+        }
 
         res.status(201).json({
           quiz: created.quiz,
@@ -568,11 +575,15 @@ async function startServer() {
     }
 
     try {
+      const previouslyPublic = await getPublicQuizSeoMetadata(slug);
       const quiz = await updateQuizAsCreator(
         slug,
         readCreatorCookie(req),
         parsed.data,
       );
+      if (previouslyPublic || quiz.isPublic) {
+        void submitIndexNowUrls([buildCanonicalQuizUrl(slug)]);
+      }
       res.json({ quiz });
     } catch (error) {
       handleRouteError(res, error);
@@ -585,7 +596,11 @@ async function startServer() {
     if (!slug) return;
 
     try {
+      const previouslyPublic = await getPublicQuizSeoMetadata(slug);
       await softDeleteQuizAsCreator(slug, readCreatorCookie(req));
+      if (previouslyPublic) {
+        void submitIndexNowUrls([buildCanonicalQuizUrl(slug)]);
+      }
       res.json({ deleted: true });
     } catch (error) {
       handleRouteError(res, error);
