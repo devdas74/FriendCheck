@@ -97,7 +97,10 @@ export async function verifyTurnstileToken(
   const allowedHostnames = parseAllowedHostnames(
     env.ALLOWED_TURNSTILE_HOSTNAMES,
   );
-  if (!allowedHostnames && env.ENVIRONMENT?.trim().toLowerCase() === "production") {
+  if (
+    !allowedHostnames &&
+    env.ENVIRONMENT?.trim().toLowerCase() === "production"
+  ) {
     console.error(
       "Turnstile enforcement in production requires ALLOWED_TURNSTILE_HOSTNAMES.",
     );

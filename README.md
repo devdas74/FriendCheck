@@ -38,15 +38,15 @@ npm run dev
 
 ## Required Environment Variables & Secrets
 
-| Name | Type / Sensitivity | Where Configured | Purpose |
-| --- | --- | --- | --- |
-| `VITE_TURNSTILE_SITE_KEY` | Public build-time variable | GitHub Actions repository variable (`vars.VITE_TURNSTILE_SITE_KEY`) / local `.env` | Cloudflare Turnstile public Site Key. **Required before production deploy** (`.github/workflows/deploy-production.yml` fails pre-build if unset/blank). |
-| `TURNSTILE_SECRET_KEY` | **Private server-side secret** | Cloudflare Pages secret (`wrangler pages secret put TURNSTILE_SECRET_KEY --project-name=friendcheck`) / local `.dev.vars` | Siteverify server secret. Never place in Vite vars, client bundles, Git, or CI logs. |
-| `ENVIRONMENT` | Worker var | `wrangler.toml` | `"development"`, `"preview"`, or `"production"`. |
-| `SITE_ORIGIN` | Worker var / script env | `wrangler.toml` (`http://localhost:5173` local dev; `https://friendcheck.devdas74.com` preview/prod & fallback) | Canonical origin for sitemap, metadata, and IndexNow URL generation. |
-| `TURNSTILE_REQUIRED` | Worker var | `wrangler.toml` | `"false"` locally; `"true"` in preview/production. |
-| `ALLOWED_TURNSTILE_HOSTNAMES` | Worker var | `wrangler.toml` (`[env.production.vars]`) | Exact comma-separated allowlist for Siteverify `hostname` validation (required in production; fails closed with `503` if missing). |
-| `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | CI deploy secrets | GitHub Actions repository secrets (manual deploy workflow only) | Direct upload authentication for `.github/workflows/deploy-production.yml`. |
+| Name                                            | Type / Sensitivity             | Where Configured                                                                                                          | Purpose                                                                                                                                                 |
+| ----------------------------------------------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `VITE_TURNSTILE_SITE_KEY`                       | Public build-time variable     | GitHub Actions repository variable (`vars.VITE_TURNSTILE_SITE_KEY`) / local `.env`                                        | Cloudflare Turnstile public Site Key. **Required before production deploy** (`.github/workflows/deploy-production.yml` fails pre-build if unset/blank). |
+| `TURNSTILE_SECRET_KEY`                          | **Private server-side secret** | Cloudflare Pages secret (`wrangler pages secret put TURNSTILE_SECRET_KEY --project-name=friendcheck`) / local `.dev.vars` | Siteverify server secret. Never place in Vite vars, client bundles, Git, or CI logs.                                                                    |
+| `ENVIRONMENT`                                   | Worker var                     | `wrangler.toml`                                                                                                           | `"development"`, `"preview"`, or `"production"`.                                                                                                        |
+| `SITE_ORIGIN`                                   | Worker var / script env        | `wrangler.toml` (`http://localhost:5173` local dev; `https://friendcheck.devdas74.com` preview/prod & fallback)           | Canonical origin for sitemap, metadata, and IndexNow URL generation.                                                                                    |
+| `TURNSTILE_REQUIRED`                            | Worker var                     | `wrangler.toml`                                                                                                           | `"false"` locally; `"true"` in preview/production.                                                                                                      |
+| `ALLOWED_TURNSTILE_HOSTNAMES`                   | Worker var                     | `wrangler.toml` (`[env.production.vars]`)                                                                                 | Exact comma-separated allowlist for Siteverify `hostname` validation (required in production; fails closed with `503` if missing).                      |
+| `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | CI deploy secrets              | GitHub Actions repository secrets (manual deploy workflow only)                                                           | Direct upload authentication for `.github/workflows/deploy-production.yml`.                                                                             |
 
 ## Workspace Metadata Note
 

@@ -59,7 +59,6 @@ npx wrangler d1 execute friendcheck-local --local --persist-to /tmp/friendcheck-
 14. Turnstile fails closed (`503`) without secret or production `ALLOWED_TURNSTILE_HOSTNAMES`, rejects missing/empty/mismatched `action` or `hostname` (`403`), and never trusts client-side widget state alone.
 15. Verification files (`/google41c4af822451fe97.html` and `/b0030138-e340-4767-8b5f-b266f9884207.txt`) remain byte-for-byte intact.
 
-
 ## Independent audit follow-up (2026-12-31)
 
 All six correction items from `docs/CLOUDFLARE_GEMINI_IMPLEMENTATION.md` section 15 have been addressed in source and verified locally:

@@ -94,7 +94,9 @@ function checkSeoAssets(): void {
     fail("dist/robots.txt missing required Disallow or Sitemap directive.");
   }
   if (robots.includes("friendcheck.ai.studio")) {
-    fail("dist/robots.txt still references retired friendcheck.ai.studio origin.");
+    fail(
+      "dist/robots.txt still references retired friendcheck.ai.studio origin.",
+    );
   }
 
   for (const guide of REQUIRED_GUIDES) {
@@ -103,7 +105,9 @@ function checkSeoAssets(): void {
       fail(`dist/${guide} missing title or canonical link.`);
     }
     if (html.includes("friendcheck.ai.studio")) {
-      fail(`dist/${guide} still references retired friendcheck.ai.studio origin.`);
+      fail(
+        `dist/${guide} still references retired friendcheck.ai.studio origin.`,
+      );
     }
   }
 
@@ -120,7 +124,9 @@ function checkSeoAssets(): void {
     }
   }
   if (indexHtml.includes("friendcheck.ai.studio")) {
-    fail("dist/index.html still references retired friendcheck.ai.studio origin.");
+    fail(
+      "dist/index.html still references retired friendcheck.ai.studio origin.",
+    );
   }
 
   const socialPngPath = path.join(DIST_DIR, "friendcheck-social.png");

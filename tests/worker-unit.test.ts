@@ -111,9 +111,12 @@ describe("Web Crypto & cookie utilities", () => {
 
 describe("Trusted IP & same-origin enforcement", () => {
   test("getTrustedClientIp trusts CF-Connecting-IP only and ignores spoofed X-Forwarded-For", () => {
-    const spoofed = new Request("https://friendcheck.devdas74.com/api/quizzes", {
-      headers: { "X-Forwarded-For": "203.0.113.1, 198.51.100.77" },
-    });
+    const spoofed = new Request(
+      "https://friendcheck.devdas74.com/api/quizzes",
+      {
+        headers: { "X-Forwarded-For": "203.0.113.1, 198.51.100.77" },
+      },
+    );
     assert.equal(getTrustedClientIp(spoofed), "local-dev");
 
     const cloudflare = new Request(
@@ -129,15 +132,21 @@ describe("Trusted IP & same-origin enforcement", () => {
   });
 
   test("verifySameOrigin accepts exact match and rejects missing or cross-origin requests", () => {
-    const missing = new Request("https://friendcheck.devdas74.com/api/quizzes", {
-      method: "POST",
-    });
+    const missing = new Request(
+      "https://friendcheck.devdas74.com/api/quizzes",
+      {
+        method: "POST",
+      },
+    );
     assert.equal(verifySameOrigin(missing)?.status, 403);
 
-    const foreign = new Request("https://friendcheck.devdas74.com/api/quizzes", {
-      method: "POST",
-      headers: { Origin: "https://evil.example" },
-    });
+    const foreign = new Request(
+      "https://friendcheck.devdas74.com/api/quizzes",
+      {
+        method: "POST",
+        headers: { Origin: "https://evil.example" },
+      },
+    );
     assert.equal(verifySameOrigin(foreign)?.status, 403);
 
     const valid = new Request("https://friendcheck.devdas74.com/api/quizzes", {

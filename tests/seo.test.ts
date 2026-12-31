@@ -100,8 +100,14 @@ test("site origin defaults to the canonical production domain and supports expli
   assert.equal(SITE_ORIGIN, "https://friendcheck.devdas74.com");
   assert.equal(resolveSiteOrigin(), "https://friendcheck.devdas74.com");
   assert.equal(resolveSiteOrigin(""), "https://friendcheck.devdas74.com");
-  assert.equal(resolveSiteOrigin("not-a-url"), "https://friendcheck.devdas74.com");
-  assert.equal(resolveSiteOrigin("http://localhost:5173"), "http://localhost:5173");
+  assert.equal(
+    resolveSiteOrigin("not-a-url"),
+    "https://friendcheck.devdas74.com",
+  );
+  assert.equal(
+    resolveSiteOrigin("http://localhost:5173"),
+    "http://localhost:5173",
+  );
   assert.equal(
     buildSitemapXml([{ path: "/" }], "http://localhost:5173").includes(
       "<loc>http://localhost:5173/</loc>",
