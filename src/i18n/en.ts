@@ -47,6 +47,10 @@ export const EN_COPY = {
       'One attempt is recorded per browser cookie. Note: clearing cookies or switching browsers allows a new attempt.',
     shareChallenge: 'Copy Challenge',
     shareWhatsApp: 'Share on WhatsApp',
+    createInviteHeading: 'Your turn to create a quiz',
+    createInviteBody:
+      'Your friends think they know you? Put them to the test. Create your own FriendCheck quiz and share it with them.',
+    createInviteCta: 'Create Your Own Quiz',
   },
   footer: {
     tagline: 'FriendCheck — Social quiz website',
