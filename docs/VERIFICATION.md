@@ -9,7 +9,7 @@ bun install --frozen-lockfile # Deterministic install using committed bun.lock (
 npm run lint                  # Type-check client (tsconfig.json) and Worker (tsconfig.worker.json)
 npm run build                 # Build dist/ and run scripts/verify-pages-output.ts
 npm run db:migrate:local      # Apply migrations/0001_initial.sql to local D1 (friendcheck-local)
-node --import tsx --test tests/worker-unit.test.ts tests/seo.test.ts tests/indexnow.test.ts tests/d1-runtime.test.ts
+node --import tsx --test tests/worker-unit.test.ts tests/seo.test.ts tests/indexnow.test.ts tests/d1-runtime.test.ts tests/cleanup.test.ts tests/backup.test.ts
 ```
 
 Start Cloudflare Pages dev with local D1 persistence and run integration tests:
@@ -29,14 +29,29 @@ npm run test:e2e
 ## Local D1 Backup Export & Restore Drill
 
 ```bash
-npx wrangler d1 export friendcheck-local --local --output /tmp/friendcheck-d1-backup.sql
-npx wrangler d1 execute friendcheck-local --local --persist-to /tmp/friendcheck-d1-restore-state --file /tmp/friendcheck-d1-backup.sql
+npm run db:export:local
+npx wrangler d1 execute friendcheck-local --local --persist-to /tmp/friendcheck-d1-restore-state --file .wrangler/backup-local.sql
 npx wrangler d1 execute friendcheck-local --local --persist-to /tmp/friendcheck-d1-restore-state --command "PRAGMA foreign_key_check; SELECT name FROM sqlite_master WHERE type='table' ORDER BY name;"
 ```
 
+The backend workflow creates a synthetic probe row, exports through the package script, restores into a separate local D1 state, and asserts that the probe row survived. This does not touch remote D1.
+
+## Encrypted Production Backup (manual; not yet production-verified)
+
+Set `FRIENDCHECK_BACKUP_PASSPHRASE` interactively (at least 20 characters; use a unique randomly generated passphrase and store it separately from the backup), then run:
+
+```bash
+npm run db:backup:prod
+npm run db:restore:recovery -- friendcheck-prod-YYYYMMDDTHHMMSSZ.sql.enc friendcheck-recovery-drill
+```
+
+The first command exports production D1 into a private temporary directory, encrypts it with AES-256-GCM, writes only the encrypted file with owner-only permissions, and removes the plaintext temporary directory. The second command decrypts into a private temporary directory and imports into an already-created separate remote D1 database. It rejects production, preview and local targets. Never restore an old dump over live production: it may resurrect records deleted after the backup.
+
+Manual policy: create at least weekly and before migrations/releases; retain each encrypted backup no longer than seven days; keep it in user-controlled encrypted storage, never GitHub. D1 Time Travel's seven-day retention is separate and cannot be controlled by this policy. Production export and remote restore have not been run; both require explicit approval and provisioned production/recovery D1 resources.
+
 ## GitHub Actions Workflows
 
-- `.github/workflows/backend-verification.yml` — Manual trigger. Uses `oven-sh/setup-bun@v2` (`bun-version: "1.4.5"`) + `bun install --frozen-lockfile` and Node 22. Runs lint, build + Pages output verification, local D1 migrations, `tests/worker-unit.test.ts`, `tests/seo.test.ts`, `tests/indexnow.test.ts`, **`tests/d1-runtime.test.ts`** (isolated in-memory SQLite D1 harness, synthetic data only), live `wrangler pages dev` (bound to `SITE_ORIGIN=https://friendcheck.devdas74.com`) + `tests/security.test.ts`, and local D1 SQL export/restore verification. No production D1 binding or credentials are available to this job.
+- `.github/workflows/backend-verification.yml` — Manual trigger. Uses `oven-sh/setup-bun@v2` (`bun-version: "1.4.5"`) + `bun install --frozen-lockfile` and Node 22. Runs lint, build + Pages output verification, local D1 migrations, `tests/worker-unit.test.ts`, `tests/seo.test.ts`, `tests/indexnow.test.ts`, **`tests/d1-runtime.test.ts`** (isolated in-memory SQLite D1 harness, synthetic data only), live `wrangler pages dev` (bound to `SITE_ORIGIN=https://friendcheck.devdas74.com`) + `tests/security.test.ts`, and local D1 SQL export/restore verification, encrypted-backup format tests, and scheduled-cleanup unit tests. No production D1 binding or credentials are available to this job.
 - `.github/workflows/ui-verification.yml` — Manual trigger. Installs dependencies via `bun install --frozen-lockfile`, runs Playwright desktop & mobile Chromium journeys against `wrangler pages dev` + local D1, and uploads visual audit screenshots.
 - `.github/workflows/indexnow-submission.yml` — Manual trigger. Installs dependencies via `bun install --frozen-lockfile` and submits live sitemap URLs to IndexNow for the configured `site_origin` (defaults to `https://friendcheck.devdas74.com`).
 - `.github/workflows/deploy-production.yml` — **Separate manual deployment workflow** requiring `confirm_deploy == "DEPLOY"`, repository secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`, and non-empty public repository variable `VITE_TURNSTILE_SITE_KEY` (validated pre-build). Uses `bun install --frozen-lockfile`. `TURNSTILE_SECRET_KEY` stays strictly in Cloudflare Pages server-side secrets.
@@ -106,3 +121,16 @@ Implementation commits: `a8dcf255344a2859073457bff83774d0719e9994`, `70f1314017a
 **Verification result:** UI Verification run [#52969389423](https://github.com/devdas74/FriendCheck/actions/runs/52969389423) completed successfully on Development commit `aef59177c534136bc29051ec4a58cfe55244e7e4`. The workflow completed on its first attempt; Playwright reported **2 passed** (desktop Chromium and Pixel 7 mobile Chromium) in 21.4 seconds, with no retry. The contrast assertions for WhatsApp Share and Copy Challenge in both themes were part of the passing journey, so all four sampled pairs met the unchanged 4.5:1 threshold. Frozen Bun install, Chromium setup, Pages production build, local D1 migrations and visual audit artifact upload also passed. The tested commit is still the current Development head at the time of this documentation update.
 
 This verifies the corrected test setup and the exercised local UI journey. It does not replace a full manual accessibility audit or verify production deployment. No production deployment, Cloudflare provisioning, billing, DNS or nameserver changes were made.
+
+
+## Backup and scheduled cleanup correction (2026-12-31; implementation pending workflow verification)
+
+Development changes add:
+- Supported local export command without the invalid `--persist-to` export flag.
+- AES-256-GCM encrypted manual production export/decryption utility using a scrypt-derived key, random salt/nonce, authenticated payload, owner-only encrypted output file, and private temporary plaintext cleanup.
+- Restore target allowlist restricted to `friendcheck-recovery-<label>`; no production overwrite path.
+- Backend workflow synthetic probe export/restore into separate local D1 persistence and row-preservation assertion.
+- Scheduled Worker configuration and handler for bounded quiz/rate-limit cleanup every 15 minutes; manual deployment only, production D1 ID remains a placeholder. Pages middleware cleanup remains a traffic-driven fallback.
+- Documented weekly/pre-release backup cadence, seven-day manual backup retention, and distinction from D1 Time Travel retention and 30-day in-product restore.
+
+This is a source implementation only until the user manually triggers Backend Verification. No production export, remote restore, D1 provisioning, Worker deployment, billing, DNS or nameserver changes have been performed.
