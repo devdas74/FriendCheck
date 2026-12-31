@@ -1,44 +1,111 @@
-# FriendCheck — Google AI Studio Deployment Instructions
+# FriendCheck — AI Implementation Instructions
 
-**Repository:** `devdas74/FriendCheck`  
-**Source branch:** `Development`
+**Repository:** devdas74/FriendCheck  
+**Authoritative source branch:** Development  
+**Product requirements:** PRODUCT_SPEC.md  
+**Implementation plan:** docs/CLOUDFLARE_GEMINI_IMPLEMENTATION.md
 
-## Purpose
+## 1. Source of truth and branch policy
 
-Google AI Studio is used only as the import, preview, and manual publishing surface for FriendCheck. It is not the source of truth and is not used for routine maintenance.
-
-## Source of truth and maintenance
-
-- The GitHub `Development` branch is the single source of truth.
-- Development, testing, security fixes, maintenance, and regular improvements are performed directly on `Development` through GitHub.
+- The GitHub Development branch is the single source of truth.
+- Perform implementation, testing, security fixes, maintenance and documentation updates directly on Development.
 - Do not create a second source repository or working branch.
-- Do not use Gemini/AI Studio to edit application code, update dependencies, modify database schema, or create maintenance commits.
-- Do not push AI Studio-generated changes back to GitHub. If the imported project appears to need a change, report the issue for correction in GitHub instead.
-- Existing backup branches are archival checkpoints and must not be modified as part of normal work.
+- Do not modify archival backup branches.
+- Keep all meaningful implementation decisions and verification results documented in the repository.
+- Do not commit secrets, API tokens, recovery codes, session credentials, production data or database exports.
 
-## Import and publishing procedure
+## 2. Gemini is the primary implementation agent
 
-1. The user manually imports or refreshes the latest `Development` source in Google AI Studio.
-2. Confirm the imported source corresponds to the current `Development` commit before previewing.
-3. Use AI Studio preview to check the imported version.
-4. Publishing is a separate, deliberate user action. Do not publish automatically or imply that a GitHub commit has deployed.
-5. Do not publish until the user has reviewed the version and explicitly decided to release it.
+The user has explicitly authorized Gemini to implement the complete FriendCheck rewrite.
 
-GitHub Actions verification workflows are manually triggered and do not deploy the application. A passing workflow is a verification result, not publishing approval.
+- Gemini is authorized to inspect, create, edit, replace and remove application source, tests, migrations, workflows and documentation on Development as required by the approved implementation plan.
+- Gemini should deliver the complete end-to-end application in one coherent implementation pass, not stop at a visual shell or ask for approval for every routine technical choice.
+- A full rewrite is allowed. Do not preserve Express, PostgreSQL, Cloud SQL or Google AI Studio runtime assumptions merely to avoid migration work.
+- Read docs/CLOUDFLARE_GEMINI_IMPLEMENTATION.md before implementation and follow its architecture, security, no-billing and deployment constraints.
+- PRODUCT_SPEC.md remains authoritative for product behaviour. Do not silently change agreed product requirements.
+- If a requirement is ambiguous or impossible within the free/no-card constraints, explain the exact issue and ask rather than inventing a product decision.
+- Gemini must run the available checks, inspect the final diff, update all affected documentation and provide the required completion report.
 
-## Product and security constraints
+## 3. Independent review and correction ownership
 
-Treat `PRODUCT_SPEC.md` as the authority for agreed product behaviour. Preserve the existing architecture and imported source during preview and publishing.
+ChatGPT is the independent reviewer after Gemini's implementation.
 
-- Do not enable billing, paid services, paid APIs, or incur a charge without first explaining the reason and obtaining explicit user approval.
-- Never expose correct answer keys before a participant's submission is accepted.
-- Creator recovery codes and session credentials must remain private.
-- Do not weaken production security to accommodate preview limitations.
-- Do not implement payment processing in the MVP.
-- Do not silently change agreed product behaviour.
-- Creator deletion must follow the approved 30-day recovery policy: hide/close immediately, revoke sessions, require the original recovery code to restore, and restore as private/closed.
-- New quiz creation must show a private preview before any publish request or recovery-code generation.
-- Apply server-side content validation to creator quiz text and participant nicknames; do not rely on client-only checks.
-- Keep the privacy notice aligned with actual cookies, local storage, request metadata, retention and backup limitations.
+- ChatGPT audits the implementation, security properties, tests, deployment configuration and documentation.
+- ChatGPT may directly correct small, isolated, low-risk defects on Development when the correction is clear and can be verified with focused tests.
+- Major rewrites, architectural defects, broad refactors or changes requiring coordinated edits must be reported to Gemini with reproducible evidence and precise acceptance criteria. Gemini owns those corrections.
+- Do not have Gemini and ChatGPT edit the same files concurrently. State clearly which agent owns each correction.
+- Never claim an issue is fixed until the resulting source and relevant test evidence have been inspected.
 
-If preview or publishing requires a code change, permission change, paid service, or material security/privacy trade-off, stop and report it. Make the correction in GitHub only after it has been reviewed through the normal maintenance workflow.
+## 4. Approved infrastructure direction
+
+Primary target:
+- Cloudflare Pages for hosting.
+- Cloudflare Pages Functions for server-side API routes.
+- Cloudflare D1 for SQLite storage.
+- Cloudflare Turnstile Free for proportionate bot challenges, verified server-side.
+- GitHub Development as source of truth.
+- Manually triggered GitHub Actions and Wrangler for deployment.
+
+The Devdas74 domain structure is important:
+- devdas74.com remains the central landing page.
+- friendcheck.devdas74.com is the intended FriendCheck hostname.
+- livestagix.devdas74.com and all existing LiveStagix infrastructure remain untouched.
+- Keep the current DNS provider and nameservers. Add only the FriendCheck CNAME after the user approves the deployment/domain step.
+
+The backend-free quiz/result share-link design is a fallback only. Do not substitute it for the approved backend architecture without the user's approval.
+
+## 5. No-payment and no-billing policy
+
+The target is a genuine $0 Cloudflare Free implementation, with domain registration/renewal treated separately.
+
+- Do not add a payment card.
+- Do not activate Workers Paid, Cloudflare billing, or another paid plan.
+- Do not enable paid or usage-billed products such as R2 under this plan.
+- Do not use paid APIs or paid email delivery.
+- If any required operation asks for payment details, billing activation or a paid upgrade, stop and report the exact blocker.
+- Do not silently accept charges, upgrade plans or work around a free-tier restriction by enabling billing.
+- Re-check current quotas and account requirements against official provider documentation before deployment.
+
+## 6. Product and security guardrails
+
+Treat PRODUCT_SPEC.md and the security requirements in docs/CLOUDFLARE_GEMINI_IMPLEMENTATION.md as mandatory.
+
+At minimum:
+- Keep correct answers and creator-only data server-side.
+- Calculate scores and submission timing in trusted backend code.
+- Never trust client-supplied scores, correctness flags or duration.
+- Protect creator dashboards and every privileged API route with server-side authorization.
+- Generate high-entropy recovery codes, display them once and store only secure verifiers.
+- Use secure, HttpOnly cookies and hashed session tokens.
+- Apply strict server-side validation, safe SQL prepared statements, persistent/platform-supported rate limits and proportionate abuse controls.
+- Verify Turnstile tokens server-side.
+- Enforce the 30-day deletion/restore policy using server time.
+- Do not claim person-level duplicate prevention without identity verification.
+- Keep privacy disclosures accurate, including cookies, IP-derived abuse controls, retention and backup limitations.
+- D1 is SQLite, not PostgreSQL. Do not carry over PostgreSQL-only SQL or locking assumptions. Test concurrency with atomic SQL operations, constraints and transactions/batches.
+
+## 7. Deployment and publishing controls
+
+- Verification workflows must not deploy.
+- Deployment must be a separate manually triggered workflow.
+- Do not enable automatic production deployment on every Development commit.
+- Do not connect the FriendCheck custom domain until the user has reviewed the implementation and explicitly approved the deployment/domain step.
+- Do not change nameservers or existing Devdas74/LiveStagix DNS records.
+- Do not provision production resources, create paid services or activate billing without explicit user approval.
+- A passing build, test workflow or Gemini preview is not production approval.
+
+## 8. Required completion report
+
+After the one-pass implementation, Gemini must report:
+- final architecture and service choices;
+- important files created, changed and removed;
+- database schema and migration instructions;
+- required environment variables/secrets by name only;
+- local development commands;
+- every test/check executed and its actual result;
+- security properties verified and not verified;
+- known issues and free-tier quota risks;
+- remaining manual Cloudflare setup;
+- deployment procedure and the production approval gate.
+
+Do not mark the work complete based only on code generation or a successful frontend build.
