@@ -261,6 +261,9 @@ test("creator and participant journeys work on desktop and mobile", async ({
   await page.getByRole("button", { name: "Open Quiz Link" }).click();
   await page.getByLabel(/Nickname/).fill("Participant 1");
   await page.getByRole("button", { name: "Start Quiz" }).click();
+  await expect(
+    page.getByRole("button", { name: "Create Your Own Quiz" }),
+  ).toHaveCount(0);
   await assertNoHardcodedThemeUtilities();
 
   for (let index = 0; index < 5; index += 1) {
@@ -277,6 +280,13 @@ test("creator and participant journeys work on desktop and mobile", async ({
   }
 
   await expect(page.getByText("FriendCheck Score Card")).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Answer Review" }),
+  ).toBeVisible();
+  const createOwnQuiz = page.getByRole("button", {
+    name: "Create Your Own Quiz",
+  });
+  await expect(createOwnQuiz).toBeVisible();
   await assertNoHardcodedThemeUtilities();
   await page.screenshot({
     path: testInfo.outputPath("score-card-light.png"),
@@ -313,6 +323,13 @@ test("creator and participant journeys work on desktop and mobile", async ({
     path: testInfo.outputPath("score-card-dark.png"),
     fullPage: true,
   });
+  await createOwnQuiz.click();
+  await expect(
+    page.getByRole("heading", { name: "Create a New Quiz" }),
+  ).toBeVisible();
+  await expect(page.getByLabel("Quiz title")).toHaveValue("");
+  await page.getByRole("button", { name: "Back", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Open Quiz" })).toBeVisible();
   await page.emulateMedia({ colorScheme: "light" });
   await page.getByRole("button", { name: "My Quizzes" }).click();
   await page.getByRole("button", { name: "Manage" }).first().click();
