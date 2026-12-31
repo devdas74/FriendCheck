@@ -29,7 +29,7 @@ npm run test:e2e
 ## Local D1 Backup Export & Restore Drill
 
 ```bash
-npx wrangler d1 export friendcheck-local --local --persist-to .wrangler/state --output /tmp/friendcheck-d1-backup.sql
+npx wrangler d1 export friendcheck-local --local --output /tmp/friendcheck-d1-backup.sql
 npx wrangler d1 execute friendcheck-local --local --persist-to /tmp/friendcheck-d1-restore-state --file /tmp/friendcheck-d1-backup.sql
 npx wrangler d1 execute friendcheck-local --local --persist-to /tmp/friendcheck-d1-restore-state --command "PRAGMA foreign_key_check; SELECT name FROM sqlite_master WHERE type='table' ORDER BY name;"
 ```
@@ -81,3 +81,12 @@ All three follow-up findings from `docs/CLOUDFLARE_GEMINI_IMPLEMENTATION.md` sec
 - **16.3 Exact raw Turnstile action matching (`src/worker/turnstile.ts`):** compares `typeof data.action === "string" && data.action === expectedAction` directly without trimming or normalization. Whitespace-padded (`" create_quiz "`, `" create_quiz"`, `"create_quiz "`), empty, missing, wrong-case, and mismatched actions fail closed with `403`. Covered by regression tests in `tests/worker-unit.test.ts`.
 
 Manual GitHub Actions workflows have not been approved or triggered. No production deployment, Cloudflare provisioning, billing, DNS or nameserver changes were made.
+
+
+## Verified GitHub run (2026-12-31)
+
+Backend Verification run [#52967875359](https://github.com/devdas74/FriendCheck/actions/runs/52967875359) completed successfully on Development commit `596ca0990bd1d91eabaec77318211102572d0c55`.
+
+All workflow steps passed, including frozen Bun install, TypeScript validation, production build, local D1 migrations, Worker/SEO/IndexNow/D1 runtime tests, security and D1 integration tests, and SQL backup export plus restore into a separate local D1 persistence state. The workflow's export command intentionally omits `--persist-to` because Wrangler's `d1 export` command does not support that flag; the subsequent `d1 execute` restore commands use `--persist-to` to isolate the restored database.
+
+This is a local synthetic-data backup/restore drill only. It does not constitute a production backup, Cloudflare provisioning, or deployment verification.
