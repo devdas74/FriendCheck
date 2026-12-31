@@ -53,4 +53,5 @@ jobs:
         run: npx wrangler pages project create friendcheck --production-branch main
 
       - name: Report project URL
-        run: echo "Cloudflare Pages project created. Expected default hostname: https://friendcheck.pages.dev"
+        run: |
+          echo "Cloudflare Pages project created. Expected default hostname: https://friendcheck.pages.dev"
