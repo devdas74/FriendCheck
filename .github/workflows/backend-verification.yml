@@ -107,9 +107,11 @@ jobs:
 
           for (const file of requiredFiles.slice(1)) {
             const page = readFileSync(file, 'utf8');
-            if (!page.includes('<link rel="canonical"') || !page.includes('application/ld+json')) {
+            if (!/<link\\s+rel="canonical"/i.test(page) || !page.includes('application/ld+json')) {
               console.error(`FAIL: canonical or structured data missing in ${file}`);
               process.exitCode = 1;
+            } else {
+              console.log(`PASS: canonical and structured data in ${file}`);
             }
           }
 
