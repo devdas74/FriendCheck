@@ -12,3 +12,6 @@ test-results/
 playwright-report/
 .playwright-cli/
 .DS_Store
+
+# Encrypted production D1 backups are local operational files.
+friendcheck-prod-*.sql.enc
