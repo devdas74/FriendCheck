@@ -56,7 +56,7 @@ npx wrangler d1 execute friendcheck-local --local --persist-to /tmp/friendcheck-
 11. Malformed JSON (`400`), >32 KB payloads (`413`), 11 questions (`400`), and unknown API routes (`404`) return safe JSON.
 12. Soft-deleted quizzes restore private & closed inside 30 days, return `404` after 30 days, and cascade-delete all child records.
 13. Abuse filters and invisible-char impersonation checks reject bad text/nicknames.
-14. Turnstile fails closed (`503`) without secret or production `ALLOWED_TURNSTILE_HOSTNAMES`, rejects missing/empty/mismatched `action` or `hostname` (`403`), and never trusts client-side widget state alone.
+14. Turnstile fails closed (`503`) without secret or valid non-wildcard `ALLOWED_TURNSTILE_HOSTNAMES` in every enforced environment (`preview`, `production`, `TURNSTILE_REQUIRED=true`, or secret set), enforces raw exact `data.action === expectedAction` (rejecting whitespace-padded values with `403`), enforces exact hostname allowlisting (`403` on missing/unexpected hostnames), and never trusts client-side widget state alone.
 15. Verification files (`/google41c4af822451fe97.html` and `/b0030138-e340-4767-8b5f-b266f9884207.txt`) remain byte-for-byte intact.
 
 ## Independent audit follow-up (2026-12-31)
@@ -74,10 +74,10 @@ All six correction items from `docs/CLOUDFLARE_GEMINI_IMPLEMENTATION.md` section
 
 ## Follow-up audit correction (2026-12-31)
 
-A fresh inspection of the pushed Development source found three remaining items; the earlier local-verification summary above is not sufficient evidence that these are complete:
+All three follow-up findings from `docs/CLOUDFLARE_GEMINI_IMPLEMENTATION.md` section 16 have been addressed locally in this workspace:
 
-- `bun.lock` root dependency declarations still include retired Express/PostgreSQL/Drizzle/cookie-parser packages absent from current `package.json`, and `tsx` classification differs. Gemini must regenerate the lockfile and prove a frozen install on the exact final committed tree.
-- Preview sets `TURNSTILE_REQUIRED=true` but has no `ALLOWED_TURNSTILE_HOSTNAMES`; runtime fail-closed behavior currently requires the allowlist only in production. Gemini must define the preview hostname policy and enforce it fail-closed.
-- Turnstile action validation trims the returned action before comparison, accepting whitespace-padded values. Gemini must require raw exact equality and add regression tests.
+- **16.1 Bun lockfile (`bun.lock`, Bun `1.4.5`, `lockfileVersion: 2`):** root `dependencies` and `devDependencies` match `package.json` cleanly with zero retired Express/PostgreSQL/Drizzle/`cookie-parser` packages and `tsx` (`^4.23.18`) correctly classified under `devDependencies`. Verified via `bun install --frozen-lockfile` with unchanged lockfile hash. *(Note: this workspace has no `.git` directory, so the updated `bun.lock` must be committed/pushed to GitHub `Development` externally.)*
+- **16.2 Preview Turnstile hostname policy (`wrangler.toml`, `src/worker/turnstile.ts`):** `[env.preview.vars]` sets `ALLOWED_TURNSTILE_HOSTNAMES = "development.friendcheck.pages.dev"` (exact match only; no wildcards). `verifyTurnstileToken` now fails closed with `503` whenever `ALLOWED_TURNSTILE_HOSTNAMES` is missing or contains `*` in any enforced environment (`preview`, `production`, `TURNSTILE_REQUIRED=true`, or `TURNSTILE_SECRET_KEY` set). Covered by regression tests in `tests/worker-unit.test.ts`.
+- **16.3 Exact raw Turnstile action matching (`src/worker/turnstile.ts`):** compares `typeof data.action === "string" && data.action === expectedAction` directly without trimming or normalization. Whitespace-padded (`" create_quiz "`, `" create_quiz"`, `"create_quiz "`), empty, missing, wrong-case, and mismatched actions fail closed with `403`. Covered by regression tests in `tests/worker-unit.test.ts`.
 
-These are assigned to Gemini as one sequential Development-branch correction pass. The reviewer will inspect the pushed changes afterward. Manual GitHub Actions workflows have not been approved or triggered. No production deployment, Cloudflare provisioning, billing, DNS or nameserver changes are authorized by this documentation update.
+Manual GitHub Actions workflows have not been approved or triggered. No production deployment, Cloudflare provisioning, billing, DNS or nameserver changes were made.

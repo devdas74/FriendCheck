@@ -185,7 +185,7 @@ describe("Persistent rate limiter failure handling", () => {
 });
 
 describe("Turnstile verification", () => {
-  test("fails closed when TURNSTILE_REQUIRED=true or ENVIRONMENT=production without secret", async () => {
+  test("fails closed when enforced (preview, production, TURNSTILE_REQUIRED=true) without secret", async () => {
     const originalConsoleError = console.error;
     console.error = () => {};
     try {
@@ -195,29 +195,41 @@ describe("Turnstile verification", () => {
         true,
       );
       assert.equal(
+        isTurnstileEnforced(fakeEnv({ ENVIRONMENT: "preview" })),
+        true,
+      );
+      assert.equal(
         isTurnstileEnforced(fakeEnv({ ENVIRONMENT: "production" })),
         true,
       );
 
-      await assert.rejects(
-        () =>
-          verifyTurnstileToken(
-            fakeEnv({ TURNSTILE_REQUIRED: "true" }),
-            new Request("https://friendcheck.devdas74.com/api/quizzes", {
-              method: "POST",
-            }),
-            "token",
-            "create_quiz",
-          ),
-        (err: any) => err.status === 503,
-      );
+      for (const enforcedEnv of [
+        fakeEnv({ TURNSTILE_REQUIRED: "true" }),
+        fakeEnv({ ENVIRONMENT: "preview" }),
+        fakeEnv({ ENVIRONMENT: "production" }),
+      ]) {
+        await assert.rejects(
+          () =>
+            verifyTurnstileToken(
+              enforcedEnv,
+              new Request("https://friendcheck.devdas74.com/api/quizzes", {
+                method: "POST",
+              }),
+              "token",
+              "create_quiz",
+            ),
+          (err: any) => err.status === 503,
+        );
+      }
     } finally {
       console.error = originalConsoleError;
     }
   });
 
-  test("validates token presence, Siteverify result, action match, hostname, and network failure", async () => {
+  test("validates token presence, Siteverify result, exact raw action match, allowlist enforcement, hostname, and network failure", async () => {
     const env = fakeEnv({
+      ENVIRONMENT: "production",
+      TURNSTILE_REQUIRED: "true",
       TURNSTILE_SECRET_KEY: "test-secret",
       ALLOWED_TURNSTILE_HOSTNAMES: "friendcheck.devdas74.com",
     });
@@ -232,7 +244,7 @@ describe("Turnstile verification", () => {
       (err: any) => err.status === 400,
     );
 
-    // Success + matching action + allowed hostname -> resolves
+    // Success + exact matching action + allowed hostname -> resolves
     await verifyTurnstileToken(
       env,
       req,
@@ -275,19 +287,27 @@ describe("Turnstile verification", () => {
       (err: any) => err.status === 403,
     );
 
-    // Empty / whitespace action -> 403
-    for (const emptyAction of ["", "   "]) {
+    // Empty, whitespace-only, whitespace-padded, wrong-case, and mismatched actions -> 403
+    for (const invalidAction of [
+      "",
+      "   ",
+      " create_quiz ",
+      " create_quiz",
+      "create_quiz ",
+      "CREATE_QUIZ",
+      "submit_attempt",
+    ]) {
       await assert.rejects(
         () =>
           verifyTurnstileToken(
             env,
             req,
-            "empty-action",
+            "invalid-action",
             "create_quiz",
             async () =>
               Response.json({
                 success: true,
-                action: emptyAction,
+                action: invalidAction,
                 hostname: "friendcheck.devdas74.com",
               }),
           ),
@@ -295,106 +315,123 @@ describe("Turnstile verification", () => {
       );
     }
 
-    // Wrong action -> 403
-    await assert.rejects(
-      () =>
-        verifyTurnstileToken(
-          env,
-          req,
-          "wrong-action",
-          "create_quiz",
-          async () =>
-            Response.json({
-              success: true,
-              action: "submit_attempt",
-              hostname: "friendcheck.devdas74.com",
-            }),
-        ),
-      (err: any) => err.status === 403,
-    );
-
-    // Missing hostname -> 403
-    await assert.rejects(
-      () =>
-        verifyTurnstileToken(
-          env,
-          req,
-          "missing-host",
-          "create_quiz",
-          async () =>
-            Response.json({
-              success: true,
-              action: "create_quiz",
-            }),
-        ),
-      (err: any) => err.status === 403,
-    );
-
-    // Empty / whitespace hostname -> 403
-    for (const emptyHost of ["", "   "]) {
+    // Missing / empty / whitespace hostname -> 403
+    for (const invalidHost of [undefined, "", "   "]) {
       await assert.rejects(
         () =>
           verifyTurnstileToken(
             env,
             req,
-            "empty-host",
+            "invalid-host",
             "create_quiz",
             async () =>
               Response.json({
                 success: true,
                 action: "create_quiz",
-                hostname: emptyHost,
+                ...(invalidHost === undefined ? {} : { hostname: invalidHost }),
               }),
           ),
         (err: any) => err.status === 403,
       );
     }
 
-    // Missing hostname even when ALLOWED_TURNSTILE_HOSTNAMES is unset -> 403
-    await assert.rejects(
-      () =>
-        verifyTurnstileToken(
-          fakeEnv({ TURNSTILE_SECRET_KEY: "test-secret" }),
-          req,
-          "missing-host-no-allowlist",
-          "create_quiz",
-          async () =>
-            Response.json({
-              success: true,
-              action: "create_quiz",
-            }),
-        ),
-      (err: any) => err.status === 403,
-    );
-
-    // Missing ALLOWED_TURNSTILE_HOSTNAMES in production -> 503 fail closed
-    const origErrorProd = console.error;
+    // Missing allowlist fails closed (503) in EVERY enforced environment, and wildcards fail closed (503)
+    const origErrorAllowlist = console.error;
     console.error = () => {};
     try {
+      for (const badAllowlistEnv of [
+        fakeEnv({
+          ENVIRONMENT: "development",
+          TURNSTILE_SECRET_KEY: "test-secret",
+        }),
+        fakeEnv({
+          ENVIRONMENT: "preview",
+          TURNSTILE_REQUIRED: "true",
+          TURNSTILE_SECRET_KEY: "test-secret",
+        }),
+        fakeEnv({
+          ENVIRONMENT: "production",
+          TURNSTILE_REQUIRED: "true",
+          TURNSTILE_SECRET_KEY: "test-secret",
+        }),
+        fakeEnv({
+          ENVIRONMENT: "preview",
+          TURNSTILE_REQUIRED: "true",
+          TURNSTILE_SECRET_KEY: "test-secret",
+          ALLOWED_TURNSTILE_HOSTNAMES: "*.friendcheck.pages.dev",
+        }),
+      ]) {
+        await assert.rejects(
+          () =>
+            verifyTurnstileToken(
+              badAllowlistEnv,
+              req,
+              "missing-or-wildcard-allowlist",
+              "create_quiz",
+              async () =>
+                Response.json({
+                  success: true,
+                  action: "create_quiz",
+                  hostname: "development.friendcheck.pages.dev",
+                }),
+            ),
+          (err: any) => err.status === 503,
+        );
+      }
+    } finally {
+      console.error = origErrorAllowlist;
+    }
+
+    // Preview allowlist: explicitly allowed hostname succeeds; unexpected & production hostnames rejected (403)
+    const previewEnv = fakeEnv({
+      ENVIRONMENT: "preview",
+      TURNSTILE_REQUIRED: "true",
+      TURNSTILE_SECRET_KEY: "test-secret",
+      ALLOWED_TURNSTILE_HOSTNAMES: "development.friendcheck.pages.dev",
+    });
+    const previewReq = new Request(
+      "https://development.friendcheck.pages.dev/api/quizzes",
+      {
+        method: "POST",
+        headers: { "CF-Connecting-IP": "198.51.100.12" },
+      },
+    );
+    await verifyTurnstileToken(
+      previewEnv,
+      previewReq,
+      "preview-good",
+      "create_quiz",
+      async () =>
+        Response.json({
+          success: true,
+          action: "create_quiz",
+          hostname: "development.friendcheck.pages.dev",
+        }),
+    );
+    for (const badPreviewHost of [
+      "abc123.friendcheck.pages.dev",
+      "friendcheck.devdas74.com",
+      "attacker.example",
+    ]) {
       await assert.rejects(
         () =>
           verifyTurnstileToken(
-            fakeEnv({
-              ENVIRONMENT: "production",
-              TURNSTILE_SECRET_KEY: "test-secret",
-            }),
-            req,
-            "prod-missing-allowlist",
+            previewEnv,
+            previewReq,
+            "preview-bad-host",
             "create_quiz",
             async () =>
               Response.json({
                 success: true,
                 action: "create_quiz",
-                hostname: "friendcheck.devdas74.com",
+                hostname: badPreviewHost,
               }),
           ),
-        (err: any) => err.status === 503,
+        (err: any) => err.status === 403,
       );
-    } finally {
-      console.error = origErrorProd;
     }
 
-    // Unexpected hostname -> 403
+    // Production unexpected hostname -> 403
     await assert.rejects(
       () =>
         verifyTurnstileToken(env, req, "bad-host", "create_quiz", async () =>

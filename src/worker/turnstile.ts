@@ -17,22 +17,29 @@ interface SiteverifyResponse {
 export function isTurnstileEnforced(env: Env): boolean {
   if (env.TURNSTILE_SECRET_KEY?.trim()) return true;
   if (env.TURNSTILE_REQUIRED?.trim().toLowerCase() === "true") return true;
-  if (env.ENVIRONMENT?.trim().toLowerCase() === "production") return true;
+  const environment = env.ENVIRONMENT?.trim().toLowerCase();
+  if (environment === "production" || environment === "preview") return true;
   return false;
 }
 
 function parseAllowedHostnames(raw?: string): Set<string> | null {
   if (!raw?.trim()) return null;
-  const hosts = raw
+  const entries = raw
     .split(",")
     .map((entry) => entry.trim().toLowerCase())
     .filter(Boolean);
-  return hosts.length > 0 ? new Set(hosts) : null;
+  if (entries.length === 0) return null;
+  // Disallow wildcard patterns; Turnstile hostnames must be explicitly enumerated.
+  if (entries.some((entry) => entry.includes("*"))) {
+    return null;
+  }
+  return new Set(entries);
 }
 
 /**
  * Server-side Cloudflare Turnstile verification via Siteverify.
- * Fails closed when TURNSTILE_REQUIRED=true or ENVIRONMENT=production.
+ * Fails closed when TURNSTILE_REQUIRED=true, ENVIRONMENT is preview/production,
+ * or TURNSTILE_SECRET_KEY is configured.
  */
 export async function verifyTurnstileToken(
   env: Env,
@@ -54,6 +61,19 @@ export async function verifyTurnstileToken(
       );
     }
     return;
+  }
+
+  const allowedHostnames = parseAllowedHostnames(
+    env.ALLOWED_TURNSTILE_HOSTNAMES,
+  );
+  if (!allowedHostnames) {
+    console.error(
+      "Turnstile enforcement requires an explicit, non-wildcard ALLOWED_TURNSTILE_HOSTNAMES allowlist.",
+    );
+    throw new AppHttpError(
+      503,
+      "Verification protection is temporarily unavailable. Please try again later.",
+    );
   }
 
   const trimmedToken = token?.trim();
@@ -94,22 +114,6 @@ export async function verifyTurnstileToken(
     );
   }
 
-  const allowedHostnames = parseAllowedHostnames(
-    env.ALLOWED_TURNSTILE_HOSTNAMES,
-  );
-  if (
-    !allowedHostnames &&
-    env.ENVIRONMENT?.trim().toLowerCase() === "production"
-  ) {
-    console.error(
-      "Turnstile enforcement in production requires ALLOWED_TURNSTILE_HOSTNAMES.",
-    );
-    throw new AppHttpError(
-      503,
-      "Verification protection is temporarily unavailable. Please try again later.",
-    );
-  }
-
   if (data.success !== true) {
     throw new AppHttpError(
       403,
@@ -117,8 +121,8 @@ export async function verifyTurnstileToken(
     );
   }
 
-  const action = typeof data.action === "string" ? data.action.trim() : "";
-  if (!action || action !== expectedAction) {
+  // Compare raw Siteverify action directly with expectedAction (no trimming or normalization).
+  if (typeof data.action !== "string" || data.action !== expectedAction) {
     throw new AppHttpError(
       403,
       "Verification check did not match this action. Please try again.",
@@ -127,13 +131,7 @@ export async function verifyTurnstileToken(
 
   const hostname =
     typeof data.hostname === "string" ? data.hostname.trim().toLowerCase() : "";
-  if (!hostname) {
-    throw new AppHttpError(
-      403,
-      "Verification check came from an unexpected domain.",
-    );
-  }
-  if (allowedHostnames && !allowedHostnames.has(hostname)) {
+  if (!hostname || !allowedHostnames.has(hostname)) {
     throw new AppHttpError(
       403,
       "Verification check came from an unexpected domain.",

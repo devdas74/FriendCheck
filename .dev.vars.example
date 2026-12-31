@@ -8,4 +8,6 @@ ENVIRONMENT=development
 SITE_ORIGIN=http://localhost:5173
 TURNSTILE_REQUIRED=false
 TURNSTILE_SECRET_KEY=
+# Required whenever TURNSTILE_SECRET_KEY is set or TURNSTILE_REQUIRED=true (exact hostnames, no wildcards):
+# e.g. ALLOWED_TURNSTILE_HOSTNAMES=localhost,127.0.0.1
 ALLOWED_TURNSTILE_HOSTNAMES=

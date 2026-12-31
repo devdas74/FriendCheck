@@ -1,6 +1,6 @@
 # FriendCheck — Implementation Plan
 
-**Status:** Six-item correction pass implemented and verified locally; awaiting GitHub Development sync, reviewer re-audit, and approval for manual CI workflows. Cloudflare setup and production approval remain pending.  
+**Status:** Section 15 and Section 16 corrections implemented and verified locally; awaiting GitHub Development sync (no `.git` directory in this workspace), reviewer re-audit, and approval for manual CI workflows. Cloudflare setup and production approval remain pending.  
 **Source branch:** Development  
 **Product authority:** PRODUCT_SPEC.md  
 **AI execution rules:** AI_INSTRUCTIONS.md  
@@ -64,7 +64,7 @@ After Gemini reports completion:
 | Document Cloudflare/Gemini implementation brief           | Complete                                                                         |
 | Update AI instructions to authorize Gemini implementation | Complete                                                                         |
 | Full Gemini implementation pass                           | Pushed to Development; initial audit completed                                   |
-| Independent source/security review                        | Six correction items implemented locally; awaiting sync and reviewer re-audit    |
+| Independent source/security review                        | Section 16 follow-up corrections implemented locally; awaiting sync & re-audit   |
 | Automated backend and browser verification                | Local checks passed; manual GitHub workflows not yet run                         |
 | Cloudflare Free no-card account check                     | Pending (manual)                                                                 |
 | D1 export and restore verification                        | Gemini-reported local verification; reviewer has not independently reproduced it |
