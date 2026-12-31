@@ -44,4 +44,14 @@ The manual Backend Verification workflow checks:
 
 After the Development build passes and is reviewed in Google AI Studio, refresh and deliberately publish it using the existing manual release process. Then submit `https://friendcheck.ai.studio/sitemap.xml` in the already-registered Google Search Console and Bing Webmaster Tools properties. GitHub commits and verification do not publish the website.
 
-IndexNow, additional editorial pages, per-quiz custom social artwork and more structured-data types are intentionally deferred until this foundation is live and verified.
+## IndexNow
+
+- The public key file is `/b0030138-e340-4767-8b5f-b266f9884207.txt`; its UTF-8 contents must exactly match its filename without an extra value or markup.
+- The server sends best-effort notifications to the IndexNow global endpoint after a public quiz is created, updated, unpublished/closed, or deleted. Only a quiz that was public before the change or is public afterwards is eligible for notification. Private quizzes are never submitted.
+- Notifications run only when `NODE_ENV=production`. Local development and automated tests do not send external requests. A search-engine outage does not fail a creator action.
+- The canonical URL host is fixed to `https://friendcheck.ai.studio`; payload validation rejects URLs on other hosts or non-HTTPS URLs.
+- To submit existing public URLs after the key file and current sitemap are live, manually run the **IndexNow Submission** workflow on `Development` and set `submit_existing_urls` to true. It first verifies the deployed key file against the repository key, reads the live sitemap, and submits batches of at most 10,000 URLs.
+- HTTP 200 or 202 means IndexNow accepted the notification. It does not guarantee crawling or indexing. The sitemap remains the discovery fallback.
+- IndexNow does not submit to Google; continue using Google Search Console and the sitemap there.
+
+Additional editorial pages, per-quiz custom social artwork and more structured-data types remain separate SEO work.
