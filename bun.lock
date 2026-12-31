@@ -5,19 +5,9 @@
     "": {
       "name": "friendcheck",
       "dependencies": {
-        "@types/cookie-parser": "^1.4.10",
-        "@types/express": "^5.0.6",
-        "@types/pg": "^8.23.1",
-        "cookie-parser": "^1.4.7",
-        "dotenv": "^18.0.10",
-        "drizzle-kit": "^0.31.11",
-        "drizzle-orm": "^0.45.4",
-        "express": "^5.3.0",
         "lucide-react": "^0.475.0",
-        "pg": "^8.23.1",
         "react": "^19.0.0",
         "react-dom": "^19.0.0",
-        "tsx": "^4.23.18",
         "zod": "^4.6.7",
       },
       "devDependencies": {
@@ -28,6 +18,7 @@
         "@types/react-dom": "^19.0.4",
         "@vitejs/plugin-react": "^4.3.4",
         "tailwindcss": "^4.0.9",
+        "tsx": "^4.23.18",
         "typescript": "^5.7.3",
         "vite": "^6.2.0",
         "wrangler": "^4.177.0",
