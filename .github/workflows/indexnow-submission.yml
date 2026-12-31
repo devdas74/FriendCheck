@@ -1,0 +1,39 @@
+name: IndexNow Submission
+
+on:
+  workflow_dispatch:
+    inputs:
+      submit_existing_urls:
+        description: "Submit every URL currently listed in the live FriendCheck sitemap"
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: friendcheck-indexnow-submission
+  cancel-in-progress: false
+
+jobs:
+  submit:
+    if: inputs.submit_existing_urls == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out Development
+        uses: actions/checkout@v4
+        with:
+          ref: Development
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: npm install --no-package-lock --no-audit --no-fund
+
+      - name: Submit existing public sitemap URLs
+        run: npm run indexnow:submit
