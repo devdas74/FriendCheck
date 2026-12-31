@@ -92,3 +92,16 @@ The initial implementation at Development commit `8a7c5c70d973b202b7a35aec7341b3
 Detailed evidence and acceptance criteria are in `docs/CLOUDFLARE_GEMINI_IMPLEMENTATION.md`, section 15.
 
 **Ownership:** Gemini owns these corrections. ChatGPT must not edit the same files concurrently. After Gemini pushes, ChatGPT will inspect the new diff. Manual backend/UI verification workflows will be run only after user approval because they consume GitHub Actions minutes. Production deployment, Cloudflare resource provisioning, billing and DNS remain separately gated.
+
+
+## 8. Follow-up audit — Gemini owns all remaining corrections (2026-12-31)
+
+A fresh inspection of the pushed Development source found three remaining issues after the six-item correction pass. They are documented with evidence and acceptance criteria in section 16 of `docs/CLOUDFLARE_GEMINI_IMPLEMENTATION.md`:
+
+1. Regenerate `bun.lock` so its root dependency declarations match current `package.json`, then prove `bun install --frozen-lockfile` succeeds on the exact committed tree without modifying the lockfile.
+2. Define and enforce an explicit preview Turnstile hostname allowlist. Enforced preview must fail closed if the allowlist is missing and reject unexpected hostnames.
+3. Change Turnstile action validation to raw exact equality. Whitespace-padded values such as `" create_quiz "` must be rejected; add regression tests.
+
+**Ownership:** Gemini owns all three fixes, including the small action-validation change, because the user has now explicitly asked Gemini to fix all outstanding issues. ChatGPT will act as independent reviewer only after Gemini pushes. Do not edit overlapping source files concurrently.
+
+**Restrictions:** Development branch only; no new working branch; no GitHub Actions runs without user approval; no production deployment, Cloudflare provisioning, billing activation, DNS or nameserver changes.
