@@ -484,8 +484,7 @@ describe("FriendCheck Cloudflare Pages + D1 security & workflows", () => {
       (error: unknown) => {
         // execFileSync stores the child process stderr on the thrown error;
         // include it because error.message only says "Command failed".
-        const message =
-          error instanceof Error ? error.message : String(error);
+        const message = error instanceof Error ? error.message : String(error);
         const stderr =
           error && typeof error === "object" && "stderr" in error
             ? String(error.stderr)
