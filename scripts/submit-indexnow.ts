@@ -27,7 +27,9 @@ const urls = [...xml.matchAll(/<loc>([\s\S]*?)<\/loc>/gi)].map((match) =>
 if (urls.length === 0) throw new Error("The sitemap contains no URLs.");
 
 const payload = buildIndexNowPayload(urls, siteOrigin);
-const keyFileResponse = await fetch(new URL(`/${INDEXNOW_KEY}.txt`, siteOrigin));
+const keyFileResponse = await fetch(
+  new URL(`/${INDEXNOW_KEY}.txt`, siteOrigin),
+);
 if (
   !keyFileResponse.ok ||
   (await keyFileResponse.text()).trim() !== INDEXNOW_KEY

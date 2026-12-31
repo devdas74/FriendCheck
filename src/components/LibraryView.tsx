@@ -3,10 +3,7 @@ import { ArrowRight, BarChart3, Link2, Lock, LogOut, Plus } from "lucide-react";
 import type { Quiz, QuizAttempt } from "../types";
 import { EN_COPY } from "../i18n/en";
 import { extractQuizSlug } from "../utils/share";
-import {
-  TurnstileWidget,
-  isTurnstileConfigured,
-} from "./TurnstileWidget";
+import { TurnstileWidget, isTurnstileConfigured } from "./TurnstileWidget";
 
 interface LibraryViewProps {
   myQuizzes: Quiz[];
@@ -126,11 +123,7 @@ export function LibraryView({
     setIsUnlocking(true);
     setUnlockError(null);
     try {
-      await onRestoreDeleted(
-        cleanSlug,
-        cleanCode,
-        turnstileToken || undefined,
-      );
+      await onRestoreDeleted(cleanSlug, cleanCode, turnstileToken || undefined);
       setUnlockCode("");
       setUnlockInput("");
     } catch (err) {

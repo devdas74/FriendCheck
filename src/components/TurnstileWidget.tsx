@@ -21,10 +21,7 @@ declare global {
 }
 
 export type TurnstileWidgetAction =
-  | "create_quiz"
-  | "submit_attempt"
-  | "recovery_unlock"
-  | "restore_quiz";
+  "create_quiz" | "submit_attempt" | "recovery_unlock" | "restore_quiz";
 
 interface TurnstileWidgetProps {
   action: TurnstileWidgetAction;

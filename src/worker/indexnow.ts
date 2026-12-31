@@ -1,7 +1,4 @@
-import {
-  INDEXNOW_ENDPOINT,
-  buildIndexNowPayload,
-} from "../shared/indexnow.ts";
+import { INDEXNOW_ENDPOINT, buildIndexNowPayload } from "../shared/indexnow.ts";
 import { resolveSiteOrigin } from "../shared/seo.ts";
 import type { Env } from "./env.ts";
 

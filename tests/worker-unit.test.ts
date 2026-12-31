@@ -12,10 +12,7 @@ import {
   serializeCookie,
   verifyRecoveryCode,
 } from "../src/worker/crypto.ts";
-import {
-  getTrustedClientIp,
-  verifySameOrigin,
-} from "../src/worker/http.ts";
+import { getTrustedClientIp, verifySameOrigin } from "../src/worker/http.ts";
 import { enforcePersistentRateLimit } from "../src/worker/rateLimit.ts";
 import {
   isTurnstileEnforced,
@@ -48,7 +45,10 @@ describe("Web Crypto & cookie utilities", () => {
   test("recovery code generation uses unbiased format and PBKDF2-HMAC-SHA256 round-trips cleanly", async () => {
     for (let i = 0; i < 200; i += 1) {
       const generated = generateRecoveryCode();
-      assert.match(generated, /^FC-[ABCDEFGHJKMNPQRSTUVWXYZ2-9]{4}-[ABCDEFGHJKMNPQRSTUVWXYZ2-9]{4}-[ABCDEFGHJKMNPQRSTUVWXYZ2-9]{4}$/);
+      assert.match(
+        generated,
+        /^FC-[ABCDEFGHJKMNPQRSTUVWXYZ2-9]{4}-[ABCDEFGHJKMNPQRSTUVWXYZ2-9]{4}-[ABCDEFGHJKMNPQRSTUVWXYZ2-9]{4}$/,
+      );
     }
 
     const code = generateRecoveryCode();
@@ -116,12 +116,15 @@ describe("Trusted IP & same-origin enforcement", () => {
     });
     assert.equal(getTrustedClientIp(spoofed), "local-dev");
 
-    const cloudflare = new Request("https://friendcheck.ai.studio/api/quizzes", {
-      headers: {
-        "CF-Connecting-IP": "198.51.100.42",
-        "X-Forwarded-For": "203.0.113.1",
+    const cloudflare = new Request(
+      "https://friendcheck.ai.studio/api/quizzes",
+      {
+        headers: {
+          "CF-Connecting-IP": "198.51.100.42",
+          "X-Forwarded-For": "203.0.113.1",
+        },
       },
-    });
+    );
     assert.equal(getTrustedClientIp(cloudflare), "198.51.100.42");
   });
 
@@ -221,19 +224,27 @@ describe("Turnstile verification", () => {
     );
 
     // Success + matching action + allowed hostname -> resolves
-    await verifyTurnstileToken(env, req, "good-token", "create_quiz", async () =>
-      Response.json({
-        success: true,
-        action: "create_quiz",
-        hostname: "friendcheck.devdas74.com",
-      }),
+    await verifyTurnstileToken(
+      env,
+      req,
+      "good-token",
+      "create_quiz",
+      async () =>
+        Response.json({
+          success: true,
+          action: "create_quiz",
+          hostname: "friendcheck.devdas74.com",
+        }),
     );
 
     // Invalid token -> 403
     await assert.rejects(
       () =>
         verifyTurnstileToken(env, req, "bad-token", "create_quiz", async () =>
-          Response.json({ success: false, "error-codes": ["invalid-input-response"] }),
+          Response.json({
+            success: false,
+            "error-codes": ["invalid-input-response"],
+          }),
         ),
       (err: any) => err.status === 403,
     );
@@ -241,12 +252,17 @@ describe("Turnstile verification", () => {
     // Wrong action -> 403
     await assert.rejects(
       () =>
-        verifyTurnstileToken(env, req, "wrong-action", "create_quiz", async () =>
-          Response.json({
-            success: true,
-            action: "submit_attempt",
-            hostname: "friendcheck.devdas74.com",
-          }),
+        verifyTurnstileToken(
+          env,
+          req,
+          "wrong-action",
+          "create_quiz",
+          async () =>
+            Response.json({
+              success: true,
+              action: "submit_attempt",
+              hostname: "friendcheck.devdas74.com",
+            }),
         ),
       (err: any) => err.status === 403,
     );
@@ -270,9 +286,15 @@ describe("Turnstile verification", () => {
     try {
       await assert.rejects(
         () =>
-          verifyTurnstileToken(env, req, "net-fail", "create_quiz", async () => {
-            throw new Error("Siteverify unreachable");
-          }),
+          verifyTurnstileToken(
+            env,
+            req,
+            "net-fail",
+            "create_quiz",
+            async () => {
+              throw new Error("Siteverify unreachable");
+            },
+          ),
         (err: any) => err.status === 503,
       );
     } finally {

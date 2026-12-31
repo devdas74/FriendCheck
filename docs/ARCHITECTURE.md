@@ -2,12 +2,12 @@
 
 ## 1. Runtime Topology
 
-| Layer | Technology | Rationale |
-| --- | --- | --- |
-| Static SPA & Assets | Cloudflare Pages Free (`dist/`) | Unlimited free static bandwidth; static files bypass Functions via `public/_routes.json`. |
-| API & Dynamic SEO | Cloudflare Pages Functions (`functions/`) | Handles `/api/*`, `/sitemap.xml`, and `/quizzes/:slug/` within Workers Free limits (100k requests/day account-wide). |
-| Database | Cloudflare D1 (SQLite) | Free serverless SQL with ACID batch execution, foreign-key cascades, and triggers (`migrations/0001_initial.sql`). |
-| Bot Protection | Cloudflare Turnstile Free | Protects quiz publish, final attempt submit, recovery unlock, and deleted-quiz restore. |
+| Layer               | Technology                                | Rationale                                                                                                            |
+| ------------------- | ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| Static SPA & Assets | Cloudflare Pages Free (`dist/`)           | Unlimited free static bandwidth; static files bypass Functions via `public/_routes.json`.                            |
+| API & Dynamic SEO   | Cloudflare Pages Functions (`functions/`) | Handles `/api/*`, `/sitemap.xml`, and `/quizzes/:slug/` within Workers Free limits (100k requests/day account-wide). |
+| Database            | Cloudflare D1 (SQLite)                    | Free serverless SQL with ACID batch execution, foreign-key cascades, and triggers (`migrations/0001_initial.sql`).   |
+| Bot Protection      | Cloudflare Turnstile Free                 | Protects quiz publish, final attempt submit, recovery unlock, and deleted-quiz restore.                              |
 
 The prior Express 5 + PostgreSQL (`drizzle-orm` / Cloud SQL) backend has been completely removed so only one production backend exists.
 
@@ -53,6 +53,7 @@ Because D1 `db.batch()` rolls back only when a statement throws (not on `changes
 ## 6. Legacy `/?quiz=` SEO Tradeoff
 
 To protect the 100k/day Workers Free request quota, `/` is intentionally excluded from `_routes.json`:
+
 - Raw crawlers visiting legacy `/?quiz=<private>` receive the static homepage HTML (no private title, question, or description ever leaks).
 - Client-side `src/App.tsx` injects `<meta name="robots" content="noindex, nofollow">` whenever `?quiz=` is present.
 - Canonical public share links use `/quizzes/<slug>/`, which hits Pages Functions for dynamic metadata, `noindex, follow` on closed quizzes or `?manage=1`, and plain `404` (`X-Robots-Tag: noindex, nofollow`) for private/deleted quizzes.
@@ -75,11 +76,11 @@ To protect the 100k/day Workers Free request quota, `/` is intentionally exclude
 
 ## 9. Environments & Domain Plan
 
-| Environment | D1 Binding Name | `SITE_ORIGIN` | Turnstile |
-| --- | --- | --- | --- |
-| Local dev (`wrangler.toml` default) | `friendcheck-local` | `https://friendcheck.ai.studio` | Off unless key set |
-| Preview (`[env.preview]`) | `friendcheck-preview` | `https://friendcheck.devdas74.com` | Required (`true`) |
-| Production (`[env.production]`) | `friendcheck-prod` | `https://friendcheck.devdas74.com` | Required (`true`) |
+| Environment                         | D1 Binding Name       | `SITE_ORIGIN`                      | Turnstile          |
+| ----------------------------------- | --------------------- | ---------------------------------- | ------------------ |
+| Local dev (`wrangler.toml` default) | `friendcheck-local`   | `https://friendcheck.ai.studio`    | Off unless key set |
+| Preview (`[env.preview]`)           | `friendcheck-preview` | `https://friendcheck.devdas74.com` | Required (`true`)  |
+| Production (`[env.production]`)     | `friendcheck-prod`    | `https://friendcheck.devdas74.com` | Required (`true`)  |
 
 - `devdas74.com` and `livestagix.devdas74.com` remain untouched.
 - `friendcheck.devdas74.com` CNAME is added manually only after Cloudflare Pages project association and explicit user approval.

@@ -1,6 +1,9 @@
 import { buildCanonicalQuizUrl } from "../../../../src/shared/indexnow.ts";
 import { resolveSiteOrigin } from "../../../../src/shared/seo.ts";
-import { slugParamSchema, updateQuizSchema } from "../../../../src/shared/validation.ts";
+import {
+  slugParamSchema,
+  updateQuizSchema,
+} from "../../../../src/shared/validation.ts";
 import type { Env } from "../../../../src/worker/env.ts";
 import {
   ensureParticipantCookie,
@@ -20,8 +23,12 @@ import {
 } from "../../../../src/worker/quizService.ts";
 import { enforceReadRateLimit } from "../../../../src/worker/rateLimit.ts";
 
-function parseSlug(params: Record<string, string | string[] | undefined>): string | null {
-  const raw = Array.isArray(params["slug"]) ? params["slug"][0] : params["slug"];
+function parseSlug(
+  params: Record<string, string | string[] | undefined>,
+): string | null {
+  const raw = Array.isArray(params["slug"])
+    ? params["slug"][0]
+    : params["slug"];
   const parsed = slugParamSchema.safeParse(raw);
   return parsed.success ? parsed.data : null;
 }

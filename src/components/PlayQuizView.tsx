@@ -28,10 +28,7 @@ import {
 } from "../utils/share";
 import { playTone } from "../utils/sound";
 import { EN_COPY } from "../i18n/en";
-import {
-  TurnstileWidget,
-  isTurnstileConfigured,
-} from "./TurnstileWidget";
+import { TurnstileWidget, isTurnstileConfigured } from "./TurnstileWidget";
 
 interface PlayQuizViewProps {
   quiz: Quiz;
@@ -656,18 +653,21 @@ export function PlayQuizView({
             </p>
           )}
 
-          {isBackendQuiz && isLastQuestion && hasAnsweredCurrent && turnstileEnabled && (
-            <div className="mt-5 rounded-lg border border-[var(--color-hairline)] bg-[var(--color-paper)] p-3.5">
-              <p className="mb-2 text-xs font-medium text-[var(--color-muted)]">
-                Complete the quick check below to submit your answers.
-              </p>
-              <TurnstileWidget
-                action="submit_attempt"
-                resetKey={turnstileResetKey}
-                onToken={setTurnstileToken}
-              />
-            </div>
-          )}
+          {isBackendQuiz &&
+            isLastQuestion &&
+            hasAnsweredCurrent &&
+            turnstileEnabled && (
+              <div className="mt-5 rounded-lg border border-[var(--color-hairline)] bg-[var(--color-paper)] p-3.5">
+                <p className="mb-2 text-xs font-medium text-[var(--color-muted)]">
+                  Complete the quick check below to submit your answers.
+                </p>
+                <TurnstileWidget
+                  action="submit_attempt"
+                  resetKey={turnstileResetKey}
+                  onToken={setTurnstileToken}
+                />
+              </div>
+            )}
 
           {hasAnsweredCurrent && (
             <div className="mt-6 flex flex-col gap-4 border-t border-[var(--color-hairline)] pt-5 sm:flex-row sm:items-center sm:justify-between">

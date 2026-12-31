@@ -46,5 +46,8 @@ test("quiz notifications use the clean canonical URL and encode the slug", () =>
 
 test("IndexNow key meets the documented character and length constraints", () => {
   assert.match(INDEXNOW_KEY, /^[A-Za-z0-9-]{8,128}$/);
-  assert.equal(INDEXNOW_KEY_LOCATION, `https://friendcheck.ai.studio/${INDEXNOW_KEY}.txt`);
+  assert.equal(
+    INDEXNOW_KEY_LOCATION,
+    `https://friendcheck.ai.studio/${INDEXNOW_KEY}.txt`,
+  );
 });

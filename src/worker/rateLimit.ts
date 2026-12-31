@@ -69,7 +69,9 @@ export async function enforcePersistentRateLimit(
       : await consumeD1RateLimit(db, key, nowMs, nextResetMs);
 
     if (!result) {
-      throw new Error("Persistent rate limiter did not return an updated bucket.");
+      throw new Error(
+        "Persistent rate limiter did not return an updated bucket.",
+      );
     }
 
     if (result.count > rule.maxRequests) {

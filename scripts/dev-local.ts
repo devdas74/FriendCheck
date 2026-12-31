@@ -315,7 +315,10 @@ function serveStaticFile(
   const safePath = path
     .normalize(decodeURIComponent(pathname))
     .replace(/^(\.\.[/\\])+/, "");
-  let candidate = path.join(baseDir, safePath === "/" ? "index.html" : safePath);
+  let candidate = path.join(
+    baseDir,
+    safePath === "/" ? "index.html" : safePath,
+  );
   if (existsSync(candidate) && statSync(candidate).isDirectory()) {
     candidate = path.join(candidate, "index.html");
   }
@@ -340,7 +343,8 @@ async function readRequestBody(req: http.IncomingMessage): Promise<Uint8Array> {
 async function main(): Promise<void> {
   const db = openLocalDatabase();
   const useBuiltDist =
-    process.env["NODE_ENV"] === "production" && existsSync(path.join(DIST_DIR, "index.html"));
+    process.env["NODE_ENV"] === "production" &&
+    existsSync(path.join(DIST_DIR, "index.html"));
 
   const vite = useBuiltDist
     ? null
@@ -385,7 +389,10 @@ async function main(): Promise<void> {
         const request = new Request(url.toString(), {
           method,
           headers,
-          body: rawBody && rawBody.byteLength > 0 ? Buffer.from(rawBody) : undefined,
+          body:
+            rawBody && rawBody.byteLength > 0
+              ? Buffer.from(rawBody)
+              : undefined,
         });
 
         const baseContext = {
@@ -418,8 +425,9 @@ async function main(): Promise<void> {
           }
         });
         const setCookies =
-          typeof (response.headers as Headers & { getSetCookie?: () => string[] })
-            .getSetCookie === "function"
+          typeof (
+            response.headers as Headers & { getSetCookie?: () => string[] }
+          ).getSetCookie === "function"
             ? (
                 response.headers as Headers & { getSetCookie: () => string[] }
               ).getSetCookie()

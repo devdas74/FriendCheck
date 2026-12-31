@@ -53,7 +53,10 @@ export async function handlePublicQuizSeoRequest(
         "Content-Type": "text/plain; charset=utf-8",
       });
       applySecurityHeaders(headers, { noStore: true });
-      return new Response("Unable to load quiz page.", { status: 500, headers });
+      return new Response("Unable to load quiz page.", {
+        status: 500,
+        headers,
+      });
     }
 
     const template = await assetResponse.text();
@@ -61,9 +64,10 @@ export async function handlePublicQuizSeoRequest(
     const html = renderQuizSeoHtml(template, quiz, forceNoIndex, origin);
     const headers = new Headers({
       "Content-Type": "text/html; charset=utf-8",
-      "Cache-Control": quiz.isClosed || forceNoIndex
-        ? "private, no-store"
-        : "public, max-age=300",
+      "Cache-Control":
+        quiz.isClosed || forceNoIndex
+          ? "private, no-store"
+          : "public, max-age=300",
     });
     if (quiz.isClosed || forceNoIndex) {
       headers.set("X-Robots-Tag", "noindex, follow");

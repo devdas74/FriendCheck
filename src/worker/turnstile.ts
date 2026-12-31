@@ -5,10 +5,7 @@ const DEFAULT_SITEVERIFY_URL =
   "https://challenges.cloudflare.com/turnstile/v0/siteverify";
 
 export type TurnstileAction =
-  | "create_quiz"
-  | "submit_attempt"
-  | "recovery_unlock"
-  | "restore_quiz";
+  "create_quiz" | "submit_attempt" | "recovery_unlock" | "restore_quiz";
 
 interface SiteverifyResponse {
   success?: boolean;
@@ -48,7 +45,9 @@ export async function verifyTurnstileToken(
 
   if (!secret) {
     if (isTurnstileEnforced(env)) {
-      console.error("Turnstile enforcement enabled but TURNSTILE_SECRET_KEY is missing.");
+      console.error(
+        "Turnstile enforcement enabled but TURNSTILE_SECRET_KEY is missing.",
+      );
       throw new AppHttpError(
         503,
         "Verification protection is temporarily unavailable. Please try again later.",
@@ -113,7 +112,9 @@ export async function verifyTurnstileToken(
     );
   }
 
-  const allowedHostnames = parseAllowedHostnames(env.ALLOWED_TURNSTILE_HOSTNAMES);
+  const allowedHostnames = parseAllowedHostnames(
+    env.ALLOWED_TURNSTILE_HOSTNAMES,
+  );
   if (allowedHostnames) {
     const hostname = data.hostname?.trim().toLowerCase() ?? "";
     if (!hostname || !allowedHostnames.has(hostname)) {

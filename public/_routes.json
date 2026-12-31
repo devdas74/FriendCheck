@@ -1,9 +1,5 @@
 {
   "version": 1,
-  "include": [
-    "/api/*",
-    "/sitemap.xml",
-    "/quizzes/*"
-  ],
+  "include": ["/api/*", "/sitemap.xml", "/quizzes/*"],
   "exclude": []
 }

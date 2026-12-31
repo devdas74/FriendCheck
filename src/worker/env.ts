@@ -9,5 +9,6 @@ export interface Env {
   TURNSTILE_VERIFY_URL?: string;
 }
 
-export type PagesContext<Params extends Record<string, string> = Record<string, string>> =
-  EventContext<Env, Extract<keyof Params, string>, unknown>;
+export type PagesContext<
+  Params extends Record<string, string> = Record<string, string>,
+> = EventContext<Env, Extract<keyof Params, string>, unknown>;

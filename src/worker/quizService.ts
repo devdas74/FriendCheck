@@ -47,8 +47,10 @@ export interface PublicQuizSummaryDto {
   createdAt: string;
 }
 
-export interface PublicQuizDto
-  extends Omit<PublicQuizSummaryDto, "questionCount"> {
+export interface PublicQuizDto extends Omit<
+  PublicQuizSummaryDto,
+  "questionCount"
+> {
   questions: PublicQuizQuestionDto[];
   alreadySubmitted: boolean;
 }
@@ -308,7 +310,8 @@ async function recordFailedRecoveryAttempt(
     return { locked: true };
   }
   return {
-    locked: row.recovery_locked_until !== null && row.recovery_locked_until > nowMs,
+    locked:
+      row.recovery_locked_until !== null && row.recovery_locked_until > nowMs,
   };
 }
 
@@ -1810,9 +1813,7 @@ export async function submitQuizAttempt(
           ),
       ),
       db
-        .prepare(
-          `UPDATE play_sessions SET submitted_at = ?2 WHERE id = ?1`,
-        )
+        .prepare(`UPDATE play_sessions SET submitted_at = ?2 WHERE id = ?1`)
         .bind(playSession.id, nowMs),
       db
         .prepare(

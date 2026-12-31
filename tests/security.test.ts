@@ -216,7 +216,10 @@ describe("FriendCheck Cloudflare Pages + D1 security & workflows", () => {
     createdSlugsToCleanup.push({ slug: privateSlug, jar: creatorJar });
 
     assert.equal(privateCreate.json["quiz"].isPublic, false);
-    assert.match(privateRecovery, /^FC-[ABCDEFGHJKMNPQRSTUVWXYZ2-9]{4}-[ABCDEFGHJKMNPQRSTUVWXYZ2-9]{4}-[ABCDEFGHJKMNPQRSTUVWXYZ2-9]{4}$/);
+    assert.match(
+      privateRecovery,
+      /^FC-[ABCDEFGHJKMNPQRSTUVWXYZ2-9]{4}-[ABCDEFGHJKMNPQRSTUVWXYZ2-9]{4}-[ABCDEFGHJKMNPQRSTUVWXYZ2-9]{4}$/,
+    );
 
     const setCookies =
       (
@@ -950,13 +953,8 @@ describe("FriendCheck Cloudflare Pages + D1 security & workflows", () => {
 
     // Delete -> restore inside 30 days
     assert.equal(
-      (
-        await apiFetch(
-          `/api/quizzes/${slug}`,
-          { method: "DELETE" },
-          creatorJar,
-        )
-      ).res.status,
+      (await apiFetch(`/api/quizzes/${slug}`, { method: "DELETE" }, creatorJar))
+        .res.status,
       200,
     );
     assert.equal((await apiFetch(`/api/quizzes/${slug}`)).res.status, 404);
@@ -991,13 +989,8 @@ describe("FriendCheck Cloudflare Pages + D1 security & workflows", () => {
 
     // Delete again and backdate 31 days -> restore MUST fail with 404 and cascade delete removes child rows
     assert.equal(
-      (
-        await apiFetch(
-          `/api/quizzes/${slug}`,
-          { method: "DELETE" },
-          creatorJar,
-        )
-      ).res.status,
+      (await apiFetch(`/api/quizzes/${slug}`, { method: "DELETE" }, creatorJar))
+        .res.status,
       200,
     );
     const thirtyOneDaysAgoMs = Date.now() - 31 * 24 * 60 * 60 * 1000;

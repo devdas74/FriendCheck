@@ -6,7 +6,7 @@ import type {
   QuizCategory,
   QuizCoverKey,
   ServerAttemptResult,
-} from '../types';
+} from "../types";
 
 export interface CreateQuizRequestPayload {
   title: string;
@@ -14,7 +14,7 @@ export interface CreateQuizRequestPayload {
   category: QuizCategory;
   creatorName: string;
   coverKey?: QuizCoverKey;
-  locale?: 'en' | 'hi';
+  locale?: "en" | "hi";
   isPublic?: boolean;
   questions: Array<{
     prompt: string;
@@ -59,7 +59,7 @@ interface ApiQuizSummary {
   updatedAt?: string;
 }
 
-interface ApiPublicQuiz extends Omit<ApiQuizSummary, 'questionCount'> {
+interface ApiPublicQuiz extends Omit<ApiQuizSummary, "questionCount"> {
   questions: Array<{
     id: string;
     position: number;
@@ -69,7 +69,7 @@ interface ApiPublicQuiz extends Omit<ApiQuizSummary, 'questionCount'> {
   alreadySubmitted: boolean;
 }
 
-interface ApiCreatorQuiz extends Omit<ApiQuizSummary, 'questionCount'> {
+interface ApiCreatorQuiz extends Omit<ApiQuizSummary, "questionCount"> {
   questions: Array<{
     id: string;
     position: number;
@@ -90,21 +90,24 @@ export class ApiError extends Error {
 
 async function requestJson<T>(url: string, init: RequestInit = {}): Promise<T> {
   const headers = new Headers(init.headers);
-  if (typeof init.body === 'string' && !headers.has('Content-Type')) {
-    headers.set('Content-Type', 'application/json');
+  if (typeof init.body === "string" && !headers.has("Content-Type")) {
+    headers.set("Content-Type", "application/json");
   }
 
   const response = await fetch(url, {
     ...init,
     headers,
-    credentials: 'include',
+    credentials: "include",
   });
 
-  const data = (await response.json().catch(() => ({}))) as Record<string, unknown>;
+  const data = (await response.json().catch(() => ({}))) as Record<
+    string,
+    unknown
+  >;
   if (!response.ok) {
     const message =
-      typeof data['error'] === 'string'
-        ? data['error']
+      typeof data["error"] === "string"
+        ? data["error"]
         : `Request failed (${response.status}).`;
     throw new ApiError(response.status, message);
   }
@@ -130,7 +133,7 @@ function mapSummaryToQuiz(row: ApiQuizSummary): Quiz {
     averagePercentage: row.averagePercentage ?? null,
     questions: [],
     isStarter: false,
-    source: 'backend',
+    source: "backend",
   };
 }
 
@@ -157,7 +160,7 @@ function mapPublicQuizToQuiz(row: ApiPublicQuiz): Quiz {
       // Explicitly omitted on public quiz loads
     })),
     isStarter: false,
-    source: 'backend',
+    source: "backend",
   };
 }
 
@@ -185,23 +188,25 @@ function mapCreatorQuizToQuiz(row: ApiCreatorQuiz): Quiz {
       note: q.note ?? undefined,
     })),
     isStarter: false,
-    source: 'backend',
+    source: "backend",
   };
 }
 
 export async function apiListPublicQuizzes(): Promise<Quiz[]> {
-  const data = await requestJson<{ quizzes: ApiQuizSummary[] }>('/api/quizzes');
+  const data = await requestJson<{ quizzes: ApiQuizSummary[] }>("/api/quizzes");
   return data.quizzes.map(mapSummaryToQuiz);
 }
 
 export async function apiListMyQuizzes(): Promise<Quiz[]> {
-  const data = await requestJson<{ quizzes: ApiQuizSummary[] }>('/api/my-quizzes');
+  const data = await requestJson<{ quizzes: ApiQuizSummary[] }>(
+    "/api/my-quizzes",
+  );
   return data.quizzes.map(mapSummaryToQuiz);
 }
 
 export async function apiLogoutAllMyQuizzes(): Promise<void> {
-  await requestJson<{ authenticated: boolean }>('/api/my-quizzes/logout', {
-    method: 'POST',
+  await requestJson<{ authenticated: boolean }>("/api/my-quizzes/logout", {
+    method: "POST",
   });
 }
 
@@ -232,18 +237,22 @@ export async function apiStartPlaySession(slug: string): Promise<{
   isClosed: boolean;
 }> {
   return requestJson(`/api/quizzes/${encodeURIComponent(slug)}/play`, {
-    method: 'POST',
+    method: "POST",
   });
 }
 
-export async function apiGetMyResult(slug: string): Promise<ServerAttemptResult> {
+export async function apiGetMyResult(
+  slug: string,
+): Promise<ServerAttemptResult> {
   const data = await requestJson<{ result: ServerAttemptResult }>(
     `/api/quizzes/${encodeURIComponent(slug)}/my-result`,
   );
   return data.result;
 }
 
-export async function apiCreateQuiz(payload: CreateQuizRequestPayload): Promise<{
+export async function apiCreateQuiz(
+  payload: CreateQuizRequestPayload,
+): Promise<{
   quiz: Quiz;
   shareUrl: string;
   recoveryCode: string;
@@ -252,8 +261,8 @@ export async function apiCreateQuiz(payload: CreateQuizRequestPayload): Promise<
     quiz: ApiQuizSummary;
     sharePath: string;
     recoveryCode: string;
-  }>('/api/quizzes', {
-    method: 'POST',
+  }>("/api/quizzes", {
+    method: "POST",
     body: JSON.stringify(payload),
   });
   return {
@@ -271,7 +280,7 @@ export async function apiUnlockCreatorSession(
   await requestJson<{ authenticated: boolean }>(
     `/api/quizzes/${encodeURIComponent(slug)}/creator/session`,
     {
-      method: 'POST',
+      method: "POST",
       body: JSON.stringify({
         recoveryCode,
         ...(turnstileToken ? { turnstileToken } : {}),
@@ -288,7 +297,7 @@ export async function apiRestoreDeletedQuiz(
   await requestJson<{ restored: boolean }>(
     `/api/quizzes/${encodeURIComponent(slug)}/restore`,
     {
-      method: 'POST',
+      method: "POST",
       body: JSON.stringify({
         recoveryCode,
         ...(turnstileToken ? { turnstileToken } : {}),
@@ -301,7 +310,7 @@ export async function apiLogoutCreatorQuiz(slug: string): Promise<void> {
   await requestJson<{ authenticated: boolean }>(
     `/api/quizzes/${encodeURIComponent(slug)}/creator/logout`,
     {
-      method: 'POST',
+      method: "POST",
     },
   );
 }
@@ -319,10 +328,10 @@ export async function apiGetCreatorDashboard(
 ): Promise<CreatorDashboard> {
   const data = await requestJson<{
     quiz: ApiCreatorQuiz;
-    stats: CreatorDashboard['stats'];
+    stats: CreatorDashboard["stats"];
     leaderboard: LeaderboardEntry[];
     participants: CreatorParticipant[];
-    participantPagination: CreatorDashboard['participantPagination'];
+    participantPagination: CreatorDashboard["participantPagination"];
   }>(`/api/quizzes/${encodeURIComponent(slug)}/dashboard?page=${page}`);
   return {
     quiz: mapCreatorQuizToQuiz(data.quiz),
@@ -340,7 +349,7 @@ export async function apiUpdateQuiz(
   const data = await requestJson<{ quiz: ApiCreatorQuiz }>(
     `/api/quizzes/${encodeURIComponent(slug)}`,
     {
-      method: 'PATCH',
+      method: "PATCH",
       body: JSON.stringify(payload),
     },
   );
@@ -351,7 +360,7 @@ export async function apiDeleteQuiz(slug: string): Promise<void> {
   await requestJson<{ deleted: boolean }>(
     `/api/quizzes/${encodeURIComponent(slug)}`,
     {
-      method: 'DELETE',
+      method: "DELETE",
     },
   );
 }
@@ -367,7 +376,7 @@ export async function apiSubmitAttempt(
   const data = await requestJson<{ result: ServerAttemptResult }>(
     `/api/quizzes/${encodeURIComponent(slug)}/attempts`,
     {
-      method: 'POST',
+      method: "POST",
       body: JSON.stringify(payload),
     },
   );

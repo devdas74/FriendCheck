@@ -50,7 +50,10 @@ function bytesToBase64Url(bytes: Uint8Array): string {
   for (let i = 0; i < bytes.length; i += 1) {
     binary += String.fromCharCode(bytes[i]!);
   }
-  return btoa(binary).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/g, "");
+  return btoa(binary)
+    .replaceAll("+", "-")
+    .replaceAll("/", "_")
+    .replace(/=+$/g, "");
 }
 
 function timingSafeEqualBytes(a: Uint8Array, b: Uint8Array): boolean {
@@ -146,7 +149,11 @@ export async function verifyRecoveryCode(
     return false;
   }
   const iterations = Number.parseInt(parts[1] ?? "", 10);
-  if (!Number.isSafeInteger(iterations) || iterations < 10_000 || iterations > 100_000) {
+  if (
+    !Number.isSafeInteger(iterations) ||
+    iterations < 10_000 ||
+    iterations > 100_000
+  ) {
     return false;
   }
   const salt = hexToBytes(parts[2] ?? "");

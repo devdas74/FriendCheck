@@ -81,7 +81,11 @@ class SqliteD1PreparedStatement {
     return row ?? null;
   }
 
-  async all<T = unknown>(): Promise<{ results: T[]; success: true; meta: Record<string, unknown> }> {
+  async all<T = unknown>(): Promise<{
+    results: T[];
+    success: true;
+    meta: Record<string, unknown>;
+  }> {
     const { sql, params } = this.normalizeSqlAndParams();
     const stmt = this.sqlite.prepare(sql);
     const rows = (
@@ -95,7 +99,10 @@ class SqliteD1PreparedStatement {
     return { results: rows, success: true, meta: { changes: 0 } };
   }
 
-  async run(): Promise<{ success: true; meta: { changes: number; last_row_id: number } }> {
+  async run(): Promise<{
+    success: true;
+    meta: { changes: number; last_row_id: number };
+  }> {
     const { sql, params } = this.normalizeSqlAndParams();
     const stmt = this.sqlite.prepare(sql);
     const isReturning = /\bRETURNING\b/i.test(sql);
@@ -105,10 +112,16 @@ class SqliteD1PreparedStatement {
       typeof params[0] === "object" &&
       !Array.isArray(params[0])
         ? isReturning
-          ? { changes: stmt.all(params[0] as Record<string, any>).length, lastInsertRowid: 0 }
+          ? {
+              changes: stmt.all(params[0] as Record<string, any>).length,
+              lastInsertRowid: 0,
+            }
           : stmt.run(params[0] as Record<string, any>)
         : isReturning
-          ? { changes: stmt.all(...(params as any[])).length, lastInsertRowid: 0 }
+          ? {
+              changes: stmt.all(...(params as any[])).length,
+              lastInsertRowid: 0,
+            }
           : stmt.run(...(params as any[]));
     return {
       success: true,
@@ -146,14 +159,19 @@ function createSqliteD1(sqlite: DatabaseSync): D1Database {
   sqlite.exec("PRAGMA foreign_keys = ON;");
   return {
     prepare(sql: string) {
-      return new SqliteD1PreparedStatement(sqlite, sql) as unknown as D1PreparedStatement;
+      return new SqliteD1PreparedStatement(
+        sqlite,
+        sql,
+      ) as unknown as D1PreparedStatement;
     },
     async batch(statements: D1PreparedStatement[]) {
       sqlite.exec("BEGIN IMMEDIATE");
       try {
         const out = [];
         for (const stmt of statements) {
-          const result = (stmt as unknown as SqliteD1PreparedStatement).execSync();
+          const result = (
+            stmt as unknown as SqliteD1PreparedStatement
+          ).execSync();
           out.push({ success: true, ...result });
         }
         sqlite.exec("COMMIT");
@@ -233,7 +251,10 @@ function createHarness() {
       headers.set("Content-Type", "application/json");
     }
     const method = (init.method ?? "GET").toUpperCase();
-    if (!["GET", "HEAD", "OPTIONS"].includes(method) && !headers.has("Origin")) {
+    if (
+      !["GET", "HEAD", "OPTIONS"].includes(method) &&
+      !headers.has("Origin")
+    ) {
       headers.set("Origin", origin);
     }
     if (jar) {
@@ -295,7 +316,9 @@ describe("Pages Functions + SQLite migration runtime verification", () => {
   test("migrations/0001_initial.sql creates all 7 tables, 14 indexes, and 5 triggers cleanly", () => {
     const { sqlite } = createHarness();
     const tables = sqlite
-      .prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name")
+      .prepare(
+        "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name",
+      )
       .all() as Array<{ name: string }>;
     assert.deepEqual(
       tables.map((t) => t.name),
@@ -310,7 +333,9 @@ describe("Pages Functions + SQLite migration runtime verification", () => {
       ],
     );
     const triggers = sqlite
-      .prepare("SELECT name FROM sqlite_master WHERE type='trigger' ORDER BY name")
+      .prepare(
+        "SELECT name FROM sqlite_master WHERE type='trigger' ORDER BY name",
+      )
       .all() as Array<{ name: string }>;
     assert.deepEqual(
       triggers.map((t) => t.name),
@@ -323,9 +348,14 @@ describe("Pages Functions + SQLite migration runtime verification", () => {
       ],
     );
     const indexes = sqlite
-      .prepare("SELECT name FROM sqlite_master WHERE type='index' AND sql IS NOT NULL")
+      .prepare(
+        "SELECT name FROM sqlite_master WHERE type='index' AND sql IS NOT NULL",
+      )
       .all() as Array<{ name: string }>;
-    assert.ok(indexes.length >= 14, `expected >= 14 indexes, got ${indexes.length}`);
+    assert.ok(
+      indexes.length >= 14,
+      `expected >= 14 indexes, got ${indexes.length}`,
+    );
   });
 
   test("full creator, participant, SEO, trigger, race, lockout, pagination, and 30-day restore/purge lifecycle", async () => {
@@ -342,12 +372,19 @@ describe("Pages Functions + SQLite migration runtime verification", () => {
     const invalidSlug = await call(
       creatorSessionPost,
       "/api/quizzes/bad/creator/session",
-      { method: "POST", body: JSON.stringify({ recoveryCode: "FC-AAAA-BBBB-CCCC" }) },
+      {
+        method: "POST",
+        body: JSON.stringify({ recoveryCode: "FC-AAAA-BBBB-CCCC" }),
+      },
       { slug: "bad" },
     );
     assert.equal(invalidSlug.res.status, 400);
     assert.equal(
-      (sqlite.prepare("SELECT COUNT(*) AS c FROM rate_limits").get() as { c: number }).c,
+      (
+        sqlite.prepare("SELECT COUNT(*) AS c FROM rate_limits").get() as {
+          c: number;
+        }
+      ).c,
       0,
     );
 
@@ -375,7 +412,10 @@ describe("Pages Functions + SQLite migration runtime verification", () => {
     const privSlug = priv.json["quiz"].slug as string;
     const privId = priv.json["quiz"].id as string;
     const recoveryCode = priv.json["recoveryCode"] as string;
-    assert.match(recoveryCode, /^FC-[ABCDEFGHJKMNPQRSTUVWXYZ2-9]{4}-[ABCDEFGHJKMNPQRSTUVWXYZ2-9]{4}-[ABCDEFGHJKMNPQRSTUVWXYZ2-9]{4}$/);
+    assert.match(
+      recoveryCode,
+      /^FC-[ABCDEFGHJKMNPQRSTUVWXYZ2-9]{4}-[ABCDEFGHJKMNPQRSTUVWXYZ2-9]{4}-[ABCDEFGHJKMNPQRSTUVWXYZ2-9]{4}$/,
+    );
 
     const pubCreate = await call(
       createQuizPost,
@@ -398,7 +438,9 @@ describe("Pages Functions + SQLite migration runtime verification", () => {
 
     // Discover & sitemap include public only
     const discover = await call(listQuizzesGet, "/api/quizzes");
-    const discoverSlugs = (discover.json["quizzes"] as Array<{ slug: string }>).map((q) => q.slug);
+    const discoverSlugs = (
+      discover.json["quizzes"] as Array<{ slug: string }>
+    ).map((q) => q.slug);
     assert.ok(discoverSlugs.includes(pubSlug));
     assert.ok(!discoverSlugs.includes(privSlug));
 
@@ -408,21 +450,71 @@ describe("Pages Functions + SQLite migration runtime verification", () => {
     assert.ok(!sitemap.text.includes(privSlug));
 
     // Dynamic SEO routes
-    const pubSeo = await call(quizSeoGet, `/quizzes/${pubSlug}/`, {}, { slug: pubSlug });
+    const pubSeo = await call(
+      quizSeoGet,
+      `/quizzes/${pubSlug}/`,
+      {},
+      { slug: pubSlug },
+    );
     assert.equal(pubSeo.res.status, 200);
-    assert.ok(pubSeo.text.includes("<title>Public Music Quiz | FriendCheck</title>"));
-    const privSeo = await call(quizSeoGet, `/quizzes/${privSlug}/`, {}, { slug: privSlug });
+    assert.ok(
+      pubSeo.text.includes("<title>Public Music Quiz | FriendCheck</title>"),
+    );
+    const privSeo = await call(
+      quizSeoGet,
+      `/quizzes/${privSlug}/`,
+      {},
+      { slug: privSlug },
+    );
     assert.equal(privSeo.res.status, 404);
     assert.equal(privSeo.res.headers.get("X-Robots-Tag"), "noindex, nofollow");
 
     // Ownership isolation
-    assert.equal((await call(myQuizzesGet, "/api/my-quizzes", {}, {}, creatorJar)).json["quizzes"].length, 2);
-    assert.equal((await call(myQuizzesGet, "/api/my-quizzes", {}, {}, otherJar)).json["quizzes"].length, 0);
-    assert.equal((await call(dashboardGet, `/api/quizzes/${privSlug}/dashboard`, {}, { slug: privSlug }, otherJar)).res.status, 401);
-    assert.equal((await call(creatorGet, `/api/quizzes/${privSlug}/creator`, {}, { slug: privSlug }, otherJar)).res.status, 401);
+    assert.equal(
+      (await call(myQuizzesGet, "/api/my-quizzes", {}, {}, creatorJar)).json[
+        "quizzes"
+      ].length,
+      2,
+    );
+    assert.equal(
+      (await call(myQuizzesGet, "/api/my-quizzes", {}, {}, otherJar)).json[
+        "quizzes"
+      ].length,
+      0,
+    );
+    assert.equal(
+      (
+        await call(
+          dashboardGet,
+          `/api/quizzes/${privSlug}/dashboard`,
+          {},
+          { slug: privSlug },
+          otherJar,
+        )
+      ).res.status,
+      401,
+    );
+    assert.equal(
+      (
+        await call(
+          creatorGet,
+          `/api/quizzes/${privSlug}/creator`,
+          {},
+          { slug: privSlug },
+          otherJar,
+        )
+      ).res.status,
+      401,
+    );
 
     // Secrecy on public fetch
-    const pubFetch = await call(getQuizGet, `/api/quizzes/${privSlug}`, {}, { slug: privSlug }, playerJar);
+    const pubFetch = await call(
+      getQuizGet,
+      `/api/quizzes/${privSlug}`,
+      {},
+      { slug: privSlug },
+      playerJar,
+    );
     assert.equal(pubFetch.res.status, 200);
     assert.equal(pubFetch.text.includes("correctOptionIndex"), false);
     assert.equal(pubFetch.text.includes("pbkdf2-sha256"), false);
@@ -430,7 +522,18 @@ describe("Pages Functions + SQLite migration runtime verification", () => {
     const questions = pubFetch.json["quiz"].questions as Array<{ id: string }>;
 
     // Start play + spoofed durationSeconds rejected
-    assert.equal((await call(playPost, `/api/quizzes/${privSlug}/play`, { method: "POST" }, { slug: privSlug }, playerJar)).res.status, 200);
+    assert.equal(
+      (
+        await call(
+          playPost,
+          `/api/quizzes/${privSlug}/play`,
+          { method: "POST" },
+          { slug: privSlug },
+          playerJar,
+        )
+      ).res.status,
+      200,
+    );
     assert.equal(
       (
         await call(
@@ -441,7 +544,10 @@ describe("Pages Functions + SQLite migration runtime verification", () => {
             body: JSON.stringify({
               playerName: "Speed",
               durationSeconds: 1,
-              answers: questions.map((q) => ({ questionId: q.id, selectedOptionIndex: 0 })),
+              answers: questions.map((q) => ({
+                questionId: q.id,
+                selectedOptionIndex: 0,
+              })),
             }),
           },
           { slug: privSlug },
@@ -461,8 +567,20 @@ describe("Pages Functions + SQLite migration runtime verification", () => {
       ],
     });
     const [r1, r2] = await Promise.all([
-      call(attemptsPost, `/api/quizzes/${privSlug}/attempts`, { method: "POST", body: attemptBody }, { slug: privSlug }, playerJar),
-      call(attemptsPost, `/api/quizzes/${privSlug}/attempts`, { method: "POST", body: attemptBody }, { slug: privSlug }, playerJar),
+      call(
+        attemptsPost,
+        `/api/quizzes/${privSlug}/attempts`,
+        { method: "POST", body: attemptBody },
+        { slug: privSlug },
+        playerJar,
+      ),
+      call(
+        attemptsPost,
+        `/api/quizzes/${privSlug}/attempts`,
+        { method: "POST", body: attemptBody },
+        { slug: privSlug },
+        playerJar,
+      ),
     ]);
     assert.deepEqual([r1.res.status, r2.res.status].sort(), [201, 409]);
     const winner = r1.res.status === 201 ? r1 : r2;
@@ -482,9 +600,36 @@ describe("Pages Functions + SQLite migration runtime verification", () => {
     );
 
     // Own result + leaderboard isolation
-    assert.equal((await call(myResultGet, `/api/quizzes/${privSlug}/my-result`, {}, { slug: privSlug }, playerJar)).res.status, 200);
-    assert.equal((await call(myResultGet, `/api/quizzes/${privSlug}/my-result`, {}, { slug: privSlug }, otherJar)).res.status, 404);
-    const lb = await call(leaderboardGet, `/api/quizzes/${privSlug}/leaderboard`, {}, { slug: privSlug });
+    assert.equal(
+      (
+        await call(
+          myResultGet,
+          `/api/quizzes/${privSlug}/my-result`,
+          {},
+          { slug: privSlug },
+          playerJar,
+        )
+      ).res.status,
+      200,
+    );
+    assert.equal(
+      (
+        await call(
+          myResultGet,
+          `/api/quizzes/${privSlug}/my-result`,
+          {},
+          { slug: privSlug },
+          otherJar,
+        )
+      ).res.status,
+      404,
+    );
+    const lb = await call(
+      leaderboardGet,
+      `/api/quizzes/${privSlug}/leaderboard`,
+      {},
+      { slug: privSlug },
+    );
     assert.equal(lb.json["entries"].length, 1);
     assert.equal(lb.text.includes("selectedOptionIndex"), false);
 
@@ -494,7 +639,10 @@ describe("Pages Functions + SQLite migration runtime verification", () => {
         await call(
           updateQuizPatch,
           `/api/quizzes/${privSlug}`,
-          { method: "PATCH", body: JSON.stringify({ questions: sampleQuestions() }) },
+          {
+            method: "PATCH",
+            body: JSON.stringify({ questions: sampleQuestions() }),
+          },
           { slug: privSlug },
           creatorJar,
         )
@@ -506,7 +654,10 @@ describe("Pages Functions + SQLite migration runtime verification", () => {
         await call(
           updateQuizPatch,
           `/api/quizzes/${privSlug}`,
-          { method: "PATCH", body: JSON.stringify({ title: "Private Chai Renamed" }) },
+          {
+            method: "PATCH",
+            body: JSON.stringify({ title: "Private Chai Renamed" }),
+          },
           { slug: privSlug },
           creatorJar,
         )
@@ -520,7 +671,10 @@ describe("Pages Functions + SQLite migration runtime verification", () => {
       const res = await call(
         creatorSessionPost,
         `/api/quizzes/${privSlug}/creator/session`,
-        { method: "POST", body: JSON.stringify({ recoveryCode: `FC-AAAA-BBBB-CCC${i}` }) },
+        {
+          method: "POST",
+          body: JSON.stringify({ recoveryCode: `FC-AAAA-BBBB-CCC${i}` }),
+        },
         { slug: privSlug },
         otherJar,
       );
@@ -541,8 +695,23 @@ describe("Pages Functions + SQLite migration runtime verification", () => {
     );
 
     // Restore flow: clear lockout for pubSlug, delete, restore privately & closed
-    assert.equal((await call(deleteQuizDelete, `/api/quizzes/${pubSlug}`, { method: "DELETE" }, { slug: pubSlug }, creatorJar)).res.status, 200);
-    assert.equal((await call(getQuizGet, `/api/quizzes/${pubSlug}`, {}, { slug: pubSlug })).res.status, 404);
+    assert.equal(
+      (
+        await call(
+          deleteQuizDelete,
+          `/api/quizzes/${pubSlug}`,
+          { method: "DELETE" },
+          { slug: pubSlug },
+          creatorJar,
+        )
+      ).res.status,
+      200,
+    );
+    assert.equal(
+      (await call(getQuizGet, `/api/quizzes/${pubSlug}`, {}, { slug: pubSlug }))
+        .res.status,
+      404,
+    );
     const pubRecovery = pubCreate.json["recoveryCode"] as string;
     const restored = await call(
       restorePost,
@@ -552,7 +721,13 @@ describe("Pages Functions + SQLite migration runtime verification", () => {
       creatorJar,
     );
     assert.equal(restored.res.status, 200);
-    const pubDash = await call(dashboardGet, `/api/quizzes/${pubSlug}/dashboard`, {}, { slug: pubSlug }, creatorJar);
+    const pubDash = await call(
+      dashboardGet,
+      `/api/quizzes/${pubSlug}/dashboard`,
+      {},
+      { slug: pubSlug },
+      creatorJar,
+    );
     assert.equal(pubDash.json["quiz"].isPublic, false);
     assert.equal(pubDash.json["quiz"].isClosed, true);
 
@@ -575,23 +750,45 @@ describe("Pages Functions + SQLite migration runtime verification", () => {
 
     await purgeExpiredDeletedQuizzes(env.DB);
     assert.equal(
-      (sqlite.prepare("SELECT COUNT(*) AS c FROM quizzes WHERE id = ?").get(privId) as { c: number }).c,
+      (
+        sqlite
+          .prepare("SELECT COUNT(*) AS c FROM quizzes WHERE id = ?")
+          .get(privId) as { c: number }
+      ).c,
       0,
     );
     assert.equal(
-      (sqlite.prepare("SELECT COUNT(*) AS c FROM quiz_questions WHERE quiz_id = ?").get(privId) as { c: number }).c,
+      (
+        sqlite
+          .prepare("SELECT COUNT(*) AS c FROM quiz_questions WHERE quiz_id = ?")
+          .get(privId) as { c: number }
+      ).c,
       0,
     );
     assert.equal(
-      (sqlite.prepare("SELECT COUNT(*) AS c FROM attempts WHERE quiz_id = ?").get(privId) as { c: number }).c,
+      (
+        sqlite
+          .prepare("SELECT COUNT(*) AS c FROM attempts WHERE quiz_id = ?")
+          .get(privId) as { c: number }
+      ).c,
       0,
     );
     assert.equal(
-      (sqlite.prepare("SELECT COUNT(*) AS c FROM play_sessions WHERE quiz_id = ?").get(privId) as { c: number }).c,
+      (
+        sqlite
+          .prepare("SELECT COUNT(*) AS c FROM play_sessions WHERE quiz_id = ?")
+          .get(privId) as { c: number }
+      ).c,
       0,
     );
     assert.equal(
-      (sqlite.prepare("SELECT COUNT(*) AS c FROM creator_sessions WHERE quiz_id = ?").get(privId) as { c: number }).c,
+      (
+        sqlite
+          .prepare(
+            "SELECT COUNT(*) AS c FROM creator_sessions WHERE quiz_id = ?",
+          )
+          .get(privId) as { c: number }
+      ).c,
       0,
     );
 
@@ -706,7 +903,11 @@ describe("Pages Functions + SQLite migration runtime verification", () => {
       const fkIssues = restoredDb.prepare("PRAGMA foreign_key_check").all();
       assert.deepEqual(fkIssues, []);
       assert.equal(
-        (restoredDb.prepare("SELECT COUNT(*) AS c FROM attempts").get() as { c: number }).c,
+        (
+          restoredDb.prepare("SELECT COUNT(*) AS c FROM attempts").get() as {
+            c: number;
+          }
+        ).c,
         101,
       );
     } finally {

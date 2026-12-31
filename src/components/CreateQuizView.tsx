@@ -6,10 +6,7 @@ import type {
   CreateQuizRequestPayload,
   UpdateQuizRequestPayload,
 } from "../utils/api";
-import {
-  TurnstileWidget,
-  isTurnstileConfigured,
-} from "./TurnstileWidget";
+import { TurnstileWidget, isTurnstileConfigured } from "./TurnstileWidget";
 
 const DEFAULT_QUESTION_COUNT = 5;
 const MAX_QUESTIONS = 10;
