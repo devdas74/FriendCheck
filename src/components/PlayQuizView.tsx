@@ -38,6 +38,7 @@ interface PlayQuizViewProps {
   onExit: () => void;
   onViewLeaderboard: (quiz: Quiz) => void;
   onCopyLink: (quiz: Quiz) => void;
+  onCreateQuiz: () => void;
 }
 
 type Stage = "intro" | "active" | "results";
@@ -50,6 +51,7 @@ export function PlayQuizView({
   onExit,
   onViewLeaderboard,
   onCopyLink,
+  onCreateQuiz,
 }: PlayQuizViewProps) {
   const isBackendQuiz = quiz.source === "backend" && Boolean(quiz.slug);
   const [stage, setStage] = useState<Stage>("intro");
@@ -905,6 +907,23 @@ export function PlayQuizView({
                   })}
             </ol>
           </div>
+
+          <section className="rounded-xl border border-[var(--color-hairline)] bg-[var(--color-cobalt-soft)] p-6 sm:p-8">
+            <h2 className="font-display text-xl font-bold text-[var(--color-ink)]">
+              {EN_COPY.play.createInviteHeading}
+            </h2>
+            <p className="mt-2 text-sm leading-relaxed text-[var(--color-muted)]">
+              {EN_COPY.play.createInviteBody}
+            </p>
+            <button
+              type="button"
+              onClick={onCreateQuiz}
+              className="mt-5 inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-[var(--color-cobalt)] px-5 py-3 text-sm font-semibold text-[var(--color-on-cobalt)] transition-colors hover:bg-[var(--color-cobalt-hover)] sm:w-auto"
+            >
+              {EN_COPY.play.createInviteCta}
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </section>
         </section>
       )}
     </div>
