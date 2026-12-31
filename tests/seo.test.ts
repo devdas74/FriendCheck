@@ -5,7 +5,7 @@ import {
   renderNoIndexHtml,
   renderQuizSeoHtml,
   SITE_ORIGIN,
-} from "../src/server/seo.ts";
+} from "../src/shared/seo.ts";
 import {
   buildManageUrl,
   buildShareUrl,

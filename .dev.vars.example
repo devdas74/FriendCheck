@@ -1,0 +1,11 @@
+# Copy to `.dev.vars` (gitignored) for local Wrangler Pages Functions secrets.
+# Never commit `.dev.vars` or real production secrets.
+#
+# Cloudflare Turnstile official testing secrets (local/CI only):
+#   Always pass: 1x0000000000000000000000000000000AA
+#   Always fail: 2x0000000000000000000000000000000AA
+ENVIRONMENT=development
+SITE_ORIGIN=http://127.0.0.1:3000
+TURNSTILE_REQUIRED=false
+TURNSTILE_SECRET_KEY=
+ALLOWED_TURNSTILE_HOSTNAMES=

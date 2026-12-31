@@ -22,6 +22,7 @@ export interface CreateQuizRequestPayload {
     correctOptionIndex: number;
     note?: string;
   }>;
+  turnstileToken?: string;
 }
 
 export interface UpdateQuizRequestPayload {
@@ -265,12 +266,16 @@ export async function apiCreateQuiz(payload: CreateQuizRequestPayload): Promise<
 export async function apiUnlockCreatorSession(
   slug: string,
   recoveryCode: string,
+  turnstileToken?: string,
 ): Promise<void> {
   await requestJson<{ authenticated: boolean }>(
     `/api/quizzes/${encodeURIComponent(slug)}/creator/session`,
     {
       method: 'POST',
-      body: JSON.stringify({ recoveryCode }),
+      body: JSON.stringify({
+        recoveryCode,
+        ...(turnstileToken ? { turnstileToken } : {}),
+      }),
     },
   );
 }
@@ -278,12 +283,16 @@ export async function apiUnlockCreatorSession(
 export async function apiRestoreDeletedQuiz(
   slug: string,
   recoveryCode: string,
+  turnstileToken?: string,
 ): Promise<void> {
   await requestJson<{ restored: boolean }>(
     `/api/quizzes/${encodeURIComponent(slug)}/restore`,
     {
       method: 'POST',
-      body: JSON.stringify({ recoveryCode }),
+      body: JSON.stringify({
+        recoveryCode,
+        ...(turnstileToken ? { turnstileToken } : {}),
+      }),
     },
   );
 }
@@ -352,6 +361,7 @@ export async function apiSubmitAttempt(
   payload: {
     playerName?: string;
     answers: Array<{ questionId: string; selectedOptionIndex: number }>;
+    turnstileToken?: string;
   },
 ): Promise<ServerAttemptResult> {
   const data = await requestJson<{ result: ServerAttemptResult }>(

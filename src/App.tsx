@@ -169,6 +169,27 @@ export function App() {
     void openQuizBySlug(slugOrId, getManageFlagFromUrl());
   }, [openQuizBySlug]);
 
+  // Legacy /?quiz= links bypass Pages Functions to preserve Workers Free quota.
+  // Inject a client-side noindex tag so crawlers prefer canonical /quizzes/:slug/.
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    const hasLegacyQuizParam = Boolean(getQuizSlugFromUrl());
+    if (!hasLegacyQuizParam) return;
+    let meta = document.querySelector<HTMLMetaElement>(
+      'meta[name="robots"][data-friendcheck-legacy]',
+    );
+    if (!meta) {
+      meta = document.createElement("meta");
+      meta.name = "robots";
+      meta.content = "noindex, nofollow";
+      meta.setAttribute("data-friendcheck-legacy", "true");
+      document.head.appendChild(meta);
+    }
+    return () => {
+      meta?.remove();
+    };
+  }, []);
+
   const discoverQuizzes = useMemo(
     () => [...publicQuizzes, ...STARTER_QUIZZES],
     [publicQuizzes],
@@ -303,8 +324,12 @@ export function App() {
     }
   };
 
-  const handleUnlockAndManage = async (slug: string, recoveryCode: string) => {
-    await apiUnlockCreatorSession(slug, recoveryCode);
+  const handleUnlockAndManage = async (
+    slug: string,
+    recoveryCode: string,
+    turnstileToken?: string,
+  ) => {
+    await apiUnlockCreatorSession(slug, recoveryCode, turnstileToken);
     const dashboard = await apiGetCreatorDashboard(slug);
     await refreshMyQuizzes();
     setActiveDashboard(dashboard);
@@ -315,8 +340,9 @@ export function App() {
   const handleRestoreDeletedQuiz = async (
     slug: string,
     recoveryCode: string,
+    turnstileToken?: string,
   ) => {
-    await apiRestoreDeletedQuiz(slug, recoveryCode);
+    await apiRestoreDeletedQuiz(slug, recoveryCode, turnstileToken);
     await refreshMyQuizzes();
     void refreshPublicQuizzes();
     try {
@@ -643,48 +669,47 @@ export function App() {
             </summary>
             <div className="mt-3 max-w-4xl space-y-3 text-xs leading-relaxed">
               <p>
-                FriendCheck uses the information needed to create and run
-                quizzes, record submissions, show results, and protect the
-                service. Quiz data includes titles, descriptions, creator
-                display names, questions, answer choices and private answer
-                keys. Participant data can include a nickname or generated guest
-                name, selected answers, score, completion time and quiz
-                duration.
+                FriendCheck runs on Cloudflare Pages, Pages Functions, and a
+                Cloudflare D1 (SQLite) database, and uses Cloudflare Turnstile
+                to deter automated abuse when enabled. Quiz data includes
+                titles, descriptions, creator display names, questions, answer
+                choices, and private answer keys. Participant data can include a
+                nickname or generated guest name, selected answers, score,
+                completion time, and server-measured quiz duration.
               </p>
               <p>
-                Creator recovery codes are shown once and stored as secure
-                hashes. Creator and participant browser tokens are stored as
-                HttpOnly cookies and represented by hashes in the database.
-                Creator cookies last up to 7 days; participant cookies last up
-                to 1 year. FriendCheck processes request IP addresses and quiz
-                identifiers in temporary rate-limit records to protect quiz
-                creation, submissions and recovery.
+                Creator recovery codes are shown once and stored as salted
+                PBKDF2-HMAC-SHA256 hashes (100,000 iterations). Creator and
+                participant browser tokens are stored in HttpOnly cookies and
+                represented by SHA-256 hashes in the database. Creator cookies
+                last up to 7 days; participant cookies last up to 1 year.
+                FriendCheck processes Cloudflare edge-provided IP addresses
+                (CF-Connecting-IP) and quiz identifiers in temporary rate-limit
+                records to protect quiz creation, submissions, and recovery.
               </p>
               <p>
-                This app does not require accounts, email addresses or phone
+                This app does not require accounts, email addresses, or phone
                 numbers. Your browser stores your chosen player name and local
-                attempt history in local storage. These remain on this device
-                until you clear the site's browser data.
+                attempt history in local storage until you clear the site's
+                browser data.
               </p>
               <p>
                 Active quizzes and their results remain stored until the creator
                 deletes them. Deletion immediately hides the quiz and closes
-                submissions. The creator can restore it using the quiz link or ID and original
-                recovery code for 30 days. If the original recovery code is
-                lost, restoration is not possible. After that period, the quiz
-                and its linked participant records are permanently deleted from
-                the live database. A bounded cleanup task runs at startup
-                and every five minutes while an instance is active. The first
-                request after an idle period also triggers cleanup. If the
-                service is scaled to zero, physical cleanup waits until the next
-                startup or request; the recovery deadline is still enforced
-                exactly.
+                submissions. The creator can restore it using the quiz link or
+                ID and original recovery code for 30 days; restored quizzes
+                always return private and closed. If the original recovery code
+                is lost, restoration is not possible. After 30 days, the
+                recovery deadline is enforced strictly and expired quizzes plus
+                linked records are permanently purged from the live D1 database
+                in bounded background cleanup runs (opportunistically at most
+                every 5 minutes during active API traffic).
               </p>
               <p>
-                Deletion from the live database may not immediately remove
-                copies in database backups. Backup retention is controlled by
-                the hosting provider and may follow a separate retention
-                schedule. Do not include passwords, financial details or other
+                Deleting data from the live D1 database does not immediately
+                erase historical snapshots in Cloudflare D1 Time Travel (7 days
+                on the Free plan) or any manual SQL exports kept by the
+                operator. Do not include passwords, financial details, or other
                 sensitive personal information in quiz content.
               </p>
             </div>

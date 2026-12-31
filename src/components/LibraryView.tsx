@@ -3,6 +3,10 @@ import { ArrowRight, BarChart3, Link2, Lock, LogOut, Plus } from "lucide-react";
 import type { Quiz, QuizAttempt } from "../types";
 import { EN_COPY } from "../i18n/en";
 import { extractQuizSlug } from "../utils/share";
+import {
+  TurnstileWidget,
+  isTurnstileConfigured,
+} from "./TurnstileWidget";
 
 interface LibraryViewProps {
   myQuizzes: Quiz[];
@@ -12,8 +16,16 @@ interface LibraryViewProps {
   onCreate: () => void;
   onManage: (quiz: Quiz) => void;
   onPlay: (quiz: Quiz) => void;
-  onUnlockAndManage: (slug: string, recoveryCode: string) => Promise<void>;
-  onRestoreDeleted: (slug: string, recoveryCode: string) => Promise<void>;
+  onUnlockAndManage: (
+    slug: string,
+    recoveryCode: string,
+    turnstileToken?: string,
+  ) => Promise<void>;
+  onRestoreDeleted: (
+    slug: string,
+    recoveryCode: string,
+    turnstileToken?: string,
+  ) => Promise<void>;
   onSignOutAll: () => void;
   onCopyLink: (quiz: Quiz) => void;
 }
@@ -35,6 +47,12 @@ export function LibraryView({
   const [unlockCode, setUnlockCode] = useState("");
   const [unlockError, setUnlockError] = useState<string | null>(null);
   const [isUnlocking, setIsUnlocking] = useState(false);
+  const [recoveryMode, setRecoveryMode] = useState<"unlock" | "restore">(
+    "unlock",
+  );
+  const [turnstileToken, setTurnstileToken] = useState("");
+  const [turnstileResetKey, setTurnstileResetKey] = useState(0);
+  const turnstileEnabled = isTurnstileConfigured();
 
   const recentAttempts = useMemo(
     () =>
@@ -46,6 +64,13 @@ export function LibraryView({
 
   const handleUnlockSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (turnstileEnabled && recoveryMode !== "unlock") {
+      setRecoveryMode("unlock");
+      setUnlockError(
+        "Complete the verification check for unlocking, then click Unlock Dashboard again.",
+      );
+      return;
+    }
     const cleanSlug = extractQuizSlug(unlockInput);
     const cleanCode = unlockCode.trim();
     if (!cleanSlug || !cleanCode) {
@@ -54,22 +79,38 @@ export function LibraryView({
       );
       return;
     }
+    if (turnstileEnabled && !turnstileToken) {
+      setUnlockError("Complete the verification check before continuing.");
+      return;
+    }
     setIsUnlocking(true);
     setUnlockError(null);
     try {
-      await onUnlockAndManage(cleanSlug, cleanCode);
+      await onUnlockAndManage(
+        cleanSlug,
+        cleanCode,
+        turnstileToken || undefined,
+      );
       setUnlockCode("");
       setUnlockInput("");
     } catch (err) {
       setUnlockError(
         err instanceof Error ? err.message : "Could not unlock quiz.",
       );
+      if (turnstileEnabled) setTurnstileResetKey((prev) => prev + 1);
     } finally {
       setIsUnlocking(false);
     }
   };
 
   const handleRestoreSubmit = async () => {
+    if (turnstileEnabled && recoveryMode !== "restore") {
+      setRecoveryMode("restore");
+      setUnlockError(
+        "Complete the verification check for restoring, then click Restore Deleted Quiz again.",
+      );
+      return;
+    }
     const cleanSlug = extractQuizSlug(unlockInput);
     const cleanCode = unlockCode.trim();
     if (!cleanSlug || !cleanCode) {
@@ -78,16 +119,25 @@ export function LibraryView({
       );
       return;
     }
+    if (turnstileEnabled && !turnstileToken) {
+      setUnlockError("Complete the verification check before continuing.");
+      return;
+    }
     setIsUnlocking(true);
     setUnlockError(null);
     try {
-      await onRestoreDeleted(cleanSlug, cleanCode);
+      await onRestoreDeleted(
+        cleanSlug,
+        cleanCode,
+        turnstileToken || undefined,
+      );
       setUnlockCode("");
       setUnlockInput("");
     } catch (err) {
       setUnlockError(
         err instanceof Error ? err.message : "Could not restore deleted quiz.",
       );
+      if (turnstileEnabled) setTurnstileResetKey((prev) => prev + 1);
     } finally {
       setIsUnlocking(false);
     }
@@ -283,20 +333,73 @@ export function LibraryView({
           />
           <button
             type="submit"
-            disabled={isUnlocking}
+            disabled={
+              isUnlocking ||
+              (turnstileEnabled && recoveryMode === "unlock" && !turnstileToken)
+            }
             className="cursor-pointer rounded-lg border border-[var(--color-hairline)] bg-[var(--color-ink)] px-4 py-2.5 text-sm font-semibold text-[var(--color-paper)] transition-opacity hover:opacity-90 disabled:opacity-60"
           >
             {isUnlocking ? "Checking..." : "Unlock Dashboard"}
           </button>
           <button
             type="button"
-            disabled={isUnlocking}
+            disabled={
+              isUnlocking ||
+              (turnstileEnabled &&
+                recoveryMode === "restore" &&
+                !turnstileToken)
+            }
             onClick={() => void handleRestoreSubmit()}
             className="cursor-pointer rounded-lg border border-[var(--color-hairline)] px-4 py-2.5 text-sm font-semibold text-[var(--color-ink)] transition-colors hover:bg-[var(--color-paper)] disabled:opacity-60"
           >
             {isUnlocking ? "Restoring..." : "Restore Deleted Quiz"}
           </button>
         </form>
+
+        {turnstileEnabled && (
+          <div className="mt-4 space-y-2.5 rounded-lg border border-[var(--color-hairline)] bg-[var(--color-paper)] p-3.5">
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              <span className="font-medium text-[var(--color-muted)]">
+                Verification action:
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  setRecoveryMode("unlock");
+                  setUnlockError(null);
+                }}
+                className={`cursor-pointer rounded-md border px-2.5 py-1 font-semibold ${
+                  recoveryMode === "unlock"
+                    ? "border-[var(--color-cobalt)] bg-[var(--color-cobalt-soft)] text-[var(--color-cobalt)]"
+                    : "border-[var(--color-hairline)] text-[var(--color-muted)]"
+                }`}
+              >
+                Unlock
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setRecoveryMode("restore");
+                  setUnlockError(null);
+                }}
+                className={`cursor-pointer rounded-md border px-2.5 py-1 font-semibold ${
+                  recoveryMode === "restore"
+                    ? "border-[var(--color-cobalt)] bg-[var(--color-cobalt-soft)] text-[var(--color-cobalt)]"
+                    : "border-[var(--color-hairline)] text-[var(--color-muted)]"
+                }`}
+              >
+                Restore
+              </button>
+            </div>
+            <TurnstileWidget
+              action={
+                recoveryMode === "restore" ? "restore_quiz" : "recovery_unlock"
+              }
+              resetKey={turnstileResetKey}
+              onToken={setTurnstileToken}
+            />
+          </div>
+        )}
 
         {unlockError && (
           <p

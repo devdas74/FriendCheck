@@ -1,0 +1,51 @@
+import type { Env } from "../src/worker/env.ts";
+import { applySecurityHeaders, handleRouteError } from "../src/worker/http.ts";
+import { purgeExpiredDeletedQuizzes } from "../src/worker/quizService.ts";
+import { cleanupExpiredRateLimits } from "../src/worker/rateLimit.ts";
+
+const CLEANUP_INTERVAL_MS = 5 * 60 * 1000;
+let lastCleanupAt = 0;
+
+async function runOpportunisticCleanup(db: D1Database): Promise<void> {
+  try {
+    const purged = await purgeExpiredDeletedQuizzes(db);
+    if (purged > 0) {
+      console.info(
+        `Permanently deleted ${purged} expired FriendCheck quiz(es) in cleanup batch.`,
+      );
+    }
+    await cleanupExpiredRateLimits(db);
+  } catch (error) {
+    console.error("Opportunistic D1 cleanup failed; will retry later:", error);
+  }
+}
+
+export const onRequest: PagesFunction<Env> = async (context) => {
+  const url = new URL(context.request.url);
+  const now = Date.now();
+
+  if (
+    url.pathname.startsWith("/api/") &&
+    context.env.DB &&
+    now - lastCleanupAt >= CLEANUP_INTERVAL_MS
+  ) {
+    lastCleanupAt = now;
+    context.waitUntil(runOpportunisticCleanup(context.env.DB));
+  }
+
+  try {
+    const response = await context.next();
+    const headers = new Headers(response.headers);
+    const contentType = headers.get("Content-Type") ?? "";
+    const isApi = url.pathname.startsWith("/api/");
+    const isHtml = contentType.includes("text/html");
+    applySecurityHeaders(headers, { isHtml, noStore: isApi });
+    return new Response(response.body, {
+      status: response.status,
+      statusText: response.statusText,
+      headers,
+    });
+  } catch (error) {
+    return handleRouteError(error);
+  }
+};

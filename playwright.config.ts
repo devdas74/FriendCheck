@@ -22,7 +22,7 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: 'npm run dev',
+    command: 'npx wrangler pages dev dist --ip 127.0.0.1 --port 3000 --persist-to .wrangler/state',
     url: `${baseURL}/api/health/db`,
     reuseExistingServer: !process.env.CI,
     timeout: 60_000,

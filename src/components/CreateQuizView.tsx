@@ -6,6 +6,10 @@ import type {
   CreateQuizRequestPayload,
   UpdateQuizRequestPayload,
 } from "../utils/api";
+import {
+  TurnstileWidget,
+  isTurnstileConfigured,
+} from "./TurnstileWidget";
 
 const DEFAULT_QUESTION_COUNT = 5;
 const MAX_QUESTIONS = 10;
@@ -86,6 +90,9 @@ export function CreateQuizView({
   const [pendingPayload, setPendingPayload] =
     useState<CreateQuizRequestPayload | null>(null);
   const [showPreview, setShowPreview] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState("");
+  const [turnstileResetKey, setTurnstileResetKey] = useState(0);
+  const turnstileEnabled = isTurnstileConfigured();
 
   const atQuestionCap = questions.length >= MAX_QUESTIONS;
 
@@ -329,6 +336,19 @@ export function CreateQuizView({
           </p>
         )}
 
+        {turnstileEnabled && (
+          <div className="rounded-xl border border-[var(--color-hairline)] bg-[var(--color-surface)] p-4">
+            <p className="mb-2 text-xs font-medium text-[var(--color-muted)]">
+              Complete the quick check below before publishing.
+            </p>
+            <TurnstileWidget
+              action="create_quiz"
+              resetKey={turnstileResetKey}
+              onToken={setTurnstileToken}
+            />
+          </div>
+        )}
+
         <div className="flex flex-wrap justify-end gap-3 border-t border-[var(--color-hairline)] pt-6">
           <button
             type="button"
@@ -340,8 +360,23 @@ export function CreateQuizView({
           </button>
           <button
             type="button"
-            disabled={isSaving}
-            onClick={() => onCreateQuiz(pendingPayload)}
+            disabled={isSaving || (turnstileEnabled && !turnstileToken)}
+            onClick={() => {
+              if (turnstileEnabled && !turnstileToken) {
+                setValidationError(
+                  "Complete the verification check before publishing.",
+                );
+                return;
+              }
+              setValidationError(null);
+              onCreateQuiz({
+                ...pendingPayload,
+                ...(turnstileToken ? { turnstileToken } : {}),
+              });
+              if (turnstileEnabled) {
+                setTurnstileResetKey((prev) => prev + 1);
+              }
+            }}
             className="cursor-pointer rounded-lg bg-[var(--color-cobalt)] px-5 py-2.5 text-sm font-semibold text-[var(--color-on-cobalt)] hover:bg-[var(--color-cobalt-hover)] disabled:cursor-not-allowed disabled:opacity-60"
           >
             {isSaving ? "Publishing..." : "Confirm & Publish"}

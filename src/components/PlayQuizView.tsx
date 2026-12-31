@@ -28,6 +28,10 @@ import {
 } from "../utils/share";
 import { playTone } from "../utils/sound";
 import { EN_COPY } from "../i18n/en";
+import {
+  TurnstileWidget,
+  isTurnstileConfigured,
+} from "./TurnstileWidget";
 
 interface PlayQuizViewProps {
   quiz: Quiz;
@@ -66,6 +70,9 @@ export function PlayQuizView({
   const [serverResult, setServerResult] = useState<ServerAttemptResult | null>(
     null,
   );
+  const [turnstileToken, setTurnstileToken] = useState("");
+  const [turnstileResetKey, setTurnstileResetKey] = useState(0);
+  const turnstileEnabled = isTurnstileConfigured();
   const starterStartedAtRef = useRef<number>(Date.now());
 
   // Automatically restore participant's own result when revisiting a completed backend quiz
@@ -189,6 +196,10 @@ export function PlayQuizView({
     }
 
     if (isBackendQuiz && quiz.slug) {
+      if (turnstileEnabled && !turnstileToken) {
+        setSubmitError("Complete the verification check before submitting.");
+        return;
+      }
       setIsSubmitting(true);
       setSubmitError(null);
       try {
@@ -199,6 +210,7 @@ export function PlayQuizView({
             questionId: q.id,
             selectedOptionIndex: selectedAnswers[idx],
           })),
+          ...(turnstileToken ? { turnstileToken } : {}),
         });
         setServerResult(result);
         onSaveAttempt({
@@ -221,6 +233,9 @@ export function PlayQuizView({
             ? error.message
             : "Could not submit your answers. Please try again.";
         setSubmitError(message);
+        if (turnstileEnabled) {
+          setTurnstileResetKey((prev) => prev + 1);
+        }
       } finally {
         setIsSubmitting(false);
       }
@@ -264,6 +279,8 @@ export function PlayQuizView({
     playerName,
     onSaveAttempt,
     muted,
+    turnstileEnabled,
+    turnstileToken,
   ]);
 
   useEffect(() => {
@@ -639,6 +656,19 @@ export function PlayQuizView({
             </p>
           )}
 
+          {isBackendQuiz && isLastQuestion && hasAnsweredCurrent && turnstileEnabled && (
+            <div className="mt-5 rounded-lg border border-[var(--color-hairline)] bg-[var(--color-paper)] p-3.5">
+              <p className="mb-2 text-xs font-medium text-[var(--color-muted)]">
+                Complete the quick check below to submit your answers.
+              </p>
+              <TurnstileWidget
+                action="submit_attempt"
+                resetKey={turnstileResetKey}
+                onToken={setTurnstileToken}
+              />
+            </div>
+          )}
+
           {hasAnsweredCurrent && (
             <div className="mt-6 flex flex-col gap-4 border-t border-[var(--color-hairline)] pt-5 sm:flex-row sm:items-center sm:justify-between">
               <div className="text-sm leading-relaxed text-[var(--color-muted)]">
@@ -665,7 +695,13 @@ export function PlayQuizView({
 
               <button
                 type="button"
-                disabled={isSubmitting}
+                disabled={
+                  isSubmitting ||
+                  (isBackendQuiz &&
+                    isLastQuestion &&
+                    turnstileEnabled &&
+                    !turnstileToken)
+                }
                 onClick={() => void handleNext()}
                 className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-[var(--color-cobalt)] px-5 py-2.5 text-sm font-semibold text-[var(--color-on-cobalt)] transition-colors hover:bg-[var(--color-cobalt-hover)] whitespace-nowrap shrink-0 disabled:cursor-not-allowed disabled:opacity-60"
               >

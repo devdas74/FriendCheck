@@ -1,88 +1,85 @@
-# FriendCheck Architecture
+# FriendCheck Architecture (Cloudflare Free Tier)
 
-## Overview
+## 1. Runtime Topology
 
-FriendCheck is a mobile-first social quiz website built with **React 19 + TypeScript + Vite 6 + Tailwind CSS v4** and an **Express 5** backend connected to **PostgreSQL 18.7** via **Drizzle ORM**.
+| Layer | Technology | Rationale |
+| --- | --- | --- |
+| Static SPA & Assets | Cloudflare Pages Free (`dist/`) | Unlimited free static bandwidth; static files bypass Functions via `public/_routes.json`. |
+| API & Dynamic SEO | Cloudflare Pages Functions (`functions/`) | Handles `/api/*`, `/sitemap.xml`, and `/quizzes/:slug/` within Workers Free limits (100k requests/day account-wide). |
+| Database | Cloudflare D1 (SQLite) | Free serverless SQL with ACID batch execution, foreign-key cascades, and triggers (`migrations/0001_initial.sql`). |
+| Bot Protection | Cloudflare Turnstile Free | Protects quiz publish, final attempt submit, recovery unlock, and deleted-quiz restore. |
 
-No user registration, email, password, or Google login is required for creators or participants.
+The prior Express 5 + PostgreSQL (`drizzle-orm` / Cloud SQL) backend has been completely removed so only one production backend exists.
 
-## Environments & Database
+## 2. Directory Layout
 
-- **Development Database**: `cloud_sql_development_database` on Cloud SQL Developer Edition instance `ai-studio-c1739b07` (project `cohesive-chain-l2w8r`, region `asia-southeast1`, PostgreSQL 18.7). **Approved for disposable dev/testing data only.**
-- **Production Database**: Not provisioned yet. Zero Cloud Billing accounts or paid infrastructure have been attached.
-- **Database Credentials**: Loaded server-side via platform-injected `SQL_HOST`, `SQL_USER`, `SQL_PASSWORD`, and `SQL_DB_NAME` environment variables (`src/db/index.ts`).
+- `src/` — React 19 frontend, semantic CSS design tokens (`src/index.css`), and `TurnstileWidget.tsx`.
+- `src/shared/` — Runtime-neutral pure modules shared by client, scripts, and Workers (`validation.ts`, `seo.ts`, `indexnow.ts`).
+- `src/worker/` — Workers runtime helpers (`env.ts`, `crypto.ts`, `http.ts`, `rateLimit.ts`, `turnstile.ts`, `indexnow.ts`, `quizService.ts`, `seoHandler.ts`).
+- `functions/` — Cloudflare Pages Functions file-based routes (`_middleware.ts`, `sitemap.xml.ts`, `quizzes/[slug].ts`, `quizzes/[slug]/index.ts`, `api/**`).
+- `migrations/0001_initial.sql` — Authoritative SQLite D1 schema, constraints, indexes, and concurrency triggers.
+- `scripts/verify-pages-output.ts` — Post-build gate validating `_routes.json`, `_headers`, Google Search Console & IndexNow verification files, SEO assets, 1200×630 PNG, and client bundle secret scan.
+- `scripts/submit-indexnow.ts` — Manual sitemap URL submission utility supporting `SITE_ORIGIN`.
 
-## Database Schema (`src/db/schema.ts`)
+## 3. Cryptography & KDF Choice (PBKDF2 vs `scrypt`)
 
-- `quizzes`: quiz metadata, opaque `slug`, `is_public` (default `false`), `is_closed` (default `false`), `is_locked`, `submission_count`, `recovery_code_hash` (`scrypt`), lockout counters (`recovery_failed_attempts`, `recovery_locked_until`), `deleted_at` (30-day recoverable deletion; indexed by `quizzes_deleted_at_idx`).
-- `quiz_questions`: ordered questions, `options` (`jsonb`), private `correct_option_index`, private post-submit `note`.
-- `creator_sessions`: many-to-many link `(token_hash, quiz_id)` allowing one `HttpOnly` `fc_creator` cookie (`Path=/api`) to authorize only the quizzes created or unlocked by that browser.
-- `play_sessions`: server-recorded `started_at` and `submitted_at` per `(quiz_id, participant_token_hash)` so submission duration cannot be forged by the client.
-- `attempts`: scored attempts with `player_name`, `score`, `total_questions`, `percentage`, server-computed `duration_seconds`, and unique `(quiz_id, participant_token_hash)`.
-- `attempt_answers`: per-question selected option and correctness flag (visible only to the participant who submitted and the authorized creator).
-- `rate_limits`: persistent PostgreSQL-backed rate-limit windows (`key`, `count`, `reset_at`).
+- Cloudflare Workers Web Crypto enforces a maximum of **100,000 PBKDF2 iterations**.
+- FriendCheck hashes creator recovery codes with **PBKDF2-HMAC-SHA256** (`100,000` iterations, 16-byte random salt, 32-byte derived key, constant-time byte comparison), staying well inside Workers Free's 10 ms CPU budget.
+- Brute-force resistance is layered with:
+  1. 60-bit unbiased rejection-sampled recovery codes (`FC-XXXX-XXXX-XXXX`).
+  2. Persistent D1-backed lockout (5 consecutive failures lock the quiz for 15 minutes; even the valid code receives `429`).
+  3. Persistent IP+slug rate limiting (`CF-Connecting-IP` only, never leftmost `X-Forwarded-For`).
+  4. Cloudflare Turnstile verification (`action: "recovery_unlock"` / `"restore_quiz"`).
+- Legacy `scrypt:` hashes fail closed cleanly (`verifyRecoveryCode` returns `false`).
+- Browser session tokens (`fc_creator` and `fc_participant`) are opaque 256-bit tokens stored as `HttpOnly`, `SameSite=Lax`, `Path=/api` cookies (`Secure` on HTTPS) and persisted only as SHA-256 hex hashes.
 
-## API Endpoints (`server.ts`)
+## 4. Database Schema, Atomicity & Triggers
 
-### Public & Participant
+`migrations/0001_initial.sql` defines 7 tables (`quizzes`, `quiz_questions`, `creator_sessions`, `play_sessions`, `attempts`, `attempt_answers`, `rate_limits`), 14 indexes, epoch-millisecond `INTEGER` timestamps, `CHECK` constraints, `json_valid(options)`, and `ON DELETE CASCADE`.
 
-- `GET /api/health`, `GET /api/health/db` — health checks
-- `GET /api/quizzes` — lists **only** explicitly public quizzes (`is_public = true` and not soft-deleted); never leaks private quizzes or answer keys
-- `GET /api/quizzes/:slug` — public quiz retrieval; strictly omits `correctOptionIndex`, `note`, and `recoveryCodeHash`
-- `GET /api/quizzes/:slug/leaderboard` — ranked public scores (no individual answers or hashes)
-- `POST /api/quizzes/:slug/play` — records immutable server `started_at` timestamp (rejects closed quizzes with `403`)
-- `POST /api/quizzes/:slug/attempts` — strict Zod validation (rejects client `durationSeconds`), server-side scoring inside `FOR UPDATE` quiz transaction, atomic lock on first submission, duplicate rejection (`409`)
-- `GET /api/quizzes/:slug/my-result` — returns only the caller's own completed result scoped to `fc_participant` cookie
+Because D1 `db.batch()` rolls back only when a statement throws (not on `changes === 0`), **5 SQLite triggers** enforce critical invariants at the database layer across concurrent isolates:
 
-### Creator (Protected by `HttpOnly` `fc_creator` cookie)
+- `quiz_questions_lock_insert`, `quiz_questions_lock_update`, `quiz_questions_lock_delete` — raise `ABORT, 'QUIZ_LOCKED'` if `deleted_at IS NULL AND (is_locked = 1 OR submission_count > 0)`.
+- `attempts_require_open_quiz` — blocks attempts on closed/deleted quizzes.
+- `attempts_require_play_session` — enforces server-issued play sessions for duration integrity.
 
-- `POST /api/quizzes` — creates quiz (default 5 questions, max 10, default private-by-link), returns one-time `recoveryCode`
-- `GET /api/my-quizzes` — lists **only** quizzes linked to the caller's `fc_creator` cookie
-- `POST /api/my-quizzes/logout` — revokes all creator sessions for the caller's cookie
-- `POST /api/quizzes/:slug/creator/session` — unlocks creator access via recovery code (`scrypt` + `timingSafeEqual`), 5-failure 15-minute lockout (`429`)
-- `POST /api/quizzes/:slug/restore` — explicitly restores a deleted quiz within 30 days using its quiz link or ID, original recovery code, and the same lockout/rate-limit controls; restored quizzes are private and closed
-- `POST /api/quizzes/:slug/creator/logout` — revokes creator access for a single quiz
-- `GET /api/quizzes/:slug/creator` — creator quiz details with answer key
-- `GET /api/quizzes/:slug/dashboard` — creator stats, leaderboard, participants list with individual answer breakdowns, and read-only answer key
-- `PATCH /api/quizzes/:slug` — updates presentation, `isPublic`, and `isClosed` anytime; blocks question edits with `409` after first submission
-- `DELETE /api/quizzes/:slug` — immediately hides and closes the quiz, records `deleted_at`, and revokes creator sessions; recovery is allowed for 30 days
+## 5. Free-Tier Quota Protection
 
-## Security Controls
+- `public/_routes.json` routes only `["/api/*", "/sitemap.xml", "/quizzes/*"]` to Pages Functions. Homepage `/`, `/guides/*`, `/assets/*`, `robots.txt`, and verification files consume **0 Workers invocations**.
+- Public read APIs use bounded per-isolate rate limiting (`enforceReadRateLimit`) so casual browsing does not burn D1 Free's 100k/day row-write quota.
+- Write/auth endpoints use persistent fail-closed D1 rate limiting (`enforcePersistentRateLimit`), returning `503` + `Retry-After: 30` if D1 fails.
+- Opportunistic expired-quiz purge and expired rate-limit cleanup run via `context.waitUntil(...)` at most once every 5 minutes per isolate.
 
-1. **No client-exposed answer keys**: Public endpoints explicitly project public columns only.
-2. **Trusted server-side scoring & timing**: Scoring and `durationSeconds` execute strictly on the backend inside PostgreSQL transactions using `play_sessions.started_at`.
-3. **Atomic locking & concurrency safety**: `FOR UPDATE` row locking serializes first submission vs question edits and recovery-code lockout increments.
-4. **Recovery-code security**: Codes (`FC-XXXX-XXXX-XXXX`) are displayed once and stored only as salted `scrypt` hashes compared via `crypto.timingSafeEqual`.
-5. **Cookie-only creator auth**: `fc_creator` uses `HttpOnly`, `SameSite=Lax`, `Path=/api`, and `Secure` over HTTPS. No auth credentials are stored in `localStorage` or `sessionStorage`.
-6. **Trusted client IP & persistent rate limiting**: Uses Express `req.ip` with `trust proxy: 1` (ignores spoofed leftmost `X-Forwarded-For` values), bounded in-memory limiter for high-frequency reads, and PostgreSQL `rate_limits` table for writes and recovery auth.
-7. **Safe error responses**: Only `AppHttpError` messages are returned to clients; unexpected errors return generic 500 JSON responses without stack traces or SQL details.
-8. **Abuse filtering**: Zod validation applies server-side language checks to nicknames, creator names, quiz titles/descriptions, question prompts, options, and notes. Participant nicknames also reject reserved staff/brand identities after Unicode and invisible-character normalization. This is an English-language baseline text filter, not comprehensive human moderation; localized coverage and human reporting/review remain future work.
-9. **Deleted quiz retention**: Restoration checks the timestamp in a locked transaction, so expiry is enforced even if cleanup is delayed. A bounded PostgreSQL cleanup worker deletes expired quizzes in batches; foreign-key cascades remove linked participant data.
+## 6. Legacy `/?quiz=` SEO Tradeoff
 
-## Localization Readiness
+To protect the 100k/day Workers Free request quota, `/` is intentionally excluded from `_routes.json`:
+- Raw crawlers visiting legacy `/?quiz=<private>` receive the static homepage HTML (no private title, question, or description ever leaks).
+- Client-side `src/App.tsx` injects `<meta name="robots" content="noindex, nofollow">` whenever `?quiz=` is present.
+- Canonical public share links use `/quizzes/<slug>/`, which hits Pages Functions for dynamic metadata, `noindex, follow` on closed quizzes or `?manage=1`, and plain `404` (`X-Robots-Tag: noindex, nofollow`) for private/deleted quizzes.
 
-Core English copy is centralized in `src/i18n/en.ts`, and `quizzes.locale` supports `'en'` and `'hi'` for future Hindi UI support.
+## 7. Security & Origin Enforcement
 
-## Privacy and retention
+- State-changing endpoints enforce `verifySameOrigin` (requires matching `Origin`, or same-origin `Referer` fallback).
+- Trusted IP extraction (`getTrustedClientIp`) reads `CF-Connecting-IP` exclusively and ignores spoofable `X-Forwarded-For`.
+- Strict JSON body cap (`MAX_JSON_BODY_BYTES = 32 KB`) returns `413`; malformed JSON returns `400`.
+- Strict Zod schemas reject extra fields such as client-spoofed `durationSeconds`.
+- Turnstile verification checks `success === true`, matching `action`, and `ALLOWED_TURNSTILE_HOSTNAMES`, failing closed (`503`) if unconfigured in production or if Siteverify is unreachable.
+- Response security headers (`X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, CSP allowing Turnstile & Google Fonts, `Cache-Control: no-store` on `/api/*`) are set both in `public/_headers` and `functions/_middleware.ts`.
 
-- The footer privacy disclosure describes quiz and participant data, creator/participant cookies, browser local storage, and the 30-day deletion/recovery lifecycle.
-- Active quizzes and results remain until creator deletion. Deleted quiz data is recoverable for 30 days, then is eligible for permanent deletion from the live database.
-- Cleanup runs at startup, every five minutes while an instance is active, and on the first request after an idle interval. An idle or scale-to-zero host may delay physical purge until the next request; restore is still rejected after expiry.
-- Database backup retention is not yet independently verified. Live-database deletion does not imply immediate erasure from backups.
+## 8. Data Retention & Backups
 
-## Known Limitations
+- Soft-deleted quizzes are hidden immediately, closed, and recoverable strictly within **30 days** (`DELETED_QUIZ_RECOVERY_MS`) using the original recovery code. Restored quizzes always return **private (`is_public = 0`) and closed (`is_closed = 1`)**.
+- After 30 days, bounded purge jobs delete expired quizzes and cascade-delete all linked child rows.
+- Cloudflare D1 Free includes **7-day Time Travel** snapshots (no automated external backups). Periodic manual SQL exports (`npm run db:export:prod`) are recommended before schema migrations or major changes. Never commit SQL exports.
+- Live-database deletion does not immediately erase existing Time Travel snapshots or manual exports.
 
-- **Repeat-submission prevention**: Cookie-based deduplication prevents accidental repeat submissions in the same browser session, but clearing cookies or switching browsers allows a new attempt without requiring accounts.
-- **Embedded preview iframe**: Third-party iframe cookie policies inside the AI Studio preview pane may restrict `HttpOnly` cookie persistence differently than top-level browser navigation; always verify top-level URL behavior during controlled testing.
-- **Developer Edition**: Cloud SQL Developer Edition is strictly for development/testing. Production launch requires a separately provisioned production database, tested backup/restore plan, and migration procedure.
-- **GitHub sync**: This AI Studio workspace snapshot has no `.git` directory; `PRODUCT_SPEC.md`, `IMPLEMENTATION_PLAN.md`, and `AI_INSTRUCTIONS.md` live in the external repository and were not present inside the container.
+## 9. Environments & Domain Plan
 
-## Search engine visibility and SEO
+| Environment | D1 Binding Name | `SITE_ORIGIN` | Turnstile |
+| --- | --- | --- | --- |
+| Local dev (`wrangler.toml` default) | `friendcheck-local` | `https://friendcheck.ai.studio` | Off unless key set |
+| Preview (`[env.preview]`) | `friendcheck-preview` | `https://friendcheck.devdas74.com` | Required (`true`) |
+| Production (`[env.production]`) | `friendcheck-prod` | `https://friendcheck.devdas74.com` | Required (`true`) |
 
-- The Express server serves `/robots.txt` and a database-backed `/sitemap.xml`.
-- The sitemap includes curated public guides and only quizzes that are explicitly public, open, and not soft-deleted.
-- Public quizzes have clean `/quizzes/:slug/` HTML responses with per-quiz title, description, canonical and social metadata. The response selects metadata only; question and answer data remain in the existing API.
-- Private-by-link, deleted and closed quizzes are excluded from the sitemap. Closed public quiz pages are marked noindex. Legacy `/?quiz=...` links remain supported; non-public or deleted slugs receive noindex metadata without exposing their title.
-- Public quiz share URLs use the clean canonical route. Private quizzes continue to use their opaque query-string link.
-- Curated, crawlable guides live under `/guides/`. Homepage and guide metadata include canonical URLs and conservative JSON-LD structured data.
-- See `docs/SEO.md` for route inventory, privacy rules and verification details.
+- `devdas74.com` and `livestagix.devdas74.com` remain untouched.
+- `friendcheck.devdas74.com` CNAME is added manually only after Cloudflare Pages project association and explicit user approval.

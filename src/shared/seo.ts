@@ -1,4 +1,5 @@
-export const SITE_ORIGIN = "https://friendcheck.ai.studio";
+export const DEFAULT_SITE_ORIGIN = "https://friendcheck.ai.studio";
+export const SITE_ORIGIN = DEFAULT_SITE_ORIGIN;
 
 export interface SeoQuiz {
   slug: string;
@@ -22,6 +23,20 @@ export const STATIC_SEO_PATHS = [
   "/guides/group-quiz/",
 ] as const;
 
+export function resolveSiteOrigin(configured?: string): string {
+  const candidate = configured?.trim();
+  if (!candidate) return DEFAULT_SITE_ORIGIN;
+  try {
+    const parsed = new URL(candidate);
+    if (parsed.protocol === "https:" || parsed.protocol === "http:") {
+      return parsed.origin;
+    }
+  } catch {
+    // Fall back to default canonical origin.
+  }
+  return DEFAULT_SITE_ORIGIN;
+}
+
 function escapeHtml(value: string): string {
   return value.replace(/[&<>"']/g, (character) => {
     const entities: Record<string, string> = {
@@ -43,10 +58,14 @@ function safeJson(value: unknown): string {
   return (JSON.stringify(value) ?? "null").replace(/</g, "\\u003c");
 }
 
-export function buildSitemapXml(entries: SitemapEntry[]): string {
+export function buildSitemapXml(
+  entries: SitemapEntry[],
+  siteOrigin = DEFAULT_SITE_ORIGIN,
+): string {
+  const origin = resolveSiteOrigin(siteOrigin);
   const urls = entries
     .map(({ path, lastModified }) => {
-      const loc = new URL(path, SITE_ORIGIN).toString();
+      const loc = new URL(path, origin).toString();
       const lastmod = lastModified
         ? `<lastmod>${escapeXml(new Date(lastModified).toISOString().slice(0, 10))}</lastmod>`
         : "";
@@ -75,10 +94,12 @@ export function renderQuizSeoHtml(
   template: string,
   quiz: SeoQuiz,
   forceNoIndex = false,
+  siteOrigin = DEFAULT_SITE_ORIGIN,
 ): string {
+  const origin = resolveSiteOrigin(siteOrigin);
   const canonicalUrl = new URL(
     `/quizzes/${encodeURIComponent(quiz.slug)}/`,
-    SITE_ORIGIN,
+    origin,
   ).toString();
   const title = `${quiz.title} | FriendCheck`;
   const description = [
@@ -88,7 +109,7 @@ export function renderQuizSeoHtml(
     .filter(Boolean)
     .join(" ")
     .slice(0, 300);
-  const imageUrl = new URL("/friendcheck-social.png", SITE_ORIGIN).toString();
+  const imageUrl = new URL("/friendcheck-social.png", origin).toString();
 
   let html = template.replace(
     /<title>[\s\S]*?<\/title>/i,
@@ -107,7 +128,7 @@ export function renderQuizSeoHtml(
     ],
     [
       /property="og:url"\s+content="[^"]*"/i,
-      `property="og:url" content="${canonicalUrl}"`,
+      `property="og:url" content="${escapeHtml(canonicalUrl)}"`,
     ],
     [
       /property="og:site_name"\s+content="[^"]*"/i,
@@ -123,7 +144,7 @@ export function renderQuizSeoHtml(
     ],
     [
       /property="og:image"\s+content="[^"]*"/i,
-      `property="og:image" content="${imageUrl}"`,
+      `property="og:image" content="${escapeHtml(imageUrl)}"`,
     ],
     [
       /name="twitter:title"\s+content="[^"]*"/i,
@@ -135,14 +156,14 @@ export function renderQuizSeoHtml(
     ],
     [
       /name="twitter:image"\s+content="[^"]*"/i,
-      `name="twitter:image" content="${imageUrl}"`,
+      `name="twitter:image" content="${escapeHtml(imageUrl)}"`,
     ],
   ];
   for (const [pattern, replacement] of metaValues) {
     html = html.replace(pattern, replacement);
   }
 
-  const canonicalTag = `<link rel="canonical" href="${canonicalUrl}" />`;
+  const canonicalTag = `<link rel="canonical" href="${escapeHtml(canonicalUrl)}" />`;
   html = html.replace(/<link\s+rel="canonical"[^>]*\/?\s*>/i, canonicalTag);
 
   if (quiz.isClosed || forceNoIndex) {
@@ -161,7 +182,7 @@ export function renderQuizSeoHtml(
     isPartOf: {
       "@type": "WebSite",
       name: "FriendCheck",
-      url: SITE_ORIGIN,
+      url: origin,
     },
   };
   html = html.replace(

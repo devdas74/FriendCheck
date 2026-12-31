@@ -3,6 +3,11 @@ name: IndexNow Submission
 on:
   workflow_dispatch:
     inputs:
+      site_origin:
+        description: "Canonical origin to submit (e.g. https://friendcheck.devdas74.com)"
+        required: true
+        type: string
+        default: "https://friendcheck.ai.studio"
       submit_existing_urls:
         description: "Submit every URL currently listed in the live FriendCheck sitemap"
         required: true
@@ -21,6 +26,8 @@ jobs:
     if: inputs.submit_existing_urls == true
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      SITE_ORIGIN: ${{ inputs.site_origin }}
     steps:
       - name: Check out Development
         uses: actions/checkout@v4

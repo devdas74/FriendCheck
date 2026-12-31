@@ -12,31 +12,11 @@ concurrency:
 
 jobs:
   browser:
-    name: Chromium desktop and mobile journeys
+    name: Chromium desktop and mobile journeys on Cloudflare Pages dev
     runs-on: ubuntu-latest
     timeout-minutes: 25
-    services:
-      postgres:
-        image: postgres:16
-        env:
-          POSTGRES_DB: friendcheck_test
-          POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: postgres
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U postgres -d friendcheck_test"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 20
     env:
       NODE_ENV: test
-      SQL_HOST: 127.0.0.1
-      SQL_USER: postgres
-      SQL_PASSWORD: postgres
-      SQL_DB_NAME: friendcheck_test
-      SQL_ADMIN_USER: postgres
-      SQL_ADMIN_PASSWORD: postgres
       CI: true
     steps:
       - name: Check out Development
@@ -55,8 +35,13 @@ jobs:
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
 
-      - name: Create isolated test schema
-        run: npx drizzle-kit push --force --config=src/db/drizzle.config.ts
+      - name: Build Pages output
+        run: npm run build
+
+      - name: Apply D1 schema migrations locally
+        run: |
+          rm -rf .wrangler/state
+          npm run db:migrate:local
 
       - name: Run desktop and mobile UI journeys
         run: npm run test:e2e

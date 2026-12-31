@@ -9,25 +9,28 @@ const DISALLOWED_CONTENT_PATTERNS = [
   /\b(?:nigger|nigga|faggot|dyke|chink|gook|spic|wetback|kike|paki|raghead|towelhead|retard)\b/i,
 ];
 
-export function isAcceptableUserContent(value: string): boolean {
-  const normalized = value
+function normalizeForFilter(value: string): string {
+  return value
     .normalize("NFKC")
     .replace(/[\u200B-\u200F\u202A-\u202E\u2060\uFEFF]/g, "")
     .replace(/(.)\1{2,}/gu, "$1");
+}
+
+export function isAcceptableUserContent(value: string): boolean {
+  const normalized = normalizeForFilter(value);
   return !DISALLOWED_CONTENT_PATTERNS.some((pattern) =>
     pattern.test(normalized),
   );
 }
 
-const RESERVED_NICKNAMES = /^(?:admin|administrator|support|moderator|staff|official|friendcheck(?:\s+(?:team|support|admin))?)$/i;
+const RESERVED_NICKNAMES =
+  /^(?:admin|administrator|support|moderator|staff|official|friendcheck(?:\s+(?:team|support|admin))?)$/i;
 
 export function isAcceptableNickname(value: string): boolean {
-  const normalized = value
-    .normalize("NFKC")
-    .replace(/[\u200B-\u200F\u202A-\u202E\u2060\uFEFF]/g, "")
-    .replace(/(.)\1{2,}/gu, "$1")
-    .trim();
-  return isAcceptableUserContent(normalized) && !RESERVED_NICKNAMES.test(normalized);
+  const normalized = normalizeForFilter(value).trim();
+  return (
+    isAcceptableUserContent(normalized) && !RESERVED_NICKNAMES.test(normalized)
+  );
 }
 
 function addContentIssue(
@@ -61,6 +64,8 @@ export const slugParamSchema = z
 
 export const quizCategorySchema = z.enum(QUIZ_CATEGORIES);
 export const coverKeySchema = z.enum(COVER_KEYS);
+
+const turnstileTokenSchema = z.string().trim().min(1).max(2048).optional();
 
 export const questionInputSchema = z
   .object({
@@ -98,6 +103,7 @@ export const createQuizSchema = z
       .array(questionInputSchema)
       .min(1, "Add at least 1 question.")
       .max(10, "Maximum 10 questions allowed."),
+    turnstileToken: turnstileTokenSchema,
   })
   .strict()
   .superRefine((quiz, ctx) => {
@@ -143,6 +149,7 @@ export const updateQuizSchema = z
 export const creatorSessionSchema = z
   .object({
     recoveryCode: z.string().trim().min(4, "Enter your recovery code.").max(64),
+    turnstileToken: turnstileTokenSchema,
   })
   .strict();
 
@@ -169,6 +176,7 @@ export const submitAttemptSchema = z
       )
       .min(1)
       .max(10),
+    turnstileToken: turnstileTokenSchema,
   })
   .strict();
 

@@ -1,0 +1,68 @@
+name: Deploy Production (Manual Gate)
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_deploy:
+        description: 'Type DEPLOY to confirm manual Cloudflare Pages production deployment'
+        required: true
+        type: string
+      project_name:
+        description: 'Cloudflare Pages project name'
+        required: true
+        type: string
+        default: 'friendcheck'
+      branch:
+        description: 'Cloudflare Pages deployment branch label'
+        required: true
+        type: string
+        default: 'main'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: friendcheck-production-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: inputs.confirm_deploy == 'DEPLOY'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      VITE_TURNSTILE_SITE_KEY: ${{ vars.VITE_TURNSTILE_SITE_KEY }}
+    steps:
+      - name: Check out Development
+        uses: actions/checkout@v4
+        with:
+          ref: Development
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Verify Cloudflare credentials exist
+        run: |
+          if [ -z "${CLOUDFLARE_API_TOKEN:-}" ] || [ -z "${CLOUDFLARE_ACCOUNT_ID:-}" ]; then
+            echo "ERROR: Missing CLOUDFLARE_API_TOKEN or CLOUDFLARE_ACCOUNT_ID repository secrets."
+            exit 1
+          fi
+
+      - name: Install dependencies
+        run: npm install --no-package-lock --no-audit --no-fund
+
+      - name: TypeScript validation
+        run: npm run lint
+
+      - name: Build and verify Pages output
+        run: npm run build
+
+      - name: Deploy dist to Cloudflare Pages (Direct Upload)
+        run: |
+          npx wrangler pages deploy dist \
+            --project-name="${{ inputs.project_name }}" \
+            --branch="${{ inputs.branch }}"

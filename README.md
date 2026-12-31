@@ -1,39 +1,62 @@
 # FriendCheck
 
-FriendCheck is a mobile-first social quiz website. Creators make quizzes about themselves, share links with friends, and view participant scores and answers in a private creator dashboard. Participants do not need accounts.
+Create private or public friendship quizzes, share non-expiring links, score participants strictly on the server, and inspect per-participant breakdowns without accounts or billing.
 
-## Current project status
+## Architecture (Free Tier)
 
-The existing Development source is the pre-migration Express/PostgreSQL implementation. A complete rewrite to Cloudflare Pages + Pages Functions + D1 has been approved but has **not** yet been implemented or deployed.
+FriendCheck runs on **Cloudflare Pages Free + Cloudflare Pages Functions (Workers runtime) + Cloudflare D1 (SQLite) + Cloudflare Turnstile Free**:
 
-Do not assume the old architecture documentation or local commands describe the approved target.
+- **Static Frontend (`dist/`)**: React 19 + Vite + Tailwind CSS v4 + TypeScript. Static routes (including `/`, `/guides/*`, `/assets/*`, and verification files) bypass Pages Functions via `public/_routes.json` to preserve the Workers Free request quota.
+- **API & Dynamic SEO (`functions/`)**: Cloudflare Pages Functions handle `/api/*`, `/sitemap.xml`, and `/quizzes/:slug/` only.
+- **Database (`migrations/0001_initial.sql`)**: Cloudflare D1 (SQLite) with epoch-millisecond timestamps, `CHECK` constraints, `json_valid(options)`, `ON DELETE CASCADE`, 14 indexes, and 5 SQLite triggers enforcing quiz locking and submission invariants even under concurrent isolates.
+- **Bot Protection (`src/worker/turnstile.ts`, `src/components/TurnstileWidget.tsx`)**: Cloudflare Turnstile Free protects quiz creation, final attempt submission, creator recovery unlock, and deleted-quiz restore. Fails closed when `TURNSTILE_REQUIRED=true` or `ENVIRONMENT=production`.
 
-## Start here
+## Quick Start (Local Development)
 
-Read these documents before making implementation changes:
+No Cloudflare account, payment card, or remote resources are needed for local development.
 
-1. [AI implementation instructions](AI_INSTRUCTIONS.md)
-2. [Product specification](PRODUCT_SPEC.md)
-3. [Implementation plan](IMPLEMENTATION_PLAN.md)
-4. [Complete Cloudflare + Gemini implementation brief](docs/CLOUDFLARE_GEMINI_IMPLEMENTATION.md)
+```bash
+npm install
+npm run lint
+npm run build
+npm run db:migrate:local
+npm run dev
+```
 
-The detailed implementation brief is the technical source for the approved Cloudflare architecture, no-billing rules, Gemini one-pass implementation, security requirements, testing, deployment gates and independent review process.
+`npm run dev` serves the built SPA, static assets, Pages Functions, and local SQLite D1 state (`.wrangler/state`) on `http://localhost:3000`.
 
-## Repository rules
+## Scripts
 
-- GitHub Development is the source of truth and normal working branch.
-- Gemini is authorized to implement the complete rewrite in one coherent pass.
-- ChatGPT independently reviews Gemini's work, fixes small isolated defects, and returns major rewrites to Gemini.
-- Do not modify archival backup branches.
-- Do not deploy production or change Devdas74 DNS without explicit user approval.
-- Do not add payment information, activate billing, or introduce paid services.
+- `npm run dev` — Run `wrangler pages dev dist` on port 3000 with local D1 persistence.
+- `npm run dev:vite` — Run Vite frontend dev server only.
+- `npm run lint` — Type-check both client (`tsconfig.json`) and Worker (`tsconfig.worker.json`).
+- `npm run build` — Build frontend bundle and run `scripts/verify-pages-output.ts` (`_routes.json`, `_headers`, GSC & IndexNow verification files, SEO tags, 1200×630 PNG, client secret scan).
+- `npm run db:migrate:local` — Apply `migrations/0001_initial.sql` to local D1 (`friendcheck-local`).
+- `npm run db:export:local` — Export local D1 SQL backup to `.wrangler/backup-local.sql`.
+- `npm test` — Run all unit, SEO, IndexNow, and real local D1 integration/security tests.
+- `npm run test:e2e` — Run Playwright desktop & mobile end-to-end tests.
+- `npm run indexnow:submit` — Manually submit live sitemap URLs to IndexNow (`SITE_ORIGIN` env var supported).
 
-## Domain structure
+## Required Environment Variables & Secrets
 
-- devdas74.com — central Devdas74 landing page; leave current hosting and DNS unchanged.
-- friendcheck.devdas74.com — intended FriendCheck hostname; connect only after implementation review and approval.
-- livestagix.devdas74.com — independent LiveStagix project; leave untouched.
+- **Client build variable (`VITE_TURNSTILE_SITE_KEY`)**: Public Turnstile site key. Leave unset in local dev to bypass widget loading.
+- **Worker vars (`wrangler.toml`)**: `ENVIRONMENT`, `SITE_ORIGIN`, `TURNSTILE_REQUIRED`, `ALLOWED_TURNSTILE_HOSTNAMES`.
+- **Worker secret (`TURNSTILE_SECRET_KEY`)**: Configure via `wrangler pages secret put TURNSTILE_SECRET_KEY --project-name=friendcheck` (never commit).
+- **CI deploy secrets (manual workflow only)**: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`.
 
-## Product requirements
+## Security & Free-Tier Guardrails
 
-See [PRODUCT_SPEC.md](PRODUCT_SPEC.md). Product behaviour remains authoritative during the technical rewrite. The backend-free share-link design is a fallback only, not the approved primary architecture.
+- Zero hardcoded secrets, zero billing, zero paid services.
+- Public quizzes never expose `correctOptionIndex`, private `note`s, or recovery code hashes.
+- Creator recovery codes are shown once and stored as salted **PBKDF2-HMAC-SHA256** hashes (100,000 iterations, Workers Web Crypto limit). See `docs/ARCHITECTURE.md` for full KDF rationale.
+- Soft-deleted quizzes can only be restored with the original recovery code within 30 days and always return **private and closed**.
+- Verification workflows (`.github/workflows/backend-verification.yml`, `.github/workflows/ui-verification.yml`) never deploy. Production deployment requires manual execution of `.github/workflows/deploy-production.yml` with `confirm_deploy=DEPLOY`.
+- DNS and nameservers remain untouched (`friendcheck.devdas74.com` CNAME is added only after explicit approval).
+
+## Documentation
+
+- `docs/ARCHITECTURE.md` — System design, KDF choice, D1 atomicity, SEO tradeoff, quota protection, and backups.
+- `docs/VERIFICATION.md` — Local and CI verification procedures.
+- `docs/SEO.md` — Canonical routes, sitemap, crawl rules, and IndexNow.
+- `IMPLEMENTATION_PLAN.md` — Approved roadmap and current execution status.
+- `PRODUCT_SPEC.md` — Authoritative product requirements.

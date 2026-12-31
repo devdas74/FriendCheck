@@ -12,31 +12,13 @@ concurrency:
 
 jobs:
   backend:
-    name: PostgreSQL, security tests, TypeScript and build
+    name: D1 migrations, unit/security tests, TypeScript, build and backup check
     runs-on: ubuntu-latest
     timeout-minutes: 25
-    services:
-      postgres:
-        image: postgres:16
-        env:
-          POSTGRES_DB: friendcheck_test
-          POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: postgres
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U postgres -d friendcheck_test"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 20
     env:
       NODE_ENV: test
-      SQL_HOST: 127.0.0.1
-      SQL_USER: postgres
-      SQL_PASSWORD: postgres
-      SQL_DB_NAME: friendcheck_test
-      SQL_ADMIN_USER: postgres
-      SQL_ADMIN_PASSWORD: postgres
+      ENVIRONMENT: development
+      SITE_ORIGIN: https://friendcheck.ai.studio
       TEST_BASE_URL: http://127.0.0.1:3000
     steps:
       - name: Check out Development
@@ -52,237 +34,27 @@ jobs:
       - name: Install dependencies
         run: npm install --no-package-lock --no-audit --no-fund
 
-      - name: Create isolated test schema
-        run: npx drizzle-kit push --force --config=src/db/drizzle.config.ts
-
-      - name: TypeScript validation
+      - name: TypeScript validation (client and Worker)
         run: npm run lint
 
-      - name: Production frontend build
+      - name: Production frontend build and Pages output verification
         run: npm run build
 
-      - name: Verify SEO build assets
+      - name: Apply D1 schema migrations locally
         run: |
-          node --input-type=module <<'NODE'
-          import { readFileSync, existsSync } from 'node:fs';
+          rm -rf .wrangler/state
+          npm run db:migrate:local
 
-          const html = readFileSync('dist/index.html', 'utf8');
-          const checks = [
-            ['homepage canonical URL', /<link\s+rel="canonical"\s+href="https:\/\/friendcheck\.ai\.studio\/"\s*\/?\s*>/i],
-            ['homepage WebSite structured data', /"@type":\s*"WebSite"/],
-            ['homepage Organization structured data', /"@type":\s*"Organization"/],
-            ['homepage SoftwareApplication structured data', /"@type":\s*"SoftwareApplication"/],
-          ];
-          for (const [label, pattern] of checks) {
-            if (!pattern.test(html)) {
-              console.error(`FAIL: ${label}`);
-              process.exitCode = 1;
-            } else {
-              console.log(`PASS: ${label}`);
-            }
-          }
+      - name: Run Workers unit tests (crypto, validation, Turnstile, rate limit, SEO, IndexNow)
+        run: node --import tsx --test tests/worker-unit.test.ts tests/seo.test.ts tests/indexnow.test.ts
 
-          const indexNowKey = 'b0030138-e340-4767-8b5f-b266f9884207';
-          const indexNowKeyPath = `dist/${indexNowKey}.txt`;
-          if (!existsSync(indexNowKeyPath) || readFileSync(indexNowKeyPath, 'utf8').trim() !== indexNowKey) {
-            console.error('FAIL: IndexNow key file is missing or its contents do not match its filename');
-            process.exitCode = 1;
-          } else {
-            console.log('PASS: IndexNow key file is present and matches its filename');
-          }
-
-          const requiredFiles = [
-            'dist/robots.txt',
-            'dist/guides/best-friend-quiz/index.html',
-            'dist/guides/friendship-quizzes/index.html',
-            'dist/guides/group-quiz/index.html',
-          ];
-          for (const file of requiredFiles) {
-            if (!existsSync(file)) {
-              console.error(`FAIL: missing ${file}`);
-              process.exitCode = 1;
-            } else {
-              console.log(`PASS: ${file}`);
-            }
-          }
-
-          const robots = readFileSync('dist/robots.txt', 'utf8');
-          if (!robots.includes('Sitemap: https://friendcheck.ai.studio/sitemap.xml')) {
-            console.error('FAIL: robots.txt is missing the canonical sitemap URL');
-            process.exitCode = 1;
-          } else {
-            console.log('PASS: robots.txt sitemap reference');
-          }
-
-          for (const file of requiredFiles.slice(1)) {
-            const page = readFileSync(file, 'utf8');
-            if (!/<link\s+rel="canonical"/i.test(page) || !page.includes('application/ld+json')) {
-              console.error(`FAIL: canonical or structured data missing in ${file}`);
-              process.exitCode = 1;
-            } else {
-              console.log(`PASS: canonical and structured data in ${file}`);
-            }
-          }
-
-          if (process.exitCode) process.exit(process.exitCode);
-          console.log('SEO build asset verification passed.');
-          NODE
-
-      - name: Verify social sharing preview assets
+      - name: Start Cloudflare Pages dev server with local D1
         run: |
-          node --input-type=module <<'NODE'
-          import { readFileSync, existsSync } from 'node:fs';
-
-          const html = readFileSync('dist/index.html', 'utf8');
-          const requiredTags = [
-            ['Open Graph canonical URL', /<meta\s+property="og:url"\s+content="https:\/\/friendcheck\.ai\.studio\/"\s*\/?\s*>/i],
-            ['Open Graph title', /<meta\s+property="og:title"\s+content="FriendCheck — How well do your friends know you\?"\s*\/?\s*>/i],
-            ['Open Graph description', /<meta\s+property="og:description"\s+content="Create a quiz\. Challenge your friends\. Find out who knows you best\."\s*\/?\s*>/i],
-            ['Open Graph image URL', /<meta\s+property="og:image"\s+content="https:\/\/friendcheck\.ai\.studio\/friendcheck-social\.png"\s*\/?\s*>/i],
-            ['Open Graph image width', /<meta\s+property="og:image:width"\s+content="1200"\s*\/?\s*>/i],
-            ['Open Graph image height', /<meta\s+property="og:image:height"\s+content="630"\s*\/?\s*>/i],
-            ['Twitter large image card', /<meta\s+name="twitter:card"\s+content="summary_large_image"\s*\/?\s*>/i],
-            ['Twitter image URL', /<meta\s+name="twitter:image"\s+content="https:\/\/friendcheck\.ai\.studio\/friendcheck-social\.png"\s*\/?\s*>/i],
-          ];
-
-          for (const [label, pattern] of requiredTags) {
-            if (!pattern.test(html)) {
-              console.error(`FAIL: ${label} missing or incorrect in dist/index.html`);
-              process.exitCode = 1;
-            } else {
-              console.log(`PASS: ${label}`);
-            }
-          }
-
-          const imagePath = 'dist/friendcheck-social.png';
-          if (!existsSync(imagePath)) {
-            console.error('FAIL: social preview image is missing from the production build');
-            process.exitCode = 1;
-          } else {
-            const image = readFileSync(imagePath);
-            const pngSignature = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
-            const validPng = image.length >= 24 && image.subarray(0, 8).equals(pngSignature);
-            const width = validPng ? image.readUInt32BE(16) : 0;
-            const height = validPng ? image.readUInt32BE(20) : 0;
-            if (!validPng || width !== 1200 || height !== 630) {
-              console.error(`FAIL: expected a valid 1200x630 PNG; got ${width}x${height}`);
-              process.exitCode = 1;
-            } else {
-              console.log(`PASS: production social image is a valid ${width}x${height} PNG (${image.length} bytes)`);
-            }
-          }
-
-          if (process.exitCode) process.exit(process.exitCode);
-          console.log('Social sharing preview verification passed.');
-          NODE
-
-      - name: Verify live social sharing preview
-        run: |
-          node --input-type=module <<'NODE'
-          const pageUrl = 'https://friendcheck.ai.studio/';
-          const fail = (message) => {
-            console.error(`FAIL: ${message}`);
-            process.exitCode = 1;
-          };
-
-          const whatsappUserAgent = 'WhatsApp/2.22.20.72 A';
-          const pageResponse = await fetch(pageUrl, {
-            headers: { 'user-agent': whatsappUserAgent },
-            redirect: 'follow',
-            signal: AbortSignal.timeout(20000),
-          });
-          if (!pageResponse.ok) {
-            throw new Error(`Live website returned HTTP ${pageResponse.status}`);
-          }
-          const pageHtml = await pageResponse.text();
-          console.log(`Live website responded to WhatsApp-style crawler: HTTP ${pageResponse.status} (${pageResponse.url})`);
-          const headEnd = pageHtml.toLowerCase().indexOf('</head>');
-          if (headEnd < 0 || Buffer.byteLength(pageHtml.slice(0, headEnd + 7), 'utf8') > 300 * 1024) {
-            fail('Open Graph metadata is missing a closing head tag or appears after the first 300 KB');
-          } else {
-            console.log('PASS: metadata is inside head and within the first 300 KB');
-          }
-
-          const meta = (key) => {
-            const patterns = [
-              new RegExp(`<meta\\b[^>]*\\bproperty=["']${key}["'][^>]*\\bcontent=["']([^"']*)["'][^>]*>`, 'i'),
-              new RegExp(`<meta\\b[^>]*\\bname=["']${key}["'][^>]*\\bcontent=["']([^"']*)["'][^>]*>`, 'i'),
-            ];
-            for (const pattern of patterns) {
-              const match = pageHtml.match(pattern);
-              if (match) return match[1];
-            }
-            return null;
-          };
-
-          const required = [
-            ['og:url', 'https://friendcheck.ai.studio/'],
-            ['og:title', 'FriendCheck — How well do your friends know you?'],
-            ['og:description', 'Create a quiz. Challenge your friends. Find out who knows you best.'],
-            ['og:image:width', '1200'],
-            ['og:image:height', '630'],
-            ['twitter:card', 'summary_large_image'],
-          ];
-          for (const [key, expected] of required) {
-            const actual = meta(key);
-            if (actual !== expected) fail(`Live page ${key}: expected "${expected}", got "${actual}"`);
-            else console.log(`PASS: live ${key}`);
-          }
-
-          const imageUrl = meta('og:image');
-          if (!imageUrl) {
-            fail('Live page is missing og:image');
-          } else {
-            let parsedImageUrl;
-            try {
-              parsedImageUrl = new URL(imageUrl, pageResponse.url);
-            } catch {
-              fail(`Live og:image is not a valid URL: ${imageUrl}`);
-            }
-
-            if (parsedImageUrl) {
-              if (parsedImageUrl.protocol !== 'https:') {
-                fail(`Live og:image must use HTTPS: ${imageUrl}`);
-              } else {
-                const imageResponse = await fetch(parsedImageUrl, {
-                  headers: { 'user-agent': whatsappUserAgent },
-                  redirect: 'follow',
-                  signal: AbortSignal.timeout(20000),
-                });
-                if (!imageResponse.ok) {
-                  fail(`Live social image returned HTTP ${imageResponse.status}: ${parsedImageUrl}`);
-                } else {
-                  const contentType = imageResponse.headers.get('content-type') || '';
-                  const image = Buffer.from(await imageResponse.arrayBuffer());
-                  const signature = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
-                  const validPng = image.length >= 24 && image.subarray(0, 8).equals(signature);
-                  const width = validPng ? image.readUInt32BE(16) : 0;
-                  const height = validPng ? image.readUInt32BE(20) : 0;
-                  if (!contentType.toLowerCase().includes('image/png')) {
-                    fail(`Live social image has unexpected content-type: ${contentType}`);
-                  }
-                  if (!validPng || width !== 1200 || height !== 630) {
-                    fail(`Live social image must be a valid 1200x630 PNG; got ${width}x${height}`);
-                  }
-                  if (process.exitCode !== 1) {
-                    console.log(`PASS: live social image HTTP ${imageResponse.status}, ${contentType}, ${width}x${height}`);
-                  }
-                }
-              }
-            }
-          }
-
-          if (process.exitCode) process.exit(process.exitCode);
-          console.log('Live social sharing preview verification passed.');
-          NODE
-
-      - name: Start test server
-        run: |
-          npm run dev > /tmp/friendcheck-server.log 2>&1 &
+          npx wrangler pages dev dist --ip 127.0.0.1 --port 3000 --persist-to .wrangler/state > /tmp/friendcheck-server.log 2>&1 &
           echo $! > /tmp/friendcheck-server.pid
           for attempt in $(seq 1 40); do
             if curl --fail --silent http://127.0.0.1:3000/api/health/db; then
-              echo "Test server and PostgreSQL are ready."
+              echo "Cloudflare Pages dev server and local D1 are ready."
               exit 0
             fi
             sleep 2
@@ -290,8 +62,21 @@ jobs:
           cat /tmp/friendcheck-server.log
           exit 1
 
-      - name: Run security and integration tests
-        run: npm test
+      - name: Run security and D1 integration tests
+        run: node --import tsx --test tests/security.test.ts
+
+      - name: Verify local D1 SQL backup export and restore
+        run: |
+          set -euo pipefail
+          EXPORT_FILE=/tmp/friendcheck-d1-backup.sql
+          RESTORE_STATE=/tmp/friendcheck-d1-restore-state
+          rm -f "$EXPORT_FILE"
+          rm -rf "$RESTORE_STATE"
+          npx wrangler d1 export friendcheck-local --local --persist-to .wrangler/state --output "$EXPORT_FILE"
+          test -s "$EXPORT_FILE"
+          npx wrangler d1 execute friendcheck-local --local --persist-to "$RESTORE_STATE" --file "$EXPORT_FILE"
+          npx wrangler d1 execute friendcheck-local --local --persist-to "$RESTORE_STATE" --command "PRAGMA foreign_key_check; SELECT name FROM sqlite_master WHERE type='table' ORDER BY name;"
+          rm -rf "$RESTORE_STATE" "$EXPORT_FILE"
 
       - name: Print server log on failure
         if: failure()
@@ -299,5 +84,12 @@ jobs:
           if [ -f /tmp/friendcheck-server.log ]; then
             cat /tmp/friendcheck-server.log
           else
-            echo "The test server was not started; inspect the preceding failed step."
+            echo "The dev server was not started; inspect the preceding failed step."
+          fi
+
+      - name: Stop test server
+        if: always()
+        run: |
+          if [ -f /tmp/friendcheck-server.pid ]; then
+            kill "$(cat /tmp/friendcheck-server.pid)" 2>/dev/null || true
           fi

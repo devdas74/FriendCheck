@@ -5,7 +5,7 @@ import {
   buildIndexNowPayload,
   INDEXNOW_KEY,
   INDEXNOW_KEY_LOCATION,
-} from "../src/server/indexnow.ts";
+} from "../src/shared/indexnow.ts";
 
 test("IndexNow payload uses the canonical host and published key location", () => {
   const payload = buildIndexNowPayload([

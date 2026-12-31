@@ -1,6 +1,6 @@
 # FriendCheck — Implementation Plan
 
-**Status:** Approved for Gemini-led full rewrite; not yet implemented.  
+**Status:** Implementation pass complete locally; pending independent audit, remote Cloudflare account setup, and production approval.  
 **Source branch:** Development  
 **Product authority:** PRODUCT_SPEC.md  
 **AI execution rules:** AI_INSTRUCTIONS.md  
@@ -63,17 +63,17 @@ After Gemini reports completion:
 | Confirm Devdas74 subdomain architecture                   | Approved; DNS untouched |
 | Document Cloudflare/Gemini implementation brief           | Complete                |
 | Update AI instructions to authorize Gemini implementation | Complete                |
-| Full Gemini implementation pass                           | Pending                 |
+| Full Gemini implementation pass                           | Implemented locally     |
 | Independent source/security review                        | Pending                 |
-| Automated backend and browser verification                | Pending                 |
-| Cloudflare Free no-card account check                     | Pending                 |
-| D1 export and restore verification                        | Pending                 |
-| Production deployment approval                            | Pending                 |
-| FriendCheck DNS CNAME approval and setup                  | Pending                 |
-| Live-domain HTTPS and mobile verification                 | Pending                 |
+| Automated backend and browser verification                | Verifying locally       |
+| Cloudflare Free no-card account check                     | Pending (manual)        |
+| D1 export and restore verification                        | Verified locally        |
+| Production deployment approval                            | Pending (manual)        |
+| FriendCheck DNS CNAME approval and setup                  | Pending (manual)        |
+| Live-domain HTTPS and mobile verification                 | Pending (manual)        |
 
 See docs/CLOUDFLARE_GEMINI_IMPLEMENTATION.md for the complete architecture, quota limits, security invariants, implementation instructions, backup requirements, review loop and launch checklist.
 
 ## 6. Historical plan note
 
-The previous stage-by-stage Google AI Studio/Express/PostgreSQL plan is superseded by the approved Cloudflare + Gemini plan. Existing source and docs/ARCHITECTURE.md describe the pre-migration implementation until Gemini replaces and verifies them. Do not treat those old technical descriptions as the target architecture.
+The previous stage-by-stage Google AI Studio/Express/PostgreSQL plan has been superseded and removed from the codebase. Current source and `docs/ARCHITECTURE.md` reflect the Cloudflare Pages + Pages Functions + D1 + Turnstile architecture.
