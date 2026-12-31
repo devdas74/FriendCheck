@@ -57,27 +57,26 @@ After Gemini reports completion:
 
 ## 5. Execution status
 
-| Work                                                      | Status                  |
-| --------------------------------------------------------- | ----------------------- |
-| Select free infrastructure direction                      | Approved                |
-| Confirm Devdas74 subdomain architecture                   | Approved; DNS untouched |
-| Document Cloudflare/Gemini implementation brief           | Complete                |
-| Update AI instructions to authorize Gemini implementation | Complete                |
-| Full Gemini implementation pass                           | Pushed to Development; reviewer audit in progress |
-| Independent source/security review                        | Initial pass complete; six correction items sent to Gemini |
-| Automated backend and browser verification                | Pending correction pass; manual GitHub workflows not yet run |
-| Cloudflare Free no-card account check                     | Pending (manual)        |
+| Work                                                      | Status                                                                           |
+| --------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| Select free infrastructure direction                      | Approved                                                                         |
+| Confirm Devdas74 subdomain architecture                   | Approved; DNS untouched                                                          |
+| Document Cloudflare/Gemini implementation brief           | Complete                                                                         |
+| Update AI instructions to authorize Gemini implementation | Complete                                                                         |
+| Full Gemini implementation pass                           | Pushed to Development; reviewer audit in progress                                |
+| Independent source/security review                        | Initial pass complete; six correction items sent to Gemini                       |
+| Automated backend and browser verification                | Pending correction pass; manual GitHub workflows not yet run                     |
+| Cloudflare Free no-card account check                     | Pending (manual)                                                                 |
 | D1 export and restore verification                        | Gemini-reported local verification; reviewer has not independently reproduced it |
-| Production deployment approval                            | Pending (manual)        |
-| FriendCheck DNS CNAME approval and setup                  | Pending (manual)        |
-| Live-domain HTTPS and mobile verification                 | Pending (manual)        |
+| Production deployment approval                            | Pending (manual)                                                                 |
+| FriendCheck DNS CNAME approval and setup                  | Pending (manual)                                                                 |
+| Live-domain HTTPS and mobile verification                 | Pending (manual)                                                                 |
 
 See docs/CLOUDFLARE_GEMINI_IMPLEMENTATION.md for the complete architecture, quota limits, security invariants, implementation instructions, backup requirements, review loop and launch checklist.
 
 ## 6. Historical plan note
 
 The previous stage-by-stage Google AI Studio/Express/PostgreSQL plan has been superseded and removed from the codebase. Current source and `docs/ARCHITECTURE.md` reflect the Cloudflare Pages + Pages Functions + D1 + Turnstile architecture.
-
 
 ## 7. First independent audit — Gemini correction pass
 
