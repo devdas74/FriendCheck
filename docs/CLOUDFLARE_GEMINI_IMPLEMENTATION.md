@@ -423,3 +423,47 @@ After pushing the correction pass to Development, Gemini must report:
 6. confirmation that production deployment, Cloudflare provisioning, billing, DNS and nameservers were not changed.
 
 Do not trigger production deployment. The reviewer will inspect the correction commit and then request approval before running manual GitHub verification workflows, because those workflows consume Actions minutes.
+
+
+## 16. Follow-up independent audit — three remaining corrections (2026-12-31)
+
+A subsequent inspection of the pushed Development source found that the prior correction-pass report overstated completion. The six items above must not be treated as accepted merely because a local report says they passed. The following three focused corrections remain required, and Gemini owns all three in one sequential correction pass:
+
+### 16.1 Regenerate and verify the Bun lockfile
+
+**Observed:** the root workspace dependency declarations in `bun.lock` still include retired packages such as Express, PostgreSQL (`pg`), Drizzle ORM/Kit, cookie-parser and their type packages, although these are absent from the current `package.json`. The lockfile also classifies `tsx` differently from the manifest.
+
+**Required:** regenerate/update `bun.lock` from the current `package.json` using the repository's pinned Bun version. Do not restore obsolete dependencies just to match the stale lockfile. Commit the resulting lockfile and run `bun install --frozen-lockfile` against the exact final committed tree. Report the command's actual exit status and ensure it does not modify the lockfile.
+
+**Acceptance:** manifest and lockfile root declarations agree; no retired direct dependencies remain; frozen installation succeeds without changing tracked files.
+
+### 16.2 Enforce an explicit preview Turnstile hostname policy
+
+**Observed:** `wrangler.toml` sets `TURNSTILE_REQUIRED = "true"` for preview but does not define `ALLOWED_TURNSTILE_HOSTNAMES`. In `src/worker/turnstile.ts`, missing allowlist currently fails closed only when `ENVIRONMENT === "production"`. Consequently, a successful Siteverify response from an otherwise unexpected hostname can pass in preview.
+
+**Required:** decide and document the actual preview hostname policy, configure the correct allowlist for preview, and make enforced environments fail closed when the required allowlist is absent. Do not guess a wildcard or assume all preview deployment URLs share one hostname. Ensure local tests remain practical without weakening preview/production enforcement.
+
+**Tests:** missing preview allowlist fails closed; unexpected preview hostname is rejected; explicitly allowed preview hostname succeeds; production enforcement remains intact.
+
+### 16.3 Require exact raw Turnstile action equality
+
+**Observed:** `src/worker/turnstile.ts` trims `data.action` before comparing it with `expectedAction`. This accepts whitespace-padded values such as `" create_quiz "`, despite the requirement for exact action matching.
+
+**Required:** compare the raw Siteverify action string directly with `expectedAction`. Do not trim or normalize the returned action. Missing, empty, whitespace-padded, or otherwise mismatched values must fail closed.
+
+**Tests:** exact `create_quiz` succeeds; `" create_quiz "` and `"create_quiz "` fail; missing, empty and wrong actions continue to fail.
+
+### 16.4 Ownership, sequence and completion report
+
+Gemini owns all three corrections above. Complete them in one coherent pass on the existing `Development` branch. Do not create another working branch. ChatGPT will independently review the pushed source after Gemini finishes; do not make concurrent edits.
+
+The completion report must include:
+
+1. final commit SHA and complete changed-file list;
+2. exact lockfile regeneration command and frozen-install result on the final committed tree;
+3. the chosen preview hostname policy and the exact configured hostnames (no secrets);
+4. code/test references proving preview allowlist enforcement and raw exact action matching;
+5. regression test commands and actual results;
+6. confirmation that no production deployment, Cloudflare provisioning, billing activation, DNS or nameserver changes were made.
+
+Do not trigger GitHub Actions workflows as part of this pass; they consume the user's limited Actions minutes. Ask before running manual verification workflows. Production deployment, Cloudflare resource creation, billing and DNS remain separately gated by explicit user approval.
