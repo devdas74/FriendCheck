@@ -134,3 +134,23 @@ Development changes add:
 - Documented weekly/pre-release backup cadence, seven-day manual backup retention, and distinction from D1 Time Travel retention and 30-day in-product restore.
 
 This is a source implementation only until the user manually triggers Backend Verification. No production export, remote restore, D1 provisioning, Worker deployment, billing, DNS or nameserver changes have been performed.
+
+## Encrypted backup and scheduled cleanup — successful backend verification (2026-12-31)
+
+User-triggered Backend Verification run [#52971462661](https://github.com/devdas74/FriendCheck/actions/runs/52971462661) completed successfully on Development commit `7dc6c83a39dd9ddd634a0907ddcbe37ff7b91a52` (run attempt 1).
+
+The job log confirms:
+- Bun 1.4.5 frozen install, client/Worker TypeScript validation, production frontend build and Pages output verification passed.
+- Local D1 migration passed.
+- Worker/SEO/IndexNow/D1 runtime and cleanup tests: **28 passed, 0 failed**.
+- Security/D1 integration tests: **12 passed, 0 failed**.
+- Encrypted backup tests: **3 passed, 0 failed**, including authenticated round-trip and malformed/empty/weak-input rejection.
+- The workflow exported local D1 through `npm run db:export:local`, restored it into a separate local persistence directory, and verified the synthetic row `synthetic-backup-check` survived. The restore output showed the expected schema tables and no reported foreign-key violations.
+
+This verifies the automated local tests and local synthetic-data export/restore path on the exact Development commit. It does **not** verify a production D1 export, remote recovery-database restore, production D1 provisioning, or scheduled Worker deployment. The cleanup Cron Worker remains a source/config implementation only until its database ID is configured and deployment is explicitly approved.
+
+Non-blocking log warnings: Vite reports the main JavaScript chunk exceeds 500 kB minified; Node emits a `punycode` deprecation warning; GitHub warns that actions/checkout@v4 and setup-node@v4 currently target Node 20 and are being forced to Node 24. These did not fail the run and are separate maintenance/performance follow-ups.
+
+Repository branch-list check after the run returned `Development` and two backup branches; no branch named `Stable` was present in the API result. Do not infer a Stable branch was protected or untouched from this check; clarify the intended stable branch name before any merge/release operation.
+
+No production deployment, remote D1 operation, cleanup Worker deployment, Cloudflare provisioning, billing, DNS or nameserver changes were made.
