@@ -114,7 +114,6 @@ After the one-pass implementation, Gemini must report:
 
 Do not mark the work complete based only on code generation or a successful frontend build.
 
-
 ## 9. Required Gemini correction pass after independent audit
 
 The initial Cloudflare rewrite has been pushed and independently reviewed. Before the implementation can be accepted, Gemini must complete the six-item correction pass in section 15 of `docs/CLOUDFLARE_GEMINI_IMPLEMENTATION.md`.
@@ -122,6 +121,7 @@ The initial Cloudflare rewrite has been pushed and independently reviewed. Befor
 Gemini owns this pass. ChatGPT must not edit overlapping files while Gemini is working.
 
 Required outcomes:
+
 1. Turnstile Siteverify must require an exact, non-empty expected `action` and exact configured hostname. Missing, empty or mismatched values fail closed. Add regression tests for each case.
 2. Remove retired `https://friendcheck.ai.studio` from all active defaults, tests and runtime configuration. Use `https://friendcheck.devdas74.com` for production/canonical fallback and `http://localhost:5173` for local development. Preserve historical references only when explicitly labelled historical.
 3. Production deployment must stop before build when `VITE_TURNSTILE_SITE_KEY` is missing/blank. This is the public Site Key and may be a GitHub Actions repository variable. The Turnstile Secret Key must remain a server-side Cloudflare secret and must never appear in Vite variables, build assets, Git or logs.
