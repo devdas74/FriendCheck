@@ -1,0 +1,56 @@
+name: Create Cloudflare Pages Project (Manual Gate)
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_create:
+        description: 'Type CREATE_PROJECT to create the friendcheck Pages project'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: friendcheck-pages-project-create
+  cancel-in-progress: false
+
+jobs:
+  create:
+    if: inputs.confirm_create == 'CREATE_PROJECT'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - name: Check out Development
+        uses: actions/checkout@v4
+        with:
+          ref: Development
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.4.5"
+
+      - name: Verify Cloudflare credentials exist
+        run: |
+          if [ -z "${CLOUDFLARE_API_TOKEN:-}" ] || [ -z "${CLOUDFLARE_ACCOUNT_ID:-}" ]; then
+            echo "ERROR: Missing CLOUDFLARE_API_TOKEN or CLOUDFLARE_ACCOUNT_ID repository secrets."
+            exit 1
+          fi
+
+      - name: Install dependencies (frozen lockfile)
+        run: bun install --frozen-lockfile
+
+      - name: Create the Direct Upload Pages project
+        run: npx wrangler pages project create friendcheck --production-branch main
+
+      - name: Report project URL
+        run: echo "Cloudflare Pages project created. Expected default hostname: https://friendcheck.pages.dev"
