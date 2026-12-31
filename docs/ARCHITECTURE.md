@@ -48,7 +48,7 @@ Because D1 `db.batch()` rolls back only when a statement throws (not on `changes
 - `public/_routes.json` routes only `["/api/*", "/sitemap.xml", "/quizzes/*"]` to Pages Functions. Homepage `/`, `/guides/*`, `/assets/*`, `robots.txt`, and verification files consume **0 Workers invocations**.
 - Public read APIs use bounded per-isolate rate limiting (`enforceReadRateLimit`) so casual browsing does not burn D1 Free's 100k/day row-write quota.
 - Write/auth endpoints use persistent fail-closed D1 rate limiting (`enforcePersistentRateLimit`), returning `503` + `Retry-After: 30` if D1 fails.
-- Opportunistic expired-quiz purge and expired rate-limit cleanup run via `context.waitUntil(...)` at most once every 5 minutes per isolate.
+- A separate scheduled Worker (`wrangler.cleanup.toml`) runs bounded expired-quiz and expired rate-limit cleanup every 15 minutes. It is intentionally not auto-deployed; its D1 binding remains a placeholder until production provisioning and deployment are separately approved. Pages middleware retains opportunistic cleanup as a fallback.
 
 ## 6. Legacy `/?quiz=` SEO Tradeoff
 
@@ -70,9 +70,12 @@ To protect the 100k/day Workers Free request quota, `/` is intentionally exclude
 ## 8. Data Retention & Backups
 
 - Soft-deleted quizzes are hidden immediately, closed, and recoverable strictly within **30 days** (`DELETED_QUIZ_RECOVERY_MS`) using the original recovery code. Restored quizzes always return **private (`is_public = 0`) and closed (`is_closed = 1`)**.
-- After 30 days, bounded purge jobs delete expired quizzes and cascade-delete all linked child rows.
-- Cloudflare D1 Free includes **7-day Time Travel** snapshots (no automated external backups). Periodic manual SQL exports (`npm run db:export:prod`) are recommended before schema migrations or major changes. Never commit SQL exports.
-- Live-database deletion does not immediately erase existing Time Travel snapshots or manual exports.
+- After 30 days, bounded purge jobs delete expired quizzes and cascade-delete all linked child rows. The scheduled Worker runs every 15 minutes; each run purges at most 100 expired quizzes and 500 expired rate-limit buckets. Until that Worker is separately provisioned and deployed with the real production D1 ID, cleanup timing is not guaranteed.
+- Cloudflare D1 Time Travel provides a **7-day** recovery window. It is not an independent off-account backup and may retain data after a live delete.
+- Use `npm run db:export:local` for a local-only SQL export. Use `npm run db:backup:prod` for a production export encrypted locally with AES-256-GCM and a passphrase-derived key before it is written outside a private temporary directory. The passphrase is supplied through `FRIENDCHECK_BACKUP_PASSPHRASE`; never commit it or put it in shell history. Keep encrypted copies in user-controlled encrypted storage, not this repository.
+- Create manual encrypted backups at least weekly and immediately before schema migrations or production releases. Delete each manual backup no later than **7 days after creation**. This is a manual policy, not automated retention or a guaranteed recovery-point objective.
+- A recovery drill restores only into a separately provisioned `friendcheck-recovery-<label>` D1 database using `npm run db:restore:recovery -- <backup.sql.enc> <friendcheck-recovery-label>`. The command rejects production, preview and local targets. Inspect schema, row counts and foreign keys in the isolated recovery database. Never replace live production with a historical dump: it can predate later deletions and resurrect deleted data.
+- Live-database deletion does not immediately erase existing Time Travel snapshots or encrypted backups. The 7-day manual-backup retention cap does not control Cloudflare Time Travel. Disclose this distinction in the privacy policy before launch.
 
 ## 9. Environments & Domain Plan
 
