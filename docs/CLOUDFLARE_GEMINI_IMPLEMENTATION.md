@@ -24,18 +24,19 @@ The backend-free quiz/result share-link design remains a documented fallback onl
 
 Devdas74 is the umbrella identity. Projects remain independently deployable and must not become one tightly coupled application.
 
-| Hostname | Purpose | Instruction |
-|---|---|---|
-| devdas74.com | Central Devdas74 landing page | Leave its current hosting and DNS records unchanged. |
-| friendcheck.devdas74.com | FriendCheck | Connect to the FriendCheck Cloudflare Pages project only after deployment and user approval. |
-| livestagix.devdas74.com | LiveStagix | Leave existing hosting, DNS and repository untouched. |
-| Future subdomains | Other independent projects | Give each project its own source, deployment and data boundary where appropriate. |
+| Hostname                 | Purpose                       | Instruction                                                                                  |
+| ------------------------ | ----------------------------- | -------------------------------------------------------------------------------------------- |
+| devdas74.com             | Central Devdas74 landing page | Leave its current hosting and DNS records unchanged.                                         |
+| friendcheck.devdas74.com | FriendCheck                   | Connect to the FriendCheck Cloudflare Pages project only after deployment and user approval. |
+| livestagix.devdas74.com  | LiveStagix                    | Leave existing hosting, DNS and repository untouched.                                        |
+| Future subdomains        | Other independent projects    | Give each project its own source, deployment and data boundary where appropriate.            |
 
 ### DNS safety
 
 The current DNS provider may remain in place. Cloudflare Pages supports a custom subdomain through a CNAME record even when the domain's nameservers are not moved to Cloudflare.
 
 For FriendCheck:
+
 1. Create and deploy the Pages project on its temporary pages.dev address.
 2. Add friendcheck.devdas74.com through the Pages project's Custom domains workflow.
 3. Follow the exact CNAME target Cloudflare displays and add only that record at the current DNS provider.
@@ -47,21 +48,21 @@ Cloudflare Pages custom apex domains have different requirements and can require
 
 ## 3. Target technical architecture
 
-| Layer | Target |
-|---|---|
-| UI | React + TypeScript |
-| Build | Vite |
-| Styling | Existing visual language may be retained or improved; use accessible, responsive components |
-| Hosting | Cloudflare Pages |
-| Server-side API | Cloudflare Pages Functions (Workers runtime) |
-| Database | Cloudflare D1 (SQLite) |
-| Database changes | Versioned SQL migrations committed to the repository |
-| Validation | Zod or an equivalent strict server-side schema validator |
-| Bot challenge | Cloudflare Turnstile Free, verified server-side |
-| Source control | Existing devdas74/FriendCheck repository, Development branch |
-| Deployment | Manually triggered GitHub Actions + Wrangler Pages deployment; no automatic production deployment on every commit |
-| AI implementation | Gemini |
-| Independent review | ChatGPT |
+| Layer              | Target                                                                                                            |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------- |
+| UI                 | React + TypeScript                                                                                                |
+| Build              | Vite                                                                                                              |
+| Styling            | Existing visual language may be retained or improved; use accessible, responsive components                       |
+| Hosting            | Cloudflare Pages                                                                                                  |
+| Server-side API    | Cloudflare Pages Functions (Workers runtime)                                                                      |
+| Database           | Cloudflare D1 (SQLite)                                                                                            |
+| Database changes   | Versioned SQL migrations committed to the repository                                                              |
+| Validation         | Zod or an equivalent strict server-side schema validator                                                          |
+| Bot challenge      | Cloudflare Turnstile Free, verified server-side                                                                   |
+| Source control     | Existing devdas74/FriendCheck repository, Development branch                                                      |
+| Deployment         | Manually triggered GitHub Actions + Wrangler Pages deployment; no automatic production deployment on every commit |
+| AI implementation  | Gemini                                                                                                            |
+| Independent review | ChatGPT                                                                                                           |
 
 Use Pages Functions for API routes, preferably under /api/*. Configure and test _routes.json so only API paths invoke Functions. Static asset requests must remain static and must not consume the Workers request allowance. Inspect the generated build output to confirm this; do not assume the framework generated the correct route manifest.
 
@@ -74,6 +75,7 @@ Use D1 prepared statements and bound parameters for all database input. Gemini m
 The target is **₹0 recurring infrastructure cost** while within the published Free allowances. Domain registration/renewal is separate.
 
 Do not:
+
 - add a payment card;
 - activate Cloudflare Workers Paid or any other paid plan;
 - enable usage-billed products;
@@ -87,21 +89,21 @@ If Cloudflare requires a payment method, billing activation, or a paid feature f
 
 These are account-level/shared limits where specified. Verify them again in the Cloudflare dashboard and official documentation at setup time because provider limits can change.
 
-| Service | Free allowance / restriction | Design implication |
-|---|---|---|
-| Pages projects | Up to 100 projects per account | Enough for the initial Devdas74 project set; not unlimited. |
-| Pages custom domains | Up to 100 per project | More than sufficient for FriendCheck. |
-| Pages builds | 500 per month; one concurrent build | Avoid unnecessary builds and duplicate deployment runs. |
-| Pages files | 20,000 files per project; 25 MiB per file | Keep bundles and uploaded assets controlled. |
-| Pages static assets | Unlimited static asset requests when Functions are not invoked | Correct _routes.json is essential. |
-| Workers/Pages Functions | 100,000 requests per day shared across Workers and Pages Functions; 10 ms CPU time per invocation; 128 MB memory | Keep API handlers efficient; quota exhaustion can reject API requests until reset. |
-| D1 databases | 10 per account | Reserve one production DB and one isolated test/preview DB for FriendCheck initially. |
-| D1 size | 500 MB per database; 5 GB total per account | Monitor database growth and avoid storing unnecessary data. |
-| D1 reads | 5 million rows read per day | Add indexes; avoid unbounded table scans and N+1 queries. |
-| D1 writes | 100,000 rows written per day | Batch related writes and avoid needless polling/writes. |
-| D1 queries | 1,000 queries per Worker invocation on Free | Bound query counts and pagination. |
-| D1 recovery | 7 days of Time Travel on Free | Not a substitute for independent exports and a tested restore process. |
-| Turnstile | Up to 20 widgets; unlimited challenges; up to 10 hostnames per widget | Use one appropriate widget for FriendCheck and verify hostname configuration. |
+| Service                 | Free allowance / restriction                                                                                     | Design implication                                                                    |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| Pages projects          | Up to 100 projects per account                                                                                   | Enough for the initial Devdas74 project set; not unlimited.                           |
+| Pages custom domains    | Up to 100 per project                                                                                            | More than sufficient for FriendCheck.                                                 |
+| Pages builds            | 500 per month; one concurrent build                                                                              | Avoid unnecessary builds and duplicate deployment runs.                               |
+| Pages files             | 20,000 files per project; 25 MiB per file                                                                        | Keep bundles and uploaded assets controlled.                                          |
+| Pages static assets     | Unlimited static asset requests when Functions are not invoked                                                   | Correct _routes.json is essential.                                                    |
+| Workers/Pages Functions | 100,000 requests per day shared across Workers and Pages Functions; 10 ms CPU time per invocation; 128 MB memory | Keep API handlers efficient; quota exhaustion can reject API requests until reset.    |
+| D1 databases            | 10 per account                                                                                                   | Reserve one production DB and one isolated test/preview DB for FriendCheck initially. |
+| D1 size                 | 500 MB per database; 5 GB total per account                                                                      | Monitor database growth and avoid storing unnecessary data.                           |
+| D1 reads                | 5 million rows read per day                                                                                      | Add indexes; avoid unbounded table scans and N+1 queries.                             |
+| D1 writes               | 100,000 rows written per day                                                                                     | Batch related writes and avoid needless polling/writes.                               |
+| D1 queries              | 1,000 queries per Worker invocation on Free                                                                      | Bound query counts and pagination.                                                    |
+| D1 recovery             | 7 days of Time Travel on Free                                                                                    | Not a substitute for independent exports and a tested restore process.                |
+| Turnstile               | Up to 20 widgets; unlimited challenges; up to 10 hostnames per widget                                            | Use one appropriate widget for FriendCheck and verify hostname configuration.         |
 
 The Workers daily request limit is shared at account level; it is not 100,000 requests for every app. D1 database count, storage and usage are also constrained at account level. If a quota is exceeded, requests/operations may fail; never imply that the free plan guarantees uninterrupted service at any traffic level.
 
@@ -112,6 +114,7 @@ The user must be able to create/use a Cloudflare Free account without entering p
 ## 5. Data isolation and environments
 
 Use at least two distinct D1 databases:
+
 - **Local/test database:** used by local development and automated tests; contains synthetic data only.
 - **Production database:** used only by the deployed FriendCheck application.
 
@@ -126,6 +129,7 @@ Use ordered, repeatable SQL migrations. A fresh database must be buildable from 
 PRODUCT_SPEC.md remains authoritative for user-facing behaviour. Preserve its requirements unless the user explicitly approves a product change.
 
 The rewrite must include:
+
 - mobile-first home, quiz creation, private pre-publish preview, participant welcome/question/result, creator recovery and dashboard journeys;
 - 5 questions by default and a maximum of 10;
 - ready-made, custom and mixed questions;
@@ -152,6 +156,7 @@ Do not introduce mandatory accounts, email collection, payments, subscriptions, 
 These are release-blocking invariants, not optional enhancements.
 
 ### Answer keys and scoring
+
 - Correct answers, private notes, recovery-code hashes and creator-only fields must never appear in public quiz responses, HTML, page metadata, client bundles, source maps or public APIs before the appropriate authorized event.
 - The client submits selected options only. The trusted Function validates and calculates the score.
 - Never accept a client-supplied score, percentage, duration, correctness flag or answer key as authoritative.
@@ -159,6 +164,7 @@ These are release-blocking invariants, not optional enhancements.
 - Public leaderboard responses contain only intended public ranking data; never expose individual answer choices or creator data.
 
 ### Creator access and recovery
+
 - Generate a cryptographically secure, high-entropy recovery code and display it once.
 - Store only a secure verifier/hash. Never put the plaintext code in a URL, logs, analytics, error response, repository, or client storage.
 - Use opaque, random creator session tokens. Store only token hashes server-side.
@@ -168,6 +174,7 @@ These are release-blocking invariants, not optional enhancements.
 - Use a cryptographic/KDF approach supported by the Workers runtime and suitable for the entropy of the recovery code. Do not silently weaken the existing scrypt-based security without documenting and reviewing the replacement.
 
 ### D1/SQLite concurrency
+
 - D1 is SQLite, not PostgreSQL. Do not port PostgreSQL-only SQL or assume PostgreSQL row-locking syntax such as FOR UPDATE.
 - Use atomic conditional updates, unique constraints, transactions/batches and conflict handling to enforce first-submission question locking, duplicate-attempt prevention, recovery lockout and deletion/restore boundaries.
 - Add concurrency-focused tests for two simultaneous first submissions, submission versus question edit, duplicate attempt races, recovery lockout races, and restore versus expiry.
@@ -175,6 +182,7 @@ These are release-blocking invariants, not optional enhancements.
 - Add indexes for lookup, leaderboard ordering, pagination, cleanup and rate-limit access. Paginate participant data; never load an unbounded result set.
 
 ### Request security and abuse controls
+
 - Validate all creator and participant input on the server, including lengths, option counts, IDs, locale, category and nickname/text filtering.
 - Use same-origin/Origin checks for state-changing browser requests; do not add permissive wildcard CORS.
 - Trust Cloudflare-provided client IP metadata only in the documented Cloudflare runtime context; do not trust user-supplied leftmost X-Forwarded-For values.
@@ -186,6 +194,7 @@ These are release-blocking invariants, not optional enhancements.
 - Do not log recovery codes, cookies, authorization headers, participant answers or other sensitive payloads.
 
 ### Privacy and deletion
+
 - Collect only data required by the product.
 - Disclose cookies, local storage, IP-derived abuse/rate-limit data, retention, backups and deletion accurately.
 - The 30-day restore cutoff is enforced using server time even if physical cleanup is delayed.
@@ -194,6 +203,7 @@ These are release-blocking invariants, not optional enhancements.
 ## 8. Gemini one-pass implementation brief
 
 Gemini must read, in this order:
+
 1. AI_INSTRUCTIONS.md
 2. PRODUCT_SPEC.md
 3. IMPLEMENTATION_PLAN.md
@@ -217,6 +227,7 @@ Gemini should make reasonable technical choices within these constraints without
 ### Required Gemini completion report
 
 Gemini must report:
+
 - final architecture and why each service is used;
 - complete list of important files created/changed/deleted;
 - database schema and migration process;
@@ -247,6 +258,7 @@ Do not mark the migration complete merely because code was generated or the buil
 D1 Free provides seven days of Time Travel. This is useful for short-window recovery but does not satisfy a complete independent backup policy.
 
 Before public launch:
+
 1. Implement and document a repeatable full SQL export using Wrangler's supported D1 export command.
 2. Perform an export from the intended production database only after it contains test data or with the user's explicit approval.
 3. Restore the export into a separate disposable D1 database.
@@ -309,4 +321,5 @@ Check these pages again at implementation/deployment time; provider limits and s
 - [Turnstile plans](https://developers.cloudflare.com/turnstile/plans/)
 
 ---
+
 This plan records the user's approved direction. It does not mean a Cloudflare account, database, Pages project, DNS record, production deployment or billing change has already been created.

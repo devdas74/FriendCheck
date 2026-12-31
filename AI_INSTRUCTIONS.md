@@ -39,6 +39,7 @@ ChatGPT is the independent reviewer after Gemini's implementation.
 ## 4. Approved infrastructure direction
 
 Primary target:
+
 - Cloudflare Pages for hosting.
 - Cloudflare Pages Functions for server-side API routes.
 - Cloudflare D1 for SQLite storage.
@@ -47,6 +48,7 @@ Primary target:
 - Manually triggered GitHub Actions and Wrangler for deployment.
 
 The Devdas74 domain structure is important:
+
 - devdas74.com remains the central landing page.
 - friendcheck.devdas74.com is the intended FriendCheck hostname.
 - livestagix.devdas74.com and all existing LiveStagix infrastructure remain untouched.
@@ -71,6 +73,7 @@ The target is a genuine $0 Cloudflare Free implementation, with domain registrat
 Treat PRODUCT_SPEC.md and the security requirements in docs/CLOUDFLARE_GEMINI_IMPLEMENTATION.md as mandatory.
 
 At minimum:
+
 - Keep correct answers and creator-only data server-side.
 - Calculate scores and submission timing in trusted backend code.
 - Never trust client-supplied scores, correctness flags or duration.
@@ -97,6 +100,7 @@ At minimum:
 ## 8. Required completion report
 
 After the one-pass implementation, Gemini must report:
+
 - final architecture and service choices;
 - important files created, changed and removed;
 - database schema and migration instructions;

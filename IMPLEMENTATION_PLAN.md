@@ -57,20 +57,20 @@ After Gemini reports completion:
 
 ## 5. Execution status
 
-| Work | Status |
-|---|---|
-| Select free infrastructure direction | Approved |
-| Confirm Devdas74 subdomain architecture | Approved; DNS untouched |
-| Document Cloudflare/Gemini implementation brief | Complete |
-| Update AI instructions to authorize Gemini implementation | Complete |
-| Full Gemini implementation pass | Pending |
-| Independent source/security review | Pending |
-| Automated backend and browser verification | Pending |
-| Cloudflare Free no-card account check | Pending |
-| D1 export and restore verification | Pending |
-| Production deployment approval | Pending |
-| FriendCheck DNS CNAME approval and setup | Pending |
-| Live-domain HTTPS and mobile verification | Pending |
+| Work                                                      | Status                  |
+| --------------------------------------------------------- | ----------------------- |
+| Select free infrastructure direction                      | Approved                |
+| Confirm Devdas74 subdomain architecture                   | Approved; DNS untouched |
+| Document Cloudflare/Gemini implementation brief           | Complete                |
+| Update AI instructions to authorize Gemini implementation | Complete                |
+| Full Gemini implementation pass                           | Pending                 |
+| Independent source/security review                        | Pending                 |
+| Automated backend and browser verification                | Pending                 |
+| Cloudflare Free no-card account check                     | Pending                 |
+| D1 export and restore verification                        | Pending                 |
+| Production deployment approval                            | Pending                 |
+| FriendCheck DNS CNAME approval and setup                  | Pending                 |
+| Live-domain HTTPS and mobile verification                 | Pending                 |
 
 See docs/CLOUDFLARE_GEMINI_IMPLEMENTATION.md for the complete architecture, quota limits, security invariants, implementation instructions, backup requirements, review loop and launch checklist.
 
