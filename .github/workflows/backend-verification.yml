@@ -77,7 +77,7 @@ jobs:
           RESTORE_STATE=/tmp/friendcheck-d1-restore-state
           rm -f "$EXPORT_FILE"
           rm -rf "$RESTORE_STATE"
-          npx wrangler d1 export friendcheck-local --local --persist-to .wrangler/state --output "$EXPORT_FILE"
+          npx wrangler d1 export friendcheck-local --local --output "$EXPORT_FILE"
           test -s "$EXPORT_FILE"
           npx wrangler d1 execute friendcheck-local --local --persist-to "$RESTORE_STATE" --file "$EXPORT_FILE"
           npx wrangler d1 execute friendcheck-local --local --persist-to "$RESTORE_STATE" --command "PRAGMA foreign_key_check; SELECT name FROM sqlite_master WHERE type='table' ORDER BY name;"
