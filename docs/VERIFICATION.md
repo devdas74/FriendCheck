@@ -70,7 +70,7 @@ All six correction items from `docs/CLOUDFLARE_GEMINI_IMPLEMENTATION.md` section
 5. All workflows use **Bun (`1.4.5`) + `bun install --frozen-lockfile`** against the committed `bun.lock` (`lockfileVersion: 2`).
 6. Obsolete `firebase-applet-config.json` removed; `metadata.json` retained and documented as active AI Studio workspace metadata. Search Console and IndexNow verification files remain untouched.
 
-**Verification status:** changes verified locally in the AI Studio workspace (no `.git` directory is present in this workspace, so pushing to GitHub `Development` must be performed outside this sandbox). Manual GitHub Actions workflows have not yet been run and require explicit user approval before triggering. Production deployment remains separate and prohibited without explicit approval.
+**Historical verification status:** the original AI Studio workspace could not push directly and the manual workflows had not yet been run at that point. Subsequent GitHub commits and workflow results are recorded below. Production deployment remains separate and requires explicit approval.
 
 ## Follow-up audit correction (2026-12-31)
 
@@ -80,7 +80,7 @@ All three follow-up findings from `docs/CLOUDFLARE_GEMINI_IMPLEMENTATION.md` sec
 - **16.2 Preview Turnstile hostname policy (`wrangler.toml`, `src/worker/turnstile.ts`):** `[env.preview.vars]` sets `ALLOWED_TURNSTILE_HOSTNAMES = "development.friendcheck.pages.dev"` (exact match only; no wildcards). `verifyTurnstileToken` now fails closed with `503` whenever `ALLOWED_TURNSTILE_HOSTNAMES` is missing or contains `*` in any enforced environment (`preview`, `production`, `TURNSTILE_REQUIRED=true`, or `TURNSTILE_SECRET_KEY` set). Covered by regression tests in `tests/worker-unit.test.ts`.
 - **16.3 Exact raw Turnstile action matching (`src/worker/turnstile.ts`):** compares `typeof data.action === "string" && data.action === expectedAction` directly without trimming or normalization. Whitespace-padded (`" create_quiz "`, `" create_quiz"`, `"create_quiz "`), empty, missing, wrong-case, and mismatched actions fail closed with `403`. Covered by regression tests in `tests/worker-unit.test.ts`.
 
-Manual GitHub Actions workflows have not been approved or triggered. No production deployment, Cloudflare provisioning, billing, DNS or nameserver changes were made.
+At the time of this follow-up audit, manual GitHub Actions workflows had not yet been triggered. The later backend and UI verification results are recorded below. No production deployment, Cloudflare provisioning, billing, DNS or nameserver changes were made.
 
 ## Verified GitHub run (2026-12-31)
 
@@ -89,3 +89,19 @@ Backend Verification run [#52967875359](https://github.com/devdas74/FriendCheck/
 All workflow steps passed, including frozen Bun install, TypeScript validation, production build, local D1 migrations, Worker/SEO/IndexNow/D1 runtime tests, security and D1 integration tests, and SQL backup export plus restore into a separate local D1 persistence state. The workflow's export command intentionally omits `--persist-to` because Wrangler's `d1 export` command does not support that flag; the subsequent `d1 execute` restore commands use `--persist-to` to isolate the restored database.
 
 This is a local synthetic-data backup/restore drill only. It does not constitute a production backup, Cloudflare provisioning, or deployment verification.
+
+
+## UI contrast test stabilization (2026-12-31)
+
+Following UI Verification run [#52968196133](https://github.com/devdas74/FriendCheck/actions/runs/52968196133), the Copy Challenge light-theme contrast assertion failed once at 4.4346:1 and passed on retry. Source review found the tested stable light and dark button color pairs have ample contrast; the assertion switched color schemes and sampled computed styles immediately while the controls used `transition-colors`.
+
+The Development branch now contains a focused test-only correction:
+
+- `playwright.config.ts`: set Playwright `reducedMotion: "reduce"`, matching the application's existing reduced-motion CSS behavior and removing color-transition timing from visual assertions.
+- `tests/ui/friendcheck.spec.ts`: wait for active element animations/transitions to finish before sampling colors. Failure output now includes computed foreground, background and measured ratio.
+- The WCAG AA threshold remains unchanged at **4.5:1**.
+- No production palette or application UI code was changed.
+
+Implementation commits: `a8dcf255344a2859073457bff83774d0719e9994`, `70f1314017a91f60cd9ac680949ec2dc71b8ea9a`, and `f988269e28733bbf17beb07de3fa7ea3a87b4c06`. The last commit corrected the color-channel parsing regex; the final source was fetched and compared against the original tested revision. The comparison contains only the two intended test files.
+
+**Verification pending:** the updated Playwright workflow has not yet been run. Static source/diff verification is complete; the next UI Verification run must confirm both desktop and mobile pass without retries and that all measured score-action contrasts remain at least 4.5:1. No workflow was triggered during this change. No production deployment, Cloudflare provisioning, billing, DNS or nameserver changes were made.
