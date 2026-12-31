@@ -79,7 +79,7 @@ test("creator and participant journeys work on desktop and mobile", async ({
       const backgroundColor = style.backgroundColor;
       const parse = (value: string) =>
         value
-          .match(/[\\d.]+/g)
+          .match(/[\d.]+/g)
           ?.slice(0, 3)
           .map(Number) ?? [];
       const foreground = parse(foregroundColor);
