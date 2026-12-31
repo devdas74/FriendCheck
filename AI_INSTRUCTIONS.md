@@ -113,3 +113,20 @@ After the one-pass implementation, Gemini must report:
 - deployment procedure and the production approval gate.
 
 Do not mark the work complete based only on code generation or a successful frontend build.
+
+
+## 9. Required Gemini correction pass after independent audit
+
+The initial Cloudflare rewrite has been pushed and independently reviewed. Before the implementation can be accepted, Gemini must complete the six-item correction pass in section 15 of `docs/CLOUDFLARE_GEMINI_IMPLEMENTATION.md`.
+
+Gemini owns this pass. ChatGPT must not edit overlapping files while Gemini is working.
+
+Required outcomes:
+1. Turnstile Siteverify must require an exact, non-empty expected `action` and exact configured hostname. Missing, empty or mismatched values fail closed. Add regression tests for each case.
+2. Remove retired `https://friendcheck.ai.studio` from all active defaults, tests and runtime configuration. Use `https://friendcheck.devdas74.com` for production/canonical fallback and `http://localhost:5173` for local development. Preserve historical references only when explicitly labelled historical.
+3. Production deployment must stop before build when `VITE_TURNSTILE_SITE_KEY` is missing/blank. This is the public Site Key and may be a GitHub Actions repository variable. The Turnstile Secret Key must remain a server-side Cloudflare secret and must never appear in Vite variables, build assets, Git or logs.
+4. Add `tests/d1-runtime.test.ts` to backend verification, using isolated local/test D1 and synthetic data only. No verification workflow may access production D1.
+5. Replace non-frozen `npm install --no-package-lock` with deterministic dependency installation using the package manager and committed lockfile selected by the project. CI must use its frozen/immutable mode.
+6. Audit `firebase-applet-config.json` and `metadata.json` plus all Firebase/AI Studio references. Remove obsolete files/configuration only if no active tooling consumes them; otherwise document the consumer and retain only what is necessary.
+
+After the correction commit, provide a file-by-file report, regression tests and exact command results, lockfile/frozen-install evidence, repository-wide searches for stale origins/Firebase references, and the commit SHA. Do not deploy, provision Cloudflare resources, change DNS/nameservers, activate billing or create paid services. Manual verification workflows require user approval before triggering because they consume GitHub Actions minutes.
