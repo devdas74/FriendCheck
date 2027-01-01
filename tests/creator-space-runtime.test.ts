@@ -680,7 +680,7 @@ describe("Accountless Creator Space D1 runtime & security verification", () => {
     assert.equal(isolated.json["attempts"].length, 0);
     assert.equal(isolated.json["hasMore"], false);
 
-    // Turning sync off stops access but does not silently delete stored data.
+    // Turning sync off stops future uploads but preserves owner read access for backup.
     const disabled = await call(
       patchSpacePrefs,
       "/api/creator-space/preferences",
@@ -702,7 +702,9 @@ describe("Accountless Creator Space D1 runtime & security verification", () => {
       {},
       owner,
     );
-    assert.equal(disabledRead.res.status, 409);
+    assert.equal(disabledRead.res.status, 200);
+    assert.equal(disabledRead.json["attempts"].length, 1);
+    assert.equal(disabledRead.json["hasMore"], false);
     const retained = sqlite
       .prepare("SELECT COUNT(*) AS total FROM creator_personal_attempts")
       .get() as { total: number };
