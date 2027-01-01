@@ -380,7 +380,7 @@ export const personalHistorySyncSchema = z
     attempts: z
       .array(personalAttemptSchema)
       .min(1, "Select at least one personal attempt.")
-      .max(50, "You can sync up to 50 personal attempts per request."),
+      .max(25, "You can sync up to 25 personal attempts per request."),
   })
   .strict();
 
