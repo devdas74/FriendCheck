@@ -493,6 +493,9 @@ test("Creator Space default quiz language is applied to new quizzes", async ({
   });
 
   await page.getByRole("button", { name: /^(Creator Space|Space)$/ }).click();
+  await page.getByRole("tab", {
+    name: /^(Settings|Recovery & Settings)$/,
+  }).click();
   await expect(page.getByLabel("Default quiz language")).toHaveValue("hi");
 
   await page.getByRole("button", { name: "New Quiz" }).click();
