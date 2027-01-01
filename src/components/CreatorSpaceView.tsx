@@ -392,7 +392,9 @@ export function CreatorSpaceView({
     setIsQrScannerOpen(false);
     setInspectedPairing(null);
     setApproveError(null);
-    setApproveMessage("QR captured. Review the device details before approving.");
+    setApproveMessage(
+      "QR captured. Review the device details before approving.",
+    );
   }, []);
 
   const handleInspectPairing = async (e: React.FormEvent) => {
