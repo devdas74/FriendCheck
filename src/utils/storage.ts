@@ -34,7 +34,9 @@ export function loadActiveBackupRestore(): ActiveBackupRestoreState | null {
   }
 }
 
-export function saveActiveBackupRestore(state: ActiveBackupRestoreState): boolean {
+export function saveActiveBackupRestore(
+  state: ActiveBackupRestoreState,
+): boolean {
   try {
     localStorage.setItem(ACTIVE_BACKUP_RESTORE_KEY, JSON.stringify(state));
     return true;
