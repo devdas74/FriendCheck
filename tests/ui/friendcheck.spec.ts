@@ -456,7 +456,6 @@ test("creator and participant journeys work on desktop and mobile", async ({
   expect(apiFailures).toEqual([]);
 });
 
-
 test("Creator Space default quiz language is applied to new quizzes", async ({
   page,
 }) => {
