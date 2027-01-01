@@ -1312,7 +1312,7 @@ export async function completeCreatorSpaceRestore(
       .prepare(
         "UPDATE creator_space_restore_jobs SET status = 'completed', preferences_restored = ?3, updated_at = ?2 WHERE id = ?1 AND status IN ('preflighted', 'restoring')",
       )
-      .bind(restoreId, now),
+      .bind(restoreId, now, skipPreferences ? 0 : 1),
     db
       .prepare(
         "DELETE FROM creator_space_restore_objects WHERE restore_id = ?1",
