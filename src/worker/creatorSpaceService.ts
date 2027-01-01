@@ -529,11 +529,11 @@ export async function syncPersonalAttempts(
   const nowMs = Date.now();
   const statements = input.attempts.map((attempt: PersonalAttemptInput) => {
     const completedAt = Date.parse(attempt.completedAt);
-    if (
-      !Number.isFinite(completedAt) ||
-      completedAt > nowMs + 5 * 60 * 1000
-    ) {
-      throw new AppHttpError(400, "A personal attempt has an invalid completion date.");
+    if (!Number.isFinite(completedAt) || completedAt > nowMs + 5 * 60 * 1000) {
+      throw new AppHttpError(
+        400,
+        "A personal attempt has an invalid completion date.",
+      );
     }
     return db
       .prepare(
@@ -706,7 +706,10 @@ export async function listSpaceDevices(
     isCurrent: row.id === session.deviceId,
     createdAt: new Date(Number(row.created_at)).toISOString(),
     lastSeenAt: new Date(Number(row.last_seen_at)).toISOString(),
-    expiresAt: row.expires_at === null ? null : new Date(Number(row.expires_at)).toISOString(),
+    expiresAt:
+      row.expires_at === null
+        ? null
+        : new Date(Number(row.expires_at)).toISOString(),
     revokedAt:
       row.revoked_at === null
         ? null
@@ -775,7 +778,10 @@ export async function renameSpaceDevice(
     isCurrent: row.id === session.deviceId,
     createdAt: new Date(Number(row.created_at)).toISOString(),
     lastSeenAt: new Date(Number(row.last_seen_at)).toISOString(),
-    expiresAt: row.expires_at === null ? null : new Date(Number(row.expires_at)).toISOString(),
+    expiresAt:
+      row.expires_at === null
+        ? null
+        : new Date(Number(row.expires_at)).toISOString(),
     revokedAt:
       row.revoked_at === null
         ? null
