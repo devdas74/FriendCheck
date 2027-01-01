@@ -369,7 +369,9 @@ describe("Accountless Creator Space D1 runtime & security verification", () => {
     // An expired session must not count as an active device, even while its
     // device row remains marked active for audit/history purposes.
     sqlite
-      .prepare("UPDATE creator_device_sessions SET expires_at = ? WHERE device_id = ?")
+      .prepare(
+        "UPDATE creator_device_sessions SET expires_at = ? WHERE device_id = ?",
+      )
       .run(Date.now() - 1000, firstDeviceId);
 
     const listed = await call(
@@ -380,12 +382,14 @@ describe("Accountless Creator Space D1 runtime & security verification", () => {
       secondDevice,
     );
     assert.equal(listed.res.status, 200);
-    const expiredRow = (listed.json["devices"] as Array<Record<string, unknown>>)
-      .find((device) => device["id"] === firstDeviceId);
+    const expiredRow = (
+      listed.json["devices"] as Array<Record<string, unknown>>
+    ).find((device) => device["id"] === firstDeviceId);
     assert.equal(expiredRow?.["status"], "expired");
     assert.equal(
-      (listed.json["devices"] as Array<Record<string, unknown>>)
-        .find((device) => device["id"] !== firstDeviceId)?.["status"],
+      (listed.json["devices"] as Array<Record<string, unknown>>).find(
+        (device) => device["id"] !== firstDeviceId,
+      )?.["status"],
       "active",
     );
 
@@ -412,10 +416,9 @@ describe("Accountless Creator Space D1 runtime & security verification", () => {
       .run(now - 6 * 60 * 1000, now + 60 * 1000, secondDeviceRow.id);
 
     const invokeMiddleware = async () => {
-      const request = new Request(
-        "http://127.0.0.1:3000/api/creator-space",
-        { headers: { Cookie: `fc_space_session=${secondDeviceId}` } },
-      );
+      const request = new Request("http://127.0.0.1:3000/api/creator-space", {
+        headers: { Cookie: `fc_space_session=${secondDeviceId}` },
+      });
       const context = {
         request,
         env,
@@ -437,8 +440,9 @@ describe("Accountless Creator Space D1 runtime & security verification", () => {
 
     const refreshed = await invokeMiddleware();
     const refreshedCookies =
-      (refreshed.headers as Headers & { getSetCookie?: () => string[] })
-        .getSetCookie?.() ?? [];
+      (
+        refreshed.headers as Headers & { getSetCookie?: () => string[] }
+      ).getSetCookie?.() ?? [];
     assert.ok(
       refreshedCookies.some((cookie) => cookie.includes("fc_space_session=")),
       "active session should receive a refreshed HttpOnly cookie",
@@ -448,7 +452,9 @@ describe("Accountless Creator Space D1 runtime & security verification", () => {
         "SELECT expires_at, last_seen_at FROM creator_device_sessions WHERE device_id = ?",
       )
       .get(secondDeviceRow.id) as { expires_at: number; last_seen_at: number };
-    assert.ok(refreshedSession.expires_at > Date.now() + 29 * 24 * 60 * 60 * 1000);
+    assert.ok(
+      refreshedSession.expires_at > Date.now() + 29 * 24 * 60 * 60 * 1000,
+    );
     assert.ok(refreshedSession.last_seen_at >= now);
 
     // Revocation between requests must prevent the middleware from reissuing
@@ -465,8 +471,9 @@ describe("Accountless Creator Space D1 runtime & security verification", () => {
       .run(Date.now(), secondDeviceRow.id);
     const afterRevocation = await invokeMiddleware();
     const revokedCookies =
-      (afterRevocation.headers as Headers & { getSetCookie?: () => string[] })
-        .getSetCookie?.() ?? [];
+      (
+        afterRevocation.headers as Headers & { getSetCookie?: () => string[] }
+      ).getSetCookie?.() ?? [];
     assert.equal(
       revokedCookies.some((cookie) => cookie.includes("fc_space_session=")),
       false,
