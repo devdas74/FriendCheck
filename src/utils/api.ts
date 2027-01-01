@@ -96,16 +96,19 @@ export class ApiError extends Error {
   status: number;
   code?: string;
   data?: Record<string, unknown>;
+  retryAfterSeconds?: number;
   constructor(
     status: number,
     message: string,
     code?: string,
     data?: Record<string, unknown>,
+    retryAfterSeconds?: number,
   ) {
     super(message);
     this.status = status;
     this.code = code;
     this.data = data;
+    this.retryAfterSeconds = retryAfterSeconds;
   }
 }
 
@@ -131,9 +134,44 @@ async function requestJson<T>(url: string, init: RequestInit = {}): Promise<T> {
         ? data["error"]
         : `Request failed (${response.status}).`;
     const code = typeof data["code"] === "string" ? data["code"] : undefined;
-    throw new ApiError(response.status, message, code, data);
+    const retryAfterHeader = response.headers.get("Retry-After");
+    const retryAfterSeconds =
+      retryAfterHeader && /^\d+$/.test(retryAfterHeader)
+        ? Number(retryAfterHeader)
+        : undefined;
+    throw new ApiError(
+      response.status,
+      message,
+      code,
+      data,
+      retryAfterSeconds,
+    );
   }
   return data as T;
+}
+
+async function requestJsonWithRateLimitRetry<T>(
+  url: string,
+  init: RequestInit = {},
+): Promise<T> {
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      return await requestJson<T>(url, init);
+    } catch (error) {
+      if (
+        !(error instanceof ApiError) ||
+        (error.status !== 429 && error.status !== 503) ||
+        error.retryAfterSeconds === undefined ||
+        attempt >= 4 ||
+        error.retryAfterSeconds > 60
+      ) {
+        throw error;
+      }
+      await new Promise((resolve) =>
+        window.setTimeout(resolve, Math.max(1, error.retryAfterSeconds!) * 1000),
+      );
+    }
+  }
 }
 
 function mapSummaryToQuiz(row: ApiQuizSummary): Quiz {
@@ -634,7 +672,7 @@ export async function apiListPersonalAttempts(
   if (throughSequence !== undefined) {
     params.set("through", String(throughSequence));
   }
-  return requestJson(
+  return requestJsonWithRateLimitRetry(
     `/api/creator-space/personal-history?${params.toString()}`,
   );
 }
@@ -642,7 +680,7 @@ export async function apiListPersonalAttempts(
 export async function apiCreatorSpaceRestore<T>(
   payload: Record<string, unknown>,
 ): Promise<T> {
-  return requestJson<T>("/api/creator-space/restore", {
+  return requestJsonWithRateLimitRetry<T>("/api/creator-space/restore", {
     method: "POST",
     body: JSON.stringify(payload),
   });
