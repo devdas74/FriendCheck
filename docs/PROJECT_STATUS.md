@@ -2,11 +2,15 @@
 
 **Last reconciled:** 2027-01-01  
 **Working branch:** `Development`  
-**Status commit:** documentation checkpoint; see repository HEAD  
+**Documentation revision:** reconciled in the Development documentation-only commit sequence ending immediately before this status update.  
 **Product authority:** user  
 **Product specification:** [PRODUCT_SPEC.md](../PRODUCT_SPEC.md)
 
 > This is the concise current-state record. Historical events and evidence belong in [DECISION_LOG.md](DECISION_LOG.md), [OPERATIONS.md](OPERATIONS.md), and [VERIFICATION.md](VERIFICATION.md).
+
+## Documentation revision checkpoint
+
+The documentation refresh adds the authoritative status, decision, and production operations records; replaces the AI instructions with product-first holistic reasoning and mandatory checkpoint discipline; reconciles the implementation roadmap and verification evidence; updates the README/product/architecture/Creator Space status pointers; and marks the old Cloudflare/Gemini brief archive-only. No application source, database migration, workflow definition, or production resource was changed by this documentation pass.
 
 ## Overall status
 
