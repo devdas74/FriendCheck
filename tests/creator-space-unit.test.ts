@@ -20,6 +20,7 @@ import {
   inspectPairingSchema,
   legacyQuizClaimSchema,
   localImportSchema,
+  personalHistorySyncSchema,
   pairingSecretSchema,
   renameDeviceSchema,
   revokeAllDevicesSchema,
@@ -130,6 +131,43 @@ describe("Creator Space crypto, QR payload, and validation units", () => {
         "Mozilla/5.0 (Macintosh; Intel Mac OS X 14.6; rv:130.0) Gecko/20100101 Firefox/130.0",
       ),
       "Firefox on Mac",
+    );
+  });
+
+  test("personal history sync validation accepts only safe, self-consistent snapshots", () => {
+    const valid = {
+      id: "attempt-local-001",
+      quizId: "quiz-local-001",
+      quizTitle: "Weekend favourites",
+      playerName: "Maya",
+      score: 2,
+      totalQuestions: 3,
+      percentage: 67,
+      durationSeconds: 24,
+      answers: [0, 1, 2],
+      completedAt: new Date().toISOString(),
+    };
+    assert.equal(
+      personalHistorySyncSchema.safeParse({ attempts: [valid] }).success,
+      true,
+    );
+    assert.equal(
+      personalHistorySyncSchema.safeParse({
+        attempts: [{ ...valid, percentage: 99 }],
+      }).success,
+      false,
+    );
+    assert.equal(
+      personalHistorySyncSchema.safeParse({
+        attempts: [{ ...valid, playerName: "Admin" }],
+      }).success,
+      false,
+    );
+    assert.equal(
+      personalHistorySyncSchema.safeParse({
+        attempts: [{ ...valid, answers: [0] }],
+      }).success,
+      false,
     );
   });
 
