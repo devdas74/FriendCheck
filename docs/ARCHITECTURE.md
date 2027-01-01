@@ -90,3 +90,69 @@ To protect the 100k/day Workers Free request quota, `/` is intentionally exclude
 - `metadata.json` is retained solely for AI Studio workspace tooling; obsolete `firebase-applet-config.json` has been removed.
 - `devdas74.com` and `livestagix.devdas74.com` remain untouched.
 - `friendcheck.devdas74.com` CNAME is added manually only after Cloudflare Pages project association and explicit user approval.
+
+
+## 10. Accountless Creator Space — approved future architecture
+
+**Status:** Approved architectural direction; not yet implemented. The current runtime and schema remain the existing per-quiz creator-session model until Gemini completes the implementation on Development and it is independently reviewed.
+
+The full specification is in [ACCOUNTLESS_CREATOR_SPACE.md](ACCOUNTLESS_CREATOR_SPACE.md).
+
+### 10.1 Ownership model
+
+Introduce a Creator Space as the durable ownership boundary for creator-owned data. Keep these concepts separate:
+
+- Creator Space: durable ownership identity.
+- Device: one registered browser/device associated with one Space.
+- Device session: an independently revocable credential for that device.
+- Quiz ownership: an explicit relationship between a quiz and at most one Space.
+
+A Creator Space identifier is not an authentication credential. Device sessions must be opaque, cryptographically random, stored only as hashes/verifiers, and enforced server-side. The client must never choose a Space identity to authorize access.
+
+### 10.2 Additive D1 evolution
+
+Use a new numbered migration. Do not rewrite the initial migration or destructively replace existing tables.
+
+The logical schema needs to represent Creator Spaces, registered devices, independent device sessions, recovery-key verification, pending device-pairing challenges, Creator Space preferences, and quiz ownership. Gemini may choose exact table names and whether to extend existing structures or add normalized tables after inspecting the current schema.
+
+Preserve existing quiz recovery hashes, creator_sessions, quiz/participant records, and existing recovery behavior throughout migration. Legacy quizzes remain unclaimed until their owners explicitly prove ownership and attach them. Never infer ownership of multiple quizzes from a shared browser cookie.
+
+### 10.3 Pairing and recovery
+
+Device pairing uses a short-lived, one-time challenge stored durably in D1. An already-authenticated device displays the requesting device details and confirmation code and must explicitly approve. The new device receives its own session only after approval and successful challenge completion.
+
+Challenges must be resistant to guessing, replay, expiry, substitution, concurrent completion, and duplicate retries. Pairing credentials must not contain permanent sessions or recovery keys. A bounded polling strategy and manual short-code fallback should be supported.
+
+A separate high-entropy recovery key permits recovery if all devices are lost. Store only a verifier, show it once except during deliberate rotation, and invalidate the previous key after rotation. Recovery must not silently revoke other devices.
+
+### 10.4 Server-authoritative synchronization
+
+D1 is authoritative for creator-owned quizzes, questions, answer keys, settings, submissions, answers, scores, leaderboards, statistics, and Creator Space preferences.
+
+Every protected operation must authenticate the device session and verify that the requested resource belongs to its Creator Space. Keep public and participant APIs from exposing answer keys or creator-only data.
+
+Use a version/revision strategy where concurrent edits could lose data. Stale client state must not silently overwrite newer server state. Do not add paid realtime infrastructure or aggressive polling.
+
+Personal participant attempt history is not creator-owned participant data and must remain separate.
+
+### 10.5 Migration and compatibility
+
+- Keep per-quiz recovery codes working during transition.
+- Allow explicit per-quiz claiming after ownership proof.
+- Enforce one Creator Space owner per quiz.
+- Make claiming atomic and idempotent.
+- Do not automatically merge quizzes from a browser session.
+- Import browser-local data only after explicit user consent; validate server-side, deduplicate, preserve provenance, and avoid overwriting newer data.
+- Keep legacy authentication available until a separately documented deprecation decision is approved.
+
+### 10.6 Security and operations
+
+Extend the existing secure-cookie, same-origin, strict-validation, prepared-statement, hashed-token, rate-limit, Turnstile, and no-store patterns. Enforce revocation and ownership checks server-side on every protected request. Avoid invasive device fingerprinting and secret leakage through logs, URLs, referrers, analytics, or browser history.
+
+Keep the project within the existing Cloudflare Free architecture. Use D1 for durable coordination across Workers isolates; do not rely on in-memory pairing state. Expired challenge/session cleanup must be bounded and safe to repeat. Verify scheduled cleanup deployment separately rather than assuming it exists.
+
+### 10.7 Implementation and release boundary
+
+Gemini owns the major implementation and should follow the phase sequence and acceptance criteria in ACCOUNTLESS_CREATOR_SPACE.md. Routine engineering choices are delegated to Gemini when they preserve the approved invariants. Stop only for genuine product, security, data-integrity, Free-tier, or production-safety blockers.
+
+Development implementation and verification do not authorize production deployment, production D1 migrations, Cloudflare provisioning, billing activation, or DNS changes. Those remain separately gated by explicit user approval.
