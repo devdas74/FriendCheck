@@ -164,7 +164,10 @@ async function gzipTransform(
       : new DecompressionStream("gzip");
   const copy = new Uint8Array(input.byteLength);
   copy.set(input);
-  const reader = new Blob([copy.buffer]).stream().pipeThrough(transform).getReader();
+  const reader = new Blob([copy.buffer])
+    .stream()
+    .pipeThrough(transform)
+    .getReader();
   const chunks: Uint8Array[] = [];
   let total = 0;
   while (true) {
