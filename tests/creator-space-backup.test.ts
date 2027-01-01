@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { validateCreatorSpaceBackupSnapshot } from "../src/shared/creatorSpaceBackupSnapshot.ts";
 import {
   decryptCreatorSpaceBackup,
   encryptCreatorSpaceBackup,
@@ -98,4 +99,54 @@ test("backup recovery code generation produces a valid independent code", () => 
   assert.match(code, /^FCB-[A-HJ-NP-Z2-9]{5}(?:-[A-HJ-NP-Z2-9]{5}){5}$/);
   assert.equal(code.replace(/-/g, "").length, 33);
   assert.notEqual(code, backupRecoveryCode);
+});
+
+
+test("backup snapshot schema accepts the complete versioned data shape", () => {
+  const snapshot = {
+    schemaVersion: 1,
+    createdAt: "2027-01-01T12:00:00.000Z",
+    sourceSpaceId: "space-1",
+    preferences: {
+      defaultCreatorName: null,
+      locale: "en",
+      defaultIsPublic: false,
+      syncPersonalHistory: false,
+    },
+    localData: {
+      quizzes: [],
+      attempts: [],
+      playerName: "",
+    },
+    creatorSpaceData: {
+      quizzes: [],
+      personalAttempts: [],
+    },
+  };
+  assert.deepEqual(validateCreatorSpaceBackupSnapshot(snapshot), snapshot);
+});
+
+test("backup snapshot schema rejects unknown fields and malformed data", () => {
+  const snapshot = {
+    schemaVersion: 1,
+    createdAt: "2027-01-01T12:00:00.000Z",
+    sourceSpaceId: "space-1",
+    preferences: {
+      defaultCreatorName: null,
+      locale: "en",
+      defaultIsPublic: false,
+      syncPersonalHistory: false,
+    },
+    localData: { quizzes: [], attempts: [], playerName: "" },
+    creatorSpaceData: { quizzes: [], personalAttempts: [] },
+    deviceSessionToken: "must-not-be-backed-up",
+  };
+  assert.throws(() => validateCreatorSpaceBackupSnapshot(snapshot));
+  assert.throws(() =>
+    validateCreatorSpaceBackupSnapshot({
+      ...snapshot,
+      deviceSessionToken: undefined,
+      preferences: { ...snapshot.preferences, locale: "xx" },
+    }),
+  );
 });
