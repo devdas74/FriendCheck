@@ -176,7 +176,21 @@ test("creator and participant journeys work on desktop and mobile", async ({
   await expect(
     page.getByRole("button", { name: "Create a Quiz" }),
   ).toBeVisible();
+
+  await page.getByRole("button", { name: "Help & Support" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Help & Support" }),
+  ).toBeVisible();
+  await expect(page.getByLabel("Category")).toBeVisible();
+  await expect(page.getByLabel("What happened?")).toBeVisible();
+  await expect(page.getByLabel(/Email address/)).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Submit report" }),
+  ).toBeVisible();
   await assertNoHorizontalOverflow();
+  await page.getByRole("button", { name: "FriendCheck" }).click();
+  await expect(page.getByRole("button", { name: "Open Quiz" })).toBeVisible();
+
   await page.getByRole("button", { name: "Create a Quiz" }).click();
 
   const quizTitle = `UI Audit ${Date.now()}`;
