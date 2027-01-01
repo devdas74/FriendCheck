@@ -93,7 +93,7 @@ To protect the 100k/day Workers Free request quota, `/` is intentionally exclude
 
 ## 10. Accountless Creator Space — implemented Development baseline and remaining architecture
 
-**Status:** Initial implementation is committed on Development (`0e21b50`). It has not been migrated to production. The initial implementation is present in source, but corrective findings remain open.
+**Status:** Creator Space foundation and corrective Phases 0–5 are implemented on Development. Phase 1 passed Backend Verification on `952383e`; Phases 2–5 are awaiting verification on the current head. No Creator Space production migration or rollout has occurred.
 
 The full specification is in [ACCOUNTLESS_CREATOR_SPACE.md](ACCOUNTLESS_CREATOR_SPACE.md).
 
@@ -132,7 +132,7 @@ Every protected operation must authenticate the device session and verify that t
 
 Use a version/revision strategy where concurrent edits could lose data. Stale client state must not silently overwrite newer server state. Do not add paid realtime infrastructure or aggressive polling.
 
-Personal participant attempt history is not creator-owned participant data and must remain separate.
+Personal participant attempt history is not creator-owned participant data and must remain separate. It is synchronized only when the owner explicitly enables the Space-wide opt-in preference (default OFF); existing browser history requires preview and explicit import.
 
 ### 10.5 Migration and compatibility
 
@@ -158,24 +158,25 @@ Development implementation and verification do not authorize production deployme
 
 ### 10.8 Implemented baseline (additive migration `0002_creator_spaces.sql`)
 
-- **Schema & triggers (`migrations/0002_creator_spaces.sql`)**: adds `creator_spaces`, `creator_devices`, `creator_device_sessions`, `creator_space_recovery` (`key_lookup_hash` SHA-256 index + salted PBKDF2-HMAC-SHA256 `verifier_hash`), `device_pairings` (short-lived 2-minute hashed challenges with transition triggers), `quiz_space_ownership` (`quiz_id` PK + `quiz_space_ownership_immutable_space` trigger raising `QUIZ_ALREADY_OWNED`), `creator_local_imports`, and additive `quizzes.revision INTEGER NOT NULL DEFAULT 1`.
-- **Sessions & recovery (`src/worker/crypto.ts`, `src/worker/creatorSpaceService.ts`)**: `fc_space_session` cookie (`HttpOnly`, `Secure` on HTTPS, `SameSite=Lax`, `Path=/api`, 30-day TTL, SHA-256 token hash in D1). Recovery key format `FCS-<id:8>-<secret:28>` (~138.7 bits secret entropy, 100k-iteration PBKDF2 verifier, 5-failure/15-min lockout, generic `401` on invalid/rotated keys, rotation atomically invalidates prior key, recovery adds a new device without revoking existing active devices).
-- **Pairing & QR (`src/components/QrCodeSvg.tsx`)**: offline client-side PNG data URI rendering via `qrcode` (strict `Permissions-Policy: camera=()` preserved, zero external API calls, zero raw SVG HTML injection). Payload format `fc-pair-v1:<code>:<pairingSecret>` contains no URL, session cookie, or recovery key.
-- **Endpoints (`functions/api/creator-space/**`)**: 17 Pages Functions covering Space status/create, preferences with `expectedRevision`, device list/rename/revoke/revoke-others/revoke-all, pairing start/status/inspect/decide/complete, recovery rotate/recover, Space quizzes, explicit single-quiz legacy claim, and idempotent local import (rejecting `participant_attempt` and unverified `legacy_quiz_claim_ref`).
+- **Schema & triggers (`migrations/0002`–`0004`)**: `0002` adds Creator Space/device/session/recovery/pairing/ownership/import tables and additive `quizzes.revision`; `0003` adds pairing approval/completion/revocation integrity triggers; `0004` adds `sync_personal_history` (default 0) and a separate `creator_personal_attempts` table with a stable auto-increment sequence for bounded cursor pagination. No legacy tables are rewritten.
+- **Sessions & recovery (`src/worker/crypto.ts`, `src/worker/creatorSpaceService.ts`, `functions/_middleware.ts`)**: `fc_space_session` cookie (`HttpOnly`, `Secure` on HTTPS, `SameSite=Lax`, `Path=/api`, 30-day inactivity TTL, SHA-256 token hash in D1). Authenticated API activity rolls expiry forward at most once per five minutes; middleware refreshes the cookie only while the session, device and Space remain active. Device status/counts are derived from valid sessions. Recovery key format `FCS-<id:8>-<secret:28>` (~138.7 bits secret entropy, 100k-iteration PBKDF2 verifier, 5-failure/15-min lockout, generic `401` on invalid/rotated keys, rotation atomically invalidates prior key, recovery adds a new device without revoking existing active devices).
+- **Pairing & QR (`src/components/QrCodeSvg.tsx`, `src/components/QrScanner.tsx`)**: offline QR generation plus user-initiated native `BarcodeDetector` camera scanning. `Permissions-Policy: camera=(self)` permits only same-origin camera access; no frames are uploaded. Manual entry remains the fallback. Scanning only fills the pairing payload; inspect and explicit approval remain mandatory. Payload format `fc-pair-v1:<code>:<pairingSecret>` contains no URL, session cookie, or recovery key.
+- **Endpoints (`functions/api/creator-space/**`)**: the Creator Space API now includes personal-history GET/POST endpoints. Personal records are server-validated, deduplicated by Space/source attempt ID, limited to 50 writes per request, and read in 100-row sequence-cursor pages. They never enter official participant submission or leaderboard tables.
 - **Concurrency & cleanup**: quiz metadata/question edits and Space preference edits check `expectedRevision` and return `409 REVISION_CONFLICT` with authoritative server state (`serverQuiz` / `serverState`). `src/worker/cleanup.ts` runs bounded deletes for `quizzes`, `rate_limits`, `device_pairings`, and `creator_device_sessions`.
 - **Rollback / forward repair**: `0002_creator_spaces.sql` is strictly additive and leaves `0001_initial.sql` tables, legacy `FC-*` recovery codes, and `creator_sessions` intact. Because SQLite cannot trivially drop a `CHECK`-constrained column in place without table rebuilds, rollback in production should disable the new routes/UI via forward-fix rather than dropping tables; never execute `0002_creator_spaces.sql` against production D1 without a verified encrypted backup and explicit user approval.
 
-### 10.9 Open corrective findings (2027-01-01)
+### 10.9 Corrective implementation status (2027-01-01)
 
-The initial source implementation is committed, but the following independent-review findings are not yet fixed:
+- **Pairing integrity (Phase 1):** implemented in migration `0003`; revocation expires outstanding approvals and active approver/Space checks guard approval and completion.
+- **Session lifecycle (Phase 2):** rolling 30-day inactivity expiry, five-minute D1 write throttle, valid-session-derived status/counts, and revocation-safe cookie refresh are implemented.
+- **Camera scanner (Phase 3):** native browser QR scanning, same-origin camera permission, 5-scan/second detection cap, stream cleanup, explicit approval, and manual fallback are implemented. Real Android Chrome testing remains outstanding.
+- **Personal history (Phase 4):** separate table/API, default-OFF opt-in, explicit local-history preview/import, batch writes, idempotency, stable sequence cursor pagination, and retry outbox are implemented. Existing personal data never affects official quiz results.
+- **Saved display name (Phase 4):** server preference hydration and cross-device updates are implemented; generated guest names are not promoted to the shared preference.
+- **Import integrity (Phase 5):** local preference imports use an atomic unique ledger plus revision-guarded update, consistent nickname validation, and stale/concurrent-write protection.
+- **Legacy boundary:** separate legacy per-quiz credentials remain compatible and are not revoked by Creator Space device revocation. This is intentional pending a separate product decision.
 
-- **Pairing/revocation integrity:** approved, unconsumed pairings can outlive revocation of the approving device. Approval and completion need atomic active-approver checks and revocation-triggered invalidation.
-- **Session lifecycle:** current 30-day expiry is fixed, not rolling; device status and active counts need to reflect valid sessions, not only device-row status.
-- **QR camera scanning:** the UI generates QR codes but has no camera scanner. Camera access is currently disabled by the permissions policy. Add explicit user-initiated scanning with manual fallback and preserve explicit approval.
-- **Personal history:** local participant attempts are not yet synchronized; current import rejects this category. Add a separate, opt-in (default OFF) personal-data domain, explicit preview/import, validation, deduplication, pagination, and retry-safe synchronization.
-- **Display name:** ensure the server preference is hydrated as the participant default on every linked device.
-- **Import race safety:** ensure the import ledger and preference changes are atomic/idempotent, validate names consistently, and prevent stale local values from overwriting newer server values.
-- **Legacy credential boundary:** revoking a Creator Space device does not revoke independent legacy per-quiz credentials. Preserve compatibility for now and disclose the boundary; do not silently alter legacy behavior.
-- **Dependency reproducibility:** verify the committed dependency tree with `bun install --frozen-lockfile`.
+### 10.10 Verification and production boundary
 
-These are Development implementation requirements, not production changes. No migration or deployment is authorized by this documentation.
+Backend Verification run [#53087208767](https://github.com/devdas74/FriendCheck/actions/runs/53087208767) passed on commit `952383e`, verifying Phase 1. The subsequent Phase 2–5 changes are on Development head `f38654d` and have not yet passed the workflow on that exact tree. The run on `952383e` must not be treated as verification of later code.
+
+The exact current-head workflow, real Android Chrome scan, and final source/diff review remain pending. Migrations `0003` and `0004` are Development-only source until separately approved and applied to production. Do not deploy or migrate production as part of verification.
