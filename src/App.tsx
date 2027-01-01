@@ -179,24 +179,18 @@ export function App() {
   }, [creatorSpace]);
 
   useEffect(() => {
+    if (!creatorSpace) return;
     const newAttempts = attempts.filter(
       (attempt) => !knownAttemptIdsRef.current.has(attempt.id),
     );
     for (const attempt of newAttempts) {
       knownAttemptIdsRef.current.add(attempt.id);
     }
-    if (
-      newAttempts.length > 0 &&
-      creatorSpace?.preferences.syncPersonalHistory
-    ) {
+    if (newAttempts.length > 0 && creatorSpace.preferences.syncPersonalHistory) {
       enqueuePersonalAttempts(newAttempts);
       void syncPersonalHistory();
     }
-  }, [
-    attempts,
-    creatorSpace?.preferences.syncPersonalHistory,
-    syncPersonalHistory,
-  ]);
+  }, [attempts, creatorSpace, syncPersonalHistory]);
 
   useEffect(() => {
     if (!creatorSpace?.preferences.syncPersonalHistory) return;
