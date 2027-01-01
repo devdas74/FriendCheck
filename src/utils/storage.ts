@@ -41,11 +41,13 @@ export function loadAttempts(): QuizAttempt[] {
   }
 }
 
-export function saveAttempts(attempts: QuizAttempt[]): void {
+export function saveAttempts(attempts: QuizAttempt[]): boolean {
   try {
     localStorage.setItem(ATTEMPTS_KEY, JSON.stringify(attempts));
+    return true;
   } catch {
-    // Ignore storage quota errors gracefully
+    // Preserve the server cursor until local history can be stored safely.
+    return false;
   }
 }
 
