@@ -162,7 +162,7 @@ async function requestJsonWithRateLimitRetry<T>(
         throw error;
       }
       await new Promise((resolve) =>
-        window.setTimeout(
+        setTimeout(
           resolve,
           Math.max(1, error.retryAfterSeconds!) * 1000,
         ),
