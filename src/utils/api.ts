@@ -139,13 +139,7 @@ async function requestJson<T>(url: string, init: RequestInit = {}): Promise<T> {
       retryAfterHeader && /^\d+$/.test(retryAfterHeader)
         ? Number(retryAfterHeader)
         : undefined;
-    throw new ApiError(
-      response.status,
-      message,
-      code,
-      data,
-      retryAfterSeconds,
-    );
+    throw new ApiError(response.status, message, code, data, retryAfterSeconds);
   }
   return data as T;
 }
@@ -168,7 +162,10 @@ async function requestJsonWithRateLimitRetry<T>(
         throw error;
       }
       await new Promise((resolve) =>
-        window.setTimeout(resolve, Math.max(1, error.retryAfterSeconds!) * 1000),
+        window.setTimeout(
+          resolve,
+          Math.max(1, error.retryAfterSeconds!) * 1000,
+        ),
       );
     }
   }
