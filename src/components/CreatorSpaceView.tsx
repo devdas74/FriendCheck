@@ -39,6 +39,7 @@ import {
   apiCreateCreatorSpace,
   apiDecideDevicePairing,
   apiImportLocalData,
+  apiGetCreatorSpace,
   apiInspectDevicePairing,
   apiListSpaceDevices,
   apiListSpaceQuizzes,
@@ -227,6 +228,9 @@ export function CreatorSpaceView({
     null,
   );
   const [backupRecoveryCodeSaved, setBackupRecoveryCodeSaved] = useState(false);
+  const [pendingBackupUpload, setPendingBackupUpload] = useState<{
+    encrypted: Awaited<ReturnType<typeof encryptCreatorSpaceBackup>>;
+  } | null>(null);
   const [restoreCode, setRestoreCode] = useState("");
   const [pendingRestoreSnapshot, setPendingRestoreSnapshot] =
     useState<CreatorSpaceBackupSnapshot | null>(null);
@@ -734,19 +738,48 @@ export function CreatorSpaceView({
   };
 
   const handleBackupNow = async () => {
-    if (!space) return;
+    if (!space || pendingBackupUpload || backupRecoveryCode) return;
     setBackupBusy(true);
     setBackupError(null);
     setRestoreProgress("Preparing encrypted backup...");
     try {
-      const token = await requestGoogleDriveAccessToken();
       const snapshot = await createCreatorSpaceBackupSnapshot();
       const recoveryCode = generateBackupRecoveryCode();
       const encrypted = await encryptCreatorSpaceBackup(snapshot, recoveryCode);
-      const saved = await uploadCreatorSpaceBackupToDrive(token, encrypted);
+      setPendingBackupUpload({ encrypted });
+      setBackupRecoveryCode(recoveryCode);
+      setBackupRecoveryCodeSaved(false);
+      setRestoreProgress(null);
+      setBackupError(null);
+    } catch (error) {
+      setBackupError(
+        error instanceof Error
+          ? error.message
+          : "Could not prepare the Google Drive backup.",
+      );
+      setRestoreProgress(null);
+    } finally {
+      setBackupBusy(false);
+    }
+  };
+
+  const handleSaveAndUploadBackup = async () => {
+    if (!pendingBackupUpload || !backupRecoveryCode) return;
+    setBackupRecoveryCodeSaved(true);
+    setBackupBusy(true);
+    setBackupError(null);
+    setRestoreProgress("Connecting to Google Drive...");
+    try {
+      const token = await requestGoogleDriveAccessToken();
+      setRestoreProgress("Uploading encrypted backup...");
+      const saved = await uploadCreatorSpaceBackupToDrive(
+        token,
+        pendingBackupUpload.encrypted,
+      );
       setLastBackupAt(saved.modifiedTime);
       saveLastBackupAt(saved.modifiedTime);
-      setBackupRecoveryCode(recoveryCode);
+      setPendingBackupUpload(null);
+      setBackupRecoveryCode(null);
       setBackupRecoveryCodeSaved(false);
       setRestoreProgress(null);
       onToast("Encrypted FriendCheck backup saved to Google Drive.");
@@ -754,12 +787,20 @@ export function CreatorSpaceView({
       setBackupError(
         error instanceof Error
           ? error.message
-          : "Could not create the Google Drive backup.",
+          : "Could not upload the Google Drive backup. Your existing Drive backup was not intentionally replaced unless the upload completed.",
       );
       setRestoreProgress(null);
     } finally {
       setBackupBusy(false);
     }
+  };
+
+  const handleDiscardPendingBackup = () => {
+    setPendingBackupUpload(null);
+    setBackupRecoveryCode(null);
+    setBackupRecoveryCodeSaved(false);
+    setBackupError(null);
+    setRestoreProgress(null);
   };
 
   const runRestoreSnapshot = async (
@@ -2275,12 +2316,12 @@ export function CreatorSpaceView({
 
             <button
               type="button"
-              disabled={!googleDriveConfigured || backupBusy}
+              disabled={!googleDriveConfigured || backupBusy || Boolean(pendingBackupUpload)}
               onClick={() => void handleBackupNow()}
               className="cursor-pointer rounded-lg bg-[var(--color-cobalt)] px-5 py-2.5 text-sm font-semibold text-[var(--color-on-cobalt)] hover:bg-[var(--color-cobalt-hover)] disabled:cursor-not-allowed disabled:opacity-50"
             >
               {backupBusy && !restoreProgress?.startsWith("Restoring")
-                ? "Backing up..."
+                ? "Preparing backup..."
                 : "Back up now"}
             </button>
 
@@ -2334,11 +2375,12 @@ export function CreatorSpaceView({
             {backupRecoveryCode && (
               <div className="space-y-3 rounded-lg border border-[var(--color-emerald-ink)]/30 bg-[var(--color-paper)] p-4">
                 <p className="text-sm font-semibold text-[var(--color-ink)]">
-                  Save your backup recovery code
+                  Save your backup recovery code before uploading
                 </p>
                 <p className="text-xs text-[var(--color-muted)]">
-                  This code is shown only once and is not stored in Google Drive
-                  or FriendCheck. Keep it separately from the backup file.
+                  The existing Drive backup will not be replaced until you confirm
+                  that you saved this code. Keep it separately from Google Drive.
+                  If upload fails, this same code remains available for retry.
                 </p>
                 <code className="block break-all rounded-md bg-[var(--color-surface)] p-3 text-center font-mono text-sm font-bold tracking-wide text-[var(--color-ink)]">
                   {backupRecoveryCode}
@@ -2351,23 +2393,26 @@ export function CreatorSpaceView({
                   >
                     Copy recovery code
                   </button>
-                  {!backupRecoveryCodeSaved ? (
-                    <button
-                      type="button"
-                      onClick={() => setBackupRecoveryCodeSaved(true)}
-                      className="cursor-pointer rounded-lg bg-[var(--color-cobalt)] px-3 py-2 text-xs font-semibold text-[var(--color-on-cobalt)]"
-                    >
-                      I saved this code
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => setBackupRecoveryCode(null)}
-                      className="cursor-pointer rounded-lg bg-[var(--color-cobalt)] px-3 py-2 text-xs font-semibold text-[var(--color-on-cobalt)]"
-                    >
-                      Continue
-                    </button>
-                  )}
+                  <button
+                    type="button"
+                    disabled={backupBusy || !pendingBackupUpload}
+                    onClick={() => void handleSaveAndUploadBackup()}
+                    className="cursor-pointer rounded-lg bg-[var(--color-cobalt)] px-3 py-2 text-xs font-semibold text-[var(--color-on-cobalt)] disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    {backupBusy
+                      ? "Uploading..."
+                      : backupRecoveryCodeSaved
+                        ? "Retry upload"
+                        : "I saved this code — upload backup"}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={backupBusy}
+                    onClick={handleDiscardPendingBackup}
+                    className="cursor-pointer rounded-lg border border-[var(--color-hairline)] px-3 py-2 text-xs font-semibold text-[var(--color-ink)] disabled:opacity-50"
+                  >
+                    Discard pending backup
+                  </button>
                 </div>
               </div>
             )}
