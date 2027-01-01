@@ -414,10 +414,36 @@ describe("Accountless Creator Space D1 runtime & security verification", () => {
     assert.equal(firstPage.res.status, 200);
     assert.equal(firstPage.json["attempts"].length, 100);
     assert.equal(firstPage.json["hasMore"], true);
+    const snapshotCursor = firstPage.json["snapshotCursor"] as number;
+
+    const concurrentUpload = await call(
+      personalHistoryPost,
+      "/api/creator-space/personal-history",
+      {
+        method: "POST",
+        body: JSON.stringify({
+          attempts: [{
+            id: "cursor-attempt-after-snapshot",
+            quizId: "cursor-quiz",
+            quizTitle: "Cursor pagination",
+            playerName: "Maya",
+            score: 1,
+            totalQuestions: 1,
+            percentage: 100,
+            durationSeconds: 3,
+            answers: [0],
+            completedAt: new Date().toISOString(),
+          }],
+        }),
+      },
+      {},
+      owner,
+    );
+    assert.equal(concurrentUpload.res.status, 200);
 
     const secondPage = await call(
       personalHistoryGet,
-      `/api/creator-space/personal-history?after=${firstPage.json["nextCursor"]}`,
+      `/api/creator-space/personal-history?after=${firstPage.json["nextCursor"]}&through=${snapshotCursor}`,
       {},
       {},
       owner,
