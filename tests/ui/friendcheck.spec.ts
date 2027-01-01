@@ -357,6 +357,23 @@ test("creator and participant journeys work on desktop and mobile", async ({
   await copyShareLink.click();
   const toast = page.getByRole("status");
   await expect(toast).toBeVisible();
+  if ((page.viewportSize()?.width ?? 0) < 640) {
+    await expect(toast).toHaveCSS("bottom", "auto");
+    const toastBox = await toast.boundingBox();
+    const accuracyBox = await page
+      .getByText("Average accuracy", { exact: true })
+      .boundingBox();
+    expect(toastBox).not.toBeNull();
+    expect(accuracyBox).not.toBeNull();
+    if (toastBox && accuracyBox) {
+      const overlaps =
+        toastBox.x < accuracyBox.x + accuracyBox.width &&
+        toastBox.x + toastBox.width > accuracyBox.x &&
+        toastBox.y < accuracyBox.y + accuracyBox.height &&
+        toastBox.y + toastBox.height > accuracyBox.y;
+      expect(overlaps, "mobile toast must not cover Average accuracy").toBe(false);
+    }
+  }
   await expect(toast).toHaveCSS("background-color", "rgb(237, 241, 247)");
   await expect(toast).toHaveCSS("color", "rgb(16, 19, 24)");
   // Keep transient notifications out of the saved visual checkpoint.
