@@ -712,7 +712,17 @@ describe("Pages Functions + SQLite migration runtime verification", () => {
       429,
     );
 
-    // Restore flow: clear lockout for pubSlug, delete, restore privately & closed
+    // Restore flow: a stale editor must not undo the restored-private state.
+    const beforeDeleteDashboard = await call(
+      dashboardGet,
+      `/api/quizzes/${pubSlug}/dashboard`,
+      {},
+      { slug: pubSlug },
+      creatorJar,
+    );
+    assert.equal(beforeDeleteDashboard.res.status, 200);
+    const staleRevision = Number(beforeDeleteDashboard.json["quiz"].revision);
+
     assert.equal(
       (
         await call(
@@ -748,6 +758,38 @@ describe("Pages Functions + SQLite migration runtime verification", () => {
     );
     assert.equal(pubDash.json["quiz"].isPublic, false);
     assert.equal(pubDash.json["quiz"].isClosed, true);
+    const restoredRevision = Number(pubDash.json["quiz"].revision);
+    assert.equal(
+      restoredRevision,
+      staleRevision + 2,
+      "delete and restore must each invalidate stale quiz editors",
+    );
+
+    const staleEditorUpdate = await call(
+      updateQuizPatch,
+      `/api/quizzes/${pubSlug}`,
+      {
+        method: "PATCH",
+        body: JSON.stringify({
+          isPublic: true,
+          expectedRevision: staleRevision,
+        }),
+      },
+      { slug: pubSlug },
+      creatorJar,
+    );
+    assert.equal(staleEditorUpdate.res.status, 409);
+    assert.equal(staleEditorUpdate.json["code"], "REVISION_CONFLICT");
+
+    const stillPrivate = await call(
+      dashboardGet,
+      `/api/quizzes/${pubSlug}/dashboard`,
+      {},
+      { slug: pubSlug },
+      creatorJar,
+    );
+    assert.equal(stillPrivate.json["quiz"].isPublic, false);
+    assert.equal(stillPrivate.json["quiz"].isClosed, true);
 
     // Backdate deleted_at 31 days -> restore returns 404, purge removes parent & all child rows
     sqlite
