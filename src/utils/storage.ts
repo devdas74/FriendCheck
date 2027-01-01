@@ -5,6 +5,7 @@ const ATTEMPTS_KEY = "friendcheck_attempts_v1";
 const PLAYER_NAME_KEY = "friendcheck_player_name_v1";
 const PERSONAL_ATTEMPT_OUTBOX_KEY = "friendcheck_personal_attempt_outbox_v1";
 const SPACE_DISPLAY_NAME_SYNC_KEY = "friendcheck_space_display_name_sync_v1";
+const PERSONAL_HISTORY_CURSOR_KEY = "friendcheck_personal_history_cursor_v1";
 
 export interface SpaceDisplayNameSyncState {
   spaceId: string;
