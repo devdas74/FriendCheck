@@ -90,3 +90,43 @@ The existing accountless premium direction remains device-limited fixed-duration
 4. Add Creator Space settings UI, manual backup, restore preview, and best-effort automatic cadence.
 5. Add privacy disclosure, operational setup instructions, and exact-head backend/UI verification.
 6. Configure the Google Cloud OAuth client and Cloudflare secrets with the user; test using a non-production Creator Space before any production rollout.
+
+
+## 2027-01-01 — Approved architecture revision (supersedes conflicting earlier details above)
+
+The user approved the following final architecture after source/API investigation. Where earlier sections conflict, this revision is authoritative.
+
+### Browser-direct Drive and data boundary
+- Google Identity Services browser token model; browser calls Google Drive API directly. No OAuth authorization-code backend, refresh-token storage, backup service, or backup-specific database.
+- Use only the visible app-created FriendCheck Backups folder and `drive.file` scope. Tokens are short-lived; renewal requires a user gesture. Do not promise scheduled/background execution while the browser is closed.
+- Browser gathers local user data and Creator Space data, encrypts locally, and uploads one portable encrypted file. Restore downloads and decrypts locally.
+- Include local quizzes, completed local attempts and saved player name; Creator Space preferences; active owned quizzes/questions/answer keys; official participant submissions and answers; and already-synchronized personal participant history even if future sync is OFF. Never change the sync preference during backup.
+- Exclude outbox/cursors, device sessions, pairing secrets, recovery verifiers, OAuth tokens, rate-limit/support data and entitlements. Soft-deleted quizzes remain excluded.
+
+### Independent backup recovery code
+- Use a separate high-entropy backup recovery code/key, independent of the Creator Space recovery key and its rotation. Generate locally; show it once and make the user save it. Never store it beside the ciphertext or send it to Drive/FriendCheck.
+- Use a versioned KDF suitable for a generated high-entropy code and AES-256-GCM. Include salt, nonce, KDF parameters and authenticated format metadata in the envelope. Add a clear key-verification/check step before treating a backup as successful.
+- The existing encryption helper currently derives from the Creator Space recovery key; it is provisional and must be replaced before the feature is considered complete. Existing test fixture contains an invalid alphabet character and must be corrected.
+
+### Restore contract and conflict semantics
+- Add one authenticated, bounded restore capability inside the existing Creator Space API. This is not a separate backup backend. The API receives already-decrypted, validated data only; Google Drive and encryption remain browser-side.
+- Export previously synchronized personal history even if sync is OFF through a read-only owner-authenticated path. Keep the existing sync POST gate unchanged.
+- Preflight the entire backup and all IDs/slugs/ownership conflicts before writes. Never overwrite records owned by another Space or silently partially restore.
+- Same-Space restore preserves original IDs/share links when safe. Restore into a different/new Space clones content with new IDs/slugs; old links remain tied to old records and must be reshared.
+- Use resumable, idempotent, bounded operations. Incomplete records remain hidden/private/closed until finalization. Report progress and recover cleanly from interruption. Do not claim a global multi-request transaction; make each bounded chunk atomic and retry-safe.
+- Official submissions restored into a new Space need new server-side play-session/participant-token hashes because the export intentionally does not contain browser identity hashes. This preserves visible history but not the old browser-level duplicate-prevention identity. Disclose this limitation.
+- Do not raise the global 32 KiB JSON body limit. Use bounded chunk requests and validate all fields server-side.
+
+### User experience
+- Simple actions: Back up now; Restore backup; last successful backup status.
+- Restore preview explains destination Space, conflicts, whether links will change, and any history/identity limitations before confirmation.
+- Best-effort automatic backup while FriendCheck is open may be considered after manual backup is reliable; it is not a prerequisite for the first usable version.
+- Google OAuth client ID/origin/consent setup is external configuration. No client secret in source control.
+
+### Implementation sequence
+1. Replace the provisional encryption helper with the independent recovery-code envelope and tests.
+2. Define and validate a versioned complete snapshot schema; implement local and Creator Space export, including history export when sync is OFF.
+3. Implement preflight and resumable authenticated restore API, with additive migration only where required.
+4. Implement GIS token lifecycle and direct Drive file create/update/download.
+5. Add backup/restore UI and privacy disclosures.
+6. Run focused tests, then approved existing Backend/UI workflows on exact Development SHA. No Stable, production migration, deployment or external Google configuration without separate approval.
