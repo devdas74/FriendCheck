@@ -345,7 +345,8 @@ export function SupportView() {
                       {CATEGORIES.find(
                         ([value]) => value === report.category,
                       )?.[1] ?? report.category}{" "}
-                      · Ref {report.id.replace(/-/g, "").slice(0, 12).toUpperCase()}
+                      · Ref{" "}
+                      {report.id.replace(/-/g, "").slice(0, 12).toUpperCase()}
                     </span>
                     <span className="text-xs text-[var(--color-muted)]">
                       {new Date(report.createdAt).toLocaleString()}
