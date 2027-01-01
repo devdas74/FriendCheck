@@ -267,7 +267,6 @@ The complete architecture, security requirements, migration plan, implementation
 
 The current application has no self-service action to close/delete a Creator Space or erase already-synchronized personal attempt history. Turning history synchronization OFF only stops future transfers. Before implementing deletion, define whether owned quizzes and their official participant submissions are retained, transferred, or deleted; what happens to legacy per-quiz recovery credentials; how other linked devices are revoked; and how personal-history records are erased. Until the user approves these semantics, do not add a destructive deletion endpoint or imply that disabling synchronization erases existing data.
 
-
 ## 14. Internal support administration
 
 - The public Help & Support experience remains the user-facing report submission surface.
