@@ -985,7 +985,8 @@ export async function authenticateCreatorWithRecoveryCode(
       `UPDATE quizzes
        SET recovery_failed_attempts = 0,
            recovery_locked_until = NULL,
-           updated_at = ?2
+           updated_at = ?2,
+           revision = revision + 1
        WHERE id = ?1
          AND deleted_at IS NULL
          AND (recovery_locked_until IS NULL OR recovery_locked_until <= ?2)
@@ -1676,7 +1677,11 @@ export async function softDeleteQuizAsCreator(
     db
       .prepare(
         `UPDATE quizzes
-         SET deleted_at = ?2, is_public = 0, is_closed = 1, updated_at = ?2
+         SET deleted_at = ?2,
+             is_public = 0,
+             is_closed = 1,
+             updated_at = ?2,
+             revision = revision + 1
          WHERE id = ?1 AND deleted_at IS NULL`,
       )
       .bind(session.quizId, nowMs),
