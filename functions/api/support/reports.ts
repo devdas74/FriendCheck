@@ -56,7 +56,10 @@ export const onRequestPost: PagesFunction<Env> = async (
       .run();
 
     return jsonResponse(
-      { submitted: true, reference: id.replace(/-/g, "").slice(0, 12).toUpperCase() },
+      {
+        submitted: true,
+        reference: id.replace(/-/g, "").slice(0, 12).toUpperCase(),
+      },
       201,
     );
   } catch (error) {
