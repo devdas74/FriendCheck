@@ -1732,6 +1732,7 @@ export function CreatorSpaceView({
                   {localSnapshot.localAttempts.slice(0, 3).map((attempt) => (
                     <li key={attempt.id}>
                       {attempt.quizTitle} · {attempt.playerName} ·{" "}
+                      {attempt.score}/{attempt.totalQuestions} ·{" "}
                       {formatRelativeDate(attempt.completedAt)}
                     </li>
                   ))}
@@ -1901,7 +1902,9 @@ export function CreatorSpaceView({
                   Off by default. This applies to every linked device, so enable
                   it only if those browsers are used by you. New attempts sync
                   automatically; existing browser history is uploaded only after
-                  you preview and explicitly import it.
+                  you preview and explicitly import it. Turning sync off pauses
+                  future transfers but does not delete history already stored in
+                  your Creator Space.
                 </span>
               </span>
             </label>
