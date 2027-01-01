@@ -69,6 +69,7 @@ npm run dev
 - Recent code corrections cover quiz revision invalidation on delete/restore, revision-guarded dashboard toggles, Creator Space default quiz language wiring, support report reference formatting, and the privacy disclosure.
 - These changes have not yet passed the manual Backend Verification and UI Verification workflows on the exact current source. Auto Format is not a substitute for either test suite.
 - No production migration or deployment of these changes has been performed. Production backup storage remains unresolved; the GitHub Artifact backup workflow has been removed; no replacement destination is approved.
+- GitHub Actions workflows do not upload artifacts. Playwright screenshots and HTML reports remain on the ephemeral runner only and are discarded when the job ends.
 
 ## Documentation
 

@@ -237,3 +237,6 @@ Auto Format run [#53106618805](https://github.com/devdas74/FriendCheck/actions/r
 The assistant attempted a local checkout to execute tests, but the execution environment could not resolve `github.com`; therefore no local TypeScript, build, backend test, or Playwright command was run in this pass. **Backend Verification and UI Verification must be manually triggered on the exact final Development head after this documentation update.** No production D1 access, migration, deployment, backup export, Cloudflare provisioning, billing, DNS or nameserver changes were made.
 
 The GitHub Artifact backup workflow has been removed. Production migration remains blocked until an external backup path is agreed and verified.
+
+
+The UI Verification workflow no longer uploads screenshots or the Playwright HTML report as GitHub Actions artifacts. Test output remains in the job log; local screenshots/reports exist only on the ephemeral runner and are discarded after the job. The production backup artifact workflow has been removed. There are no active `actions/upload-artifact` steps in the current workflow tree.
