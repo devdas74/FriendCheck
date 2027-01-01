@@ -13,7 +13,7 @@ on:
           - deploy-production
         default: validate
       confirm_deploy:
-        description: 'Type DEPLOY_PREVIEW or DEPLOY_PRODUCTION to match the selected operation'
+        description: 'Type DEPLOY_PREVIEW or DEPLOY_PRODUCTION_AFTER_MIGRATIONS to match the selected operation'
         required: false
         type: string
 
@@ -57,7 +57,7 @@ jobs:
           set -euo pipefail
           expected="DEPLOY_PREVIEW"
           if [ "$OPERATION" = "deploy-production" ]; then
-            expected="DEPLOY_PRODUCTION"
+            expected="DEPLOY_PRODUCTION_AFTER_MIGRATIONS"
           fi
           if [ "$CONFIRM_DEPLOY" != "$expected" ]; then
             echo "::error::For $OPERATION, confirm_deploy must be exactly $expected. No deployment will occur."
@@ -124,9 +124,43 @@ jobs:
       - name: Build and verify Pages output
         run: npm run build
 
-      - name: Show production D1 migration state before production deployment
+      - name: Verify every committed D1 migration is applied before production deployment
         if: inputs.operation == 'deploy-production'
-        run: npx wrangler d1 migrations list friendcheck-prod --remote --env production
+        shell: bash
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          mapfile -t migrations < <(find migrations -maxdepth 1 -type f -name '*.sql' -printf '%f\\n' | sort)
+          if [ "${#migrations[@]}" -eq 0 ]; then
+            echo "::error::No committed D1 migrations were found."
+            exit 1
+          fi
+          quoted_names=""
+          for name in "${migrations[@]}"; do
+            quoted_names+="'${name}',"
+          done
+          quoted_names="${quoted_names%,}"
+          sql="SELECT CASE WHEN COUNT(DISTINCT name) = ${#migrations[@]} THEN 'READY' ELSE 'NOT_READY' END AS state FROM d1_migrations WHERE name IN (${quoted_names});"
+          output="$RUNNER_TEMP/friendcheck-d1-migration-state.json"
+          npx wrangler d1 execute friendcheck-prod --remote --env production --command "$sql" --json > "$output"
+          if ! jq -e '[.. | objects | select(.state? == "READY")] | length > 0' "$output" >/dev/null; then
+            echo "::error::Production D1 is missing one or more committed migrations. Run Apply Production D1 Migrations after creating and verifying an encrypted backup, then retry deployment."
+            cat "$output"
+            exit 1
+          fi
+          echo "Verified: all ${#migrations[@]} committed D1 migrations are applied."
+
+      - name: Verify Preview D1 binding is provisioned
+        if: inputs.operation == 'deploy-preview'
+        shell: bash
+        run: |
+          set -euo pipefail
+          if grep -q 'REPLACE_WITH_PREVIEW_D1_DATABASE_ID' wrangler.toml; then
+            echo "::error::Preview deployment blocked: wrangler.toml still contains the preview D1 database ID placeholder. Provision and configure an isolated preview database before deploying Preview."
+            exit 1
+          fi
 
       - name: Deploy Preview branch
         if: inputs.operation == 'deploy-preview'
