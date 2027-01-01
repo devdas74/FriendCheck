@@ -500,7 +500,10 @@ test("Creator Space default quiz language is applied to new quizzes", async ({
     .click();
   await expect(page.getByLabel("Default quiz language")).toHaveValue("hi");
 
-  await page.getByRole("button", { name: "New Quiz" }).click();
+  await page
+    .getByRole("main")
+    .getByRole("button", { name: "New Quiz" })
+    .click();
   await page.getByLabel("Quiz title").fill("Hindi default language test");
   await page.getByLabel("Your name").fill("Language Tester");
   const prompts = page.getByPlaceholder("Write your question...");
