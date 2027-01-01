@@ -1434,7 +1434,6 @@ export async function getCreatorSpaceRestoreStatus(
   };
 }
 
-
 export async function getActiveCreatorSpaceRestore(
   db: D1Database,
   session: AuthenticatedSpaceSession,

@@ -171,7 +171,10 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
       return jsonResponse(result);
     }
     if (parsed.data.operation === "active-status") {
-      const result = await getActiveCreatorSpaceRestore(context.env.DB, session);
+      const result = await getActiveCreatorSpaceRestore(
+        context.env.DB,
+        session,
+      );
       return jsonResponse({ active: result });
     }
     if (parsed.data.operation === "restore-quiz") {
