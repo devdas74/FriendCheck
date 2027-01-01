@@ -132,3 +132,37 @@ export function saveSpaceDisplayNameSyncState(
     // The server remains authoritative; this marker is only local reconciliation state.
   }
 }
+
+
+export function loadPersonalHistorySyncCursor(spaceId: string): number {
+  try {
+    const raw = localStorage.getItem(PERSONAL_HISTORY_CURSOR_KEY);
+    if (!raw) return 0;
+    const parsed = JSON.parse(raw) as { spaceId?: unknown; sequence?: unknown };
+    if (
+      parsed.spaceId !== spaceId ||
+      typeof parsed.sequence !== "number" ||
+      !Number.isSafeInteger(parsed.sequence) ||
+      parsed.sequence < 0
+    ) {
+      return 0;
+    }
+    return parsed.sequence;
+  } catch {
+    return 0;
+  }
+}
+
+export function savePersonalHistorySyncCursor(
+  spaceId: string,
+  sequence: number,
+): void {
+  try {
+    localStorage.setItem(
+      PERSONAL_HISTORY_CURSOR_KEY,
+      JSON.stringify({ spaceId, sequence }),
+    );
+  } catch {
+    // If local storage is unavailable, the next sync safely starts from the beginning.
+  }
+}
