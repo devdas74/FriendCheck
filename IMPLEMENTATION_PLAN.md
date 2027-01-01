@@ -131,3 +131,17 @@ At handover, report:
 7. next checkpoint.
 
 Detailed Creator Space invariants and test scenarios remain in docs/ACCOUNTLESS_CREATOR_SPACE.md. Do not duplicate that entire specification here.
+
+
+## P0 — Implement approved Google Drive backup on Development
+
+Architecture is finalized in `docs/GOOGLE_DRIVE_BACKUP.md` and the authoritative decisions are in `docs/DECISION_LOG.md`.
+
+1. Replace provisional Creator-Space-recovery-key encryption with a separate generated backup recovery code and robust versioned envelope.
+2. Add strict snapshot schemas and complete export for local data, Space-owned quizzes/submissions, preferences and already-synchronized personal history regardless of future sync preference.
+3. Add a minimal authenticated Creator Space restore API. Preflight all conflicts; support same-Space preservation and different-Space cloning; use hidden, private, closed pending records and idempotent bounded chunks.
+4. Implement browser-direct GIS/Drive integration with visible folder/file and narrow `drive.file` scope.
+5. Add simple backup/restore UX, recovery-code safeguarding and restore preview/disclosures.
+6. Run focused tests first. Existing manual Backend/UI workflows require explicit approval before dispatch because Actions minutes are limited. Never deploy or apply migrations to production as part of this task.
+
+The user has approved Development implementation of this architecture. Production, Stable and Google Cloud external setup are not included in that approval.
