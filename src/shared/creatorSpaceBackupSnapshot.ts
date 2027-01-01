@@ -3,10 +3,10 @@ import { z } from "zod";
 export const creatorSpaceBackupQuizQuestionSchema = z
   .object({
     id: z.string().min(1).max(128),
-    prompt: z.string().min(1).max(2000),
-    options: z.array(z.string().min(1).max(500)).min(2).max(4),
+    prompt: z.string().min(1).max(140),
+    options: z.array(z.string().min(1).max(80)).min(2).max(4),
     correctIndex: z.number().int().min(0).max(3).optional(),
-    note: z.string().max(2000).optional(),
+    note: z.string().max(140).optional(),
   })
   .strict();
 
@@ -14,10 +14,10 @@ export const creatorSpaceBackupQuizSchema = z
   .object({
     id: z.string().min(1).max(128),
     slug: z.string().min(1).max(128).optional(),
-    title: z.string().min(1).max(120),
-    description: z.string().max(1000),
+    title: z.string().min(1).max(72),
+    description: z.string().max(140),
     category: z.enum(["Friendship", "Habits", "Music", "Food", "Pop Culture"]),
-    creatorName: z.string().min(1).max(48),
+    creatorName: z.string().min(1).max(32),
     createdAt: z.string().datetime(),
     updatedAt: z.string().datetime().optional(),
     questions: z.array(creatorSpaceBackupQuizQuestionSchema).min(1).max(10),
@@ -34,8 +34,8 @@ export const creatorSpaceBackupAttemptSchema = z
   .object({
     id: z.string().min(1).max(128),
     quizId: z.string().min(1).max(128),
-    quizTitle: z.string().min(1).max(120),
-    playerName: z.string().min(1).max(48),
+    quizTitle: z.string().min(1).max(72),
+    playerName: z.string().min(1).max(32),
     score: z.number().int().min(0),
     totalQuestions: z.number().int().positive().max(10),
     percentage: z.number().min(0).max(100),
@@ -48,8 +48,8 @@ export const creatorSpaceBackupAttemptSchema = z
 export const creatorSpaceBackupParticipantAnswerSchema = z
   .object({
     questionId: z.string().min(1).max(128),
-    prompt: z.string().min(1).max(2000),
-    options: z.array(z.string().min(1).max(500)).min(2).max(4),
+    prompt: z.string().min(1).max(140),
+    options: z.array(z.string().min(1).max(80)).min(2).max(4),
     selectedOptionIndex: z.number().int().min(0).max(3),
     correctOptionIndex: z.number().int().min(0).max(3),
     isCorrect: z.boolean(),
@@ -59,7 +59,7 @@ export const creatorSpaceBackupParticipantAnswerSchema = z
 export const creatorSpaceBackupParticipantSchema = z
   .object({
     attemptId: z.string().min(1).max(128),
-    playerName: z.string().min(1).max(48),
+    playerName: z.string().min(1).max(32),
     score: z.number().int().min(0),
     totalQuestions: z.number().int().positive().max(10),
     percentage: z.number().min(0).max(100),
@@ -71,7 +71,7 @@ export const creatorSpaceBackupParticipantSchema = z
 
 const preferencesSchema = z
   .object({
-    defaultCreatorName: z.string().max(48).nullable(),
+    defaultCreatorName: z.string().max(32).nullable(),
     locale: z.enum(["en", "hi"]),
     defaultIsPublic: z.boolean(),
     syncPersonalHistory: z.boolean(),
@@ -88,7 +88,7 @@ export const creatorSpaceBackupSnapshotSchema = z
       .object({
         quizzes: z.array(creatorSpaceBackupQuizSchema).max(10000),
         attempts: z.array(creatorSpaceBackupAttemptSchema).max(100000),
-        playerName: z.string().max(48),
+        playerName: z.string().max(32),
       })
       .strict(),
     creatorSpaceData: z
