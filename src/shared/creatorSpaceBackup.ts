@@ -1,7 +1,7 @@
 /**
  * Client-side encryption envelope for optional Creator Space Google Drive backups.
  *
- * The Creator Space recovery key never leaves the browser. The encrypted envelope
+ * The independent backup recovery code never leaves the browser. The encrypted envelope
  * is safe to send to Drive and to the FriendCheck backup transport.
  */
 
