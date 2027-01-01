@@ -2,8 +2,14 @@ import type { Env } from "../src/worker/env.ts";
 import {
   purgeExpiredDevicePairings,
   purgeExpiredOrRevokedSpaceSessions,
+  refreshSpaceSession,
 } from "../src/worker/creatorSpaceService.ts";
-import { applySecurityHeaders, handleRouteError } from "../src/worker/http.ts";
+import {
+  appendSpaceSessionCookie,
+  applySecurityHeaders,
+  handleRouteError,
+  readSpaceSessionCookie,
+} from "../src/worker/http.ts";
 import { purgeExpiredDeletedQuizzes } from "../src/worker/quizService.ts";
 import { cleanupExpiredRateLimits } from "../src/worker/rateLimit.ts";
 
@@ -42,6 +48,23 @@ export const onRequest: PagesFunction<Env> = async (context) => {
   try {
     const response = await context.next();
     const headers = new Headers(response.headers);
+    if (url.pathname.startsWith("/api/") && context.env.DB) {
+      const sessionToken = readSpaceSessionCookie(context.request);
+      if (sessionToken) {
+        const refreshedExpiry = await refreshSpaceSession(
+          context.env.DB,
+          sessionToken,
+        );
+        if (refreshedExpiry) {
+          appendSpaceSessionCookie(
+            context.request,
+            headers,
+            sessionToken,
+            refreshedExpiry,
+          );
+        }
+      }
+    }
     const contentType = headers.get("Content-Type") ?? "";
     const isApi = url.pathname.startsWith("/api/");
     const isHtml = contentType.includes("text/html");
