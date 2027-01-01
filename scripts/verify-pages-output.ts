@@ -70,6 +70,7 @@ function checkHeadersFile(): void {
   for (const required of [
     "X-Content-Type-Options: nosniff",
     "Referrer-Policy: strict-origin-when-cross-origin",
+    "Permissions-Policy: camera=(self), microphone=(), geolocation=()",
     "Content-Security-Policy:",
     "Cache-Control: no-store",
   ]) {
