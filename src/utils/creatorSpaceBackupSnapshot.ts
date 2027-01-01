@@ -114,7 +114,19 @@ export async function createCreatorSpaceBackupSnapshot(): Promise<CreatorSpaceBa
 
     ownedQuizzes.push({
       quiz: backupQuiz(firstPage.quiz),
-      participants,
+      participants: participants.map((participant) => ({
+        attemptId: participant.attemptId,
+        playerName: participant.playerName,
+        score: participant.score,
+        totalQuestions: participant.totalQuestions,
+        percentage: participant.percentage,
+        durationSeconds: participant.durationSeconds,
+        completedAt: participant.completedAt,
+        answers: participant.answers.map((answer) => ({
+          questionId: answer.questionId,
+          selectedOptionIndex: answer.selectedOptionIndex,
+        })),
+      })),
     });
   }
 
@@ -278,8 +290,18 @@ type RestoreManifestItem =
       quiz: CreatorSpaceBackupSnapshot["creatorSpaceData"]["quizzes"][number]["quiz"];
       expectedParticipantCount: number;
     }
-  | { kind: "attempt"; id: string; sourceQuizId: string }
-  | { kind: "personal_attempt"; id: string; quizId: string };
+  | {
+      kind: "attempt";
+      id: string;
+      sourceQuizId: string;
+      participant: CreatorSpaceBackupSnapshot["creatorSpaceData"]["quizzes"][number]["participants"][number];
+    }
+  | {
+      kind: "personal_attempt";
+      id: string;
+      quizId: string;
+      attempt: CreatorSpaceBackupSnapshot["creatorSpaceData"]["personalAttempts"][number];
+    };
 
 function splitManifestItems(
   items: RestoreManifestItem[],
@@ -359,6 +381,7 @@ export async function restoreCreatorSpaceBackupSnapshot(
         kind: "attempt",
         id: participant.attemptId,
         sourceQuizId: item.quiz.id,
+        participant,
       });
     }
   }
@@ -367,6 +390,7 @@ export async function restoreCreatorSpaceBackupSnapshot(
       kind: "personal_attempt",
       id: attempt.id,
       quizId: attempt.quizId,
+      attempt,
     });
   }
   const manifestChunks = splitManifestItems(manifestItems);
