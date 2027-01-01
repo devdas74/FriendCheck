@@ -48,6 +48,7 @@ export interface BeginCreatorSpaceRestoreInput {
   expectedAttemptCount: number;
   expectedPersonalAttemptCount: number;
   expectedManifestChunks: number;
+  snapshotHash: string;
   preferences: {
     defaultCreatorName: string | null;
     locale: "en" | "hi";
@@ -66,7 +67,7 @@ async function getRestoreJob(
       `SELECT id, space_id, source_space_id, mode, status,
          expected_quiz_count, expected_question_count, expected_attempt_count,
          expected_personal_attempt_count, expected_manifest_chunks,
-         target_space_revision, preferences_json, preferences_restored, preflight_cursor, expires_at
+         target_space_revision, snapshot_hash, preferences_json, preferences_restored, preflight_cursor, expires_at
        FROM creator_space_restore_jobs
        WHERE id = ?1 AND space_id = ?2
        LIMIT 1`,
@@ -90,6 +91,7 @@ async function getRestoreJob(
       expected_personal_attempt_count: number;
       expected_manifest_chunks: number;
       target_space_revision: number;
+      snapshot_hash: string;
       preferences_json: string;
       preferences_restored: number;
       preflight_cursor: number;
@@ -144,7 +146,8 @@ export async function beginCreatorSpaceRestore(
     input.expectedManifestChunks < 1 ||
     input.expectedManifestChunks > 10000 ||
     input.sourceSpaceId.length < 1 ||
-    input.sourceSpaceId.length > 128
+    input.sourceSpaceId.length > 128 ||
+    !/^[a-f0-9]{64}$/i.test(input.snapshotHash)
   ) {
     throw new AppHttpError(400, "Backup restore manifest limits are invalid.");
   }
@@ -169,8 +172,8 @@ export async function beginCreatorSpaceRestore(
           id, space_id, source_space_id, mode, status,
           expected_quiz_count, expected_question_count, expected_attempt_count,
           expected_personal_attempt_count, expected_manifest_chunks,
-          target_space_revision, preferences_json, preflight_cursor, created_at, updated_at, expires_at
-        ) VALUES (?1, ?2, ?3, ?4, 'staging', ?5, ?6, ?7, ?8, ?9, ?10, ?11, 0, ?12, ?12, ?13)`,
+          target_space_revision, snapshot_hash, preferences_json, preflight_cursor, created_at, updated_at, expires_at
+        ) VALUES (?1, ?2, ?3, ?4, 'staging', ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, 0, ?13, ?13, ?14)`,
       )
       .bind(
         restoreId,
@@ -183,6 +186,7 @@ export async function beginCreatorSpaceRestore(
         input.expectedPersonalAttemptCount,
         input.expectedManifestChunks,
         Number(space.revision),
+        input.snapshotHash,
         JSON.stringify(input.preferences),
         now,
         expiresAt,
