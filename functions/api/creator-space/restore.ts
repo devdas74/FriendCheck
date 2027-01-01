@@ -3,6 +3,7 @@ import {
   abortCreatorSpaceRestore,
   beginCreatorSpaceRestore,
   completeCreatorSpaceRestore,
+  getActiveCreatorSpaceRestore,
   getCreatorSpaceRestoreStatus,
   preflightCreatorSpaceRestore,
   restoreCreatorSpaceAttempts,
@@ -62,6 +63,11 @@ const restoreRequestSchema = z.discriminatedUnion("operation", [
     .object({
       operation: z.literal("status"),
       restoreId: z.string().uuid(),
+    })
+    .strict(),
+  z
+    .object({
+      operation: z.literal("active-status"),
     })
     .strict(),
   z
@@ -163,6 +169,10 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
         parsed.data.restoreId,
       );
       return jsonResponse(result);
+    }
+    if (parsed.data.operation === "active-status") {
+      const result = await getActiveCreatorSpaceRestore(context.env.DB, session);
+      return jsonResponse({ active: result });
     }
     if (parsed.data.operation === "restore-quiz") {
       const result = await restoreCreatorSpaceQuiz(
