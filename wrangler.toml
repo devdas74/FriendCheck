@@ -35,13 +35,13 @@ migrations_dir = "migrations"
 
 # Preview hostname policy: exact match only (no wildcards).
 # Allows only the canonical branch-alias preview hostname derived from
-# project name "friendcheck" and authoritative branch "Development".
+# project name "friendcheck" and the dedicated "preview" deployment branch.
 # Ephemeral per-commit URLs (<hash>.friendcheck.pages.dev) are rejected by default.
 [env.preview.vars]
 ENVIRONMENT = "preview"
 SITE_ORIGIN = "https://friendcheck.devdas74.com"
 TURNSTILE_REQUIRED = "true"
-ALLOWED_TURNSTILE_HOSTNAMES = "development.friendcheck.pages.dev"
+ALLOWED_TURNSTILE_HOSTNAMES = "preview.friendcheck.pages.dev"
 
 # Production environment: manual workflow_dispatch deploy only, after explicit user approval.
 # Set TURNSTILE_SECRET_KEY via `wrangler pages secret put TURNSTILE_SECRET_KEY --project-name=friendcheck`.
