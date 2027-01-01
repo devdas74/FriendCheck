@@ -90,4 +90,3 @@ The existing accountless premium direction remains device-limited fixed-duration
 4. Add Creator Space settings UI, manual backup, restore preview, and best-effort automatic cadence.
 5. Add privacy disclosure, operational setup instructions, and exact-head backend/UI verification.
 6. Configure the Google Cloud OAuth client and Cloudflare secrets with the user; test using a non-production Creator Space before any production rollout.
-

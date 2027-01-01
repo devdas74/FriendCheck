@@ -34,7 +34,7 @@ FriendCheck is an accountless, mobile-first friendship-quiz product. The Develop
 | Multi-device pairing, independent device revocation, recovery key | Approved and implemented in Development; exact production rollout not approved                                     |
 | Personal-history sync                                             | Implemented with opt-in default OFF; destructive erasure semantics remain an open product decision                 |
 | Help & Support submission                                         | Implemented in Development                                                                                         |
-| Optional Google Drive backup | Approved direction; design documented; Development implementation pending |
+| Optional Google Drive backup                                      | Approved direction; design documented; Development implementation pending                                          |
 | Dedicated support admin inbox at `/admin/reports`                 | Approved direction; implementation pending                                                                         |
 | Creator Space deletion / synced personal-history erasure          | Open product decision; do not implement destructive behaviour yet                                                  |
 | Full Hindi UI localization                                        | Not approved as part of current default-language preference; current preference sets new quiz locale metadata only |
