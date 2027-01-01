@@ -1308,3 +1308,31 @@ export async function completeCreatorSpaceRestore(
 
   return { completed: true, preferencesRestored: !skipPreferences };
 }
+
+
+export async function abortCreatorSpaceRestore(
+  db: D1Database,
+  session: AuthenticatedSpaceSession,
+  restoreId: string,
+): Promise<{ aborted: boolean }> {
+  const job = await getRestoreJob(db, session, restoreId);
+  if (job.status === "completed") {
+    throw new AppHttpError(409, "A completed restore cannot be aborted.");
+  }
+  const now = Date.now();
+  await db.batch([
+    db.prepare(
+      "UPDATE quizzes SET deleted_at = ?2 WHERE restore_id = ?1 AND restore_pending = 1",
+    ).bind(restoreId, now),
+    db.prepare(
+      "DELETE FROM quizzes WHERE restore_id = ?1 AND restore_pending = 1",
+    ).bind(restoreId),
+    db.prepare(
+      "DELETE FROM creator_personal_attempts WHERE restore_id = ?1",
+    ).bind(restoreId),
+    db.prepare(
+      "DELETE FROM creator_space_restore_jobs WHERE id = ?1",
+    ).bind(restoreId),
+  ]);
+  return { aborted: true };
+}
