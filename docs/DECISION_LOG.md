@@ -1,0 +1,69 @@
+# FriendCheck — Decision Log
+
+This file records durable product, architecture, security, privacy, cost, and operational decisions. Entries distinguish an approved direction from implementation and verification. A later change should be appended as a superseding decision; do not erase the historical record.
+
+## 2026-12-30 — Accountless, mobile-first friendship quiz
+
+- **Decision:** FriendCheck is a mobile-first social friendship-quiz website. Creators publish quizzes and share links; participants take quizzes without accounts; creators privately inspect results.
+- **Rationale:** Keep the core social loop quick and low-friction, especially on mobile.
+- **Status:** Approved product direction; implemented in Development.
+- **Authority:** PRODUCT_SPEC.md, sections 1–8.
+
+## 2026-12-30 — Free-tier Cloudflare architecture
+
+- **Decision:** Use Cloudflare Pages Free, Pages Functions, D1 (SQLite), and Turnstile Free. GitHub Development is the working source of truth.
+- **Constraints:** No payment card, billing activation, paid services, paid APIs, mandatory email/SMS, or paid identity provider under the current plan.
+- **Status:** Approved; substantial implementation exists. Production state is tracked separately in OPERATIONS.md.
+- **Authority:** AI_INSTRUCTIONS.md; PRODUCT_SPEC.md; docs/ARCHITECTURE.md.
+
+## 2026-12-30 — Manual deployment and production boundary
+
+- **Decision:** Verification and production deployment are separate. Deployment is manually triggered; no automatic production deploy on every Development commit. Production migrations, deployment, resource provisioning, DNS/nameserver changes, and billing require explicit user approval.
+- **Rationale:** Prevent accidental production changes and charges while the project is still under active development.
+- **Status:** Approved. Historical deployment events are recorded in OPERATIONS.md.
+- **Authority:** AI_INSTRUCTIONS.md; workflow definitions.
+
+## 2026-12-31 — Quiz privacy, recovery, and deletion rules
+
+- **Decision:** Quizzes do not expire automatically. Deletion hides the quiz, closes submissions, and revokes creator sessions. Recovery is allowed for 30 days using the original recovery code; restored quizzes are private and closed. After the cutoff, restoration is rejected and cleanup permanently removes expired data.
+- **Decision:** Private-by-link quizzes may expose the participant names/scores/leaderboard intended for link holders, but not individual answer reviews, answer keys, or creator-only data.
+- **Decision:** Without strong identity, the product must not claim guaranteed person-level duplicate prevention.
+- **Status:** Approved product rules; implementation is documented in PRODUCT_SPEC.md.
+- **Authority:** PRODUCT_SPEC.md, sections 3–5 and 10.
+
+## 2026-12-31 — Accountless Creator Space and multi-device linking
+
+- **Decision:** Creator Space is the ownership boundary for creator-owned data. Multiple devices may remain active simultaneously, each with an independently revocable session.
+- **Decision:** A new device's QR pairing request must be inspected and explicitly approved by an already-authorized device. Pairing credentials are temporary and one-time.
+- **Decision:** A separate high-entropy recovery key is the fallback if all linked devices are lost. Recovery does not silently revoke other active devices.
+- **Decision:** D1 is authoritative for synchronized creator data. Legacy quizzes require explicit per-quiz ownership proof and confirmation; never auto-merge based on a shared cookie.
+- **Decision:** Personal participant history remains separate from official creator-side participant submissions. Sync defaults OFF; local import requires preview and explicit consent.
+- **Status:** Approved and implemented in Development; production rollout not established by Development verification.
+- **Authority:** PRODUCT_SPEC.md section 12; docs/ACCOUNTLESS_CREATOR_SPACE.md.
+
+## 2026-12-31 — Creator Space deletion and history erasure remain unresolved
+
+- **Decision:** Do not implement destructive Creator Space deletion or synchronized personal-history erasure until the user approves the semantics, including owned quizzes, official participant submissions, linked devices, legacy recovery credentials, and personal history.
+- **Rationale:** A simple delete action could destroy creator assets or participant records unexpectedly and could leave recovery/access behaviour inconsistent.
+- **Status:** Open decision / implementation prohibited until resolved.
+- **Authority:** PRODUCT_SPEC.md section 13; docs/ACCOUNTLESS_CREATOR_SPACE.md.
+
+## 2027-01-01 — Dedicated support admin inbox
+
+- **Decision:** Keep the administrator inbox inside FriendCheck at `/admin/reports`; do not create a separate service, site, or database. Reuse the existing support report table and protected admin APIs. Public Help & Support remains the submission surface.
+- **Required access model:** Server-side authorization using `SUPPORT_ADMIN_KEY`; never bundle the key in frontend code or browser storage. Admin functions include viewing reports, changing status (New / Investigating / Resolved / Closed), and permanently deleting a report.
+- **Status:** Approved direction; implementation pending. Approval covers Development implementation, not production migration/deployment.
+- **Authority:** User decision recorded in project conversation and external project memory.
+
+## 2027-01-01 — Result sharing as a separate share-link direction
+
+- **Decision:** Preferred architecture for a pure share-link result-sharing exploration: after completing a quiz, the participant's browser creates a separate result-sharing link which they send to the creator; no automatic delivery, backend, database, or central result collection is required for that concept.
+- **Status:** Preferred direction for investigation/prototyping only; not approved as a replacement for the existing backend architecture or full production feature.
+- **Authority:** User decision recorded in project conversation.
+
+## 2027-01-01 — AI must reason from product purpose and preserve checkpoints
+
+- **Decision:** AI agents must understand FriendCheck's product purpose and end-to-end user journeys before recommending or implementing a solution. They must apply common sense, independent logical reasoning, assess wider product impact, and prefer coherent, proportionate fixes over narrow patches or unnecessary complexity.
+- **Decision:** Every meaningful checkpoint must be durably recorded with exact branch/SHA, scope, decisions, files, test results, workflow run IDs and tested SHAs, production actions, unresolved risks, and next step.
+- **Status:** Approved and incorporated into AI_INSTRUCTIONS.md and this documentation system.
+- **Rationale:** Avoid circular work, forgotten decisions, stale status, and solutions that fix a local symptom while damaging the product as a whole.
