@@ -39,6 +39,12 @@ export interface BeginCreatorSpaceRestoreInput {
   expectedAttemptCount: number;
   expectedPersonalAttemptCount: number;
   expectedManifestChunks: number;
+  preferences: {
+    defaultCreatorName: string | null;
+    locale: "en" | "hi";
+    defaultIsPublic: boolean;
+    syncPersonalHistory: boolean;
+  };
 }
 
 async function getRestoreJob(
@@ -51,7 +57,7 @@ async function getRestoreJob(
       `SELECT id, space_id, source_space_id, mode, status,
          expected_quiz_count, expected_question_count, expected_attempt_count,
          expected_personal_attempt_count, expected_manifest_chunks,
-         target_space_revision, preflight_cursor, expires_at
+         target_space_revision, preferences_json, preflight_cursor, expires_at
        FROM creator_space_restore_jobs
        WHERE id = ?1 AND space_id = ?2
        LIMIT 1`,
@@ -75,6 +81,7 @@ async function getRestoreJob(
       expected_personal_attempt_count: number;
       expected_manifest_chunks: number;
       target_space_revision: number;
+      preferences_json: string;
       preflight_cursor: number;
       expires_at: number;
     }>();
@@ -145,8 +152,8 @@ export async function beginCreatorSpaceRestore(
           id, space_id, source_space_id, mode, status,
           expected_quiz_count, expected_question_count, expected_attempt_count,
           expected_personal_attempt_count, expected_manifest_chunks,
-          target_space_revision, preflight_cursor, created_at, updated_at, expires_at
-        ) VALUES (?1, ?2, ?3, ?4, 'staging', ?5, ?6, ?7, ?8, ?9, ?10, 0, ?11, ?11, ?12)`,
+          target_space_revision, preferences_json, preflight_cursor, created_at, updated_at, expires_at
+        ) VALUES (?1, ?2, ?3, ?4, 'staging', ?5, ?6, ?7, ?8, ?9, ?10, ?11, 0, ?12, ?12, ?13)`,
       )
       .bind(
         restoreId,
@@ -159,6 +166,7 @@ export async function beginCreatorSpaceRestore(
         input.expectedPersonalAttemptCount,
         input.expectedManifestChunks,
         Number(space.revision),
+        JSON.stringify(input.preferences),
         now,
         expiresAt,
       )
@@ -408,6 +416,23 @@ export async function preflightCreatorSpaceRestore(
       );
     }
 
+    const participantCountMismatch = await db
+      .prepare(
+        `SELECT COUNT(*) AS total
+         FROM creator_space_restore_objects q
+         WHERE q.restore_id = ?1 AND q.kind = 'quiz'
+           AND q.expected_participant_count != (
+             SELECT COUNT(*) FROM creator_space_restore_objects a
+             WHERE a.restore_id = q.restore_id AND a.kind = 'attempt'
+               AND a.source_quiz_id = q.source_id
+           )`,
+      )
+      .bind(restoreId)
+      .first<{ total: number }>();
+    if (Number(participantCountMismatch?.total ?? 0) > 0) {
+      throw new AppHttpError(409, "The backup participant counts do not match the quiz manifest.");
+    }
+
     await db
       .prepare(
         "UPDATE creator_space_restore_jobs SET status = 'preflighting', preflight_cursor = 0, updated_at = ?2 WHERE id = ?1 AND status = 'staging'",
@@ -466,7 +491,7 @@ export async function preflightCreatorSpaceRestore(
       conflict = Boolean(existing);
     } else if (row.kind === "attempt") {
       const existing = await db
-        .prepare("SELECT id FROM attempts WHERE id = ?1 LIMIT 1")
+        .prepare("SELECT id FROM attempts WHERE id = ?1 UNION ALL SELECT id FROM play_sessions WHERE id = ?1 LIMIT 1")
         .bind(targetId)
         .first<{ id: string }>();
       conflict = Boolean(existing);
