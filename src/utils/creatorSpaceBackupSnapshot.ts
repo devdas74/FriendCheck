@@ -420,6 +420,7 @@ export async function restoreCreatorSpaceBackupSnapshot(
         restoreId: string;
         mode: "same_space" | "clone";
         snapshotHash: string;
+        preferencesRestored: boolean;
       }>;
     }>({ operation: "active-status" });
 
@@ -446,7 +447,7 @@ export async function restoreCreatorSpaceBackupSnapshot(
         return {
           mode,
           restoredQuizzes: [],
-          preferencesRestored: true,
+          preferencesRestored: completedMatch.preferencesRestored,
           preservedPlayerName: localPlan.preservedPlayerName,
         };
       }
