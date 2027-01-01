@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-const quizQuestionSchema = z
+export const creatorSpaceBackupQuizQuestionSchema = z
   .object({
     id: z.string().min(1).max(128),
     prompt: z.string().min(1).max(2000),
@@ -10,7 +10,7 @@ const quizQuestionSchema = z
   })
   .strict();
 
-const quizSchema = z
+export const creatorSpaceBackupQuizSchema = z
   .object({
     id: z.string().min(1).max(128),
     slug: z.string().min(1).max(128).optional(),
@@ -20,7 +20,7 @@ const quizSchema = z
     creatorName: z.string().min(1).max(48),
     createdAt: z.string().datetime(),
     updatedAt: z.string().datetime().optional(),
-    questions: z.array(quizQuestionSchema).min(1).max(10),
+    questions: z.array(creatorSpaceBackupQuizQuestionSchema).min(1).max(10),
     isPublic: z.boolean().optional(),
     isClosed: z.boolean().optional(),
     isLocked: z.boolean().optional(),
@@ -29,7 +29,7 @@ const quizSchema = z
   })
   .strict();
 
-const attemptSchema = z
+export const creatorSpaceBackupAttemptSchema = z
   .object({
     id: z.string().min(1).max(128),
     quizId: z.string().min(1).max(128),
@@ -44,7 +44,7 @@ const attemptSchema = z
   })
   .strict();
 
-const participantAnswerSchema = z
+export const creatorSpaceBackupParticipantAnswerSchema = z
   .object({
     questionId: z.string().min(1).max(128),
     prompt: z.string().min(1).max(2000),
@@ -55,7 +55,7 @@ const participantAnswerSchema = z
   })
   .strict();
 
-const participantSchema = z
+export const creatorSpaceBackupParticipantSchema = z
   .object({
     attemptId: z.string().min(1).max(128),
     playerName: z.string().min(1).max(48),
@@ -64,7 +64,7 @@ const participantSchema = z
     percentage: z.number().min(0).max(100),
     durationSeconds: z.number().int().min(0),
     completedAt: z.string().datetime(),
-    answers: z.array(participantAnswerSchema).max(10),
+    answers: z.array(creatorSpaceBackupParticipantAnswerSchema).max(10),
   })
   .strict();
 
@@ -85,8 +85,8 @@ export const creatorSpaceBackupSnapshotSchema = z
     preferences: preferencesSchema,
     localData: z
       .object({
-        quizzes: z.array(quizSchema).max(10000),
-        attempts: z.array(attemptSchema).max(100000),
+        quizzes: z.array(creatorSpaceBackupQuizSchema).max(10000),
+        attempts: z.array(creatorSpaceBackupAttemptSchema).max(100000),
         playerName: z.string().max(48),
       })
       .strict(),
@@ -96,13 +96,13 @@ export const creatorSpaceBackupSnapshotSchema = z
           .array(
             z
               .object({
-                quiz: quizSchema,
-                participants: z.array(participantSchema).max(100000),
+                quiz: creatorSpaceBackupQuizSchema,
+                participants: z.array(creatorSpaceBackupParticipantSchema).max(100000),
               })
               .strict(),
           )
           .max(10000),
-        personalAttempts: z.array(attemptSchema).max(100000),
+        personalAttempts: z.array(creatorSpaceBackupAttemptSchema).max(100000),
       })
       .strict(),
   })
