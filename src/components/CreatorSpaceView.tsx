@@ -27,7 +27,10 @@ import {
   encryptCreatorSpaceBackup,
   generateBackupRecoveryCode,
 } from "../shared/creatorSpaceBackup";
-import { validateCreatorSpaceBackupSnapshot, type CreatorSpaceBackupSnapshot } from "../shared/creatorSpaceBackupSnapshot";
+import {
+  validateCreatorSpaceBackupSnapshot,
+  type CreatorSpaceBackupSnapshot,
+} from "../shared/creatorSpaceBackupSnapshot";
 import {
   ApiError,
   apiClaimLegacyQuiz,
@@ -49,7 +52,11 @@ import {
   apiSyncPersonalAttempts,
   apiUpdateSpacePreferences,
 } from "../utils/api";
-import { buildShareUrl, extractQuizSlug, formatRelativeDate } from "../utils/share";
+import {
+  buildShareUrl,
+  extractQuizSlug,
+  formatRelativeDate,
+} from "../utils/share";
 import {
   loadActiveBackupRestore,
   loadAttempts,
