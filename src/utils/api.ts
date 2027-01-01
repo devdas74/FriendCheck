@@ -57,6 +57,7 @@ interface ApiQuizSummary {
   category: QuizCategory;
   creatorName: string;
   coverKey: QuizCoverKey | null;
+  locale: "en" | "hi";
   isPublic: boolean;
   isClosed: boolean;
   isLocked: boolean;
@@ -171,6 +172,7 @@ function mapPublicQuizToQuiz(row: ApiPublicQuiz): Quiz {
     creatorName: row.creatorName,
     createdAt: row.createdAt,
     coverKey: row.coverKey ?? undefined,
+    locale: row.locale,
     isPublic: row.isPublic,
     isClosed: row.isClosed,
     isLocked: row.isLocked,
