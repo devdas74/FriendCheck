@@ -80,7 +80,8 @@ export function loadPersonalAttemptOutbox(): QuizAttempt[] {
 export function enqueuePersonalAttempts(attempts: QuizAttempt[]): void {
   try {
     const existing = loadPersonalAttemptOutbox();
-    const byId = new Map(existing.map((attempt) => [attempt.id, attempt]));
+    const byId = new Map<string, QuizAttempt>();
+    for (const attempt of existing) byId.set(attempt.id, attempt);
     for (const attempt of attempts) byId.set(attempt.id, attempt);
     localStorage.setItem(
       PERSONAL_ATTEMPT_OUTBOX_KEY,
