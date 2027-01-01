@@ -896,7 +896,7 @@ export function CreatorSpaceView({
                   htmlFor="space-default-name"
                   className="block text-sm font-medium text-[var(--color-ink)]"
                 >
-                  Default creator name (optional)
+                  Saved display name (optional)
                 </label>
                 <input
                   id="space-default-name"
@@ -1691,7 +1691,7 @@ export function CreatorSpaceView({
               />
               <div className="text-sm">
                 <p className="font-semibold text-[var(--color-ink)]">
-                  Saved creator display name
+                  Saved display name
                 </p>
                 <p className="text-xs text-[var(--color-muted)]">
                   {localSnapshot.savedName
@@ -1846,7 +1846,7 @@ export function CreatorSpaceView({
                   htmlFor="pref-creator-name"
                   className="block text-sm font-medium text-[var(--color-ink)]"
                 >
-                  Default creator name
+                  Saved display name
                 </label>
                 <input
                   id="pref-creator-name"
