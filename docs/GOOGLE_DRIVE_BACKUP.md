@@ -62,7 +62,7 @@ The restore endpoint accepts small bounded requests; the global JSON request-siz
 
 ## Request protection and retry
 
-- Restore requests use a persistent per-client-IP ceiling of 30,000 requests per 24 hours. This accommodates the multi-request manifest, preflight and restore process for large snapshots while retaining a daily abuse limit.
+- Restore requests use a persistent per-client-IP ceiling of 35,000 requests per 24 hours. This accommodates the multi-request manifest, preflight and restore process for large snapshots while retaining a daily abuse limit.
 - Personal-history export remains under the existing public-read limiter.
 - The browser retries backup export and restore requests when the API returns a short `Retry-After` value. Long retry windows are surfaced so the user can resume later rather than leaving the page waiting for many minutes.
 
