@@ -132,6 +132,7 @@ export interface CreatorSpacePreferences {
   defaultCreatorName: string | null;
   locale: "en" | "hi";
   defaultIsPublic: boolean;
+  syncPersonalHistory: boolean;
 }
 
 export interface CreatorSpaceSummary {
