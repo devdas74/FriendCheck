@@ -12,6 +12,7 @@ import type {
   QuizCategory,
   QuizCoverKey,
   ServerAttemptResult,
+  QuizAttempt,
 } from "../types";
 
 export interface CreateQuizRequestPayload {
@@ -433,6 +434,7 @@ export async function apiUpdateSpacePreferences(payload: {
   defaultCreatorName?: string | null;
   locale?: "en" | "hi";
   defaultIsPublic?: boolean;
+  syncPersonalHistory?: boolean;
 }): Promise<CreatorSpaceSummary> {
   const data = await requestJson<{ space: CreatorSpaceSummary }>(
     "/api/creator-space/preferences",
@@ -604,4 +606,28 @@ export async function apiImportLocalData(payload: {
     method: "POST",
     body: JSON.stringify(payload),
   });
+}
+
+
+export async function apiSyncPersonalAttempts(
+  attempts: QuizAttempt[],
+): Promise<{ inserted: number; skipped: number }> {
+  return requestJson("/api/creator-space/personal-history", {
+    method: "POST",
+    body: JSON.stringify({ attempts }),
+  });
+}
+
+export async function apiListPersonalAttempts(page = 1): Promise<{
+  attempts: QuizAttempt[];
+  pagination: {
+    page: number;
+    pageSize: number;
+    totalAttempts: number;
+    totalPages: number;
+  };
+}> {
+  return requestJson(
+    `/api/creator-space/personal-history?page=${encodeURIComponent(String(page))}`,
+  );
 }
