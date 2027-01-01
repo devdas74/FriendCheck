@@ -86,3 +86,13 @@ This file records durable product, architecture, security, privacy, cost, and op
 - **Subscription boundary:** A Google identity may be investigated later as a second optional recovery method for future entitlements, separate from Drive backup. Entitlements remain server-authoritative; Google Drive access does not grant Premium.
 - **Status:** Approved product/architecture direction; implementation pending. Google Cloud OAuth configuration and Cloudflare secrets remain a later user-assisted setup step.
 - **Authority:** User approval in the 2027-01-01 FriendCheck conversation; technical constraints verified against current Google Drive/OAuth documentation.
+
+
+## 2027-01-01 — Google Drive backup architecture finalized after source audit
+
+- **Browser/Drive:** User approved browser-direct Google Identity Services token flow and direct Drive API calls. No backup backend, OAuth refresh-token storage, or separate backup service. Use visible app-created folder and `drive.file`.
+- **Data:** Include local quizzes, completed local attempts, saved player name, Creator Space preferences, active owned quizzes/questions/answer keys, official submissions/answers, and already-synchronized personal history even if future sync is OFF. Do not change the sync preference. Exclude transient sync state, device sessions, pairing secrets, recovery verifiers, OAuth tokens, security/support state and entitlements. Continue excluding soft-deleted quizzes.
+- **Encryption:** Separate generated backup recovery code, independent of Creator Space recovery key/rotation. Show once; user saves it. Encrypt locally with a versioned KDF and AES-256-GCM. Existing Creator-Space-key-based helper is provisional and must be replaced.
+- **Restore:** One authenticated bounded restore capability in the existing API. Preflight whole backup and conflicts; no silent overwrite. Same-Space restore preserves IDs/links when safe. Different-Space restore clones with new IDs/slugs and requires resharing links. Incomplete restore is hidden and resumable; bounded chunks are atomic/idempotent.
+- **History limitation:** Restored official submissions require new play-session/token hashes because the export must not contain participant identity hashes. Visible results are preserved; old browser-level duplicate-prevention identity is not.
+- **Approval boundary:** User approved this architecture and the different-Space clone trade-off. Development implementation is authorized. Stable, production migrations/deployments and external Google Cloud configuration remain separately gated.
