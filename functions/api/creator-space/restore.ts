@@ -176,7 +176,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
         context.env.DB,
         session,
       );
-      return jsonResponse({ active: result });
+      return jsonResponse(result);
     }
     if (parsed.data.operation === "restore-quiz") {
       const result = await restoreCreatorSpaceQuiz(
