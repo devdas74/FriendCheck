@@ -371,7 +371,9 @@ test("creator and participant journeys work on desktop and mobile", async ({
         toastBox.x + toastBox.width > accuracyBox.x &&
         toastBox.y < accuracyBox.y + accuracyBox.height &&
         toastBox.y + toastBox.height > accuracyBox.y;
-      expect(overlaps, "mobile toast must not cover Average accuracy").toBe(false);
+      expect(overlaps, "mobile toast must not cover Average accuracy").toBe(
+        false,
+      );
     }
   }
   await expect(toast).toHaveCSS("background-color", "rgb(237, 241, 247)");
