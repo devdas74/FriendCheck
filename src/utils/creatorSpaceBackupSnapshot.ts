@@ -490,6 +490,7 @@ export async function restoreCreatorSpaceBackupSnapshot(
     status = await apiCreatorSpaceRestore<{
       status: string;
       mode: "same_space" | "clone";
+      snapshotHash: string;
       receivedManifestChunks: number;
     }>({
       operation: "status",
@@ -511,6 +512,7 @@ export async function restoreCreatorSpaceBackupSnapshot(
     status = await apiCreatorSpaceRestore<{
       status: string;
       mode: "same_space" | "clone";
+      snapshotHash: string;
       receivedManifestChunks: number;
     }>({
       operation: "status",
