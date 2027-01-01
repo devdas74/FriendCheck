@@ -318,7 +318,7 @@ function splitManifestItems(
       items: candidate,
     };
     const size = new TextEncoder().encode(JSON.stringify(body)).byteLength;
-    if (candidate.length > 25 || size > 28 * 1024) {
+    if (candidate.length > 50 || size > 28 * 1024) {
       if (current.length === 0) {
         throw new Error(
           "A quiz record is too large for the safe restore request limit.",
