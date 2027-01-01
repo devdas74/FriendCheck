@@ -898,6 +898,7 @@ export function App() {
               creatorSpace?.preferences.defaultCreatorName || playerName
             }
             defaultIsPublic={creatorSpace?.preferences.defaultIsPublic ?? false}
+            defaultLocale={creatorSpace?.preferences.locale ?? "en"}
             editingQuiz={editingQuiz}
             isSaving={isSavingQuiz}
             serverError={createError}
