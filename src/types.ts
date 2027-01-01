@@ -191,4 +191,5 @@ export type AppView =
   | "space"
   | "leaderboard"
   | "play"
-  | "dashboard";
+  | "dashboard"
+  | "support";

@@ -626,3 +626,50 @@ export async function apiListPersonalAttempts(afterSequence = 0): Promise<{
     `/api/creator-space/personal-history?after=${encodeURIComponent(String(afterSequence))}`,
   );
 }
+
+
+export interface SupportReportInput {
+  category: "bug" | "creator_space" | "quiz_results" | "privacy_safety" | "suggestion" | "other";
+  description: string;
+  email?: string;
+  turnstileToken?: string;
+}
+
+export interface SupportReportRecord {
+  id: string;
+  category: SupportReportInput["category"];
+  description: string;
+  email: string | null;
+  status: "new" | "investigating" | "resolved" | "closed";
+  createdAt: number;
+  updatedAt: number;
+}
+
+export async function apiSubmitSupportReport(payload: SupportReportInput): Promise<{ reference: string }> {
+  return requestJson<{ reference: string }>("/api/support/reports", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function apiListSupportReports(adminKey: string): Promise<SupportReportRecord[]> {
+  const data = await requestJson<{ reports: SupportReportRecord[] }>("/api/support/admin/reports", {
+    headers: { Authorization: `Bearer ${adminKey}` },
+  });
+  return data.reports;
+}
+
+export async function apiUpdateSupportReport(adminKey: string, id: string, status: SupportReportRecord["status"]): Promise<void> {
+  await requestJson(`/api/support/admin/reports/${encodeURIComponent(id)}`, {
+    method: "PATCH",
+    headers: { Authorization: `Bearer ${adminKey}` },
+    body: JSON.stringify({ status }),
+  });
+}
+
+export async function apiDeleteSupportReport(adminKey: string, id: string): Promise<void> {
+  await requestJson(`/api/support/admin/reports/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+    headers: { Authorization: `Bearer ${adminKey}` },
+  });
+}

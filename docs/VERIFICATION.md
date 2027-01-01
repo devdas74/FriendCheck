@@ -209,3 +209,12 @@ Corrective source checkpoint: [`4f760e2`](https://github.com/devdas74/FriendChec
 Backend Verification run [#53090875667](https://github.com/devdas74/FriendCheck/actions/runs/53090875667) failed in the personal-history cursor test because its expected batch count remained 50 after the implementation limit was reduced to 25. The API result was 25; the stale assertion was corrected in commit `4f760e2`. Rerun Backend Verification on the current Development head before treating Phases 2–5 as verified.
 
 No duplicate workflow was created. No production D1 migration, deployment, Cloudflare provisioning, billing, DNS or nameserver changes were made.
+
+
+## 12. Help & Support implementation (2027-01-01)
+
+Development source adds the Help & Support page, anonymous report submission, migration `0005_support_reports.sql`, and a separately authenticated support inbox. The report form collects only category, description, and optional email. It does not attach diagnostics, quiz data, Creator Space identity, IP address, or screenshots. D1 rate-limit records continue to use the Cloudflare edge IP under the existing abuse-protection policy.
+
+The public endpoint uses strict Zod validation, same-origin checks, D1-backed rate limiting, and Turnstile action `support_report`. The administrator endpoints require `SUPPORT_ADMIN_KEY` (minimum 32 characters), use constant-time digest comparison, and have a separate D1-backed rate limit. The key is entered at runtime and held in component memory only.
+
+**Verification state:** source and regression tests have been added, but no local command or GitHub Actions workflow has yet been run against this change. Do not mark the feature verified until frozen dependency install, TypeScript, build/Pages output checks, migrations through `0005`, and all automated tests pass on the exact Development commit. Real Cloudflare Turnstile and protected inbox access also require configuring the server-side secret in the target environment. No production migration or deployment is included.

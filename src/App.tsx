@@ -56,6 +56,7 @@ import { CreatorDashboardView } from "./components/CreatorDashboardView";
 import { LeaderboardView } from "./components/LeaderboardView";
 import { RecoveryCodePanel } from "./components/RecoveryCodePanel";
 import { Toast } from "./components/Toast";
+import { SupportView } from "./components/SupportView";
 
 interface CreatedReceipt {
   quiz: Quiz;
@@ -848,6 +849,10 @@ export function App() {
           />
         )}
 
+        {!isLoadingQuiz && !createdReceipt && activeView === "support" && (
+          <SupportView />
+        )}
+
         {!isLoadingQuiz && !createdReceipt && activeView === "discover" && (
           <DiscoverView
             quizzes={discoverQuizzes}
@@ -973,7 +978,10 @@ export function App() {
         <div className="mx-auto flex max-w-6xl flex-col items-start gap-3 px-4 py-6 text-xs text-[var(--color-muted)] sm:px-6">
           <div className="flex w-full flex-col justify-between gap-2 sm:flex-row sm:items-center">
             <span>{EN_COPY.footer.tagline}</span>
-            <span>{EN_COPY.footer.note}</span>
+            <div className="flex flex-wrap items-center gap-4">
+              <button type="button" onClick={() => handleNavigate("support")} className="font-semibold text-[var(--color-cobalt)] underline underline-offset-4">Help & Support</button>
+              <span>{EN_COPY.footer.note}</span>
+            </div>
           </div>
           <details className="w-full rounded-lg border border-[var(--color-hairline)] bg-[var(--color-surface)] px-4 py-3">
             <summary className="cursor-pointer font-semibold text-[var(--color-ink)]">
@@ -1016,6 +1024,15 @@ export function App() {
                 linked records are permanently purged from the live D1 database
                 in bounded background cleanup runs (opportunistically at most
                 every 5 minutes during active API traffic).
+              </p>
+              <p>
+                Support reports can be submitted without an account. The
+                category and description are stored in a separate support
+                database; an email address is optional. Reports are visible
+                only through the protected support inbox and remain stored
+                until the administrator deletes them. Reports do not
+                automatically include quiz answers, Creator Space identity, or
+                diagnostic information.
               </p>
               <p>
                 Deleting data from the live D1 database does not immediately

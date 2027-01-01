@@ -225,6 +225,11 @@ function createHarness(includeSpaceMigration = true) {
       "utf8",
     );
     sqlite.exec(spaceMigrationSql);
+    const supportMigrationSql = readFileSync(
+      path.resolve(process.cwd(), "migrations/0005_support_reports.sql"),
+      "utf8",
+    );
+    sqlite.exec(supportMigrationSql);
   }
 
   const indexHtml = readFileSync(
@@ -923,4 +928,52 @@ describe("Pages Functions + SQLite migration runtime verification", () => {
       unlinkSync(backupPath);
     }
   });
+  test("anonymous support reports validate input and require separate administrator authentication", async () => {
+    const { sqlite, env, call } = createHarness();
+    env.SUPPORT_ADMIN_KEY = "support-admin-test-key-".padEnd(48, "x");
+    const unauthorized = await call(supportAdminGet, "/api/support/admin/reports");
+    assert.equal(unauthorized.res.status, 401);
+
+    const invalid = await call(
+      supportReportPost,
+      "/api/support/reports",
+      { method: "POST", body: JSON.stringify({ category: "bug", description: "short" }) },
+    );
+    assert.equal(invalid.res.status, 400);
+
+    const submitted = await call(
+      supportReportPost,
+      "/api/support/reports",
+      { method: "POST", body: JSON.stringify({ category: "bug", description: "The submit button does not respond on mobile." }) },
+    );
+    assert.equal(submitted.res.status, 201);
+    assert.equal(submitted.json["submitted"], true);
+    assert.match(String(submitted.json["reference"]), /^[0-9A-F]{8}$/);
+
+    const adminHeaders = { Authorization: `Bearer ${env.SUPPORT_ADMIN_KEY}` };
+    const listed = await call(supportAdminGet, "/api/support/admin/reports", { headers: adminHeaders });
+    assert.equal(listed.res.status, 200);
+    assert.equal((listed.json["reports"] as unknown[]).length, 1);
+    const report = (listed.json["reports"] as Array<{ id: string }>)[0];
+
+    const updated = await call(
+      supportAdminPatch,
+      `/api/support/admin/reports/${report.id}`,
+      { method: "PATCH", headers: adminHeaders, body: JSON.stringify({ status: "resolved" }) },
+      { reportId: report.id },
+    );
+    assert.equal(updated.res.status, 200);
+    const status = sqlite.prepare("SELECT status FROM support_reports WHERE id = ?").get(report.id) as { status: string };
+    assert.equal(status.status, "resolved");
+
+    const deleted = await call(
+      supportAdminDelete,
+      `/api/support/admin/reports/${report.id}`,
+      { method: "DELETE", headers: adminHeaders },
+      { reportId: report.id },
+    );
+    assert.equal(deleted.res.status, 200);
+    assert.equal((sqlite.prepare("SELECT COUNT(*) AS count FROM support_reports").get() as { count: number }).count, 0);
+  });
+
 });

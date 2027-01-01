@@ -10,7 +10,8 @@ export type TurnstileAction =
   | "recovery_unlock"
   | "restore_quiz"
   | "create_creator_space"
-  | "creator_space_recover";
+  | "creator_space_recover"
+  | "support_report";
 
 interface SiteverifyResponse {
   success?: boolean;

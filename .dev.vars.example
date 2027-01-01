@@ -11,3 +11,7 @@ TURNSTILE_SECRET_KEY=
 # Required whenever TURNSTILE_SECRET_KEY is set or TURNSTILE_REQUIRED=true (exact hostnames, no wildcards):
 # e.g. ALLOWED_TURNSTILE_HOSTNAMES=localhost,127.0.0.1
 ALLOWED_TURNSTILE_HOSTNAMES=
+
+# Optional local-only support inbox administrator key (minimum 32 characters).
+# Set only in ignored .dev.vars; never commit a real key.
+SUPPORT_ADMIN_KEY=

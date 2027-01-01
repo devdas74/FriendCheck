@@ -7,6 +7,7 @@ export interface Env {
   TURNSTILE_REQUIRED?: string;
   ALLOWED_TURNSTILE_HOSTNAMES?: string;
   TURNSTILE_VERIFY_URL?: string;
+  SUPPORT_ADMIN_KEY?: string;
 }
 
 export type PagesContext<

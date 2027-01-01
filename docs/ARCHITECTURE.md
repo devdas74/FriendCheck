@@ -180,3 +180,14 @@ Development implementation and verification do not authorize production deployme
 Backend Verification run [#53087208767](https://github.com/devdas74/FriendCheck/actions/runs/53087208767) passed on commit `952383e`, verifying Phase 1. The subsequent Phase 2–5 changes are on corrective source checkpoint `aed3491` and have not yet passed the workflow on that exact tree. The run on `952383e` must not be treated as verification of later code.
 
 The exact current-head workflow, real Android Chrome scan, and final source/diff review remain pending. Migrations `0003` and `0004` are Development-only source until separately approved and applied to production. Do not deploy or migrate production as part of verification.
+
+
+### 10.11 Help & Support (Development implementation)
+
+- The footer opens a compact Help & Support page with basic FAQs and an anonymous report form. Reports require a category and a 10–3,000 character description; email is optional. No account, Creator Space ID, quiz ID, diagnostics, screenshot, or uploaded file is attached.
+- Migration `0005_support_reports.sql` stores reports separately from quiz and Creator Space data. The public endpoint validates the payload, applies a D1-backed IP rate limit, and verifies Turnstile with the exact `support_report` action in enforced environments.
+- The private inbox uses the separate Cloudflare Pages secret `SUPPORT_ADMIN_KEY` (minimum 32 characters). It is never bundled into frontend assets. The administrator enters it into the page; the browser keeps it in component memory only and sends it in an Authorization header. Server-side authorization compares SHA-256 digests without logging the key. Admin API requests are also rate-limited.
+- The inbox lists the latest 100 reports and supports status updates and permanent deletion. It does not provide public tracking, email delivery, automatic replies, or diagnostics.
+- Configure `SUPPORT_ADMIN_KEY` separately for each Cloudflare Pages environment before using the inbox. For local Pages development, put it only in ignored `.dev.vars`. Never put the key in `.env`, `VITE_*` variables, source, or Git.
+- Reports are retained until the administrator deletes them. Optional email is stored with the report and is visible only in the protected inbox. This retention behaviour must be disclosed in the site's privacy notice.
+- Migration `0005` is additive. It must be applied to preview/production only through their separately approved migration process; Development source verification uses local D1 only.

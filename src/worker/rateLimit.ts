@@ -230,6 +230,16 @@ export const RATE_LIMIT_RULES = {
     windowMs: 15 * 60 * 1000,
     maxRequests: 20,
   },
+  supportAdmin: {
+    name: "support_admin",
+    windowMs: 15 * 60 * 1000,
+    maxRequests: 60,
+  },
+  supportReport: {
+    name: "support_report",
+    windowMs: 15 * 60 * 1000,
+    maxRequests: 3,
+  },
   spacePersonalHistorySync: {
     name: "space_personal_history_sync",
     windowMs: 10 * 60 * 1000,

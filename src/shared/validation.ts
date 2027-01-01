@@ -63,9 +63,37 @@ export const slugParamSchema = z
   .regex(/^[A-Za-z0-9_-]{6,32}$/, "Invalid quiz link identifier.");
 
 export const quizCategorySchema = z.enum(QUIZ_CATEGORIES);
+
 export const coverKeySchema = z.enum(COVER_KEYS);
 
 const turnstileTokenSchema = z.string().trim().min(1).max(2048).optional();
+
+export const reportProblemSchema = z
+  .object({
+    category: z.enum([
+      "bug",
+      "creator_space",
+      "quiz_results",
+      "privacy_safety",
+      "suggestion",
+      "other",
+    ]),
+    description: z
+      .string()
+      .trim()
+      .min(10, "Please describe the problem in at least 10 characters.")
+      .max(3000, "Description must be 3,000 characters or fewer."),
+    email: z
+      .string()
+      .trim()
+      .email("Enter a valid email address.")
+      .max(254)
+      .optional()
+      .or(z.literal("")),
+    turnstileToken: turnstileTokenSchema,
+  })
+  .strict()
+  .transform((value) => ({ ...value, email: value.email || undefined }));
 
 export const questionInputSchema = z
   .object({
