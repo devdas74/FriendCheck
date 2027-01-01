@@ -23,6 +23,8 @@ import type {
   InspectPairingInput,
   LegacyQuizClaimInput,
   LocalImportInput,
+  PersonalAttemptInput,
+  PersonalHistorySyncInput,
   SpaceRecoverInput,
   StartPairingInput,
   UpdateSpacePreferencesInput,
@@ -41,6 +43,20 @@ export interface CreatorSpacePreferencesDto {
   defaultCreatorName: string | null;
   locale: "en" | "hi";
   defaultIsPublic: boolean;
+  syncPersonalHistory: boolean;
+}
+
+export interface PersonalAttemptDto {
+  id: string;
+  quizId: string;
+  quizTitle: string;
+  playerName: string;
+  score: number;
+  totalQuestions: number;
+  percentage: number;
+  durationSeconds: number;
+  answers: number[];
+  completedAt: string;
 }
 
 export interface CreatorDeviceDto {
@@ -278,6 +294,7 @@ export async function getCreatorSpaceSummary(
          sp.default_creator_name,
          sp.locale,
          sp.default_is_public,
+         sp.sync_personal_history,
          sp.entitlement_tier,
          sp.status,
          sp.created_at,
@@ -303,6 +320,7 @@ export async function getCreatorSpaceSummary(
       default_creator_name: string | null;
       locale: "en" | "hi";
       default_is_public: number;
+      sync_personal_history: number;
       entitlement_tier: "free";
       status: "active" | "disabled";
       created_at: number;
@@ -323,6 +341,7 @@ export async function getCreatorSpaceSummary(
       defaultCreatorName: row.default_creator_name,
       locale: row.locale,
       defaultIsPublic: Boolean(row.default_is_public),
+      syncPersonalHistory: Boolean(row.sync_personal_history),
     },
     entitlementTier: row.entitlement_tier,
     status: row.status,
@@ -447,6 +466,10 @@ export async function updateSpacePreferences(
     sets.push(`default_is_public = ?${idx++}`);
     params.push(input.defaultIsPublic ? 1 : 0);
   }
+  if (input.syncPersonalHistory !== undefined) {
+    sets.push(`sync_personal_history = ?${idx++}`);
+    params.push(input.syncPersonalHistory ? 1 : 0);
+  }
 
   const spacePlaceholder = `?${idx++}`;
   const revPlaceholder = `?${idx++}`;
@@ -475,6 +498,163 @@ export async function updateSpacePreferences(
   }
 
   return getCreatorSpaceSummary(db, session);
+}
+
+async function requirePersonalHistorySyncEnabled(
+  db: D1Database,
+  spaceId: string,
+): Promise<void> {
+  const row = await db
+    .prepare(
+      `SELECT sync_personal_history FROM creator_spaces
+       WHERE id = ?1 AND status = 'active' LIMIT 1`,
+    )
+    .bind(spaceId)
+    .first<{ sync_personal_history: number }>();
+  if (!row || Number(row.sync_personal_history) !== 1) {
+    throw new AppHttpError(
+      409,
+      "Enable personal attempt-history sync in Creator Space settings before syncing this data.",
+    );
+  }
+}
+
+export async function syncPersonalAttempts(
+  db: D1Database,
+  session: AuthenticatedSpaceSession,
+  input: PersonalHistorySyncInput,
+): Promise<{ inserted: number; skipped: number }> {
+  await requirePersonalHistorySyncEnabled(db, session.spaceId);
+  const nowMs = Date.now();
+  const statements = input.attempts.map((attempt: PersonalAttemptInput) => {
+    const completedAt = Date.parse(attempt.completedAt);
+    if (
+      !Number.isFinite(completedAt) ||
+      completedAt > nowMs + 5 * 60 * 1000
+    ) {
+      throw new AppHttpError(400, "A personal attempt has an invalid completion date.");
+    }
+    return db
+      .prepare(
+        `INSERT OR IGNORE INTO creator_personal_attempts (
+          id, space_id, source_attempt_id, source_device_id, quiz_id,
+          quiz_title, player_name, score, total_questions, percentage,
+          duration_seconds, answers_json, completed_at, imported_at
+        ) VALUES (
+          ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14
+        )`,
+      )
+      .bind(
+        generateUuid(),
+        session.spaceId,
+        attempt.id,
+        session.deviceId,
+        attempt.quizId,
+        attempt.quizTitle,
+        attempt.playerName,
+        attempt.score,
+        attempt.totalQuestions,
+        attempt.percentage,
+        attempt.durationSeconds,
+        JSON.stringify(attempt.answers),
+        completedAt,
+        nowMs,
+      );
+  });
+
+  const results = await db.batch(statements);
+  const inserted = results.reduce(
+    (total, result) => total + Number(result.meta.changes ?? 0),
+    0,
+  );
+  return { inserted, skipped: input.attempts.length - inserted };
+}
+
+export async function listPersonalAttempts(
+  db: D1Database,
+  session: AuthenticatedSpaceSession,
+  page = 1,
+  pageSize = 50,
+): Promise<{
+  attempts: PersonalAttemptDto[];
+  pagination: {
+    page: number;
+    pageSize: number;
+    totalAttempts: number;
+    totalPages: number;
+  };
+}> {
+  await requirePersonalHistorySyncEnabled(db, session.spaceId);
+  const count = await db
+    .prepare(
+      `SELECT COUNT(*) AS total
+       FROM creator_personal_attempts WHERE space_id = ?1`,
+    )
+    .bind(session.spaceId)
+    .first<{ total: number }>();
+  const totalAttempts = Number(count?.total ?? 0);
+  const safePage = Math.max(1, Math.min(100_000, Math.trunc(page)));
+  const safePageSize = Math.max(1, Math.min(50, Math.trunc(pageSize)));
+  const offset = (safePage - 1) * safePageSize;
+  const { results } = await db
+    .prepare(
+      `SELECT source_attempt_id, quiz_id, quiz_title, player_name, score,
+         total_questions, percentage, duration_seconds, answers_json, completed_at
+       FROM creator_personal_attempts
+       WHERE space_id = ?1
+       ORDER BY completed_at DESC, id DESC
+       LIMIT ?2 OFFSET ?3`,
+    )
+    .bind(session.spaceId, safePageSize, offset)
+    .all<{
+      source_attempt_id: string;
+      quiz_id: string;
+      quiz_title: string;
+      player_name: string;
+      score: number;
+      total_questions: number;
+      percentage: number;
+      duration_seconds: number;
+      answers_json: string;
+      completed_at: number;
+    }>();
+
+  const attempts = (results ?? []).map((row) => {
+    let answers: number[] = [];
+    try {
+      const parsed: unknown = JSON.parse(row.answers_json);
+      if (
+        Array.isArray(parsed) &&
+        parsed.every((value) => Number.isInteger(value) && value >= 0 && value <= 3)
+      ) {
+        answers = parsed as number[];
+      }
+    } catch {
+      answers = [];
+    }
+    return {
+      id: row.source_attempt_id,
+      quizId: row.quiz_id,
+      quizTitle: row.quiz_title,
+      playerName: row.player_name,
+      score: Number(row.score),
+      totalQuestions: Number(row.total_questions),
+      percentage: Number(row.percentage),
+      durationSeconds: Number(row.duration_seconds),
+      answers,
+      completedAt: new Date(Number(row.completed_at)).toISOString(),
+    };
+  });
+
+  return {
+    attempts,
+    pagination: {
+      page: safePage,
+      pageSize: safePageSize,
+      totalAttempts,
+      totalPages: Math.ceil(totalAttempts / safePageSize),
+    },
+  };
 }
 
 export async function listSpaceDevices(
