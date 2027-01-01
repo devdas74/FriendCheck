@@ -8,7 +8,8 @@ ALTER TABLE creator_spaces
   CHECK (sync_personal_history IN (0, 1));
 
 CREATE TABLE IF NOT EXISTS creator_personal_attempts (
-  id TEXT PRIMARY KEY NOT NULL,
+  sequence INTEGER PRIMARY KEY AUTOINCREMENT,
+  id TEXT NOT NULL UNIQUE,
   space_id TEXT NOT NULL REFERENCES creator_spaces (id) ON DELETE CASCADE,
   source_attempt_id TEXT NOT NULL,
   source_device_id TEXT REFERENCES creator_devices (id) ON DELETE SET NULL,
@@ -26,8 +27,8 @@ CREATE TABLE IF NOT EXISTS creator_personal_attempts (
   CHECK (score <= total_questions)
 );
 
-CREATE INDEX IF NOT EXISTS creator_personal_attempts_space_completed_idx
-  ON creator_personal_attempts (space_id, completed_at DESC, id DESC);
+CREATE INDEX IF NOT EXISTS creator_personal_attempts_space_sequence_idx
+  ON creator_personal_attempts (space_id, sequence);
 
 CREATE INDEX IF NOT EXISTS creator_personal_attempts_space_quiz_idx
   ON creator_personal_attempts (space_id, quiz_id, completed_at DESC);
