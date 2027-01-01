@@ -79,11 +79,11 @@ To protect the 100k/day Workers Free request quota, `/` is intentionally exclude
 
 ## 9. Environments & Domain Plan
 
-| Environment                         | D1 Binding Name       | `SITE_ORIGIN`                      | Turnstile / `ALLOWED_TURNSTILE_HOSTNAMES`                                              |
-| ----------------------------------- | --------------------- | ---------------------------------- | -------------------------------------------------------------------------------------- |
-| Local dev (`wrangler.toml` default) | `friendcheck-local`   | `http://localhost:5173`            | Off unless key set (explicit non-wildcard allowlist required if secret set)            |
-| Preview (`[env.preview]`)           | `friendcheck-preview` | `https://friendcheck.devdas74.com` | Required (`true`), exact allowlist: `preview.friendcheck.pages.dev` (no wildcards) |
-| Production (`[env.production]`)     | `friendcheck-prod`    | `https://friendcheck.devdas74.com` | Required (`true`), exact allowlist: `friendcheck.devdas74.com,friendcheck.pages.dev`   |
+| Environment                         | D1 Binding Name       | `SITE_ORIGIN`                      | Turnstile / `ALLOWED_TURNSTILE_HOSTNAMES`                                            |
+| ----------------------------------- | --------------------- | ---------------------------------- | ------------------------------------------------------------------------------------ |
+| Local dev (`wrangler.toml` default) | `friendcheck-local`   | `http://localhost:5173`            | Off unless key set (explicit non-wildcard allowlist required if secret set)          |
+| Preview (`[env.preview]`)           | `friendcheck-preview` | `https://friendcheck.devdas74.com` | Required (`true`), exact allowlist: `preview.friendcheck.pages.dev` (no wildcards)   |
+| Production (`[env.production]`)     | `friendcheck-prod`    | `https://friendcheck.devdas74.com` | Required (`true`), exact allowlist: `friendcheck.devdas74.com,friendcheck.pages.dev` |
 
 - Preview hostname policy: exact match only against the Cloudflare Pages branch alias `preview.friendcheck.pages.dev` (project `friendcheck`, branch `preview`). Ephemeral `<hash>.friendcheck.pages.dev` URLs are rejected unless an exact hostname is explicitly added for a temporary test and removed afterward.
 - `.github/workflows/deploy-production.yml` has explicit `validate`, `deploy-preview`, and `deploy-production` operations. It verifies Cloudflare Pages `production_branch` before deployment: Preview uses fixed branch `preview`; Production uses fixed branch `Development` and is blocked unless Cloudflare confirms that `Development` is the configured production branch. The workflow checks the production D1 migration state but never applies migrations automatically. `VITE_TURNSTILE_SITE_KEY` must be non-empty; `TURNSTILE_SECRET_KEY` and `SUPPORT_ADMIN_KEY` remain Cloudflare Pages/Workers server-side secrets. Production schema changes use the separate backup-confirmed migration workflow.
