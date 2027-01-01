@@ -194,7 +194,6 @@ These must be resolved through product/technical investigation rather than silen
 
 The agreed user experience and product rules in this document should not be changed without explaining the impact and asking for approval. Ordinary technical choices may be made by the implementation agent when they meet the requirements and guardrails in `AI_INSTRUCTIONS.md`.
 
-
 ## 12. Accountless Creator Space and multi-device access
 
 **Status:** Approved product direction for the next foundational project. This section does not mean the feature is already implemented.
