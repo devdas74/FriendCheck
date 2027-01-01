@@ -867,6 +867,7 @@ export function CreatorSpaceView({
       );
       if (!confirmed) {
         setRestoreProgress(null);
+        setBackupBusy(false);
         return;
       }
       setPendingRestoreSnapshot(snapshot);
