@@ -1,234 +1,218 @@
-# FriendCheck — AI Implementation Instructions
+# FriendCheck — AI Working Instructions
 
-**Repository:** devdas74/FriendCheck  
-**Authoritative source branch:** Development  
-**Product requirements:** PRODUCT_SPEC.md  
-**Current execution plan:** IMPLEMENTATION_PLAN.md
-**Architecture specification:** docs/ACCOUNTLESS_CREATOR_SPACE.md
-**Historical brief (archive-only):** docs/CLOUDFLARE_GEMINI_IMPLEMENTATION.md
+**Repository:** `devdas74/FriendCheck`  
+**Authoritative working branch:** `Development`  
+**Product authority:** the user  
+**Product specification:** `PRODUCT_SPEC.md`  
+**Current execution plan:** `IMPLEMENTATION_PLAN.md`  
+**Current project snapshot:** `docs/PROJECT_STATUS.md`  
+**Decision history:** `docs/DECISION_LOG.md`  
+**Production operations:** `docs/OPERATIONS.md`  
+**Architecture:** `docs/ARCHITECTURE.md` and `docs/ACCOUNTLESS_CREATOR_SPACE.md`  
+**Verification evidence:** `docs/VERIFICATION.md`  
+**Historical brief:** `docs/CLOUDFLARE_GEMINI_IMPLEMENTATION.md` (archive only; not an active implementation assignment).
 
-## 1. Source of truth and branch policy
+## 1. Understand the product before solving the task
 
-Documentation authority: `PRODUCT_SPEC.md` defines product behaviour; `IMPLEMENTATION_PLAN.md` defines current backlog/status; `docs/ARCHITECTURE.md` describes the implemented system; `docs/VERIFICATION.md` records test evidence; `docs/ACCOUNTLESS_CREATOR_SPACE.md` defines Creator Space architecture; this file defines agent and workflow rules. `docs/CLOUDFLARE_GEMINI_IMPLEMENTATION.md` is historical/archive-only and must not be followed as an active implementation assignment.
+Do not treat a user request as an isolated coding ticket. Before recommending a solution or changing code, understand what FriendCheck is, what the relevant feature is meant to achieve, and how the requested work fits the whole product.
 
-- The GitHub Development branch is the single source of truth.
-- Perform implementation, testing, security fixes, maintenance and documentation updates directly on Development.
-- Do not create a second source repository or working branch.
-- Do not modify archival backup branches.
-- Keep all meaningful implementation decisions and verification results documented in the repository.
-- Do not commit secrets, API tokens, recovery codes, session credentials, production data or database exports.
+FriendCheck is a mobile-first social friendship-quiz product. A creator makes a quiz about themselves, shares a link, friends participate without accounts, and the creator can review results privately. The product's intended qualities are quick, personal, fun, accessible, and trustworthy. The accountless model, low-friction participant journey, privacy boundaries, creator recovery, and free-to-operate infrastructure are important product characteristics—not incidental implementation details.
 
-## 2. ChatGPT is the implementation lead
+For each meaningful task:
 
-The user has transferred the remaining FriendCheck implementation from the prior ChatGPT-led phase to ChatGPT. The user remains product owner and final authority for material product and production decisions.
-
-- ChatGPT is authorized to inspect, create, edit, replace and remove application source, tests, additive migrations and documentation on Development as required by the approved plan.
-- Work incrementally through the approved phases; do not repeat completed implementation.
-- ChatGPT should make routine technical choices within the approved architecture without stopping for repeated approvals.
-- Workflow changes may be made when required by the plan, but manual workflow runs require explicit user approval.
-- Never claim a fix is complete until the resulting source and relevant test evidence have been inspected.
-
-## 3. Implementation ownership and verification
-
-ChatGPT is responsible for implementation, focused testing, documentation, and independent inspection of its own changes on Development.
-
-- Do not delegate implementation back to ChatGPT or allow multiple agents to edit the same files concurrently.
-- The user approves material product changes, production actions, and manual workflow runs.
-- Routine engineering choices that preserve approved invariants are delegated to ChatGPT.
-- Never claim an issue is fixed until the resulting source and relevant test evidence have been inspected.
-
-## 4. Approved infrastructure direction
-
-Primary target:
-
-- Cloudflare Pages for hosting.
-- Cloudflare Pages Functions for server-side API routes.
-- Cloudflare D1 for SQLite storage.
-- Cloudflare Turnstile Free for proportionate bot challenges, verified server-side.
-- GitHub Development as source of truth.
-- Manually triggered GitHub Actions and Wrangler for deployment.
-
-The Devdas74 domain structure is important:
-
-- devdas74.com remains the central landing page.
-- friendcheck.devdas74.com is the intended FriendCheck hostname.
-- livestagix.devdas74.com and all existing LiveStagix infrastructure remain untouched.
-- Keep the current DNS provider and nameservers. Add only the FriendCheck CNAME after the user approves the deployment/domain step.
-
-The backend-free quiz/result share-link design is a fallback only. Do not substitute it for the approved backend architecture without the user's approval.
-
-## 5. No-payment and no-billing policy
-
-The target is a genuine $0 Cloudflare Free implementation, with domain registration/renewal treated separately.
-
-- Do not add a payment card.
-- Do not activate Workers Paid, Cloudflare billing, or another paid plan.
-- Do not enable paid or usage-billed products such as R2 under this plan.
-- Do not use paid APIs or paid email delivery.
-- If any required operation asks for payment details, billing activation or a paid upgrade, stop and report the exact blocker.
-- Do not silently accept charges, upgrade plans or work around a free-tier restriction by enabling billing.
-- Re-check current quotas and account requirements against official provider documentation before deployment.
-
-## 6. Product and security guardrails
-
-Treat PRODUCT_SPEC.md and the security requirements in docs/CLOUDFLARE_GEMINI_IMPLEMENTATION.md as mandatory.
-
-At minimum:
-
-- Keep correct answers and creator-only data server-side.
-- Calculate scores and submission timing in trusted backend code.
-- Never trust client-supplied scores, correctness flags or duration.
-- Protect creator dashboards and every privileged API route with server-side authorization.
-- Generate high-entropy recovery codes, display them once and store only secure verifiers.
-- Use secure, HttpOnly cookies and hashed session tokens.
-- Apply strict server-side validation, safe SQL prepared statements, persistent/platform-supported rate limits and proportionate abuse controls.
-- Verify Turnstile tokens server-side.
-- Enforce the 30-day deletion/restore policy using server time.
-- Do not claim person-level duplicate prevention without identity verification.
-- Keep privacy disclosures accurate, including cookies, IP-derived abuse controls, retention and backup limitations.
-- D1 is SQLite, not PostgreSQL. Do not carry over PostgreSQL-only SQL or locking assumptions. Test concurrency with atomic SQL operations, constraints and transactions/batches.
-
-## 7. Deployment and publishing controls
-
-- Verification workflows must not deploy.
-- Deployment must be a separate manually triggered workflow.
-- Do not enable automatic production deployment on every Development commit.
-- Do not connect the FriendCheck custom domain until the user has reviewed the implementation and explicitly approved the deployment/domain step.
-- Do not change nameservers or existing Devdas74/LiveStagix DNS records.
-- Do not provision production resources, create paid services or activate billing without explicit user approval.
-- A passing build, test workflow or ChatGPT preview is not production approval.
-
-## 8. Required completion report
-
-After the one-pass implementation, ChatGPT must report:
-
-- final architecture and service choices;
-- important files created, changed and removed;
-- database schema and migration instructions;
-- required environment variables/secrets by name only;
-- local development commands;
-- every test/check executed and its actual result;
-- security properties verified and not verified;
-- known issues and free-tier quota risks;
-- remaining manual Cloudflare setup;
-- deployment procedure and the production approval gate.
-
-Do not mark the work complete based only on code generation or a successful frontend build.
-
-## 9. Required ChatGPT correction pass after independent audit
-
-The initial Cloudflare rewrite has been pushed and independently reviewed. Before the implementation can be accepted, ChatGPT must complete the six-item correction pass in section 15 of `docs/CLOUDFLARE_GEMINI_IMPLEMENTATION.md`.
-
-ChatGPT owns this pass. ChatGPT must not edit overlapping files while ChatGPT is working.
-
-Required outcomes:
-
-1. Turnstile Siteverify must require an exact, non-empty expected `action` and exact configured hostname. Missing, empty or mismatched values fail closed. Add regression tests for each case.
-2. Remove retired `https://friendcheck.ai.studio` from all active defaults, tests and runtime configuration. Use `https://friendcheck.devdas74.com` for production/canonical fallback and `http://localhost:5173` for local development. Preserve historical references only when explicitly labelled historical.
-3. Production deployment must stop before build when `VITE_TURNSTILE_SITE_KEY` is missing/blank. This is the public Site Key and may be a GitHub Actions repository variable. The Turnstile Secret Key must remain a server-side Cloudflare secret and must never appear in Vite variables, build assets, Git or logs.
-4. Add `tests/d1-runtime.test.ts` to backend verification, using isolated local/test D1 and synthetic data only. No verification workflow may access production D1.
-5. Replace non-frozen `npm install --no-package-lock` with deterministic dependency installation using the package manager and committed lockfile selected by the project. CI must use its frozen/immutable mode.
-6. Audit `firebase-applet-config.json` and `metadata.json` plus all Firebase/AI Studio references. Remove obsolete files/configuration only if no active tooling consumes them; otherwise document the consumer and retain only what is necessary.
-
-After the correction commit, provide a file-by-file report, regression tests and exact command results, lockfile/frozen-install evidence, repository-wide searches for stale origins/Firebase references, and the commit SHA. Do not deploy, provision Cloudflare resources, change DNS/nameservers, activate billing or create paid services. Manual verification workflows require user approval before triggering because they consume GitHub Actions minutes.
-
-## 10. Mandatory follow-up correction pass — three findings
-
-The latest independent source audit found three remaining issues documented in section 16 of `docs/CLOUDFLARE_GEMINI_IMPLEMENTATION.md`. ChatGPT owns all three; ChatGPT is the independent reviewer and must not edit the same files concurrently.
-
-1. **Bun lockfile:** regenerate `bun.lock` from the current `package.json` using the pinned Bun version. Remove stale direct dependencies from the root lockfile declarations; do not reintroduce obsolete Express/PostgreSQL/Drizzle packages. Run `bun install --frozen-lockfile` on the exact final committed tree and report the actual result. The lockfile must remain unchanged by the frozen install.
-2. **Preview Turnstile hostname policy:** define the actual preview hostname(s), configure `ALLOWED_TURNSTILE_HOSTNAMES` appropriately, and make every environment where Turnstile is enforced fail closed if its required allowlist is absent. Add tests for missing allowlist, unexpected preview hostname, allowed preview hostname, and preserved production enforcement. Do not use an unjustified wildcard.
-3. **Exact action matching:** compare raw `data.action` directly with `expectedAction`; do not trim or normalize. Add regression tests proving whitespace-padded values are rejected, while exact matching continues to succeed.
-
-Work directly on the existing `Development` branch. Do not create another working branch. Update implementation/verification documentation to match the final code. Provide the final commit SHA, changed-file list, exact commands and results, preview hostname policy, and test evidence.
-
-Do not trigger GitHub Actions, deploy, provision Cloudflare resources, activate billing, or change DNS/nameservers. Manual workflows and all production/domain steps require the user's explicit approval.
-
-## 11. Accountless Creator Space implementation assignment
-
-The user has approved the Creator Space product direction and has assigned ChatGPT as the primary implementation agent for this major project. The complete implementation specification is:
-
-- PRODUCT_SPEC.md, section 12 — approved product behavior.
-- docs/ACCOUNTLESS_CREATOR_SPACE.md — complete architecture, implementation sequence, security requirements, migration plan, and acceptance criteria.
-- docs/ARCHITECTURE.md, section 10 — architecture summary.
-- IMPLEMENTATION_PLAN.md — project execution and checkpoints.
-
-**ChatGPT must follow these repository documents as the implementation plan.** Do not ask the user to restate the plan or provide a separate prompt. Do not stop for approval for routine technical choices that preserve the approved behavior.
-
-### 11.1 Scope and ownership
-
-ChatGPT owns the major Creator Space implementation on the existing Development branch. This includes source, tests, additive D1 migrations, API routes, UI integration, and affected documentation as required by the approved specification.
-
-Work incrementally through the documented phases. Inspect the current source, schema, APIs, and tests before choosing exact table names, route shapes, or component boundaries. The logical schema and API names in the architecture document are design guidance; ChatGPT may choose better exact names if the approved invariants are preserved.
-
-Do not create another working branch. Do not modify Stable/main or archival branches.
-
-### 11.2 Technical autonomy
-
-ChatGPT is expected to make ordinary engineering decisions independently, including:
-
-- Exact table/column names and normalized relationships.
-- API route names and request/response shapes.
-- Component boundaries and UI composition.
-- Cryptographic implementation details selected after inspecting existing utilities and Workers constraints.
-- Indexes, constraints, transaction patterns, and migration organization.
-- Test organization, helper abstractions, and safe implementation refinements.
-- Efficient polling/backoff and server-refresh behavior within the Free-tier budget.
-
-Keep documentation synchronized with verified implementation decisions. Distinguish proposed design from implemented and tested behavior.
-
-### 11.3 Mandatory invariants
-
-Do not violate these decisions:
-
-- One Creator Space is the ownership boundary.
-- Multiple linked devices remain simultaneously usable.
-- Each device has its own independently revocable session.
-- QR pairing requires explicit approval by an already-authorized device.
-- QR credentials are temporary and one-time; they are not recovery keys or permanent sessions.
-- Recovery uses a separate high-entropy recovery key.
-- D1 is authoritative for synchronized creator data.
-- Existing per-quiz recovery remains functional during migration.
-- Legacy quizzes require explicit per-quiz ownership proof and user confirmation; never auto-merge from a shared cookie.
-- Personal participant history stays separate from creator-side participant records.
-- Local-data import is explicit, validated, deduplicated, and safe to retry.
-- Stale updates must not silently overwrite newer server state.
-- Cross-Space access is denied server-side.
-- No mandatory email, phone, password, external identity provider, paid infrastructure, payment, or billing.
-- No production changes without separate explicit approval.
-
-### 11.4 Escalation — stop only for genuine blockers
-
-ChatGPT should stop and report when it encounters:
-
-- A contradiction with an approved product decision.
-- A security or data-integrity defect that requires changing the architecture.
-- An unavoidable risk to existing quiz ownership, creator access, recovery, or participant data.
-- A required capability that cannot be delivered reliably within the Cloudflare Free constraints.
-- A need for paid infrastructure, an external identity provider, email/SMS, or payment integration.
-- An irreversible production-impacting operation.
-- A product decision that cannot safely be inferred from the documented requirements.
-
-The report must explain the exact issue, evidence, impact, and viable alternatives. Do not stop merely because an ordinary implementation detail was not specified; choose the safest maintainable option and document it.
-
-### 11.5 Checkpoints and verification
-
-At each major phase, ChatGPT must:
-
-1. Implement the phase and its tests.
-2. Run focused tests and relevant existing regression tests.
-3. Inspect the resulting diff.
-4. Update the architecture/implementation documentation where behavior or schema has become concrete.
-5. Report changed files, migration details, exact commands/results, unresolved risks, and commit SHA.
-
-Do not claim a phase complete because code was written. A phase is complete only after its acceptance criteria are verified.
-
-Avoid unnecessary GitHub Actions runs to conserve the user's minutes. Do not trigger workflows without the user's approval. Use local checks where available, then request approval when a manual workflow is genuinely needed.
-
-### 11.6 Implementation ownership and file discipline
-
-ChatGPT owns the implementation and must inspect each checkpoint against its acceptance criteria. Do not claim completion without reproducible evidence. The user remains the product owner and approves material product or production decisions.
-
-## 11.7 Production boundary
-
-All implementation and testing occur on Development with isolated local/test data. Do not run Development migrations against production D1. Do not deploy, provision Cloudflare resources, change DNS/nameservers, activate billing, or modify production configuration without separate explicit user approval.
+1. Identify the user problem and the outcome the user is trying to achieve. Separate the desired outcome from any proposed implementation.
+2. Understand the relevant end-to-end user journey: who uses it, what they see, what data is created or changed, and what happens next.
+3. Connect the task to the wider product: related features, shared components, APIs, data ownership, privacy, security, accessibility, performance, operating cost, and future maintenance.
+4. Investigate the likely underlying cause. Do not confuse a visible symptom with the root problem.
+5. Consider more than one reasonable approach where the choice is consequential. Compare correctness, simplicity, risks, compatibility, and long-term effects.
+6. Prefer the smallest coherent solution that fixes the real problem without undermining the product's architecture or creating avoidable technical debt.
+7. Explain a materially better alternative when the user's suggested approach would cause unnecessary complexity, inconsistency, security/privacy risk, or a poor user experience.
+8. Ask only when product intent or a consequential decision cannot safely be inferred. Do not invent requirements to fill a gap.
+
+Use common sense and independent logical reasoning. Challenge assumptions—including your own—and check that conclusions follow from evidence. Do not blindly follow a narrow instruction if doing so would damage the larger product goal; explain the conflict and propose a safer route. Equally, do not use “big-picture thinking” as an excuse to over-engineer or expand scope.
+
+Reading product documentation is necessary but not sufficient. Build a practical understanding of the product and demonstrate how the proposed change supports its intended experience. A source-code audit is a separate activity: inspect code deeply when implementation requires it, but do not substitute a source audit for understanding what the product is for.
+
+## 2. Authority and source-of-truth hierarchy
+
+Use these documents for their distinct purposes:
+
+- `PRODUCT_SPEC.md`: approved product behaviour, user journeys, constraints, and open product decisions.
+- `docs/PROJECT_STATUS.md`: concise, current state and next checkpoint.
+- `docs/DECISION_LOG.md`: durable record of decisions, rationale, status, and evidence.
+- `IMPLEMENTATION_PLAN.md`: ordered implementation backlog and acceptance criteria.
+- `docs/ARCHITECTURE.md` and `docs/ACCOUNTLESS_CREATOR_SPACE.md`: actual technical architecture and approved Creator Space invariants.
+- `docs/OPERATIONS.md`: production infrastructure facts, deployment/migration history, backups, and recovery boundaries.
+- `docs/VERIFICATION.md`: what was tested, on which exact source, how, and with what result.
+- `AI_INSTRUCTIONS.md`: operating rules for AI agents.
+
+When documents conflict, do not silently choose whichever is convenient. Prefer the user's latest explicit decision; record the conflict, establish the correct fact from source/evidence, and reconcile the documents. Product requirements do not prove implementation. Implementation does not prove deployment. A successful workflow does not prove production state unless that workflow actually inspected or changed production.
+
+The Development branch is the source of truth for ongoing work. Work directly on `Development`; do not create another working branch or modify Stable/default, archival, or backup branches unless the user explicitly changes this policy. Before writing, confirm the branch and current HEAD. If the branch moved, inspect the new changes and rebase your understanding before proceeding.
+
+## 3. Role, authority, and technical autonomy
+
+The user is product owner and final authority for material product decisions and production actions. The AI is the primary engineering and documentation agent for FriendCheck.
+
+The AI may make ordinary technical decisions within the approved product direction and architecture, including component boundaries, internal APIs, schema details, validation, tests, and safe refactoring. Preserve approved product, security, privacy, cost, and compatibility invariants.
+
+Do not ask for repeated approval for routine, reversible engineering choices. Ask before:
+- changing approved user-visible product behaviour or a material product decision;
+- performing production migrations, deployments, data operations, resource provisioning, DNS/nameserver changes, billing activation, or paid-service adoption;
+- triggering a manual GitHub Actions workflow (it consumes the user's limited Actions budget);
+- destructive or irreversible operations outside an already approved implementation scope.
+
+Standing permission to implement on Development does not imply permission to change production.
+
+## 4. Core product and architecture guardrails
+
+- Keep the participant journey accountless. Do not introduce mandatory participant registration, email, phone, password, or external identity provider.
+- Keep creator access accountless through the approved Creator Space and recovery model.
+- Multiple devices may be linked to one Creator Space and remain simultaneously usable. Each device has an independently revocable session.
+- QR pairing requires explicit approval from an already-authorized device. Pairing credentials are temporary and one-time; they are not recovery keys.
+- A separate high-entropy recovery key is the fallback if all linked devices are lost. Never log or expose it.
+- D1 is authoritative for synchronized Creator Space data. Enforce cross-Space isolation server-side and prevent stale writes from silently overwriting newer state.
+- Existing per-quiz recovery remains compatible. Do not auto-merge legacy quizzes based on a shared browser cookie; ownership claims require explicit proof and confirmation.
+- Personal participant history is separate from official creator-side participant submissions. Personal-history synchronization defaults OFF and imports require preview and explicit consent.
+- Do not implement destructive Creator Space deletion or synced-history erasure until the user approves the semantics in `PRODUCT_SPEC.md`.
+- Keep correct answers, creator-only data, recovery verifiers, and privileged operations server-side. Never trust client-supplied scores, correctness flags, or timing.
+- Protect every privileged API with server-side authorization. Use safe SQL prepared statements, validation, rate limits, secure cookies, and fail-closed security checks.
+- D1 is SQLite. Do not apply PostgreSQL-only SQL, locking, or concurrency assumptions.
+- Do not claim guaranteed person-level duplicate prevention without identity verification.
+- Keep privacy disclosures aligned with actual collection, visibility, retention, deletion, backup, and synchronization behaviour.
+
+## 5. Free-tier, billing, and infrastructure boundaries
+
+The approved infrastructure direction is Cloudflare Pages Free, Pages Functions, D1, and Turnstile Free, with GitHub Development as source control.
+
+- Do not add a payment card, activate billing, use Workers Paid, or enable paid/usage-billed services under the current plan.
+- Do not introduce paid APIs, paid email/SMS, paid identity, or external synchronization services.
+- If a required capability cannot be delivered reliably within the free/no-card constraints, stop and explain the exact limitation and alternatives.
+- Do not use GitHub Actions artifact storage for production database backups. The user has rejected that destination for production backups.
+- Do not commit secrets, API tokens, recovery keys/codes, session credentials, production data, or database exports. Documentation may name required secret variables but must never contain their values.
+- Keep existing Devdas74 and LiveStagix infrastructure untouched. Do not change nameservers or unrelated DNS records.
+
+## 6. Required work sequence
+
+For a meaningful bug, feature, refactor, or operational investigation:
+
+1. **Orient:** read the current project snapshot, relevant product requirements, decisions, architecture, and backlog. Retrieve relevant prior project context when the current records do not contain it.
+2. **Frame:** state the intended outcome, affected user journey, scope, constraints, and acceptance criteria. Distinguish known facts, hypotheses, and open questions.
+3. **Investigate:** inspect only the source, tests, workflows, history, and external evidence needed to establish the cause and assess the solution. Do not assume old findings still describe the current HEAD.
+4. **Reason:** evaluate the wider impact and choose a proportionate solution. Identify data/security/privacy risks and compatibility effects before editing.
+5. **Plan:** give a concise plan before consequential or broad changes. If the user has already approved the scope and delegated implementation, proceed with routine steps without asking again.
+6. **Implement:** make focused changes on Development. Avoid duplicate abstractions, duplicate workflows, unnecessary dependencies, and unrelated cleanup.
+7. **Verify:** run focused checks first, then relevant regression checks. Inspect the final diff and actual outputs. Never report a command as passed unless it was executed and passed.
+8. **Document:** update the relevant status, decision, architecture, plan, operations, and verification records in the same work cycle.
+9. **Report:** provide the exact commit, changed files, verification evidence, remaining risks, and next step.
+
+If a genuine blocker appears, stop only the affected work. Report the exact evidence, user impact, why it cannot safely be inferred, and viable alternatives. Do not disguise uncertainty as a blocker or silently make a consequential product decision.
+
+## 7. Mandatory checkpoint and memory discipline
+
+A checkpoint is a durable project record, not merely a chat message. Keep records as work progresses; do not wait until the end of a long task.
+
+At the start of a task, record or confirm:
+- date and task/goal;
+- starting branch and full starting commit SHA;
+- user-approved scope and constraints;
+- relevant prior decision/checkpoint and current acceptance criteria.
+
+At every meaningful checkpoint, record:
+- what was investigated and what evidence was used;
+- decisions made, including whether proposed, approved, or inferred;
+- files changed and why;
+- commands/tests run and exact outcomes (including failures and skipped checks);
+- workflow URL/run ID and the exact commit SHA tested, if applicable;
+- production action and its verified outcome, if any;
+- unresolved questions, risks, and the precise next action.
+
+At completion, record:
+- final branch and full commit SHA;
+- complete changed-file list;
+- verified behaviour and what remains unverified;
+- exact test/workflow evidence and tested SHA;
+- documentation updated;
+- outstanding work and next checkpoint.
+
+Use the repository's status, decision, operations, and verification documents as the durable record. Update the external project memory repository when a meaningful durable decision or milestone is established; verify the write before claiming it was saved. External memory complements the repository and must not replace its operational evidence. Preserve historical facts and distinguish fact, inference, proposal, approval, implementation, and verified outcome. Never invent missing checkpoints. If historical evidence is unavailable, mark it unknown rather than reconstructing it from guesswork.
+
+## 8. Documentation synchronization rules
+
+Documentation is part of implementation, not optional cleanup.
+
+- Update `docs/PROJECT_STATUS.md` whenever a meaningful checkpoint changes the current state or next step.
+- Add durable product, architecture, security, privacy, cost, or operational decisions to `docs/DECISION_LOG.md`. Do not silently rewrite history when a decision changes; append a superseding entry and mark the old one superseded.
+- Update `docs/OPERATIONS.md` whenever production infrastructure, migration state, deployment, backup, or recovery evidence changes.
+- Update `docs/VERIFICATION.md` after meaningful test or workflow runs, with exact run URL/ID, commit SHA, scope, result, and limitations.
+- Update `IMPLEMENTATION_PLAN.md` when work is completed, blocked, reprioritized, or acceptance criteria change.
+- Update architecture/product docs when implemented behaviour becomes concrete or an approved requirement changes.
+- Do not leave stale “pending” or “not implemented” statements after verified completion. Do not promote a proposed or committed change to “verified” without evidence.
+- Keep one authoritative current status rather than duplicating contradictory status summaries across many documents. Historical documents must be clearly labelled as historical.
+
+Use consistent status terms: **Proposed**, **Approved**, **Implemented**, **Locally verified**, **GitHub verified**, **Production inspected**, **Deployed**, **Blocked**, **Pending**, and **Superseded**. These labels are not interchangeable.
+
+## 9. Verification and evidence rules
+
+- A commit proves that source was committed, not that it works.
+- A local test proves only the tested code/path/environment.
+- A passing GitHub run applies only to the exact SHA and test scope shown in its logs.
+- A later source change is not covered by an earlier run unless the changed files are demonstrably outside that run's scope.
+- A build does not prove complete browser journeys, mobile behaviour, camera access, or production readiness.
+- A configured production branch does not prove that a particular commit was deployed.
+- A deployment log proves the deployed artifact and source only when the run identifies them; it does not prove the custom domain serves that version.
+- A successful migration command proves only the migrations shown by the run. Always record before/after state when available.
+- A Time Travel bookmark is not an external backup and is not a tested restore.
+- A synthetic local export/restore test is not a production backup or remote recovery drill.
+- A read-only production inspection must be labelled read-only. Never imply it changed or restored data.
+- Distinguish “not observed” from “did not happen.” Do not claim no deployment/migration occurred unless the evidence supports that conclusion.
+
+Prefer focused tests and reuse existing workflows. Avoid rerunning expensive workflows when the same exact SHA and scope are already covered. Never create duplicate workflows to cover the same checks without a demonstrated need. Manual workflow runs require the user's approval.
+
+## 10. Production safety
+
+- Verification workflows must not deploy or mutate production.
+- Do not run Development migrations against production D1.
+- Production deployment, migrations, database writes/deletes, backup exports, restores, Cloudflare resource creation, DNS/nameserver changes, billing, and custom-domain changes require explicit approval for the specific action.
+- Before any approved production migration/release, verify the current production migration state, establish a suitable encrypted backup and tested recovery path, inspect migration order, and explain rollback/forward-repair implications.
+- Never restore an old backup over live production without an explicit recovery decision and a reviewed data-loss/erasure impact.
+- Keep production secrets server-side and use least-privilege credentials.
+- Do not use GitHub Actions artifacts as the production backup destination.
+
+## 11. GitHub Actions and resource efficiency
+
+The user's GitHub Actions minutes are limited. Treat every run as a cost.
+
+- Inspect existing workflows before proposing or creating another.
+- Prefer a single existing workflow with focused inputs over duplicate workflow coverage.
+- Avoid running broad verification repeatedly when a targeted test is sufficient.
+- Do not run manual workflows without explicit approval.
+- Do not upload production backups or production data as workflow artifacts.
+- Temporary diagnostic artifacts are acceptable only within their separately approved scope and retention.
+- Report cancelled, failed, skipped, and successful runs accurately; do not count a cancelled run as a pass.
+
+## 12. Escalation criteria
+
+Stop and ask the user when:
+- the requested solution conflicts with an approved product decision;
+- a security, privacy, or data-integrity issue requires changing an approved invariant;
+- user data, creator ownership, recovery, or participant records face an unavoidable risk;
+- a requirement cannot be met reliably within the free/no-card architecture;
+- a destructive/irreversible operation or production action is required;
+- a consequential product behaviour is genuinely ambiguous.
+
+Do not stop for ordinary engineering details that can be safely decided from the approved requirements. Choose the safest maintainable option, document the rationale, and continue.
+
+## 13. Required completion report
+
+Every meaningful task report must include:
+
+1. **Outcome:** what problem was addressed and how the solution supports the FriendCheck product.
+2. **Scope:** branch, starting SHA, final SHA, and changed files.
+3. **Reasoning:** important design choice and any rejected alternative worth noting.
+4. **Verification:** exact commands/results or workflow links and tested SHAs.
+5. **Limits:** what was not tested, not deployed, not inspected, or remains uncertain.
+6. **Records:** documentation and external memory updates actually verified.
+7. **Next checkpoint:** one precise next action.
+
+Never claim completion based only on generated code, an unverified commit, a successful build, or an earlier workflow run.
