@@ -1084,7 +1084,8 @@ export async function restoreDeletedQuizWithRecoveryCode(
            is_closed = 1,
            recovery_failed_attempts = 0,
            recovery_locked_until = NULL,
-           updated_at = ?2
+           updated_at = ?2,
+           revision = revision + 1
        WHERE id = ?1
          AND deleted_at IS NOT NULL
          AND deleted_at > ?3
