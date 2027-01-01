@@ -343,6 +343,94 @@ function sampleQuestions() {
 }
 
 describe("Accountless Creator Space D1 runtime & security verification", () => {
+  test("concurrent duplicate local preference imports commit once and reject reserved names", async () => {
+    const { sqlite, call } = createHarness();
+    const owner = new Jar();
+    const created = await call(
+      createSpacePost,
+      "/api/creator-space",
+      {
+        method: "POST",
+        body: JSON.stringify({ deviceLabel: "Import owner" }),
+      },
+      {},
+      owner,
+    );
+    assert.equal(created.res.status, 201);
+
+    const payload = {
+      sourceKey: "browser-local-storage",
+      items: [
+        {
+          dedupKey: "preference:display-name:concurrent",
+          recordType: "creator_preference",
+          payload: { defaultCreatorName: "Maya" },
+        },
+      ],
+    };
+    const [first, second] = await Promise.all([
+      call(
+        localImportPost,
+        "/api/creator-space/imports/local",
+        { method: "POST", body: JSON.stringify(payload) },
+        {},
+        owner,
+      ),
+      call(
+        localImportPost,
+        "/api/creator-space/imports/local",
+        { method: "POST", body: JSON.stringify(payload) },
+        {},
+        owner,
+      ),
+    ]);
+    assert.equal(first.res.status, 200);
+    assert.equal(second.res.status, 200);
+    assert.equal(
+      Number(first.json["imported"]) + Number(second.json["imported"]),
+      1,
+    );
+    assert.equal(
+      Number(first.json["skipped"]) + Number(second.json["skipped"]),
+      1,
+    );
+
+    const spaceRow = sqlite
+      .prepare(
+        "SELECT default_creator_name, revision FROM creator_spaces LIMIT 1",
+      )
+      .get() as { default_creator_name: string; revision: number };
+    assert.equal(spaceRow.default_creator_name, "Maya");
+    assert.equal(Number(spaceRow.revision), 2);
+
+    const reserved = await call(
+      localImportPost,
+      "/api/creator-space/imports/local",
+      {
+        method: "POST",
+        body: JSON.stringify({
+          sourceKey: "browser-local-storage",
+          items: [
+            {
+              dedupKey: "preference:reserved-name",
+              recordType: "creator_preference",
+              payload: { defaultCreatorName: "Admin" },
+            },
+          ],
+        }),
+      },
+      {},
+      owner,
+    );
+    assert.equal(reserved.res.status, 200);
+    assert.equal(reserved.json["imported"], 0);
+    assert.equal(reserved.json["rejected"], 1);
+    const unchanged = sqlite
+      .prepare("SELECT default_creator_name FROM creator_spaces LIMIT 1")
+      .get() as { default_creator_name: string };
+    assert.equal(unchanged.default_creator_name, "Maya");
+  });
+
   test("personal attempt history is opt-in, isolated, paginated, and idempotent", async () => {
     const { sqlite, call } = createHarness();
     const owner = new Jar();
