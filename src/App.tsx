@@ -36,11 +36,13 @@ import {
   enqueuePersonalAttempts,
   loadAttempts,
   loadPersonalAttemptOutbox,
+  loadPersonalHistorySyncCursor,
   loadSavedPlayerName,
   loadSpaceDisplayNameSyncState,
   removePersonalAttemptsFromOutbox,
   saveAttempts,
   savePlayerName,
+  savePersonalHistorySyncCursor,
   saveSpaceDisplayNameSyncState,
 } from "./utils/storage";
 import { EN_COPY } from "./i18n/en";
@@ -148,14 +150,19 @@ export function App() {
       }
 
       const remoteAttempts: QuizAttempt[] = [];
-      let page = 1;
-      let totalPages = 1;
-      do {
-        const result = await apiListPersonalAttempts(page);
+      let cursor = loadPersonalHistorySyncCursor(creatorSpace.id);
+      let hasMore = true;
+      while (hasMore) {
+        const result = await apiListPersonalAttempts(cursor);
         remoteAttempts.push(...result.attempts);
-        totalPages = result.pagination.totalPages;
-        page += 1;
-      } while (page <= totalPages);
+        if (result.nextCursor > cursor) {
+          cursor = result.nextCursor;
+          savePersonalHistorySyncCursor(creatorSpace.id, cursor);
+        } else if (result.hasMore) {
+          throw new Error("Personal history sync cursor did not advance.");
+        }
+        hasMore = result.hasMore;
+      }
 
       for (const attempt of remoteAttempts) {
         knownAttemptIdsRef.current.add(attempt.id);
