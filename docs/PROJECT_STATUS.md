@@ -1,0 +1,63 @@
+# FriendCheck — Project Status
+
+**Last reconciled:** 2027-01-01  
+**Working branch:** `Development`  
+**Status commit:** documentation checkpoint; see repository HEAD  
+**Product authority:** user  
+**Product specification:** [PRODUCT_SPEC.md](../PRODUCT_SPEC.md)
+
+> This is the concise current-state record. Historical events and evidence belong in [DECISION_LOG.md](DECISION_LOG.md), [OPERATIONS.md](OPERATIONS.md), and [VERIFICATION.md](VERIFICATION.md).
+
+## Overall status
+
+FriendCheck is an accountless, mobile-first friendship-quiz product. The Development source includes the original quiz journey, accountless Creator Space, multi-device pairing and synchronization, Help & Support, and supporting privacy/security controls. The current source has passed the latest Backend and UI Verification runs listed below, but the latest positively verified production deployment is an older commit. Do not equate Development readiness with production rollout.
+
+## Source and verification
+
+- Development HEAD at the start of this documentation revision: `b00f50ca582eaefaf66cdadd93b73a76b2ff4147`.
+- Latest app-source verification baseline: `bf5738a954af2e6c782a8cf84703362ce9fb22e6`.
+- Backend Verification: [run #53133269730](https://github.com/devdas74/FriendCheck/actions/runs/53133269730) — passed on `bf5738a954af2e6c782a8cf84703362ce9fb22e6`.
+- UI Verification: [run #53131717575](https://github.com/devdas74/FriendCheck/actions/runs/53131717575) — passed on `bf5738a954af2e6c782a8cf84703362ce9fb22e6`.
+- The only commit after that tested app-source SHA and before this documentation work was the read-only production-inspection workflow update. The application source/tests did not change in that interval.
+- These runs are GitHub verification, not production deployment or live-domain verification. See [VERIFICATION.md](VERIFICATION.md).
+
+## Product and implementation state
+
+| Area | Current state |
+|---|---|
+| Accountless quiz creation and participation | Implemented in Development; regression coverage exists |
+| Creator Space | Approved and implemented in Development; current verification evidence is recorded in VERIFICATION.md |
+| Multi-device pairing, independent device revocation, recovery key | Approved and implemented in Development; exact production rollout not approved |
+| Personal-history sync | Implemented with opt-in default OFF; destructive erasure semantics remain an open product decision |
+| Help & Support submission | Implemented in Development |
+| Dedicated support admin inbox at `/admin/reports` | Approved direction; implementation pending |
+| Creator Space deletion / synced personal-history erasure | Open product decision; do not implement destructive behaviour yet |
+| Full Hindi UI localization | Not approved as part of current default-language preference; current preference sets new quiz locale metadata only |
+| Pure result-share-link architecture | Preferred fallback direction discussed, not an approved replacement for current backend architecture |
+
+## Production state — evidence-bounded
+
+- A production D1 migration run positively verified that `0001_initial.sql` was applied. It showed only migration 0001 before and after that run.
+- Production D1 migrations `0002`–`0005` are **not proven applied** by the inspected evidence.
+- A production deployment was positively verified from source commit `5d3ab08377a9c1d40ab36121e0c0f4f1e07a04e5`, producing `https://3e6367ef.friendcheck-8bi.pages.dev`.
+- That deployment is not evidence that current Development HEAD is serving the production hostname.
+- The Pages production branch was set to Development, but that setting alone does not prove a later deployment.
+- A read-only recovery inspection succeeded and retrieved a Time Travel bookmark. No restore or external backup was performed.
+- The current production migration state has not yet been re-inspected after the historical migration run. Run the manual read-only inspection workflow only after user approval.
+
+Full evidence and limits: [OPERATIONS.md](OPERATIONS.md).
+
+## Key operational risks / launch gates
+
+1. Current production migration state needs a fresh read-only inspection.
+2. Migrations 0002–0005 must not be assumed applied.
+3. No verified external production D1 backup or remote recovery drill exists.
+4. Current Development HEAD is not proven deployed to the production hostname.
+5. Dedicated support admin inbox remains pending.
+6. Creator Space deletion and synced personal-history erasure semantics remain unresolved.
+7. Real Android Chrome camera scanning needs device verification beyond browser automation.
+8. Production rollout requires explicit approval, a verified encrypted backup/recovery path, reviewed migration order, and exact deployment approval.
+
+## Next checkpoint
+
+Obtain user approval to run the existing manual, read-only [production D1 recovery inspection workflow](https://github.com/devdas74/FriendCheck/actions/workflows/inspect-production-d1-recovery.yml). Inspect the applied migration list and update OPERATIONS.md / PROJECT_STATUS.md with the exact run URL, timestamp, and result. Do not apply migrations or deploy as part of that inspection.
