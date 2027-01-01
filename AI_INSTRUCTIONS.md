@@ -143,7 +143,6 @@ Work directly on the existing `Development` branch. Do not create another workin
 
 Do not trigger GitHub Actions, deploy, provision Cloudflare resources, activate billing, or change DNS/nameservers. Manual workflows and all production/domain steps require the user's explicit approval.
 
-
 ## 11. Accountless Creator Space implementation assignment
 
 The user has approved the Creator Space product direction and has assigned Gemini as the primary implementation agent for this major project. The complete implementation specification is:
