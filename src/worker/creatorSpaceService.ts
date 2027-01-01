@@ -574,40 +574,32 @@ export async function syncPersonalAttempts(
 export async function listPersonalAttempts(
   db: D1Database,
   session: AuthenticatedSpaceSession,
-  page = 1,
+  afterSequence = 0,
   pageSize = 50,
 ): Promise<{
   attempts: PersonalAttemptDto[];
-  pagination: {
-    page: number;
-    pageSize: number;
-    totalAttempts: number;
-    totalPages: number;
-  };
+  nextCursor: number;
+  hasMore: boolean;
 }> {
   await requirePersonalHistorySyncEnabled(db, session.spaceId);
-  const count = await db
-    .prepare(
-      `SELECT COUNT(*) AS total
-       FROM creator_personal_attempts WHERE space_id = ?1`,
-    )
-    .bind(session.spaceId)
-    .first<{ total: number }>();
-  const totalAttempts = Number(count?.total ?? 0);
-  const safePage = Math.max(1, Math.min(100_000, Math.trunc(page)));
+  const safeCursor = Math.max(
+    0,
+    Math.min(Number.MAX_SAFE_INTEGER, Math.trunc(afterSequence)),
+  );
   const safePageSize = Math.max(1, Math.min(50, Math.trunc(pageSize)));
-  const offset = (safePage - 1) * safePageSize;
   const { results } = await db
     .prepare(
-      `SELECT source_attempt_id, quiz_id, quiz_title, player_name, score,
-         total_questions, percentage, duration_seconds, answers_json, completed_at
+      `SELECT sequence, source_attempt_id, quiz_id, quiz_title, player_name,
+         score, total_questions, percentage, duration_seconds, answers_json,
+         completed_at
        FROM creator_personal_attempts
-       WHERE space_id = ?1
-       ORDER BY completed_at DESC, id DESC
-       LIMIT ?2 OFFSET ?3`,
+       WHERE space_id = ?1 AND sequence > ?2
+       ORDER BY sequence ASC
+       LIMIT ?3`,
     )
-    .bind(session.spaceId, safePageSize, offset)
+    .bind(session.spaceId, safeCursor, safePageSize + 1)
     .all<{
+      sequence: number;
       source_attempt_id: string;
       quiz_id: string;
       quiz_title: string;
@@ -620,7 +612,10 @@ export async function listPersonalAttempts(
       completed_at: number;
     }>();
 
-  const attempts = (results ?? []).map((row) => {
+  const rows = results ?? [];
+  const hasMore = rows.length > safePageSize;
+  const pageRows = rows.slice(0, safePageSize);
+  const attempts = pageRows.map((row) => {
     let answers: number[] = [];
     try {
       const parsed: unknown = JSON.parse(row.answers_json);
@@ -655,12 +650,11 @@ export async function listPersonalAttempts(
 
   return {
     attempts,
-    pagination: {
-      page: safePage,
-      pageSize: safePageSize,
-      totalAttempts,
-      totalPages: Math.ceil(totalAttempts / safePageSize),
-    },
+    nextCursor:
+      pageRows.length > 0
+        ? Number(pageRows[pageRows.length - 1]!.sequence)
+        : safeCursor,
+    hasMore,
   };
 }
 
