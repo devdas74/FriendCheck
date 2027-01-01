@@ -190,6 +190,41 @@ export const RATE_LIMIT_RULES = {
     windowMs: 10 * 60 * 1000,
     maxRequests: 60,
   },
+  createCreatorSpace: {
+    name: "create_creator_space",
+    windowMs: 15 * 60 * 1000,
+    maxRequests: 12,
+  },
+  spaceRecover: {
+    name: "space_recover",
+    windowMs: 15 * 60 * 1000,
+    maxRequests: 10,
+  },
+  spacePairingStart: {
+    name: "space_pairing_start",
+    windowMs: 10 * 60 * 1000,
+    maxRequests: 20,
+  },
+  spacePairingInspect: {
+    name: "space_pairing_inspect",
+    windowMs: 10 * 60 * 1000,
+    maxRequests: 30,
+  },
+  spacePairingStatus: {
+    name: "space_pairing_status",
+    windowMs: 5 * 60 * 1000,
+    maxRequests: 180,
+  },
+  spaceLegacyClaim: {
+    name: "space_legacy_claim",
+    windowMs: 15 * 60 * 1000,
+    maxRequests: 20,
+  },
+  spaceLocalImport: {
+    name: "space_local_import",
+    windowMs: 15 * 60 * 1000,
+    maxRequests: 20,
+  },
 } as const;
 
 export function recoveryAuthRateLimitRule(slug: string): RateLimitRule {

@@ -13,9 +13,12 @@ const MAX_QUESTIONS = 10;
 
 interface CreateQuizViewProps {
   defaultCreatorName: string;
+  defaultIsPublic?: boolean;
   editingQuiz: Quiz | null;
   isSaving: boolean;
   serverError: string | null;
+  conflictQuiz?: Quiz | null;
+  onReloadConflictQuiz?: (quiz: Quiz) => void;
   onCreateQuiz: (payload: CreateQuizRequestPayload) => void;
   onUpdateQuiz: (slug: string, payload: UpdateQuizRequestPayload) => void;
   onCancel: () => void;
@@ -59,9 +62,12 @@ function createInitialQuestions(editingQuiz: Quiz | null): QuizQuestion[] {
 
 export function CreateQuizView({
   defaultCreatorName,
+  defaultIsPublic = false,
   editingQuiz,
   isSaving,
   serverError,
+  conflictQuiz,
+  onReloadConflictQuiz,
   onCreateQuiz,
   onUpdateQuiz,
   onCancel,
@@ -78,7 +84,7 @@ export function CreateQuizView({
     editingQuiz?.category ?? "Friendship",
   );
   const [isPublic, setIsPublic] = useState<boolean>(
-    editingQuiz?.isPublic ?? false,
+    editingQuiz?.isPublic ?? defaultIsPublic,
   );
   const [questions, setQuestions] = useState<QuizQuestion[]>(() =>
     createInitialQuestions(editingQuiz),
@@ -193,6 +199,10 @@ export function CreateQuizView({
     }
 
     if (editingQuiz && editingQuiz.slug) {
+      const revisionPatch =
+        typeof editingQuiz.revision === "number"
+          ? { expectedRevision: editingQuiz.revision }
+          : {};
       if (isLocked) {
         setValidationError(null);
         onUpdateQuiz(editingQuiz.slug, {
@@ -201,6 +211,7 @@ export function CreateQuizView({
           category,
           creatorName: cleanCreator,
           isPublic,
+          ...revisionPatch,
         });
         return;
       }
@@ -215,6 +226,7 @@ export function CreateQuizView({
         creatorName: cleanCreator,
         isPublic,
         questions: cleanedQuestions,
+        ...revisionPatch,
       });
       return;
     }
@@ -682,12 +694,31 @@ export function CreateQuizView({
         )}
 
         {displayedError && (
-          <p
+          <div
             role="alert"
-            className="rounded-lg border border-[var(--color-crimson-ink)]/30 bg-[var(--color-crimson-soft)] px-4 py-3 text-sm font-medium text-[var(--color-crimson-ink)]"
+            className="space-y-2 rounded-lg border border-[var(--color-crimson-ink)]/30 bg-[var(--color-crimson-soft)] px-4 py-3 text-sm text-[var(--color-crimson-ink)]"
           >
-            {displayedError}
-          </p>
+            <p className="font-medium">{displayedError}</p>
+            {conflictQuiz && onReloadConflictQuiz && (
+              <button
+                type="button"
+                onClick={() => {
+                  setTitle(conflictQuiz.title);
+                  setDescription(conflictQuiz.description);
+                  setCategory(conflictQuiz.category);
+                  setCreatorName(conflictQuiz.creatorName);
+                  setIsPublic(Boolean(conflictQuiz.isPublic));
+                  setQuestions(createInitialQuestions(conflictQuiz));
+                  setValidationError(null);
+                  onReloadConflictQuiz(conflictQuiz);
+                }}
+                className="cursor-pointer rounded-lg border border-[var(--color-hairline)] bg-[var(--color-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--color-ink)]"
+              >
+                Reload latest version
+                {conflictQuiz.revision ? ` (rev ${conflictQuiz.revision})` : ""}
+              </button>
+            )}
+          </div>
         )}
 
         <div className="flex flex-wrap items-center justify-end gap-3 border-t border-[var(--color-hairline)] pt-6">

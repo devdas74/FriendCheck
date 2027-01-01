@@ -51,7 +51,7 @@ jobs:
           npm run db:migrate:local
 
       - name: Run Workers unit, SEO, IndexNow, and isolated D1 runtime tests
-        run: node --import tsx --test tests/worker-unit.test.ts tests/seo.test.ts tests/indexnow.test.ts tests/d1-runtime.test.ts tests/cleanup.test.ts
+        run: node --import tsx --test tests/worker-unit.test.ts tests/seo.test.ts tests/indexnow.test.ts tests/d1-runtime.test.ts tests/cleanup.test.ts tests/creator-space-unit.test.ts tests/creator-space-runtime.test.ts
 
       - name: Start Cloudflare Pages dev server with local D1
         run: |

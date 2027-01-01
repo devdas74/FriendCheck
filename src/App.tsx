@@ -1,11 +1,18 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { AppView, CreatorDashboard, Quiz, QuizAttempt } from "./types";
+import type {
+  AppView,
+  CreatorDashboard,
+  CreatorSpaceSummary,
+  Quiz,
+  QuizAttempt,
+} from "./types";
 import { STARTER_QUIZZES } from "./data/starterQuizzes";
 import {
   ApiError,
   apiCreateQuiz,
   apiDeleteQuiz,
   apiGetCreatorDashboard,
+  apiGetCreatorSpace,
   apiGetPublicQuiz,
   apiListMyQuizzes,
   apiListPublicQuizzes,
@@ -34,6 +41,7 @@ import { DiscoverView } from "./components/DiscoverView";
 import { CreateQuizView } from "./components/CreateQuizView";
 import { PlayQuizView } from "./components/PlayQuizView";
 import { LibraryView } from "./components/LibraryView";
+import { CreatorSpaceView } from "./components/CreatorSpaceView";
 import { CreatorDashboardView } from "./components/CreatorDashboardView";
 import { LeaderboardView } from "./components/LeaderboardView";
 import { RecoveryCodePanel } from "./components/RecoveryCodePanel";
@@ -50,6 +58,10 @@ export function App() {
   const [myQuizzes, setMyQuizzes] = useState<Quiz[]>([]);
   const [isLoadingMyQuizzes, setIsLoadingMyQuizzes] = useState(false);
   const [myQuizzesError, setMyQuizzesError] = useState<string | null>(null);
+  const [creatorSpace, setCreatorSpace] =
+    useState<CreatorSpaceSummary | null>(null);
+  const [isLoadingSpace, setIsLoadingSpace] = useState(false);
+  const [conflictQuiz, setConflictQuiz] = useState<Quiz | null>(null);
 
   const [attempts, setAttempts] = useState<QuizAttempt[]>(() => loadAttempts());
   const [playerName, setPlayerName] = useState<string>(() =>
@@ -112,10 +124,23 @@ export function App() {
     }
   }, []);
 
+  const refreshCreatorSpace = useCallback(async () => {
+    setIsLoadingSpace(true);
+    try {
+      const res = await apiGetCreatorSpace();
+      setCreatorSpace(res.authenticated ? res.space : null);
+    } catch {
+      // Keep non-Space workflows usable if endpoint is temporarily unavailable
+    } finally {
+      setIsLoadingSpace(false);
+    }
+  }, []);
+
   useEffect(() => {
     void refreshPublicQuizzes();
     void refreshMyQuizzes();
-  }, [refreshPublicQuizzes, refreshMyQuizzes]);
+    void refreshCreatorSpace();
+  }, [refreshPublicQuizzes, refreshMyQuizzes, refreshCreatorSpace]);
 
   const openQuizBySlug = useCallback(
     async (slugOrId: string, openManage = false) => {
@@ -210,6 +235,7 @@ export function App() {
   const handleNavigate = (view: AppView) => {
     setCreatedReceipt(null);
     setCreateError(null);
+    setConflictQuiz(null);
     setLoadError(null);
     setActiveView(view);
     if (view !== "create") {
@@ -217,6 +243,10 @@ export function App() {
     }
     if (view === "library") {
       void refreshMyQuizzes();
+      void refreshCreatorSpace();
+    }
+    if (view === "space") {
+      void refreshCreatorSpace();
     }
     if (view === "discover") {
       void refreshPublicQuizzes();
@@ -365,6 +395,7 @@ export function App() {
   ) => {
     setIsSavingQuiz(true);
     setCreateError(null);
+    setConflictQuiz(null);
     try {
       await apiUpdateQuiz(slug, payload);
       const dashboard = await apiGetCreatorDashboard(slug);
@@ -376,6 +407,60 @@ export function App() {
       setActiveView("dashboard");
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (err) {
+      if (
+        err instanceof ApiError &&
+        err.status === 409 &&
+        err.code === "REVISION_CONFLICT" &&
+        err.data?.["serverQuiz"]
+      ) {
+        const raw = err.data["serverQuiz"] as {
+          id: string;
+          slug: string;
+          title: string;
+          description: string;
+          category: Quiz["category"];
+          creatorName: string;
+          coverKey: Quiz["coverKey"] | null;
+          isPublic: boolean;
+          isClosed: boolean;
+          isLocked: boolean;
+          revision?: number;
+          submissionCount: number;
+          createdAt: string;
+          updatedAt?: string;
+          questions: Array<{
+            id: string;
+            prompt: string;
+            options: string[];
+            correctOptionIndex: number;
+            note: string | null;
+          }>;
+        };
+        setConflictQuiz({
+          id: raw.id,
+          slug: raw.slug,
+          title: raw.title,
+          description: raw.description,
+          category: raw.category,
+          creatorName: raw.creatorName,
+          coverKey: raw.coverKey ?? undefined,
+          isPublic: raw.isPublic,
+          isClosed: raw.isClosed,
+          isLocked: raw.isLocked,
+          revision: raw.revision,
+          submissionCount: raw.submissionCount,
+          createdAt: raw.createdAt,
+          updatedAt: raw.updatedAt,
+          source: "backend",
+          questions: raw.questions.map((q) => ({
+            id: q.id,
+            prompt: q.prompt,
+            options: q.options,
+            correctIndex: q.correctOptionIndex,
+            note: q.note ?? undefined,
+          })),
+        });
+      }
       setCreateError(
         err instanceof ApiError
           ? err.message
@@ -575,10 +660,21 @@ export function App() {
 
         {!isLoadingQuiz && !createdReceipt && activeView === "create" && (
           <CreateQuizView
-            defaultCreatorName={playerName}
+            defaultCreatorName={
+              creatorSpace?.preferences.defaultCreatorName || playerName
+            }
+            defaultIsPublic={
+              creatorSpace?.preferences.defaultIsPublic ?? false
+            }
             editingQuiz={editingQuiz}
             isSaving={isSavingQuiz}
             serverError={createError}
+            conflictQuiz={conflictQuiz}
+            onReloadConflictQuiz={(latest) => {
+              setEditingQuiz(latest);
+              setConflictQuiz(null);
+              setCreateError(null);
+            }}
             onCreateQuiz={(payload) => void handleCreateQuiz(payload)}
             onUpdateQuiz={(slug, payload) =>
               void handleUpdateQuiz(slug, payload)
@@ -608,6 +704,22 @@ export function App() {
             onRestoreDeleted={handleRestoreDeletedQuiz}
             onSignOutAll={() => void handleSignOutAll()}
             onCopyLink={handleCopyLink}
+            onOpenSpace={() => handleNavigate("space")}
+            creatorSpaceActive={Boolean(creatorSpace)}
+          />
+        )}
+
+        {!isLoadingQuiz && !createdReceipt && activeView === "space" && (
+          <CreatorSpaceView
+            space={creatorSpace}
+            isLoading={isLoadingSpace}
+            onSpaceChanged={setCreatorSpace}
+            onRefreshQuizzes={refreshMyQuizzes}
+            onManageQuiz={(q) => void handleOpenDashboard(q)}
+            onPlayQuiz={(q) => void handlePlayQuiz(q)}
+            onCopyLink={handleCopyLink}
+            onCreateQuiz={handleStartCreate}
+            onToast={showToast}
           />
         )}
 

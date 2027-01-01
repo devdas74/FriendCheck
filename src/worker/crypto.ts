@@ -21,9 +21,12 @@ const PBKDF2_KEY_BITS = 256;
 const PBKDF2_SALT_BYTES = 16;
 
 export const CREATOR_COOKIE_NAME = "fc_creator";
+export const SPACE_SESSION_COOKIE_NAME = "fc_space_session";
 export const PARTICIPANT_COOKIE_NAME = "fc_participant";
 export const CREATOR_COOKIE_PATH = "/api";
 export const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+export const SPACE_SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+export const PAIRING_TTL_MS = 2 * 60 * 1000;
 export const PARTICIPANT_COOKIE_MAX_AGE_SECONDS = 365 * 24 * 60 * 60;
 
 function bytesToHex(bytes: Uint8Array): string {
@@ -252,4 +255,131 @@ export function serializeCookie(
     segments.push(`Expires=${options.expires.toUTCString()}`);
   }
   return segments.join("; ");
+}
+
+function generateReadableChars(length: number): string {
+  const alphabetLen = RECOVERY_ALPHABET.length;
+  const maxAccepted = Math.floor(256 / alphabetLen) * alphabetLen;
+  const buf = new Uint8Array(Math.max(16, length));
+  let chars = "";
+  while (chars.length < length) {
+    crypto.getRandomValues(buf);
+    for (let i = 0; i < buf.length && chars.length < length; i += 1) {
+      const value = buf[i]!;
+      if (value < maxAccepted) {
+        chars += RECOVERY_ALPHABET[value % alphabetLen]!;
+      }
+    }
+  }
+  return chars;
+}
+
+/**
+ * Generates a high-entropy Creator Space recovery key distinct from legacy per-quiz FC-* codes.
+ * Format: FCS-<id:8>-<secret:28> grouped into 4-char blocks for readability.
+ * - id: 8 chars (~40 bits) used solely for O(1) indexed lookup via SHA-256 hash.
+ * - secret: 28 chars (~138.7 bits) verified via salted PBKDF2-HMAC-SHA256 (100,000 iterations).
+ */
+export function generateSpaceRecoveryKey(): {
+  recoveryKey: string;
+  keyId: string;
+  secret: string;
+} {
+  const keyId = generateReadableChars(8);
+  const secret = generateReadableChars(28);
+  const groups = [
+    keyId.slice(0, 4),
+    keyId.slice(4, 8),
+    secret.slice(0, 4),
+    secret.slice(4, 8),
+    secret.slice(8, 12),
+    secret.slice(12, 16),
+    secret.slice(16, 20),
+    secret.slice(20, 24),
+    secret.slice(24, 28),
+  ];
+  return {
+    recoveryKey: `FCS-${groups.join("-")}`,
+    keyId,
+    secret,
+  };
+}
+
+export function parseSpaceRecoveryKey(raw: string): {
+  keyId: string;
+  secret: string;
+} | null {
+  const cleaned = raw.toUpperCase().replace(/[^A-Z0-9]/g, "");
+  if (!cleaned.startsWith("FCS") || cleaned.length !== 39) {
+    return null;
+  }
+  const keyId = cleaned.slice(3, 11);
+  const secret = cleaned.slice(11, 39);
+  for (const ch of keyId + secret) {
+    if (!RECOVERY_ALPHABET.includes(ch)) return null;
+  }
+  return { keyId, secret };
+}
+
+export async function hashSpaceRecoveryKeyId(keyId: string): Promise<string> {
+  return hashToken(`fcs-id:${keyId.toUpperCase()}`);
+}
+
+export async function hashSpaceRecoverySecret(secret: string): Promise<string> {
+  return hashRecoveryCode(secret);
+}
+
+export async function verifySpaceRecoverySecret(
+  secret: string,
+  storedHash: string,
+): Promise<boolean> {
+  return verifyRecoveryCode(secret, storedHash);
+}
+
+export function generatePairingConfirmationCode(): string {
+  const raw = generateReadableChars(6);
+  return `${raw.slice(0, 3)}-${raw.slice(3, 6)}`;
+}
+
+export function normalizePairingConfirmationCode(raw: string): string {
+  const cleaned = raw.toUpperCase().replace(/[^A-Z0-9]/g, "");
+  if (cleaned.length !== 6) return "";
+  for (const ch of cleaned) {
+    if (!RECOVERY_ALPHABET.includes(ch)) return "";
+  }
+  return `${cleaned.slice(0, 3)}-${cleaned.slice(3, 6)}`;
+}
+
+export function generatePairingSecret(): string {
+  return generateOpaqueToken();
+}
+
+export async function hashPairingSecret(secret: string): Promise<string> {
+  return hashToken(`fc-pair:${secret}`);
+}
+
+/**
+ * Produces a broad, privacy-conscious browser/platform label from User-Agent
+ * without fingerprinting hardware, versions, IP, or canvas attributes.
+ */
+export function summarizeUserAgent(userAgent: string | null): string {
+  if (!userAgent) return "Unknown browser";
+  const ua = userAgent.toLowerCase();
+
+  let os = "Device";
+  if (ua.includes("iphone")) os = "iPhone";
+  else if (ua.includes("ipad")) os = "iPad";
+  else if (ua.includes("android")) os = "Android";
+  else if (ua.includes("windows")) os = "Windows";
+  else if (ua.includes("mac os") || ua.includes("macintosh")) os = "Mac";
+  else if (ua.includes("cros")) os = "Chromebook";
+  else if (ua.includes("linux")) os = "Linux";
+
+  let browser = "Browser";
+  if (ua.includes("edg/")) browser = "Edge";
+  else if (ua.includes("firefox/") || ua.includes("fxios/")) browser = "Firefox";
+  else if (ua.includes("chrome/") || ua.includes("crios/")) browser = "Chrome";
+  else if (ua.includes("safari/")) browser = "Safari";
+
+  return `${browser} on ${os}`;
 }

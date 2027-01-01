@@ -1,6 +1,7 @@
 import { buildCanonicalQuizUrl } from "../../../src/shared/indexnow.ts";
 import { resolveSiteOrigin } from "../../../src/shared/seo.ts";
 import { createQuizSchema } from "../../../src/shared/validation.ts";
+import { resolveSpaceSession } from "../../../src/worker/creatorSpaceService.ts";
 import type { Env } from "../../../src/worker/env.ts";
 import {
   appendCreatorCookie,
@@ -8,6 +9,7 @@ import {
   jsonResponse,
   parseJsonBody,
   readCreatorCookie,
+  readSpaceSessionCookie,
   verifySameOrigin,
 } from "../../../src/worker/http.ts";
 import { submitIndexNowUrls } from "../../../src/worker/indexnow.ts";
@@ -63,10 +65,15 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
       "create_quiz",
     );
 
+    const spaceSession = await resolveSpaceSession(
+      context.env.DB,
+      readSpaceSessionCookie(context.request),
+    );
     const created = await createQuizInDb(
       context.env.DB,
       parsed.data,
       readCreatorCookie(context.request),
+      spaceSession?.spaceId,
     );
 
     const headers = new Headers();

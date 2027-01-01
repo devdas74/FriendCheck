@@ -212,13 +212,20 @@ class Jar {
   }
 }
 
-function createHarness() {
+function createHarness(includeSpaceMigration = true) {
   const sqlite = new DatabaseSync(":memory:");
   const migrationSql = readFileSync(
     path.resolve(process.cwd(), "migrations/0001_initial.sql"),
     "utf8",
   );
   sqlite.exec(migrationSql);
+  if (includeSpaceMigration) {
+    const spaceMigrationSql = readFileSync(
+      path.resolve(process.cwd(), "migrations/0002_creator_spaces.sql"),
+      "utf8",
+    );
+    sqlite.exec(spaceMigrationSql);
+  }
 
   const indexHtml = readFileSync(
     path.resolve(process.cwd(), "dist/index.html"),
@@ -314,7 +321,7 @@ function sampleQuestions() {
 
 describe("Pages Functions + SQLite migration runtime verification", () => {
   test("migrations/0001_initial.sql creates all 7 tables, 14 indexes, and 5 triggers cleanly", () => {
-    const { sqlite } = createHarness();
+    const { sqlite } = createHarness(false);
     const tables = sqlite
       .prepare(
         "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name",

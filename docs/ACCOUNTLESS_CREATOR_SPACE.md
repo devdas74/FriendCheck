@@ -467,3 +467,15 @@ Gemini should stop and report only for a genuine blocker:
 Routine technical choices—table names, endpoint names, component boundaries, validation details, and test organization—are delegated to Gemini when they preserve the stated invariants.
 
 ChatGPT is the independent reviewer. It inspects Gemini's diffs and evidence, reports major defects with exact acceptance criteria, and avoids overlapping edits while Gemini owns a correction pass.
+
+## 20. Local Implementation Status
+
+All specification phases are implemented in this workspace and verified locally:
+
+- **Additive migration**: `migrations/0002_creator_spaces.sql` adds the 7 Creator Space tables, `quizzes.revision`, and 5 integrity/transition triggers while keeping `0001_initial.sql`, legacy `FC-*` codes, and `creator_sessions` untouched.
+- **Worker & API**: `src/worker/creatorSpaceService.ts`, updated `crypto.ts`/`http.ts`/`rateLimit.ts`/`turnstile.ts`/`quizService.ts`/`cleanup.ts`, `src/shared/validation.ts`, and all 17 `functions/api/creator-space/**` handlers (plus local dev routing in `scripts/dev-local.ts`).
+- **UI**: `src/components/CreatorSpaceView.tsx`, offline PNG QR renderer `src/components/QrCodeSvg.tsx`, and integrations across `Header.tsx`, `LibraryView.tsx`, `CreateQuizView.tsx`, and `App.tsx`.
+- **Verification**: `npm run lint` passed, `npm run build` + `scripts/verify-pages-output.ts` passed, 39/39 unit/runtime tests passed (`tests/creator-space-unit.test.ts`, `tests/creator-space-runtime.test.ts`, `tests/cleanup.test.ts`, plus existing suites), and Playwright desktop (`1440×900`) + mobile (`390×844`) checks passed with mobile nav/tab fixes applied.
+- **Rollback posture**: forward-repair / additive-only. Legacy creator access stays active throughout transition.
+- **Pending outside workspace**: no `.git` directory is present here, so GitHub `Development` commit/push, CI execution, remote D1 migration, cleanup Worker deployment, and production rollout have **not** been performed.
+

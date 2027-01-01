@@ -5,7 +5,12 @@ const DEFAULT_SITEVERIFY_URL =
   "https://challenges.cloudflare.com/turnstile/v0/siteverify";
 
 export type TurnstileAction =
-  "create_quiz" | "submit_attempt" | "recovery_unlock" | "restore_quiz";
+  | "create_quiz"
+  | "submit_attempt"
+  | "recovery_unlock"
+  | "restore_quiz"
+  | "create_creator_space"
+  | "creator_space_recover";
 
 interface SiteverifyResponse {
   success?: boolean;

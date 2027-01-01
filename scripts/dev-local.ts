@@ -1,5 +1,5 @@
 import http from "node:http";
-import { existsSync, mkdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { createServer as createViteServer } from "vite";
@@ -30,6 +30,26 @@ import { onRequestGet as dashboardGet } from "../functions/api/quizzes/[slug]/da
 import { onRequestGet as sitemapGet } from "../functions/sitemap.xml.ts";
 import { onRequestGet as quizSeoGet } from "../functions/quizzes/[slug]/index.ts";
 import { onRequest as apiCatchall } from "../functions/api/[[catchall]].ts";
+import {
+  onRequestGet as creatorSpaceGet,
+  onRequestPost as creatorSpacePost,
+} from "../functions/api/creator-space/index.ts";
+import { onRequestPatch as creatorSpacePreferencesPatch } from "../functions/api/creator-space/preferences.ts";
+import { onRequestGet as creatorSpaceQuizzesGet } from "../functions/api/creator-space/quizzes.ts";
+import { onRequestGet as creatorSpaceDevicesGet } from "../functions/api/creator-space/devices/index.ts";
+import { onRequestPatch as creatorSpaceDevicePatch } from "../functions/api/creator-space/devices/[deviceId]/index.ts";
+import { onRequestPost as creatorSpaceDeviceRevokePost } from "../functions/api/creator-space/devices/[deviceId]/revoke.ts";
+import { onRequestPost as creatorSpaceRevokeOthersPost } from "../functions/api/creator-space/devices/revoke-others.ts";
+import { onRequestPost as creatorSpaceRevokeAllPost } from "../functions/api/creator-space/devices/revoke-all.ts";
+import { onRequestPost as creatorSpacePairingStartPost } from "../functions/api/creator-space/pairings/index.ts";
+import { onRequestPost as creatorSpacePairingStatusPost } from "../functions/api/creator-space/pairings/status.ts";
+import { onRequestPost as creatorSpacePairingInspectPost } from "../functions/api/creator-space/pairings/inspect.ts";
+import { onRequestPost as creatorSpacePairingDecidePost } from "../functions/api/creator-space/pairings/decide.ts";
+import { onRequestPost as creatorSpacePairingCompletePost } from "../functions/api/creator-space/pairings/complete.ts";
+import { onRequestPost as creatorSpaceRotatePost } from "../functions/api/creator-space/recovery/rotate.ts";
+import { onRequestPost as creatorSpaceRecoverPost } from "../functions/api/creator-space/recovery/recover.ts";
+import { onRequestPost as creatorSpaceLegacyClaimPost } from "../functions/api/creator-space/legacy-claims.ts";
+import { onRequestPost as creatorSpaceLocalImportPost } from "../functions/api/creator-space/imports/local.ts";
 
 const PORT = Number.parseInt(process.env["PORT"] ?? "3000", 10) || 3000;
 const HOST = "0.0.0.0";
@@ -164,17 +184,51 @@ function openLocalDatabase(): D1Database {
   mkdirSync(STATE_DIR, { recursive: true });
   const sqlite = new DatabaseSync(DB_PATH);
   sqlite.exec("PRAGMA foreign_keys = ON;");
-  const hasSchema = sqlite
+  sqlite.exec(
+    `CREATE TABLE IF NOT EXISTS schema_migrations (
+       name TEXT PRIMARY KEY NOT NULL,
+       applied_at INTEGER NOT NULL
+     );`,
+  );
+
+  // Backfill tracking entry when upgrading an existing pre-tracking local DB.
+  const hasQuizzes = sqlite
     .prepare(
       "SELECT name FROM sqlite_master WHERE type='table' AND name='quizzes'",
     )
     .get();
-  if (!hasSchema) {
-    const migrationSql = readFileSync(
-      path.resolve(ROOT_DIR, "migrations/0001_initial.sql"),
-      "utf8",
-    );
-    sqlite.exec(migrationSql);
+  if (hasQuizzes) {
+    sqlite
+      .prepare(
+        "INSERT OR IGNORE INTO schema_migrations (name, applied_at) VALUES (?, ?)",
+      )
+      .run("0001_initial.sql", Date.now());
+  }
+
+  const migrationsDir = path.resolve(ROOT_DIR, "migrations");
+  const migrationFiles = readdirSync(migrationsDir)
+    .filter((name) => /^\d+_.*\.sql$/.test(name))
+    .sort();
+
+  for (const file of migrationFiles) {
+    const already = sqlite
+      .prepare("SELECT name FROM schema_migrations WHERE name = ?")
+      .get(file);
+    if (already) continue;
+    const sql = readFileSync(path.join(migrationsDir, file), "utf8");
+    sqlite.exec("BEGIN IMMEDIATE");
+    try {
+      sqlite.exec(sql);
+      sqlite
+        .prepare(
+          "INSERT INTO schema_migrations (name, applied_at) VALUES (?, ?)",
+        )
+        .run(file, Date.now());
+      sqlite.exec("COMMIT");
+    } catch (err) {
+      sqlite.exec("ROLLBACK");
+      throw err;
+    }
   }
 
   return {
@@ -281,6 +335,80 @@ function matchPagesFunction(
     } else if (creatorSub === "logout" && method === "POST") {
       return { handler: creatorLogoutPost, params: { slug } };
     }
+  }
+
+  if (pathname === "/api/creator-space" && method === "GET") {
+    return { handler: creatorSpaceGet, params: {} };
+  }
+  if (pathname === "/api/creator-space" && method === "POST") {
+    return { handler: creatorSpacePost, params: {} };
+  }
+  if (pathname === "/api/creator-space/preferences" && method === "PATCH") {
+    return { handler: creatorSpacePreferencesPatch, params: {} };
+  }
+  if (pathname === "/api/creator-space/quizzes" && method === "GET") {
+    return { handler: creatorSpaceQuizzesGet, params: {} };
+  }
+  if (pathname === "/api/creator-space/devices" && method === "GET") {
+    return { handler: creatorSpaceDevicesGet, params: {} };
+  }
+  if (
+    pathname === "/api/creator-space/devices/revoke-others" &&
+    method === "POST"
+  ) {
+    return { handler: creatorSpaceRevokeOthersPost, params: {} };
+  }
+  if (
+    pathname === "/api/creator-space/devices/revoke-all" &&
+    method === "POST"
+  ) {
+    return { handler: creatorSpaceRevokeAllPost, params: {} };
+  }
+  const deviceRevokeMatch = pathname.match(
+    /^\/api\/creator-space\/devices\/([^/]+)\/revoke$/,
+  );
+  if (deviceRevokeMatch && method === "POST") {
+    return {
+      handler: creatorSpaceDeviceRevokePost,
+      params: { deviceId: decodeURIComponent(deviceRevokeMatch[1]!) },
+    };
+  }
+  const deviceMatch = pathname.match(/^\/api\/creator-space\/devices\/([^/]+)$/);
+  if (deviceMatch && method === "PATCH") {
+    return {
+      handler: creatorSpaceDevicePatch,
+      params: { deviceId: decodeURIComponent(deviceMatch[1]!) },
+    };
+  }
+  if (pathname === "/api/creator-space/pairings" && method === "POST") {
+    return { handler: creatorSpacePairingStartPost, params: {} };
+  }
+  if (pathname === "/api/creator-space/pairings/status" && method === "POST") {
+    return { handler: creatorSpacePairingStatusPost, params: {} };
+  }
+  if (pathname === "/api/creator-space/pairings/inspect" && method === "POST") {
+    return { handler: creatorSpacePairingInspectPost, params: {} };
+  }
+  if (pathname === "/api/creator-space/pairings/decide" && method === "POST") {
+    return { handler: creatorSpacePairingDecidePost, params: {} };
+  }
+  if (
+    pathname === "/api/creator-space/pairings/complete" &&
+    method === "POST"
+  ) {
+    return { handler: creatorSpacePairingCompletePost, params: {} };
+  }
+  if (pathname === "/api/creator-space/recovery/rotate" && method === "POST") {
+    return { handler: creatorSpaceRotatePost, params: {} };
+  }
+  if (pathname === "/api/creator-space/recovery/recover" && method === "POST") {
+    return { handler: creatorSpaceRecoverPost, params: {} };
+  }
+  if (pathname === "/api/creator-space/legacy-claims" && method === "POST") {
+    return { handler: creatorSpaceLegacyClaimPost, params: {} };
+  }
+  if (pathname === "/api/creator-space/imports/local" && method === "POST") {
+    return { handler: creatorSpaceLocalImportPost, params: {} };
   }
 
   return { handler: apiCatchall, params: {} };

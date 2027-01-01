@@ -12,6 +12,7 @@ import {
   parseJsonBody,
   readCreatorCookie,
   readParticipantCookieHash,
+  readSpaceSessionCookie,
   verifySameOrigin,
 } from "../../../../src/worker/http.ts";
 import { submitIndexNowUrls } from "../../../../src/worker/indexnow.ts";
@@ -82,16 +83,19 @@ export const onRequestPatch: PagesFunction<Env> = async (context) => {
     }
 
     const creatorToken = readCreatorCookie(context.request);
+    const spaceToken = readSpaceSessionCookie(context.request);
     const currentQuiz = await getCreatorQuizDetails(
       context.env.DB,
       slug,
       creatorToken,
+      spaceToken,
     );
     const quiz = await updateQuizAsCreator(
       context.env.DB,
       slug,
       creatorToken,
       parsed.data,
+      spaceToken,
     );
 
     if (currentQuiz.isPublic || quiz.isPublic) {
@@ -118,12 +122,19 @@ export const onRequestDelete: PagesFunction<Env> = async (context) => {
 
   try {
     const creatorToken = readCreatorCookie(context.request);
+    const spaceToken = readSpaceSessionCookie(context.request);
     const currentQuiz = await getCreatorQuizDetails(
       context.env.DB,
       slug,
       creatorToken,
+      spaceToken,
     );
-    await softDeleteQuizAsCreator(context.env.DB, slug, creatorToken);
+    await softDeleteQuizAsCreator(
+      context.env.DB,
+      slug,
+      creatorToken,
+      spaceToken,
+    );
 
     if (currentQuiz.isPublic) {
       const origin = resolveSiteOrigin(context.env.SITE_ORIGIN);

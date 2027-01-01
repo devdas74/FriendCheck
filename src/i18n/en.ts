@@ -6,6 +6,7 @@ export const EN_COPY = {
     discover: 'Discover',
     create: 'Create',
     library: 'My Quizzes',
+    space: 'Creator Space',
     leaderboard: 'Leaderboard',
     newQuiz: 'New Quiz',
   },
@@ -22,11 +23,16 @@ export const EN_COPY = {
   library: {
     title: 'My Quizzes',
     subtitle:
-      'Private to this browser session. Quizzes you create or unlock with a recovery code appear only here.',
+      'Quizzes unlocked in this browser session or synced across devices linked to your Creator Space.',
     emptyTitle: 'No quizzes in this browser yet',
     emptyBody:
       'Create a quiz to get a private non-expiring link and recovery code, or unlock an existing quiz below.',
     signOutAll: 'Sign out all',
+  },
+  space: {
+    title: 'Creator Space',
+    subtitle:
+      'Keep your quizzes synced across your phone and desktop without an email, password, or account.',
   },
   dashboard: {
     backToLibrary: 'Back to My Quizzes',

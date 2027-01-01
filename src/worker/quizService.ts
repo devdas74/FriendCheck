@@ -9,6 +9,7 @@ import {
   hashToken,
   verifyRecoveryCode,
 } from "./crypto.ts";
+import { resolveSpaceSession } from "./creatorSpaceService.ts";
 import { AppHttpError } from "./http.ts";
 import type {
   CreateQuizInput,
@@ -58,6 +59,8 @@ export interface PublicQuizDto extends Omit<
 export interface CreatorQuizSummaryDto extends PublicQuizSummaryDto {
   averagePercentage: number | null;
   updatedAt: string;
+  revision?: number;
+  spaceOwned?: boolean;
 }
 
 export interface LeaderboardEntryDto {
@@ -104,6 +107,7 @@ export interface CreatorQuizDto {
   isPublic: boolean;
   isClosed: boolean;
   isLocked: boolean;
+  revision: number;
   submissionCount: number;
   createdAt: string;
   updatedAt: string;
@@ -324,8 +328,9 @@ export async function createQuizInDb(
   db: D1Database,
   input: CreateQuizInput,
   existingCreatorToken?: string,
+  creatorSpaceId?: string,
 ): Promise<{
-  quiz: PublicQuizSummaryDto;
+  quiz: PublicQuizSummaryDto & { revision: number; spaceOwned: boolean };
   recoveryCode: string;
   creatorSessionToken: string;
   creatorSessionExpiresAt: Date;
@@ -398,6 +403,16 @@ export async function createQuizInDb(
           expiresAtMs,
           nowMs,
         ),
+        ...(creatorSpaceId
+          ? [
+              db
+                .prepare(
+                  `INSERT INTO quiz_space_ownership (quiz_id, space_id, claim_method, claimed_at)
+                   VALUES (?1, ?2, 'created', ?3)`,
+                )
+                .bind(quizId, creatorSpaceId, nowMs),
+            ]
+          : []),
       ];
 
       await db.batch(statements);
@@ -418,6 +433,8 @@ export async function createQuizInDb(
           questionCount: input.questions.length,
           submissionCount: 0,
           createdAt: new Date(nowMs).toISOString(),
+          revision: 1,
+          spaceOwned: Boolean(creatorSpaceId),
         },
         recoveryCode,
         creatorSessionToken,
@@ -565,68 +582,150 @@ export async function getPublicQuizSeoMetadata(
 export async function listCreatorQuizzes(
   db: D1Database,
   rawSessionToken: string | undefined,
+  rawSpaceSessionToken?: string,
 ): Promise<CreatorQuizSummaryDto[]> {
-  if (!rawSessionToken || rawSessionToken.length < 16) {
-    return [];
+  const byId = new Map<string, CreatorQuizSummaryDto>();
+
+  // 1. Quizzes owned by the authenticated Creator Space (authoritative across devices).
+  if (rawSpaceSessionToken && rawSpaceSessionToken.length >= 24) {
+    const spaceSession = await resolveSpaceSession(db, rawSpaceSessionToken);
+    if (spaceSession) {
+      const { results: spaceRows } = await db
+        .prepare(
+          `SELECT
+             q.id, q.slug, q.title, q.description, q.category, q.creator_name,
+             q.cover_key, q.locale, q.is_public, q.is_closed, q.is_locked, q.revision,
+             q.submission_count, q.created_at, q.updated_at,
+             (SELECT COUNT(*) FROM quiz_questions qq WHERE qq.quiz_id = q.id) AS question_count,
+             (SELECT CAST(ROUND(AVG(a.percentage)) AS INTEGER) FROM attempts a WHERE a.quiz_id = q.id) AS average_percentage
+           FROM quiz_space_ownership qso
+           INNER JOIN quizzes q ON q.id = qso.quiz_id
+           WHERE qso.space_id = ?1
+             AND q.deleted_at IS NULL
+           ORDER BY q.created_at DESC`,
+        )
+        .bind(spaceSession.spaceId)
+        .all<{
+          id: string;
+          slug: string;
+          title: string;
+          description: string;
+          category: string;
+          creator_name: string;
+          cover_key: string | null;
+          locale: string;
+          is_public: number;
+          is_closed: number;
+          is_locked: number;
+          revision: number;
+          submission_count: number;
+          created_at: number;
+          updated_at: number;
+          question_count: number;
+          average_percentage: number | null;
+        }>();
+
+      for (const row of spaceRows ?? []) {
+        byId.set(row.id, {
+          id: row.id,
+          slug: row.slug,
+          title: row.title,
+          description: row.description,
+          category: row.category,
+          creatorName: row.creator_name,
+          coverKey: row.cover_key,
+          locale: row.locale,
+          isPublic: Boolean(row.is_public),
+          isClosed: Boolean(row.is_closed),
+          isLocked: Boolean(row.is_locked),
+          revision: Number(row.revision ?? 1),
+          spaceOwned: true,
+          submissionCount: Number(row.submission_count),
+          questionCount: Number(row.question_count),
+          averagePercentage:
+            row.average_percentage === null
+              ? null
+              : Number(row.average_percentage),
+          createdAt: new Date(Number(row.created_at)).toISOString(),
+          updatedAt: new Date(Number(row.updated_at)).toISOString(),
+        });
+      }
+    }
   }
-  const tokenHash = await hashToken(rawSessionToken);
-  const nowMs = Date.now();
 
-  const { results } = await db
-    .prepare(
-      `SELECT
-         q.id, q.slug, q.title, q.description, q.category, q.creator_name,
-         q.cover_key, q.locale, q.is_public, q.is_closed, q.is_locked,
-         q.submission_count, q.created_at, q.updated_at,
-         (SELECT COUNT(*) FROM quiz_questions qq WHERE qq.quiz_id = q.id) AS question_count,
-         (SELECT CAST(ROUND(AVG(a.percentage)) AS INTEGER) FROM attempts a WHERE a.quiz_id = q.id) AS average_percentage
-       FROM creator_sessions cs
-       INNER JOIN quizzes q ON q.id = cs.quiz_id
-       WHERE cs.token_hash = ?1
-         AND cs.revoked_at IS NULL
-         AND cs.expires_at > ?2
-         AND q.deleted_at IS NULL
-       ORDER BY q.created_at DESC`,
-    )
-    .bind(tokenHash, nowMs)
-    .all<{
-      id: string;
-      slug: string;
-      title: string;
-      description: string;
-      category: string;
-      creator_name: string;
-      cover_key: string | null;
-      locale: string;
-      is_public: number;
-      is_closed: number;
-      is_locked: number;
-      submission_count: number;
-      created_at: number;
-      updated_at: number;
-      question_count: number;
-      average_percentage: number | null;
-    }>();
+  // 2. Quizzes accessible via legacy per-quiz creator_sessions cookie (preserved during transition).
+  if (rawSessionToken && rawSessionToken.length >= 16) {
+    const tokenHash = await hashToken(rawSessionToken);
+    const nowMs = Date.now();
 
-  return (results ?? []).map((row) => ({
-    id: row.id,
-    slug: row.slug,
-    title: row.title,
-    description: row.description,
-    category: row.category,
-    creatorName: row.creator_name,
-    coverKey: row.cover_key,
-    locale: row.locale,
-    isPublic: Boolean(row.is_public),
-    isClosed: Boolean(row.is_closed),
-    isLocked: Boolean(row.is_locked),
-    submissionCount: Number(row.submission_count),
-    questionCount: Number(row.question_count),
-    averagePercentage:
-      row.average_percentage === null ? null : Number(row.average_percentage),
-    createdAt: new Date(Number(row.created_at)).toISOString(),
-    updatedAt: new Date(Number(row.updated_at)).toISOString(),
-  }));
+    const { results } = await db
+      .prepare(
+        `SELECT
+           q.id, q.slug, q.title, q.description, q.category, q.creator_name,
+           q.cover_key, q.locale, q.is_public, q.is_closed, q.is_locked, q.revision,
+           q.submission_count, q.created_at, q.updated_at,
+           (SELECT COUNT(*) FROM quiz_questions qq WHERE qq.quiz_id = q.id) AS question_count,
+           (SELECT CAST(ROUND(AVG(a.percentage)) AS INTEGER) FROM attempts a WHERE a.quiz_id = q.id) AS average_percentage
+         FROM creator_sessions cs
+         INNER JOIN quizzes q ON q.id = cs.quiz_id
+         WHERE cs.token_hash = ?1
+           AND cs.revoked_at IS NULL
+           AND cs.expires_at > ?2
+           AND q.deleted_at IS NULL
+         ORDER BY q.created_at DESC`,
+      )
+      .bind(tokenHash, nowMs)
+      .all<{
+        id: string;
+        slug: string;
+        title: string;
+        description: string;
+        category: string;
+        creator_name: string;
+        cover_key: string | null;
+        locale: string;
+        is_public: number;
+        is_closed: number;
+        is_locked: number;
+        revision: number;
+        submission_count: number;
+        created_at: number;
+        updated_at: number;
+        question_count: number;
+        average_percentage: number | null;
+      }>();
+
+    for (const row of results ?? []) {
+      if (byId.has(row.id)) continue;
+      byId.set(row.id, {
+        id: row.id,
+        slug: row.slug,
+        title: row.title,
+        description: row.description,
+        category: row.category,
+        creatorName: row.creator_name,
+        coverKey: row.cover_key,
+        locale: row.locale,
+        isPublic: Boolean(row.is_public),
+        isClosed: Boolean(row.is_closed),
+        isLocked: Boolean(row.is_locked),
+        revision: Number(row.revision ?? 1),
+        spaceOwned: false,
+        submissionCount: Number(row.submission_count),
+        questionCount: Number(row.question_count),
+        averagePercentage:
+          row.average_percentage === null
+            ? null
+            : Number(row.average_percentage),
+        createdAt: new Date(Number(row.created_at)).toISOString(),
+        updatedAt: new Date(Number(row.updated_at)).toISOString(),
+      });
+    }
+  }
+
+  return Array.from(byId.values()).sort((a, b) =>
+    b.createdAt.localeCompare(a.createdAt),
+  );
 }
 
 export async function getPublicQuizBySlug(
@@ -774,7 +873,35 @@ export async function verifyCreatorSessionForSlug(
   db: D1Database,
   slug: string,
   rawToken: string | undefined,
-): Promise<{ quizId: string; sessionId: string } | null> {
+  rawSpaceSessionToken?: string,
+): Promise<{ quizId: string; sessionId: string; via: "legacy" | "space" } | null> {
+  // Check Space ownership first when a Space session cookie is present.
+  if (rawSpaceSessionToken && rawSpaceSessionToken.length >= 24) {
+    const spaceSession = await resolveSpaceSession(db, rawSpaceSessionToken);
+    if (spaceSession) {
+      const owned = await db
+        .prepare(
+          `SELECT q.id AS quiz_id
+           FROM quiz_space_ownership qso
+           INNER JOIN quizzes q ON q.id = qso.quiz_id
+           WHERE qso.space_id = ?1
+             AND q.slug = ?2
+             AND q.deleted_at IS NULL
+           LIMIT 1`,
+        )
+        .bind(spaceSession.spaceId, slug)
+        .first<{ quiz_id: string }>();
+
+      if (owned) {
+        return {
+          quizId: owned.quiz_id,
+          sessionId: spaceSession.sessionId,
+          via: "space",
+        };
+      }
+    }
+  }
+
   if (!rawToken || rawToken.length < 16) return null;
   const tokenHash = await hashToken(rawToken);
   const nowMs = Date.now();
@@ -795,7 +922,7 @@ export async function verifyCreatorSessionForSlug(
     .first<{ quiz_id: string; session_id: string }>();
 
   if (!row) return null;
-  return { quizId: row.quiz_id, sessionId: row.session_id };
+  return { quizId: row.quiz_id, sessionId: row.session_id, via: "legacy" };
 }
 
 export async function authenticateCreatorWithRecoveryCode(
@@ -1032,8 +1159,14 @@ export async function getCreatorQuizDetails(
   db: D1Database,
   slug: string,
   rawSessionToken: string | undefined,
+  rawSpaceSessionToken?: string,
 ): Promise<CreatorQuizDto> {
-  const session = await verifyCreatorSessionForSlug(db, slug, rawSessionToken);
+  const session = await verifyCreatorSessionForSlug(
+    db,
+    slug,
+    rawSessionToken,
+    rawSpaceSessionToken,
+  );
   if (!session) {
     throw new AppHttpError(401, "Creator authorization required.");
   }
@@ -1041,7 +1174,7 @@ export async function getCreatorQuizDetails(
   const quizRow = await db
     .prepare(
       `SELECT id, slug, title, description, category, creator_name, cover_key,
-              locale, is_public, is_closed, is_locked, submission_count,
+              locale, is_public, is_closed, is_locked, revision, submission_count,
               created_at, updated_at
        FROM quizzes
        WHERE id = ?1 AND deleted_at IS NULL
@@ -1060,6 +1193,7 @@ export async function getCreatorQuizDetails(
       is_public: number;
       is_closed: number;
       is_locked: number;
+      revision: number;
       submission_count: number;
       created_at: number;
       updated_at: number;
@@ -1098,6 +1232,7 @@ export async function getCreatorQuizDetails(
     isPublic: Boolean(quizRow.is_public),
     isClosed: Boolean(quizRow.is_closed),
     isLocked: Boolean(quizRow.is_locked),
+    revision: Number(quizRow.revision ?? 1),
     submissionCount: Number(quizRow.submission_count),
     createdAt: new Date(Number(quizRow.created_at)).toISOString(),
     updatedAt: new Date(Number(quizRow.updated_at)).toISOString(),
@@ -1117,8 +1252,14 @@ export async function getCreatorDashboard(
   slug: string,
   rawSessionToken: string | undefined,
   requestedPage = 1,
+  rawSpaceSessionToken?: string,
 ): Promise<CreatorDashboardDto> {
-  const quiz = await getCreatorQuizDetails(db, slug, rawSessionToken);
+  const quiz = await getCreatorQuizDetails(
+    db,
+    slug,
+    rawSessionToken,
+    rawSpaceSessionToken,
+  );
   const requested =
     Number.isSafeInteger(requestedPage) && requestedPage > 0
       ? Math.min(requestedPage, 100000)
@@ -1280,14 +1421,20 @@ export async function updateQuizAsCreator(
   slug: string,
   rawSessionToken: string | undefined,
   input: UpdateQuizInput,
+  rawSpaceSessionToken?: string,
 ): Promise<CreatorQuizDto> {
-  const session = await verifyCreatorSessionForSlug(db, slug, rawSessionToken);
+  const session = await verifyCreatorSessionForSlug(
+    db,
+    slug,
+    rawSessionToken,
+    rawSpaceSessionToken,
+  );
   if (!session) {
     throw new AppHttpError(401, "Creator authorization required.");
   }
 
   const nowMs = Date.now();
-  const sets: string[] = ["updated_at = ?1"];
+  const sets: string[] = ["updated_at = ?1", "revision = revision + 1"];
   const params: unknown[] = [nowMs];
   let paramIdx = 2;
 
@@ -1323,35 +1470,77 @@ export async function updateQuizAsCreator(
   const idPlaceholder = `?${paramIdx++}`;
   params.push(session.quizId);
 
+  let revisionGuardSql = "";
+  if (input.expectedRevision !== undefined) {
+    const revPlaceholder = `?${paramIdx++}`;
+    params.push(input.expectedRevision);
+    revisionGuardSql = ` AND revision = ${revPlaceholder}`;
+  }
+
   if (input.questions === undefined) {
     const res = await db
       .prepare(
         `UPDATE quizzes
          SET ${sets.join(", ")}
-         WHERE id = ${idPlaceholder} AND deleted_at IS NULL`,
+         WHERE id = ${idPlaceholder} AND deleted_at IS NULL${revisionGuardSql}`,
       )
       .bind(...params)
       .run();
 
     if (Number(res.meta.changes ?? 0) === 0) {
+      if (input.expectedRevision !== undefined) {
+        const latest = await getCreatorQuizDetails(
+          db,
+          slug,
+          rawSessionToken,
+          rawSpaceSessionToken,
+        );
+        throw new AppHttpError(
+          409,
+          "This quiz was updated on another device. Reload the latest version before saving.",
+          undefined,
+          { code: "REVISION_CONFLICT", serverQuiz: latest },
+        );
+      }
       throw new AppHttpError(404, "Quiz not found.");
     }
-    return getCreatorQuizDetails(db, slug, rawSessionToken);
+    return getCreatorQuizDetails(db, slug, rawSessionToken, rawSpaceSessionToken);
   }
 
-  // Question edit: verify unlocked state AND rely on SQLite BEFORE DELETE/INSERT
-  // triggers on quiz_questions so a concurrent first submission rolls back cleanly.
+  // Question edit: verify unlocked state AND revision AND rely on SQLite triggers.
   const current = await db
     .prepare(
-      `SELECT id, is_locked, submission_count FROM quizzes
+      `SELECT id, is_locked, submission_count, revision FROM quizzes
        WHERE id = ?1 AND deleted_at IS NULL
        LIMIT 1`,
     )
     .bind(session.quizId)
-    .first<{ id: string; is_locked: number; submission_count: number }>();
+    .first<{
+      id: string;
+      is_locked: number;
+      submission_count: number;
+      revision: number;
+    }>();
 
   if (!current) {
     throw new AppHttpError(404, "Quiz not found.");
+  }
+  if (
+    input.expectedRevision !== undefined &&
+    Number(current.revision) !== input.expectedRevision
+  ) {
+    const latest = await getCreatorQuizDetails(
+      db,
+      slug,
+      rawSessionToken,
+      rawSpaceSessionToken,
+    );
+    throw new AppHttpError(
+      409,
+      "This quiz was updated on another device. Reload the latest version before saving.",
+      undefined,
+      { code: "REVISION_CONFLICT", serverQuiz: latest },
+    );
   }
   if (Boolean(current.is_locked) || Number(current.submission_count) > 0) {
     throw new AppHttpError(
@@ -1361,26 +1550,40 @@ export async function updateQuizAsCreator(
   }
 
   try {
+    const revValue =
+      input.expectedRevision !== undefined
+        ? input.expectedRevision
+        : Number(current.revision);
     const statements: D1PreparedStatement[] = [
       db
         .prepare(
-          `UPDATE quizzes
-           SET ${sets.join(", ")}
-           WHERE id = ${idPlaceholder}
-             AND deleted_at IS NULL
-             AND is_locked = 0
-             AND submission_count = 0`,
+          `DELETE FROM quiz_questions
+           WHERE quiz_id = ?1
+             AND EXISTS (
+               SELECT 1 FROM quizzes
+               WHERE id = ?1
+                 AND deleted_at IS NULL
+                 AND is_locked = 0
+                 AND submission_count = 0
+                 AND revision = ?2
+             )`,
         )
-        .bind(...params),
-      db
-        .prepare(`DELETE FROM quiz_questions WHERE quiz_id = ?1`)
-        .bind(session.quizId),
+        .bind(session.quizId, revValue),
       ...input.questions.map((q, index) =>
         db
           .prepare(
             `INSERT INTO quiz_questions (
               id, quiz_id, position, prompt, options, correct_option_index, note
-            ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)`,
+            )
+            SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7
+            WHERE EXISTS (
+              SELECT 1 FROM quizzes
+              WHERE id = ?2
+                AND deleted_at IS NULL
+                AND is_locked = 0
+                AND submission_count = 0
+                AND revision = ?8
+            )`,
           )
           .bind(
             generateUuid(),
@@ -1390,12 +1593,46 @@ export async function updateQuizAsCreator(
             JSON.stringify(q.options),
             q.correctOptionIndex,
             q.note?.trim() || null,
+            revValue,
           ),
       ),
+      db
+        .prepare(
+          `UPDATE quizzes
+           SET ${sets.join(", ")}
+           WHERE id = ${idPlaceholder}
+             AND deleted_at IS NULL
+             AND is_locked = 0
+             AND submission_count = 0${
+               input.expectedRevision !== undefined
+                 ? revisionGuardSql
+                 : ` AND revision = ?${paramIdx}`
+             }`,
+        )
+        .bind(
+          ...params,
+          ...(input.expectedRevision !== undefined ? [] : [revValue]),
+        ),
     ];
 
-    await db.batch(statements);
+    const batchResults = await db.batch(statements);
+    const updateResult = batchResults[batchResults.length - 1];
+    if (Number(updateResult?.meta.changes ?? 0) === 0) {
+      const latest = await getCreatorQuizDetails(
+        db,
+        slug,
+        rawSessionToken,
+        rawSpaceSessionToken,
+      );
+      throw new AppHttpError(
+        409,
+        "This quiz was updated on another device. Reload the latest version before saving.",
+        undefined,
+        { code: "REVISION_CONFLICT", serverQuiz: latest },
+      );
+    }
   } catch (error) {
+    if (error instanceof AppHttpError) throw error;
     const msg = errorMessage(error);
     if (msg.includes("QUIZ_LOCKED")) {
       throw new AppHttpError(
@@ -1406,15 +1643,21 @@ export async function updateQuizAsCreator(
     throw error;
   }
 
-  return getCreatorQuizDetails(db, slug, rawSessionToken);
+  return getCreatorQuizDetails(db, slug, rawSessionToken, rawSpaceSessionToken);
 }
 
 export async function softDeleteQuizAsCreator(
   db: D1Database,
   slug: string,
   rawSessionToken: string | undefined,
+  rawSpaceSessionToken?: string,
 ): Promise<void> {
-  const session = await verifyCreatorSessionForSlug(db, slug, rawSessionToken);
+  const session = await verifyCreatorSessionForSlug(
+    db,
+    slug,
+    rawSessionToken,
+    rawSpaceSessionToken,
+  );
   if (!session) {
     throw new AppHttpError(401, "Creator authorization required.");
   }

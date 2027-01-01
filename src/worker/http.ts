@@ -3,6 +3,7 @@ import {
   CREATOR_COOKIE_PATH,
   PARTICIPANT_COOKIE_MAX_AGE_SECONDS,
   PARTICIPANT_COOKIE_NAME,
+  SPACE_SESSION_COOKIE_NAME,
   generateOpaqueToken,
   hashToken,
   isSecureRequest,
@@ -24,15 +25,18 @@ export const HTML_CSP_HEADER =
 export class AppHttpError extends Error {
   status: number;
   headers?: Record<string, string>;
+  bodyExtra?: Record<string, unknown>;
 
   constructor(
     status: number,
     message: string,
     headers?: Record<string, string>,
+    bodyExtra?: Record<string, unknown>,
   ) {
     super(message);
     this.status = status;
     this.headers = headers;
+    this.bodyExtra = bodyExtra;
   }
 }
 
@@ -65,7 +69,7 @@ export function jsonResponse(
 export function handleRouteError(error: unknown): Response {
   if (error instanceof AppHttpError) {
     return jsonResponse(
-      { error: error.message },
+      { error: error.message, ...(error.bodyExtra ?? {}) },
       error.status,
       error.headers ?? {},
     );
@@ -220,6 +224,46 @@ export function appendClearCreatorCookie(
   headers.append(
     "Set-Cookie",
     serializeCookie(CREATOR_COOKIE_NAME, "", {
+      httpOnly: true,
+      secure: isSecureRequest(request),
+      sameSite: "Lax",
+      path: CREATOR_COOKIE_PATH,
+      maxAge: 0,
+      expires: new Date(0),
+    }),
+  );
+}
+
+export function readSpaceSessionCookie(request: Request): string | undefined {
+  const val = parseCookies(request).get(SPACE_SESSION_COOKIE_NAME);
+  return typeof val === "string" && val.length >= 24 ? val : undefined;
+}
+
+export function appendSpaceSessionCookie(
+  request: Request,
+  headers: Headers,
+  token: string,
+  expires: Date,
+): void {
+  headers.append(
+    "Set-Cookie",
+    serializeCookie(SPACE_SESSION_COOKIE_NAME, token, {
+      httpOnly: true,
+      secure: isSecureRequest(request),
+      sameSite: "Lax",
+      path: CREATOR_COOKIE_PATH,
+      expires,
+    }),
+  );
+}
+
+export function appendClearSpaceSessionCookie(
+  request: Request,
+  headers: Headers,
+): void {
+  headers.append(
+    "Set-Cookie",
+    serializeCookie(SPACE_SESSION_COOKIE_NAME, "", {
       httpOnly: true,
       secure: isSecureRequest(request),
       sameSite: "Lax",

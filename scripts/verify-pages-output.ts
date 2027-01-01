@@ -15,6 +15,11 @@ const EXPECTED_ROUTE_INCLUDES = ["/api/*", "/sitemap.xml", "/quizzes/*"];
 const FORBIDDEN_CLIENT_STRINGS = [
   "recoveryCodeHash",
   "recovery_code_hash",
+  "verifier_hash",
+  "key_lookup_hash",
+  "secret_hash",
+  "creator_space_recovery",
+  "creator_device_sessions",
   "pbkdf2-sha256:",
   "TURNSTILE_SECRET_KEY",
   "TURNSTILE_VERIFY_URL",

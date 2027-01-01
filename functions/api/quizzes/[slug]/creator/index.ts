@@ -4,6 +4,7 @@ import {
   handleRouteError,
   jsonResponse,
   readCreatorCookie,
+  readSpaceSessionCookie,
 } from "../../../../../src/worker/http.ts";
 import { getCreatorQuizDetails } from "../../../../../src/worker/quizService.ts";
 
@@ -21,6 +22,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
       context.env.DB,
       slugParsed.data,
       readCreatorCookie(context.request),
+      readSpaceSessionCookie(context.request),
     );
     return jsonResponse({ quiz });
   } catch (error) {

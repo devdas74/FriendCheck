@@ -5,6 +5,7 @@ import {
   jsonResponse,
   parsePageQueryParam,
   readCreatorCookie,
+  readSpaceSessionCookie,
 } from "../../../../src/worker/http.ts";
 import { getCreatorDashboard } from "../../../../src/worker/quizService.ts";
 
@@ -25,6 +26,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
       slugParsed.data,
       readCreatorCookie(context.request),
       page,
+      readSpaceSessionCookie(context.request),
     );
     return jsonResponse(dashboard);
   } catch (error) {

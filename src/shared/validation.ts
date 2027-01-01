@@ -121,6 +121,7 @@ export const updateQuizSchema = z
     coverKey: coverKeySchema.optional(),
     isPublic: z.boolean().optional(),
     isClosed: z.boolean().optional(),
+    expectedRevision: z.number().int().min(1).max(1_000_000).optional(),
     questions: z
       .array(questionInputSchema)
       .min(1, "Add at least 1 question.")
@@ -180,6 +181,157 @@ export const submitAttemptSchema = z
   })
   .strict();
 
+// --- Accountless Creator Space schemas ---
+
+export const deviceLabelSchema = z
+  .string()
+  .trim()
+  .min(1, "Enter a device label.")
+  .max(48, "Device label must be 48 characters or fewer.")
+  .superRefine((label, ctx) => addContentIssue(label, ctx, []));
+
+export const deviceIdParamSchema = z.string().uuid("Invalid device identifier.");
+
+export const createCreatorSpaceSchema = z
+  .object({
+    deviceLabel: deviceLabelSchema.optional(),
+    defaultCreatorName: z
+      .string()
+      .trim()
+      .min(1)
+      .max(32)
+      .refine(
+        isAcceptableNickname,
+        "Please choose a display name without abusive language or reserved staff names.",
+      )
+      .optional(),
+    locale: z.enum(["en", "hi"]).optional(),
+    defaultIsPublic: z.boolean().optional(),
+    turnstileToken: turnstileTokenSchema,
+  })
+  .strict();
+
+export const updateSpacePreferencesSchema = z
+  .object({
+    expectedRevision: z.number().int().min(1).max(1_000_000),
+    defaultCreatorName: z
+      .string()
+      .trim()
+      .max(32)
+      .refine(
+        (val) => val.length === 0 || isAcceptableNickname(val),
+        "Please choose a display name without abusive language or reserved staff names.",
+      )
+      .nullable()
+      .optional(),
+    locale: z.enum(["en", "hi"]).optional(),
+    defaultIsPublic: z.boolean().optional(),
+  })
+  .strict()
+  .refine(
+    (payload) =>
+      payload.defaultCreatorName !== undefined ||
+      payload.locale !== undefined ||
+      payload.defaultIsPublic !== undefined,
+    { message: "Provide at least one preference to update." },
+  );
+
+export const renameDeviceSchema = z
+  .object({
+    label: deviceLabelSchema,
+  })
+  .strict();
+
+export const revokeAllDevicesSchema = z
+  .object({
+    confirm: z.literal(true),
+  })
+  .strict();
+
+export const startPairingSchema = z
+  .object({
+    deviceLabel: deviceLabelSchema.optional(),
+  })
+  .strict();
+
+export const pairingSecretSchema = z
+  .object({
+    pairingSecret: z.string().trim().min(24).max(128),
+  })
+  .strict();
+
+export const inspectPairingSchema = z
+  .object({
+    qrPayload: z.string().trim().min(10).max(512).optional(),
+    confirmationCode: z.string().trim().min(6).max(16).optional(),
+  })
+  .strict()
+  .refine(
+    (payload) => Boolean(payload.qrPayload) !== Boolean(payload.confirmationCode),
+    { message: "Provide either a QR pairing payload or a confirmation code." },
+  );
+
+export const decidePairingSchema = z
+  .object({
+    pairingId: z.string().uuid("Invalid pairing identifier."),
+    confirmationCode: z.string().trim().min(6).max(16),
+    decision: z.enum(["approve", "reject"]),
+  })
+  .strict();
+
+export const spaceRecoverSchema = z
+  .object({
+    recoveryKey: z
+      .string()
+      .trim()
+      .min(20, "Enter your complete Creator Space recovery key.")
+      .max(96),
+    deviceLabel: deviceLabelSchema.optional(),
+    turnstileToken: turnstileTokenSchema,
+  })
+  .strict();
+
+export const legacyQuizClaimSchema = z
+  .object({
+    slug: slugParamSchema,
+    recoveryCode: z.string().trim().min(4).max(64).optional(),
+    confirm: z.literal(true),
+  })
+  .strict();
+
+export const localImportSchema = z
+  .object({
+    sourceKey: z.string().trim().min(1).max(64),
+    items: z
+      .array(
+        z
+          .object({
+            dedupKey: z.string().trim().min(1).max(128),
+            recordType: z.enum([
+              "creator_preference",
+              "legacy_quiz_claim_ref",
+              "participant_attempt",
+            ]),
+            updatedAt: z.string().datetime().optional(),
+            payload: z.record(z.string(), z.unknown()),
+          })
+          .strict(),
+      )
+      .min(1, "Select at least one local item to import.")
+      .max(50, "You can import up to 50 items per request."),
+  })
+  .strict();
+
 export type CreateQuizInput = z.infer<typeof createQuizSchema>;
 export type UpdateQuizInput = z.infer<typeof updateQuizSchema>;
 export type SubmitAttemptInput = z.infer<typeof submitAttemptSchema>;
+export type CreateCreatorSpaceInput = z.infer<typeof createCreatorSpaceSchema>;
+export type UpdateSpacePreferencesInput = z.infer<
+  typeof updateSpacePreferencesSchema
+>;
+export type StartPairingInput = z.infer<typeof startPairingSchema>;
+export type InspectPairingInput = z.infer<typeof inspectPairingSchema>;
+export type DecidePairingInput = z.infer<typeof decidePairingSchema>;
+export type SpaceRecoverInput = z.infer<typeof spaceRecoverSchema>;
+export type LegacyQuizClaimInput = z.infer<typeof legacyQuizClaimSchema>;
+export type LocalImportInput = z.infer<typeof localImportSchema>;

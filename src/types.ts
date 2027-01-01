@@ -31,6 +31,8 @@ export interface Quiz {
   isPublic?: boolean;
   isClosed?: boolean;
   isLocked?: boolean;
+  revision?: number;
+  spaceOwned?: boolean;
   alreadySubmitted?: boolean;
   coverKey?: QuizCoverKey;
   isStarter?: boolean;
@@ -118,10 +120,77 @@ export interface CreatorDashboard {
   };
 }
 
+export interface CreatorDevice {
+  id: string;
+  label: string;
+  deviceSummary: string;
+  status: 'active' | 'revoked';
+  isCurrent: boolean;
+  createdAt: string;
+  lastSeenAt: string;
+  revokedAt: string | null;
+}
+
+export interface CreatorSpacePreferences {
+  defaultCreatorName: string | null;
+  locale: 'en' | 'hi';
+  defaultIsPublic: boolean;
+}
+
+export interface CreatorSpaceSummary {
+  id: string;
+  revision: number;
+  preferences: CreatorSpacePreferences;
+  entitlementTier: 'free';
+  status: 'active' | 'disabled';
+  activeDeviceCount: number;
+  quizCount: number;
+  recoveryKeyVersion: number;
+  currentDevice: CreatorDevice;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PairingStartResult {
+  pairingId: string;
+  pairingSecret: string;
+  confirmationCode: string;
+  qrPayload: string;
+  expiresAt: string;
+}
+
+export interface PairingStatusResult {
+  status: 'pending' | 'approved' | 'rejected' | 'consumed' | 'expired';
+  confirmationCode: string;
+  expiresAt: string;
+}
+
+export interface PairingInspectResult {
+  pairingId: string;
+  confirmationCode: string;
+  requesterLabel: string;
+  requesterDeviceSummary: string;
+  status: 'pending' | 'approved' | 'rejected' | 'consumed' | 'expired';
+  expiresAt: string;
+}
+
+export interface LocalImportSummary {
+  imported: number;
+  skipped: number;
+  rejected: number;
+  details: Array<{
+    dedupKey: string;
+    recordType: string;
+    outcome: 'imported' | 'skipped' | 'rejected';
+    reason: string;
+  }>;
+}
+
 export type AppView =
   | 'discover'
   | 'create'
   | 'library'
+  | 'space'
   | 'leaderboard'
   | 'play'
   | 'dashboard';

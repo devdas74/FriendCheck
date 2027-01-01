@@ -1,4 +1,8 @@
 import type { Env } from "../src/worker/env.ts";
+import {
+  purgeExpiredDevicePairings,
+  purgeExpiredOrRevokedSpaceSessions,
+} from "../src/worker/creatorSpaceService.ts";
 import { applySecurityHeaders, handleRouteError } from "../src/worker/http.ts";
 import { purgeExpiredDeletedQuizzes } from "../src/worker/quizService.ts";
 import { cleanupExpiredRateLimits } from "../src/worker/rateLimit.ts";
@@ -15,6 +19,8 @@ async function runOpportunisticCleanup(db: D1Database): Promise<void> {
       );
     }
     await cleanupExpiredRateLimits(db);
+    await purgeExpiredDevicePairings(db);
+    await purgeExpiredOrRevokedSpaceSessions(db);
   } catch (error) {
     console.error("Opportunistic D1 cleanup failed; will retry later:", error);
   }

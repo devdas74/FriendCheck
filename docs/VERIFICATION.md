@@ -156,3 +156,20 @@ Non-blocking log warnings: Vite reports the main JavaScript chunk exceeds 500 kB
 Repository branch-list check after the run returned `Development` and two backup branches; no branch named `Stable` was present in the API result. Do not infer a Stable branch was protected or untouched from this check; clarify the intended stable branch name before any merge/release operation.
 
 No production deployment, remote D1 operation, cleanup Worker deployment, Cloudflare provisioning, billing, DNS or nameserver changes were made.
+
+## 10. Accountless Creator Space — Local Verification
+
+The approved Accountless Creator Space and multi-device access implementation (`migrations/0002_creator_spaces.sql`, `src/worker/creatorSpaceService.ts`, 17 `/api/creator-space/*` Pages Functions, updated quiz authorization/optimistic concurrency, offline client-side QR pairing, and `CreatorSpaceView`) has been verified locally in this workspace:
+
+- **TypeScript validation**: `npm run lint` (`tsc --noEmit && tsc -p tsconfig.worker.json --noEmit`) passed with exit code `0`.
+- **Production build & Pages output scan**: `npm run build` (`vite build && node --import tsx scripts/verify-pages-output.ts`) passed, including `_routes.json`, `_headers`, verification files, SEO assets, and the forbidden-client-strings scan (`verifier_hash`, `key_lookup_hash`, `secret_hash`, `creator_space_recovery`, `creator_device_sessions`).
+- **Automated unit & isolated D1 runtime suite**: `node --import tsx --test tests/worker-unit.test.ts tests/seo.test.ts tests/indexnow.test.ts tests/d1-runtime.test.ts tests/cleanup.test.ts tests/backup.test.ts tests/creator-space-unit.test.ts tests/creator-space-runtime.test.ts` passed **39/39 tests, 0 failures** (covers `0001_initial.sql` + `0002_creator_spaces.sql`, dual independent device sessions, QR/manual pairing approval/expiry/rejection/race/idempotent-replay, recovery key rotation/lockout without silent revoke, cross-Space IDOR denial, `409 REVISION_CONFLICT`, `QUIZ_LOCKED` trigger preservation, explicit single-quiz legacy claims, legacy `FC-*` compatibility, idempotent local import rejecting `participant_attempt`, and bounded cleanup of expired pairings/sessions).
+- **Live browser verification (`playwright-cli` on `http://127.0.0.1:3000`)**:
+  - Verified desktop (`1440×900`) and mobile (`390×844`) views for Discover, unauthenticated Creator Space onboarding, live client-side QR + manual confirmation code generation, and authenticated Creator Space sections (`Quizzes`, `Devices`, `Link Device`, `Claim Legacy`, `Import Local`, `Recovery & Settings`).
+  - Verified and fixed two mobile layout defects: clipped `"Leaderboard"` nav link on `390px` (compact mobile nav labels `Quizzes` / `Space` / `Leaders`) and wrapped Creator Space tab bar (balanced `3×2` mobile grid with `Settings` label on `< sm`). Re-verified zero horizontal overflow (`scrollWidth: 390, innerWidth: 390, overflow: false`) and zero app console errors.
+  - Note on local Turnstile: when a production `VITE_TURNSTILE_SITE_KEY` is present in the environment, Cloudflare Turnstile widget rejects `127.0.0.1` with code `110200` on local HTTP dev (expected domain restriction; production/preview Turnstile enforcement remains unchanged and fail-closed).
+
+Pending outside this workspace:
+- This workspace has no `.git` directory, so changes have **not** been committed or pushed to GitHub `Development` and no GitHub Actions workflow was triggered.
+- Remote D1 migrations, production deployment, cleanup Worker deployment, Cloudflare provisioning, billing, and DNS/nameserver changes remain untouched pending explicit approval.
+

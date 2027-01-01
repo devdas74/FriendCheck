@@ -8,8 +8,8 @@ FriendCheck runs on **Cloudflare Pages Free + Cloudflare Pages Functions (Worker
 
 - **Static Frontend (`dist/`)**: React 19 + Vite + Tailwind CSS v4 + TypeScript. Static routes (including `/`, `/guides/*`, `/assets/*`, and verification files) bypass Pages Functions via `public/_routes.json` to preserve the Workers Free request quota.
 - **API & Dynamic SEO (`functions/`)**: Cloudflare Pages Functions handle `/api/*`, `/sitemap.xml`, and `/quizzes/:slug/` only.
-- **Database (`migrations/0001_initial.sql`)**: Cloudflare D1 (SQLite) with epoch-millisecond timestamps, `CHECK` constraints, `json_valid(options)`, `ON DELETE CASCADE`, 14 indexes, and 5 SQLite triggers enforcing quiz locking and submission invariants even under concurrent isolates.
-- **Bot Protection (`src/worker/turnstile.ts`, `src/components/TurnstileWidget.tsx`)**: Cloudflare Turnstile Free protects quiz creation, final attempt submission, creator recovery unlock, and deleted-quiz restore. Fails closed whenever enforced (`TURNSTILE_REQUIRED=true`, `ENVIRONMENT` is `preview`/`production`, or `TURNSTILE_SECRET_KEY` is set) with mandatory non-wildcard `ALLOWED_TURNSTILE_HOSTNAMES` and exact raw `data.action === expectedAction` matching.
+- **Database (`migrations/0001_initial.sql`, `migrations/0002_creator_spaces.sql`)**: Cloudflare D1 (SQLite) with epoch-millisecond timestamps, `CHECK` constraints, `json_valid(options)`, `ON DELETE CASCADE`, indexes, and triggers enforcing quiz locking, submission invariants, and additive Accountless Creator Space / multi-device access.
+- **Bot Protection (`src/worker/turnstile.ts`, `src/components/TurnstileWidget.tsx`)**: Cloudflare Turnstile Free protects quiz creation, final attempt submission, creator recovery unlock, deleted-quiz restore, Creator Space creation, and Creator Space recovery. Fails closed whenever enforced (`TURNSTILE_REQUIRED=true`, `ENVIRONMENT` is `preview`/`production`, or `TURNSTILE_SECRET_KEY` is set) with mandatory non-wildcard `ALLOWED_TURNSTILE_HOSTNAMES` and exact raw `data.action === expectedAction` matching.
 
 ## Quick Start (Local Development)
 
@@ -65,6 +65,7 @@ npm run dev
 
 ## Documentation
 
+- `docs/ACCOUNTLESS_CREATOR_SPACE.md` — Accountless Creator Space and multi-device access specification and rollout status.
 - `docs/ARCHITECTURE.md` — System design, KDF choice, D1 atomicity, SEO tradeoff, quota protection, and backups.
 - `docs/VERIFICATION.md` — Local and CI verification procedures.
 - `docs/SEO.md` — Canonical routes, sitemap, crawl rules, and IndexNow.

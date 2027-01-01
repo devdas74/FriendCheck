@@ -6,11 +6,16 @@ interface HeaderProps {
   onStartCreate: () => void;
 }
 
-const NAV_ITEMS: Array<{ id: Exclude<AppView, 'play' | 'dashboard'>; label: string }> = [
-  { id: 'discover', label: 'Discover' },
-  { id: 'create', label: 'Create' },
-  { id: 'library', label: 'My Quizzes' },
-  { id: 'leaderboard', label: 'Leaderboard' },
+const NAV_ITEMS: Array<{
+  id: Exclude<AppView, 'play' | 'dashboard'>;
+  label: string;
+  mobileLabel: string;
+}> = [
+  { id: 'discover', label: 'Discover', mobileLabel: 'Discover' },
+  { id: 'create', label: 'Create', mobileLabel: 'Create' },
+  { id: 'library', label: 'My Quizzes', mobileLabel: 'Quizzes' },
+  { id: 'space', label: 'Creator Space', mobileLabel: 'Space' },
+  { id: 'leaderboard', label: 'Leaderboard', mobileLabel: 'Leaders' },
 ];
 
 export function Header({ activeView, onNavigate, onStartCreate }: HeaderProps) {
@@ -70,7 +75,7 @@ export function Header({ activeView, onNavigate, onStartCreate }: HeaderProps) {
 
       <nav
         aria-label="Mobile navigation"
-        className="flex md:hidden items-center gap-5 overflow-x-auto border-t border-[var(--color-hairline)] px-4 py-2 text-sm font-medium"
+        className="flex md:hidden items-center justify-between gap-2 overflow-x-auto border-t border-[var(--color-hairline)] px-4 py-2 text-[13px] font-medium"
       >
         {NAV_ITEMS.map((item) => {
           const isActive = isNavItemActive(item.id);
@@ -85,7 +90,7 @@ export function Header({ activeView, onNavigate, onStartCreate }: HeaderProps) {
                   : 'text-[var(--color-muted)]'
               }`}
             >
-              {item.label}
+              {item.mobileLabel}
             </button>
           );
         })}

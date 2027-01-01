@@ -1,7 +1,13 @@
 import type {
   CreatorDashboard,
+  CreatorDevice,
   CreatorParticipant,
+  CreatorSpaceSummary,
   LeaderboardEntry,
+  LocalImportSummary,
+  PairingInspectResult,
+  PairingStartResult,
+  PairingStatusResult,
   Quiz,
   QuizCategory,
   QuizCoverKey,
@@ -33,6 +39,7 @@ export interface UpdateQuizRequestPayload {
   coverKey?: QuizCoverKey;
   isPublic?: boolean;
   isClosed?: boolean;
+  expectedRevision?: number;
   questions?: Array<{
     prompt: string;
     options: string[];
@@ -52,6 +59,8 @@ interface ApiQuizSummary {
   isPublic: boolean;
   isClosed: boolean;
   isLocked: boolean;
+  revision?: number;
+  spaceOwned?: boolean;
   questionCount: number;
   submissionCount: number;
   averagePercentage?: number | null;
@@ -70,6 +79,7 @@ interface ApiPublicQuiz extends Omit<ApiQuizSummary, "questionCount"> {
 }
 
 interface ApiCreatorQuiz extends Omit<ApiQuizSummary, "questionCount"> {
+  revision?: number;
   questions: Array<{
     id: string;
     position: number;
@@ -82,9 +92,18 @@ interface ApiCreatorQuiz extends Omit<ApiQuizSummary, "questionCount"> {
 
 export class ApiError extends Error {
   status: number;
-  constructor(status: number, message: string) {
+  code?: string;
+  data?: Record<string, unknown>;
+  constructor(
+    status: number,
+    message: string,
+    code?: string,
+    data?: Record<string, unknown>,
+  ) {
     super(message);
     this.status = status;
+    this.code = code;
+    this.data = data;
   }
 }
 
@@ -109,7 +128,8 @@ async function requestJson<T>(url: string, init: RequestInit = {}): Promise<T> {
       typeof data["error"] === "string"
         ? data["error"]
         : `Request failed (${response.status}).`;
-    throw new ApiError(response.status, message);
+    const code = typeof data["code"] === "string" ? data["code"] : undefined;
+    throw new ApiError(response.status, message, code, data);
   }
   return data as T;
 }
@@ -128,6 +148,8 @@ function mapSummaryToQuiz(row: ApiQuizSummary): Quiz {
     isPublic: row.isPublic,
     isClosed: row.isClosed,
     isLocked: row.isLocked,
+    revision: row.revision,
+    spaceOwned: row.spaceOwned,
     questionCount: row.questionCount,
     submissionCount: row.submissionCount,
     averagePercentage: row.averagePercentage ?? null,
@@ -178,6 +200,7 @@ function mapCreatorQuizToQuiz(row: ApiCreatorQuiz): Quiz {
     isPublic: row.isPublic,
     isClosed: row.isClosed,
     isLocked: row.isLocked,
+    revision: row.revision,
     questionCount: row.questions.length,
     submissionCount: row.submissionCount,
     questions: row.questions.map((q) => ({
@@ -381,4 +404,203 @@ export async function apiSubmitAttempt(
     },
   );
   return data.result;
+}
+
+// --- Accountless Creator Space API ---
+
+export async function apiGetCreatorSpace(): Promise<{
+  authenticated: boolean;
+  space: CreatorSpaceSummary | null;
+}> {
+  return requestJson("/api/creator-space");
+}
+
+export async function apiCreateCreatorSpace(payload: {
+  deviceLabel?: string;
+  defaultCreatorName?: string;
+  locale?: "en" | "hi";
+  defaultIsPublic?: boolean;
+  turnstileToken?: string;
+}): Promise<{ space: CreatorSpaceSummary; recoveryKey: string }> {
+  return requestJson("/api/creator-space", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function apiUpdateSpacePreferences(payload: {
+  expectedRevision: number;
+  defaultCreatorName?: string | null;
+  locale?: "en" | "hi";
+  defaultIsPublic?: boolean;
+}): Promise<CreatorSpaceSummary> {
+  const data = await requestJson<{ space: CreatorSpaceSummary }>(
+    "/api/creator-space/preferences",
+    {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    },
+  );
+  return data.space;
+}
+
+export async function apiListSpaceQuizzes(): Promise<Quiz[]> {
+  const data = await requestJson<{ quizzes: ApiQuizSummary[] }>(
+    "/api/creator-space/quizzes",
+  );
+  return data.quizzes.map((q) => ({ ...mapSummaryToQuiz(q), spaceOwned: true }));
+}
+
+export async function apiListSpaceDevices(): Promise<CreatorDevice[]> {
+  const data = await requestJson<{ devices: CreatorDevice[] }>(
+    "/api/creator-space/devices",
+  );
+  return data.devices;
+}
+
+export async function apiRenameSpaceDevice(
+  deviceId: string,
+  label: string,
+): Promise<CreatorDevice> {
+  const data = await requestJson<{ device: CreatorDevice }>(
+    `/api/creator-space/devices/${encodeURIComponent(deviceId)}`,
+    {
+      method: "PATCH",
+      body: JSON.stringify({ label }),
+    },
+  );
+  return data.device;
+}
+
+export async function apiRevokeSpaceDevice(
+  deviceId: string,
+): Promise<{ revoked: boolean; revokedSelf: boolean }> {
+  return requestJson(
+    `/api/creator-space/devices/${encodeURIComponent(deviceId)}/revoke`,
+    { method: "POST" },
+  );
+}
+
+export async function apiRevokeOtherSpaceDevices(): Promise<{
+  revokedCount: number;
+}> {
+  return requestJson("/api/creator-space/devices/revoke-others", {
+    method: "POST",
+  });
+}
+
+export async function apiRevokeAllSpaceDevices(): Promise<{
+  revokedCount: number;
+}> {
+  return requestJson("/api/creator-space/devices/revoke-all", {
+    method: "POST",
+    body: JSON.stringify({ confirm: true }),
+  });
+}
+
+export async function apiStartDevicePairing(
+  deviceLabel?: string,
+): Promise<PairingStartResult> {
+  return requestJson("/api/creator-space/pairings", {
+    method: "POST",
+    body: JSON.stringify(deviceLabel ? { deviceLabel } : {}),
+  });
+}
+
+export async function apiPollDevicePairingStatus(
+  pairingSecret: string,
+): Promise<PairingStatusResult> {
+  return requestJson("/api/creator-space/pairings/status", {
+    method: "POST",
+    body: JSON.stringify({ pairingSecret }),
+  });
+}
+
+export async function apiInspectDevicePairing(payload: {
+  qrPayload?: string;
+  confirmationCode?: string;
+}): Promise<PairingInspectResult> {
+  const data = await requestJson<{ pairing: PairingInspectResult }>(
+    "/api/creator-space/pairings/inspect",
+    {
+      method: "POST",
+      body: JSON.stringify(payload),
+    },
+  );
+  return data.pairing;
+}
+
+export async function apiDecideDevicePairing(payload: {
+  pairingId: string;
+  confirmationCode: string;
+  decision: "approve" | "reject";
+}): Promise<{ status: "approved" | "rejected"; pairingId: string }> {
+  return requestJson("/api/creator-space/pairings/decide", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function apiCompleteDevicePairing(
+  pairingSecret: string,
+): Promise<{ space: CreatorSpaceSummary; idempotentReplay: boolean }> {
+  return requestJson("/api/creator-space/pairings/complete", {
+    method: "POST",
+    body: JSON.stringify({ pairingSecret }),
+  });
+}
+
+export async function apiRotateSpaceRecoveryKey(): Promise<{
+  recoveryKey: string;
+  keyVersion: number;
+}> {
+  return requestJson("/api/creator-space/recovery/rotate", {
+    method: "POST",
+  });
+}
+
+export async function apiRecoverCreatorSpace(payload: {
+  recoveryKey: string;
+  deviceLabel?: string;
+  turnstileToken?: string;
+}): Promise<{ space: CreatorSpaceSummary }> {
+  return requestJson("/api/creator-space/recovery/recover", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function apiClaimLegacyQuiz(payload: {
+  slug: string;
+  recoveryCode?: string;
+  confirm: true;
+}): Promise<{
+  status: "claimed" | "already_claimed";
+  quizId: string;
+  slug: string;
+  title: string;
+  claimMethod: string;
+}> {
+  return requestJson("/api/creator-space/legacy-claims", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function apiImportLocalData(payload: {
+  sourceKey: string;
+  items: Array<{
+    dedupKey: string;
+    recordType:
+      | "creator_preference"
+      | "legacy_quiz_claim_ref"
+      | "participant_attempt";
+    updatedAt?: string;
+    payload: Record<string, unknown>;
+  }>;
+}): Promise<LocalImportSummary> {
+  return requestJson("/api/creator-space/imports/local", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
 }

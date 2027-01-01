@@ -1,0 +1,41 @@
+import { decidePairingSchema } from "../../../../src/shared/validation.ts";
+import {
+  decideDevicePairing,
+  requireSpaceSession,
+} from "../../../../src/worker/creatorSpaceService.ts";
+import type { Env } from "../../../../src/worker/env.ts";
+import {
+  handleRouteError,
+  jsonResponse,
+  parseJsonBody,
+  readSpaceSessionCookie,
+  verifySameOrigin,
+} from "../../../../src/worker/http.ts";
+
+export const onRequestPost: PagesFunction<Env> = async (context) => {
+  const originError = verifySameOrigin(context.request);
+  if (originError) return originError;
+
+  try {
+    const session = await requireSpaceSession(
+      context.env.DB,
+      readSpaceSessionCookie(context.request),
+    );
+    const body = await parseJsonBody(context.request);
+    const parsed = decidePairingSchema.safeParse(body);
+    if (!parsed.success) {
+      return jsonResponse(
+        { error: parsed.error.issues[0]?.message || "Invalid pairing decision." },
+        400,
+      );
+    }
+    const decision = await decideDevicePairing(
+      context.env.DB,
+      session,
+      parsed.data,
+    );
+    return jsonResponse(decision);
+  } catch (error) {
+    return handleRouteError(error);
+  }
+};
