@@ -51,17 +51,23 @@ export const onRequest: PagesFunction<Env> = async (context) => {
     if (url.pathname.startsWith("/api/") && context.env.DB) {
       const sessionToken = readSpaceSessionCookie(context.request);
       if (sessionToken) {
-        const refreshedExpiry = await refreshSpaceSession(
-          context.env.DB,
-          sessionToken,
-        );
-        if (refreshedExpiry) {
-          appendSpaceSessionCookie(
-            context.request,
-            headers,
+        try {
+          const refreshedExpiry = await refreshSpaceSession(
+            context.env.DB,
             sessionToken,
-            refreshedExpiry,
           );
+          if (refreshedExpiry) {
+            appendSpaceSessionCookie(
+              context.request,
+              headers,
+              sessionToken,
+              refreshedExpiry,
+            );
+          }
+        } catch (error) {
+          // A failed best-effort refresh must not turn a successful API response
+          // into a failure. The existing session still expires server-side.
+          console.error("Creator Space session refresh failed:", error);
         }
       }
     }
