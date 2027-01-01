@@ -470,32 +470,35 @@ Routine technical choices—table names, endpoint names, component boundaries, v
 
 ChatGPT is the independent reviewer. It inspects ChatGPT's diffs and evidence, reports major defects with exact acceptance criteria, and avoids overlapping edits while ChatGPT owns a correction pass.
 
-## 20. Development implementation baseline (2027-01-01)
+## 20. Corrective implementation baseline (2027-01-01)
 
-The initial Creator Space implementation is committed to GitHub `Development` at commit [0e21b50](https://github.com/devdas74/FriendCheck/commit/0e21b5007e1e8414884c6461839bbd54fec0f0a5). The preceding implementation commit is `677725f`; `0e21b50` is the subsequent formatting commit and current branch head at this baseline.
+The original Creator Space foundation is committed on Development at [`0e21b50`](https://github.com/devdas74/FriendCheck/commit/0e21b5007e1e8414884c6461839bbd54fec0f0a5). The documentation/ownership handoff is [`75ea3b0`](https://github.com/devdas74/FriendCheck/commit/75ea3b0b5d439115799698ea1d8ffd941d080f80). ChatGPT owns the remaining implementation on the existing `Development` branch.
 
-Implemented source includes:
+### Implemented corrective phases
 
-- **Schema:** `migrations/0002_creator_spaces.sql` adds seven Creator Space-related tables, `quizzes.revision`, and five integrity/transition triggers. The initial migration and legacy creator-session/recovery structures remain present.
-- **Service/API:** `src/worker/creatorSpaceService.ts` and 17 `functions/api/creator-space/**` handlers cover Space creation/status, preferences, device management, pairing, recovery, quiz ownership, and local import.
-- **UI:** `CreatorSpaceView.tsx` and `QrCodeSvg.tsx` provide Creator Space screens and offline QR generation. The current UI does **not** provide a camera scanner; QR payload can be entered/pasted and manual confirmation is available.
-- **Compatibility:** explicit per-quiz legacy claims are implemented; existing per-quiz recovery and legacy creator sessions remain in the codebase. Device revocation currently governs Creator Space device sessions, not separate legacy per-quiz credentials.
-- **Local test claims:** the implementation report records TypeScript validation, production build, 39/39 unit/runtime tests, and desktop/mobile Playwright checks as passing in its implementation workspace. These results have not yet been independently reproduced against the pushed `0e21b50` tree or confirmed by a GitHub Actions run.
-- **Production boundary:** no production D1 migration, Creator Space production rollout, or scheduled cleanup Worker deployment is authorized by this Development implementation.
+- **Phase 0 — documentation/ownership handoff:** complete. The plan, architecture, verification status and implementation ownership were reconciled.
+- **Phase 1 — pairing integrity:** implemented in `migrations/0003_creator_space_pairing_integrity.sql` and service/routes/tests. Revocation invalidates outstanding approved pairings; approval and completion verify an active approving device/Space; pairing decisions are rate-limited.
+- **Phase 2 — session lifecycle:** implemented in `creatorSpaceService.ts`, `functions/_middleware.ts`, shared types and `CreatorSpaceView.tsx`. Valid sessions roll forward to 30 days after activity, with D1 writes throttled to once per five minutes. Device state and active counts are derived from valid sessions. Middleware refreshes the HttpOnly cookie only when the server confirms the session is still active; refresh failure is non-fatal and revoked sessions are never reissued.
+- **Phase 3 — camera QR scanning:** implemented in `QrScanner.tsx` and the pairing UI. The scanner uses the browser's native `BarcodeDetector`, prefers the rear camera, scans locally at a bounded rate, stops camera tracks on close/completion, and keeps manual entry as fallback. Scanning only fills the pairing payload; the existing inspect-and-explicit-approve step remains required. The same-origin camera permission is enabled only by the Permissions-Policy; the browser prompt is requested only after the user selects Scan.
+- **Phase 4 — personal history and display name:** implemented with additive migration `0004_creator_space_personal_history.sql`, a separate `creator_personal_attempts` table, authenticated GET/POST API, server validation, deduplication, cursor pagination, and a local retry outbox. Personal history sync defaults OFF. Enabling it applies to all linked devices; new attempts then sync automatically. Existing local history requires preview and explicit import. The data never enters official participant submissions or creator leaderboards. The existing saved player/creator name is hydrated and synchronized as one shared display-name default; generated guest names are not promoted to the shared preference.
+- **Phase 5 — import integrity:** implemented. Local preference imports use a unique ledger insert and revision-guarded preference update in one D1 batch; concurrent duplicates cannot both apply. Imported display names use the same nickname validation as normal preference updates, and stale/concurrent imports cannot overwrite newer values.
+- **Legacy boundary:** unchanged intentionally. Creator Space revocation does not revoke independent legacy per-quiz credentials. Existing per-quiz recovery and explicit legacy claiming remain compatible.
 
-## 21. Known gaps and approved corrective decisions
+### Current source head
 
-These findings were identified during independent source review. They are open work, not completed fixes.
+The current Development head at this documentation checkpoint is [`f38654d`](https://github.com/devdas74/FriendCheck/commit/f38654b881f90ed91585ecec5cb98c013df525d2). It includes the Phase 2–5 changes above. The Phase 1 implementation commit [`952383e`](https://github.com/devdas74/FriendCheck/commit/952383ea95223089586ec2306786c1acb0af800e) was verified by Backend Verification run [#53087208767](https://github.com/devdas74/FriendCheck/actions/runs/53087208767). That run passed the workflow checks and the reported test groups (40 runtime/unit, 12 security/integration, and 3 backup tests; zero failures), including synthetic local D1 export/restore.
 
-1. **Pairing/revocation race:** revoking a device does not invalidate its already-approved, unconsumed pairings. Pair completion must prove that the approving device remains active at completion time. Approval and revocation must be race-safe at the database boundary.
-2. **Session lifecycle:** the current 30-day session expiry is fixed rather than rolling. Device status/counts are based on device rows and can misrepresent expired sessions. Implement rolling inactivity expiry and accurate status without reissuing revoked credentials.
-3. **Camera scanner:** QR generation exists, but the approved phone-scans-desktop flow lacks an in-app camera scanner. Keep manual entry as fallback and require explicit approval after inspection.
-4. **Personal attempt history:** current import rejects `participant_attempt`; personal history is not synchronized. Add a separate personal-history store/API and an opt-in setting defaulting to OFF because local browser history can include multiple people on a shared browser. Never mix this data into official quiz submissions, leaderboards, or creator participant records.
-5. **Saved display name:** preference import currently does not guarantee the participant default name is hydrated from server state on every linked device. Treat the existing shared saved name as a synchronized display-name default until a separate-name product decision is made.
-6. **Import integrity:** make the import ledger and preference update race-safe/idempotent under concurrent retries; apply the same nickname validation as normal preference updates and prevent stale imports from overwriting newer server values.
-7. **Legacy credential boundary:** Creator Space device revocation does not revoke independent legacy per-quiz credentials. Preserve compatibility for now; make the boundary clear in UI/docs rather than silently changing legacy access.
-8. **Lockfile:** verify `bun install --frozen-lockfile` on the exact current tree before relying on the broad lockfile update as accepted.
+**Important verification boundary:** run #53087208767 tested `952383e`, before Phases 2–5. It does not verify the current head `f38654d`. Phase 2–5 code and new regression tests are committed but still require the existing Backend Verification workflow on the exact current head. The Android Chrome camera scan also needs a real-device check; native browser support and permission fallback cannot be fully proven by static review alone.
 
-Product decision: Creator Space-owned data synchronizes automatically; personal participant history remains local unless the user opts in. Existing local history import always requires preview and explicit consent. Personal records remain separate from official quiz submissions and creator-side participant results.
+No production D1 migration for `0003` or `0004`, Creator Space production rollout, scheduled cleanup Worker deployment, or production data operation has been performed or approved.
 
-No source, SQL migration, workflow, production configuration, or production data was changed during this documentation baseline update.
+## 21. Remaining acceptance gates
+
+1. **Exact-head backend verification:** run the existing manual Backend Verification workflow on the current Development head after explicit user approval. It must cover TypeScript, production build, all migrations through `0004`, pairing/revocation races, rolling session/cookie behavior, personal-history validation/deduplication/cursor pagination/outbox, concurrent local imports, and synthetic backup/restore.
+2. **Camera on Android Chrome:** verify camera permission, rear-camera selection, scan-to-inspect only, explicit approval, camera-track cleanup, permission denial, unsupported-browser fallback, and manual code fallback on a real device.
+3. **Cross-device display name and history:** verify that a name changed on one linked device hydrates on the other; personal history remains absent while sync is OFF, then synchronizes after opt-in; existing local history requires explicit import; revocation and cross-Space isolation remain intact.
+4. **Legacy compatibility:** verify revoking a Creator Space device does not silently mutate separate legacy per-quiz credentials and that the UI/docs state this boundary accurately.
+5. **Frozen dependency install:** confirm `bun install --frozen-lockfile` on the exact final corrective commit and confirm `bun.lock` remains unchanged.
+6. **Production readiness remains separate:** before any production rollout, require an independently verified encrypted backup, explicit approval for D1 migrations `0003` and `0004`, a reviewed migration/deployment order, and a tested rollback/forward-repair plan. Do not run these operations as part of Development verification.
+
+Do not create a duplicate workflow. Use the existing Backend Verification workflow only. No production migration, deployment, Cloudflare provisioning, billing, DNS, or nameserver change is part of this queue.
