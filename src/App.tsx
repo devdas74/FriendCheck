@@ -1032,15 +1032,15 @@ export function App() {
                 nickname or generated guest name, selected answers, score,
                 completion time, and server-measured quiz duration. Anyone with
                 a private quiz link can open that quiz and see its leaderboard,
-                including participant names and scores. Individual answer
-                picks, answer reviews, private notes, and answer keys are not
-                exposed to private-link holders.
+                including participant names and scores. Individual answer picks,
+                answer reviews, private notes, and answer keys are not exposed
+                to private-link holders.
               </p>
               <p>
-                Legacy per-quiz creator recovery codes are shown once and
-                stored as salted PBKDF2-HMAC-SHA256 hashes (100,000 iterations).
-                Legacy creator cookies last up to 7 days. Creator Space device
-                sessions use separate HttpOnly cookies and last up to 30 days;
+                Legacy per-quiz creator recovery codes are shown once and stored
+                as salted PBKDF2-HMAC-SHA256 hashes (100,000 iterations). Legacy
+                creator cookies last up to 7 days. Creator Space device sessions
+                use separate HttpOnly cookies and last up to 30 days;
                 participant cookies last up to 1 year. Session tokens are
                 represented by SHA-256 hashes in the database. Creator Space
                 also stores preferences, device labels and browser/OS summaries,
@@ -1078,10 +1078,10 @@ export function App() {
               </p>
               <p>
                 Support reports can be submitted without an account. The
-                category and description are stored in the
-                support_reports table in the same Cloudflare D1 database used by
-                the app; an email address is optional. Reports are visible only
-                through the protected support inbox and remain stored until the
+                category and description are stored in the support_reports table
+                in the same Cloudflare D1 database used by the app; an email
+                address is optional. Reports are visible only through the
+                protected support inbox and remain stored until the
                 administrator deletes them. Reports do not automatically include
                 quiz answers, Creator Space identity, or diagnostic information.
               </p>
