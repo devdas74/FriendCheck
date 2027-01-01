@@ -48,9 +48,9 @@ export const onRequest: PagesFunction<Env> = async (context) => {
   try {
     const response = await context.next();
     const headers = new Headers(response.headers);
-    const setCookieHeaders =
-      (headers as Headers & { getSetCookie?: () => string[] }).getSetCookie?.() ??
-      [headers.get("Set-Cookie") ?? ""];
+    const setCookieHeaders = (
+      headers as Headers & { getSetCookie?: () => string[] }
+    ).getSetCookie?.() ?? [headers.get("Set-Cookie") ?? ""];
     const responseSetsSpaceSession = setCookieHeaders.some((cookie) =>
       cookie.includes("fc_space_session="),
     );
