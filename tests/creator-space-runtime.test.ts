@@ -398,7 +398,10 @@ describe("Accountless Creator Space D1 runtime & security verification", () => {
         owner,
       );
       assert.equal(uploaded.res.status, 200);
-      assert.equal(uploaded.json["inserted"], attempts.slice(index, index + 50).length);
+      assert.equal(
+        uploaded.json["inserted"],
+        attempts.slice(index, index + 50).length,
+      );
     }
 
     const firstPage = await call(
@@ -424,8 +427,12 @@ describe("Accountless Creator Space D1 runtime & security verification", () => {
     assert.equal(secondPage.json["hasMore"], false);
 
     const ids = [
-      ...(firstPage.json["attempts"] as Array<{ id: string }>).map((item) => item.id),
-      ...(secondPage.json["attempts"] as Array<{ id: string }>).map((item) => item.id),
+      ...(firstPage.json["attempts"] as Array<{ id: string }>).map(
+        (item) => item.id,
+      ),
+      ...(secondPage.json["attempts"] as Array<{ id: string }>).map(
+        (item) => item.id,
+      ),
     ];
     assert.equal(new Set(ids).size, 101);
   });
