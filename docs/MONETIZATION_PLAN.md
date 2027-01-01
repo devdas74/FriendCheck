@@ -16,13 +16,13 @@ This is a staged plan, not a claim that any advertising account, payment system,
 
 ## 2. Monetization channels and status
 
-| Channel | Intended role | Current status |
-| --- | --- | --- |
-| Google AdSense — Devdas74-owned websites | Primary website-advertising route, subject to each site's eligibility and approval | Planned; no approval or earnings verified |
-| Google AdSense — FriendCheck website | Monetize suitable site traffic once the site has sufficient useful content, policy disclosures, and eligibility | Planned; not implemented or approved |
-| Google AdMob — a future native Android app | Separate app-advertising route if a native app is built and the economics justify it | Future possibility; FriendCheck is currently web/PWA-first |
-| FriendCheck Premium creator features | Optional paid enhancements after real demand is demonstrated | Hypotheses only; no prices or launch approved |
-| Sponsored quizzes / partnerships | Later commercial option, with clear sponsorship labelling and creator/user trust protections | Later-stage idea; not implemented |
+| Channel                                    | Intended role                                                                                                   | Current status                                             |
+| ------------------------------------------ | --------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| Google AdSense — Devdas74-owned websites   | Primary website-advertising route, subject to each site's eligibility and approval                              | Planned; no approval or earnings verified                  |
+| Google AdSense — FriendCheck website       | Monetize suitable site traffic once the site has sufficient useful content, policy disclosures, and eligibility | Planned; not implemented or approved                       |
+| Google AdMob — a future native Android app | Separate app-advertising route if a native app is built and the economics justify it                            | Future possibility; FriendCheck is currently web/PWA-first |
+| FriendCheck Premium creator features       | Optional paid enhancements after real demand is demonstrated                                                    | Hypotheses only; no prices or launch approved              |
+| Sponsored quizzes / partnerships           | Later commercial option, with clear sponsorship labelling and creator/user trust protections                    | Later-stage idea; not implemented                          |
 
 AdSense and AdMob are separate products and approval processes. Do not assume that approval for one property or product automatically covers another.
 
@@ -76,6 +76,7 @@ If paid features are later validated, entitlements should follow the Creator Spa
 Sponsored quizzes may be explored only after FriendCheck has a stable audience and a clear moderation/brand-safety process.
 
 Any sponsorship must:
+
 - Be clearly and conspicuously labelled as sponsored.
 - Preserve creator control and the ordinary participant experience.
 - Not disguise advertising as a neutral quiz or manipulate scores/results.
@@ -112,6 +113,7 @@ Policy and eligibility requirements change. Re-check current primary provider do
 ## 8. Measurement and review
 
 Use privacy-conscious aggregate measurements. Review:
+
 - Useful traffic and returning visitors by site/page.
 - Quiz creation starts and completions.
 - Published quizzes receiving participants.
@@ -139,22 +141,26 @@ The sequence is intentionally evidence-led. Do not skip directly to payment inte
 ## 10. Decisions, proposals, and non-decisions
 
 ### Agreed strategic direction
+
 - Legitimate monetization should eventually help fund continued FriendCheck and LiveStagix development.
 - Website advertising is the first monetization route to investigate, with AdSense as the proposed provider subject to eligibility and approval.
 - FriendCheck should remain useful without payment; advertising must not obstruct its core quiz flow.
 - A future native Android app would use a separately evaluated app-advertising route such as AdMob, not assume website AdSense is sufficient.
 
 ### Proposals / hypotheses only
+
 - Exact AdSense properties and application timing.
 - Premium feature bundle and any price points, including ₹29 / ₹49 / ₹99.
 - Sponsored quizzes and partnerships.
 - Any premium/ad-free entitlement model.
 
 ### Not implemented or verified
+
 - No AdSense or AdMob approval has been verified.
 - No ad placement, ad SDK, advertising account integration, payment provider, checkout, subscription, billing, Premium entitlement, or sponsored-content system is implemented by this plan.
 - No monetization revenue is verified.
 - Hosting/domain eligibility and current provider-policy compliance have not been established by this documentation.
 
 ### Approval boundary
+
 This document records the strategy and research sequence. It does not authorize account creation, accepting provider terms, enabling billing, adding third-party scripts/SDKs, changing privacy/data collection, implementing payments, or deploying monetization code. Those steps require a concrete proposal and approval where they affect accounts, privacy, costs, or production.
