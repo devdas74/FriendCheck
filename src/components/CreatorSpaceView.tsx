@@ -2248,13 +2248,16 @@ export function CreatorSpaceView({
                   Optional Google Drive backup
                 </h2>
                 <p className="mt-1 text-sm text-[var(--color-muted)]">
-                  FriendCheck encrypts the backup in this browser before uploading one visible backup file to your Google Drive.
-                  The separate backup recovery code is required to restore it.
+                  FriendCheck encrypts the backup in this browser before
+                  uploading one visible backup file to your Google Drive. The
+                  separate backup recovery code is required to restore it.
                 </p>
                 <p className="mt-2 text-xs text-[var(--color-muted)]">
                   Last successful backup on this device:{" "}
                   <span className="font-medium text-[var(--color-ink)]">
-                    {lastBackupAt ? new Date(lastBackupAt).toLocaleString() : "No backup recorded yet"}
+                    {lastBackupAt
+                      ? new Date(lastBackupAt).toLocaleString()
+                      : "No backup recorded yet"}
                   </span>
                 </p>
               </div>
@@ -2262,7 +2265,8 @@ export function CreatorSpaceView({
 
             {!googleDriveConfigured && (
               <div className="rounded-lg border border-[var(--color-crimson-ink)]/30 bg-[var(--color-crimson-soft)] p-3 text-xs text-[var(--color-crimson-ink)]">
-                Google Drive is not configured for this build yet. The public Google OAuth client ID must be added as VITE_GOOGLE_CLIENT_ID.
+                Google Drive is not configured for this build yet. The public
+                Google OAuth client ID must be added as VITE_GOOGLE_CLIENT_ID.
               </div>
             )}
 
@@ -2296,7 +2300,9 @@ export function CreatorSpaceView({
               />
               <button
                 type="button"
-                disabled={!googleDriveConfigured || backupBusy || !restoreCode.trim()}
+                disabled={
+                  !googleDriveConfigured || backupBusy || !restoreCode.trim()
+                }
                 onClick={() => void handleRestoreFromDrive()}
                 className="cursor-pointer rounded-lg border border-[var(--color-hairline)] bg-[var(--color-paper)] px-5 py-2.5 text-sm font-semibold text-[var(--color-ink)] hover:border-[var(--color-hover-border)] disabled:cursor-not-allowed disabled:opacity-50"
               >
@@ -2305,13 +2311,19 @@ export function CreatorSpaceView({
             </div>
 
             {restoreProgress && (
-              <p className="text-xs text-[var(--color-muted)]" aria-live="polite">
+              <p
+                className="text-xs text-[var(--color-muted)]"
+                aria-live="polite"
+              >
                 {restoreProgress}
               </p>
             )}
 
             {backupError && (
-              <p role="alert" className="rounded-lg border border-[var(--color-crimson-ink)]/30 bg-[var(--color-crimson-soft)] p-3 text-sm text-[var(--color-crimson-ink)]">
+              <p
+                role="alert"
+                className="rounded-lg border border-[var(--color-crimson-ink)]/30 bg-[var(--color-crimson-soft)] p-3 text-sm text-[var(--color-crimson-ink)]"
+              >
                 {backupError}
               </p>
             )}
@@ -2322,7 +2334,8 @@ export function CreatorSpaceView({
                   Save your backup recovery code
                 </p>
                 <p className="text-xs text-[var(--color-muted)]">
-                  This code is shown only once and is not stored in Google Drive or FriendCheck. Keep it separately from the backup file.
+                  This code is shown only once and is not stored in Google Drive
+                  or FriendCheck. Keep it separately from the backup file.
                 </p>
                 <code className="block break-all rounded-md bg-[var(--color-surface)] p-3 text-center font-mono text-sm font-bold tracking-wide text-[var(--color-ink)]">
                   {backupRecoveryCode}
@@ -2359,7 +2372,9 @@ export function CreatorSpaceView({
             {hasActiveRestore && (
               <div className="space-y-2 rounded-lg border border-[var(--color-crimson-ink)]/30 bg-[var(--color-crimson-soft)] p-3 text-xs text-[var(--color-crimson-ink)]">
                 <p>
-                  An interrupted restore is saved on this device. Choose the same Drive backup and enter the same recovery code to resume it.
+                  An interrupted restore is saved on this device. Choose the
+                  same Drive backup and enter the same recovery code to resume
+                  it.
                 </p>
                 <button
                   type="button"
@@ -2375,7 +2390,9 @@ export function CreatorSpaceView({
             {restorePreferencesConflict && pendingRestoreSnapshot && (
               <div className="space-y-2 rounded-lg border border-[var(--color-crimson-ink)]/30 bg-[var(--color-crimson-soft)] p-3 text-xs text-[var(--color-crimson-ink)]">
                 <p>
-                  Creator Space preferences changed while the restore was running. You can keep the current preferences and finish restoring the backup data.
+                  Creator Space preferences changed while the restore was
+                  running. You can keep the current preferences and finish
+                  restoring the backup data.
                 </p>
                 <button
                   type="button"
@@ -2394,16 +2411,29 @@ export function CreatorSpaceView({
                   New quiz links
                 </p>
                 <p className="text-xs text-[var(--color-muted)]">
-                  These quizzes were cloned into this Creator Space. Their old share links still point to the original records.
+                  These quizzes were cloned into this Creator Space. Their old
+                  share links still point to the original records.
                 </p>
                 {restoreLinks.map((item) => (
-                  <div key={item.url} className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                    <a href={item.url} target="_blank" rel="noreferrer" className="break-all text-[var(--color-cobalt)] underline">
+                  <div
+                    key={item.url}
+                    className="flex flex-wrap items-center justify-between gap-2 text-xs"
+                  >
+                    <a
+                      href={item.url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="break-all text-[var(--color-cobalt)] underline"
+                    >
                       {item.title}
                     </a>
                     <button
                       type="button"
-                      onClick={() => void navigator.clipboard.writeText(item.url).then(() => onToast("New quiz link copied."))}
+                      onClick={() =>
+                        void navigator.clipboard
+                          .writeText(item.url)
+                          .then(() => onToast("New quiz link copied."))
+                      }
                       className="cursor-pointer rounded border border-[var(--color-hairline)] px-2 py-1 font-semibold text-[var(--color-ink)]"
                     >
                       Copy link
