@@ -78,6 +78,7 @@ export function App() {
   const knownAttemptIdsRef = useRef(
     new Set(loadAttempts().map((attempt) => attempt.id)),
   );
+  const attemptsRef = useRef<QuizAttempt[]>(loadAttempts());
   const [playerName, setPlayerName] = useState<string>(() =>
     loadSavedPlayerName(),
   );
@@ -109,6 +110,7 @@ export function App() {
   }, []);
 
   useEffect(() => {
+    attemptsRef.current = attempts;
     saveAttempts(attempts);
   }, [attempts]);
 
@@ -149,12 +151,28 @@ export function App() {
         outbox = loadPersonalAttemptOutbox();
       }
 
-      const remoteAttempts: QuizAttempt[] = [];
       let cursor = loadPersonalHistorySyncCursor(creatorSpace.id);
       let hasMore = true;
       while (hasMore) {
         const result = await apiListPersonalAttempts(cursor);
-        remoteAttempts.push(...result.attempts);
+        if (result.attempts.length > 0) {
+          const merged = new Map<string, QuizAttempt>();
+          for (const attempt of attemptsRef.current) {
+            merged.set(attempt.id, attempt);
+          }
+          for (const attempt of result.attempts) {
+            merged.set(attempt.id, attempt);
+            knownAttemptIdsRef.current.add(attempt.id);
+          }
+          const mergedAttempts = Array.from(merged.values()).sort(
+            (a, b) => Date.parse(b.completedAt) - Date.parse(a.completedAt),
+          );
+          if (!saveAttempts(mergedAttempts)) {
+            throw new Error("Could not persist synced personal history locally.");
+          }
+          attemptsRef.current = mergedAttempts;
+          setAttempts(mergedAttempts);
+        }
         if (result.nextCursor > cursor) {
           cursor = result.nextCursor;
           savePersonalHistorySyncCursor(creatorSpace.id, cursor);
@@ -162,22 +180,6 @@ export function App() {
           throw new Error("Personal history sync cursor did not advance.");
         }
         hasMore = result.hasMore;
-      }
-
-      for (const attempt of remoteAttempts) {
-        knownAttemptIdsRef.current.add(attempt.id);
-      }
-      if (remoteAttempts.length > 0) {
-        setAttempts((current) => {
-          const merged = new Map<string, QuizAttempt>();
-          for (const attempt of current) merged.set(attempt.id, attempt);
-          for (const attempt of remoteAttempts) {
-            if (!merged.has(attempt.id)) merged.set(attempt.id, attempt);
-          }
-          return Array.from(merged.values()).sort(
-            (a, b) => Date.parse(b.completedAt) - Date.parse(a.completedAt),
-          );
-        });
       }
     } catch {
       // Keep local attempts and the outbox intact; retry on the next app activity.
@@ -714,7 +716,12 @@ export function App() {
 
   const handleSaveAttempt = useCallback(
     (attempt: QuizAttempt) => {
-      setAttempts((prev) => [attempt, ...prev]);
+      const nextAttempts = [
+        attempt,
+        ...attemptsRef.current.filter((item) => item.id !== attempt.id),
+      ];
+      attemptsRef.current = nextAttempts;
+      setAttempts(nextAttempts);
       setPlayerName(attempt.playerName);
       savePlayerName(attempt.playerName);
       if (
