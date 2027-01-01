@@ -829,7 +829,10 @@ export function CreatorSpaceView({
           "Creator Space preferences changed during restoration",
         ),
       );
-      setHasActiveRestore(Boolean(loadActiveBackupRestore()));
+      setHasActiveRestore(
+        Boolean(loadActiveBackupRestore()) ||
+          message.includes("Another backup restore is already in progress"),
+      );
       setRestoreProgress(null);
     } finally {
       setBackupBusy(false);
