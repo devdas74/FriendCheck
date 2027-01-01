@@ -32,6 +32,7 @@ export function QrScanner({ onScan, onClose }: QrScannerProps) {
   useEffect(() => {
     let cancelled = false;
     let detected = false;
+    let lastScanAt = 0;
 
     const stopCamera = () => {
       if (frameRef.current !== null) {
@@ -89,9 +90,12 @@ export function QrScanner({ onScan, onClose }: QrScannerProps) {
         const scanFrame = async () => {
           if (cancelled || detected || !videoRef.current) return;
           try {
+            const now = performance.now();
             if (
+              now - lastScanAt >= 200 &&
               videoRef.current.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA
             ) {
+              lastScanAt = now;
               const codes = await detector.detect(videoRef.current);
               const value = codes.find((code) => code.rawValue)?.rawValue;
               if (value) {
