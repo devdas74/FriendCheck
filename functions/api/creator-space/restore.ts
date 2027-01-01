@@ -3,6 +3,7 @@ import {
   abortCreatorSpaceRestore,
   beginCreatorSpaceRestore,
   completeCreatorSpaceRestore,
+  getCreatorSpaceRestoreStatus,
   preflightCreatorSpaceRestore,
   restoreCreatorSpaceAttempts,
   restoreCreatorSpacePersonalAttempts,
@@ -54,6 +55,12 @@ const restoreRequestSchema = z.discriminatedUnion("operation", [
   z
     .object({
       operation: z.literal("preflight"),
+      restoreId: z.string().uuid(),
+    })
+    .strict(),
+  z
+    .object({
+      operation: z.literal("status"),
       restoreId: z.string().uuid(),
     })
     .strict(),
@@ -143,6 +150,14 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     }
     if (parsed.data.operation === "preflight") {
       const result = await preflightCreatorSpaceRestore(
+        context.env.DB,
+        session,
+        parsed.data.restoreId,
+      );
+      return jsonResponse(result);
+    }
+    if (parsed.data.operation === "status") {
+      const result = await getCreatorSpaceRestoreStatus(
         context.env.DB,
         session,
         parsed.data.restoreId,
