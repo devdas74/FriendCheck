@@ -1248,7 +1248,10 @@ export async function completeCreatorSpaceRestore(
     .bind(restoreId)
     .first<{ total: number }>();
   if (Number(incomplete?.total ?? 0) > 0) {
-    throw new AppHttpError(409, "Some backup records have not been restored yet.");
+    throw new AppHttpError(
+      409,
+      "Some backup records have not been restored yet.",
+    );
   }
 
   if (!skipPreferences) {
@@ -1258,14 +1261,20 @@ export async function completeCreatorSpaceRestore(
     } catch {
       throw new AppHttpError(500, "Stored restore preferences are invalid.");
     }
-    const parsed = z.object({
-      defaultCreatorName: z.string().max(48).nullable(),
-      locale: z.enum(["en", "hi"]),
-      defaultIsPublic: z.boolean(),
-      syncPersonalHistory: z.boolean(),
-    }).strict().safeParse(preferences);
+    const parsed = z
+      .object({
+        defaultCreatorName: z.string().max(48).nullable(),
+        locale: z.enum(["en", "hi"]),
+        defaultIsPublic: z.boolean(),
+        syncPersonalHistory: z.boolean(),
+      })
+      .strict()
+      .safeParse(preferences);
     if (!parsed.success) {
-      throw new AppHttpError(500, "Stored restore preferences failed validation.");
+      throw new AppHttpError(
+        500,
+        "Stored restore preferences failed validation.",
+      );
     }
     const updated = await db
       .prepare(
@@ -1298,15 +1307,21 @@ export async function completeCreatorSpaceRestore(
 
   const now = Date.now();
   await db.batch([
-    db.prepare(
-      "UPDATE creator_space_restore_jobs SET status = 'completed', updated_at = ?2 WHERE id = ?1 AND status IN ('preflighted', 'restoring')",
-    ).bind(restoreId, now),
-    db.prepare(
-      "DELETE FROM creator_space_restore_objects WHERE restore_id = ?1",
-    ).bind(restoreId),
-    db.prepare(
-      "DELETE FROM creator_space_restore_manifest_chunks WHERE restore_id = ?1",
-    ).bind(restoreId),
+    db
+      .prepare(
+        "UPDATE creator_space_restore_jobs SET status = 'completed', updated_at = ?2 WHERE id = ?1 AND status IN ('preflighted', 'restoring')",
+      )
+      .bind(restoreId, now),
+    db
+      .prepare(
+        "DELETE FROM creator_space_restore_objects WHERE restore_id = ?1",
+      )
+      .bind(restoreId),
+    db
+      .prepare(
+        "DELETE FROM creator_space_restore_manifest_chunks WHERE restore_id = ?1",
+      )
+      .bind(restoreId),
   ]);
 
   return { completed: true, preferencesRestored: !skipPreferences };
