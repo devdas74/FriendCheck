@@ -133,17 +133,13 @@ The implementation must:
 
 The product is social and user-generated. Plan for spam, abusive quiz titles/questions, malicious links, automated submissions, and attempts to enumerate quiz IDs. Use proportionate protections without making the normal participant journey cumbersome.
 
-## 6. Monetization — hypotheses only
+## 6. Monetization — staged strategy; implementation not active
 
-Potential future paid features:
+FriendCheck's long-term monetization strategy is documented in [docs/MONETIZATION_PLAN.md](docs/MONETIZATION_PLAN.md). The direction is to keep the core quiz experience usable without payment, investigate website advertising (AdSense subject to each property's eligibility and approval), and only consider Premium creator features or sponsored quizzes after demand and readiness are demonstrated.
 
-- Premium visual themes.
-- Specialised question packs.
-- Additional quiz customization.
+Ads must never interrupt quizzes, obscure questions/answers/results, or require interaction to use core features. Monetization must preserve privacy, performance, accessibility, and the current Free-first operating constraints.
 
-Possible low-price experiments previously discussed include ₹29, ₹49, and ₹99, but these are unvalidated ideas, not approved prices.
-
-Do not implement payment processing in the MVP. First validate that people create quizzes, share them, and return. Any later payment flow must have transparent pricing, clear purchase confirmation, and no deceptive pressure.
+Premium themes, specialised question packs, and additional customization remain hypotheses. ₹29, ₹49, and ₹99 are unvalidated price-test ideas, not approved prices. Do not implement payment processing, subscriptions, billing, ad integrations, or paid feature gates without the separate review and approval described in the monetization plan.
 
 ## 7. Explicit non-goals for the MVP
 
