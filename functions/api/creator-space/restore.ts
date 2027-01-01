@@ -51,7 +51,7 @@ const restoreRequestSchema = z.discriminatedUnion("operation", [
       operation: z.literal("manifest"),
       restoreId: z.string().uuid(),
       chunkIndex: z.number().int().min(0).max(9999),
-      items: z.array(z.unknown()).max(25),
+      items: z.array(z.unknown()).max(50),
     })
     .strict(),
   z
