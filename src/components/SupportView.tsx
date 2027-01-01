@@ -342,7 +342,8 @@ export function SupportView() {
                     <span className="text-xs font-semibold uppercase tracking-wide text-[var(--color-muted)]">
                       {CATEGORIES.find(
                         ([value]) => value === report.category,
-                      )?.[1] ?? report.category}
+                      )?.[1] ?? report.category}{" "}
+                      · Ref {report.id.slice(0, 12).toUpperCase()}
                     </span>
                     <span className="text-xs text-[var(--color-muted)]">
                       {new Date(report.createdAt).toLocaleString()}

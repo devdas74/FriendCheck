@@ -28,6 +28,12 @@ import { onRequestGet as sitemapGet } from "../functions/sitemap.xml.ts";
 import { onRequestGet as quizSeoGet } from "../functions/quizzes/[slug]/index.ts";
 import { onRequest as catchallGet } from "../functions/api/[[catchall]].ts";
 import { purgeExpiredDeletedQuizzes } from "../src/worker/quizService.ts";
+import { onRequestPost as supportReportPost } from "../functions/api/support/reports.ts";
+import { onRequestGet as supportAdminGet } from "../functions/api/support/admin/reports.ts";
+import {
+  onRequestDelete as supportAdminDelete,
+  onRequestPatch as supportAdminPatch,
+} from "../functions/api/support/admin/reports/[reportId].ts";
 
 class SqliteD1PreparedStatement {
   private sqlite: DatabaseSync;
@@ -952,7 +958,7 @@ describe("Pages Functions + SQLite migration runtime verification", () => {
     });
     assert.equal(submitted.res.status, 201);
     assert.equal(submitted.json["submitted"], true);
-    assert.match(String(submitted.json["reference"]), /^[0-9A-F]{8}$/);
+    assert.match(String(submitted.json["reference"]), /^[0-9A-F]{12}$/);
 
     const adminHeaders = { Authorization: `Bearer ${env.SUPPORT_ADMIN_KEY}` };
     const listed = await call(supportAdminGet, "/api/support/admin/reports", {
