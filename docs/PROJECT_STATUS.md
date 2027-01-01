@@ -39,6 +39,13 @@ FriendCheck is an accountless, mobile-first friendship-quiz product. The Develop
 | Full Hindi UI localization                                        | Not approved as part of current default-language preference; current preference sets new quiz locale metadata only |
 | Pure result-share-link architecture                               | Preferred fallback direction discussed, not an approved replacement for current backend architecture               |
 
+## Monetization
+
+- The staged website and future product monetization strategy is documented in [MONETIZATION_PLAN.md](MONETIZATION_PLAN.md).
+- Website advertising (AdSense) is a proposed route subject to property-specific eligibility and approval; no approval, ad integration, or revenue is verified.
+- Premium features/pricing and sponsored quizzes remain hypotheses. No payment provider, billing, subscription, ad SDK, or sponsored-content system is implemented.
+- This documentation does not authorize monetization account setup, third-party scripts, billing, or production changes.
+
 ## Production state — evidence-bounded
 
 - A production D1 migration run positively verified that `0001_initial.sql` was applied. It showed only migration 0001 before and after that run.
