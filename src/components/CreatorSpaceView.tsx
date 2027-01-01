@@ -627,7 +627,7 @@ export function CreatorSpaceView({
       const invalid = localSnapshot.localAttempts.length - attempts.length;
       for (let index = 0; index < attempts.length; index += 25) {
         const result = await apiSyncPersonalAttempts(
-          attempts.slice(index, index + 50),
+          attempts.slice(index, index + 25),
         );
         inserted += result.inserted;
         skipped += result.skipped;
