@@ -430,7 +430,10 @@ export async function preflightCreatorSpaceRestore(
       .bind(restoreId)
       .first<{ total: number }>();
     if (Number(participantCountMismatch?.total ?? 0) > 0) {
-      throw new AppHttpError(409, "The backup participant counts do not match the quiz manifest.");
+      throw new AppHttpError(
+        409,
+        "The backup participant counts do not match the quiz manifest.",
+      );
     }
 
     await db
@@ -491,7 +494,9 @@ export async function preflightCreatorSpaceRestore(
       conflict = Boolean(existing);
     } else if (row.kind === "attempt") {
       const existing = await db
-        .prepare("SELECT id FROM attempts WHERE id = ?1 UNION ALL SELECT id FROM play_sessions WHERE id = ?1 LIMIT 1")
+        .prepare(
+          "SELECT id FROM attempts WHERE id = ?1 UNION ALL SELECT id FROM play_sessions WHERE id = ?1 LIMIT 1",
+        )
         .bind(targetId)
         .first<{ id: string }>();
       conflict = Boolean(existing);
