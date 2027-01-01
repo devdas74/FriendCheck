@@ -24,6 +24,10 @@ import { onRequestPost as recoverSpacePost } from "../functions/api/creator-spac
 import { onRequestGet as spaceQuizzesGet } from "../functions/api/creator-space/quizzes.ts";
 import { onRequestPost as legacyClaimPost } from "../functions/api/creator-space/legacy-claims.ts";
 import { onRequestPost as localImportPost } from "../functions/api/creator-space/imports/local.ts";
+import {
+  onRequestGet as personalHistoryGet,
+  onRequestPost as personalHistoryPost,
+} from "../functions/api/creator-space/personal-history/index.ts";
 import { onRequestPost as createQuizPost } from "../functions/api/quizzes/index.ts";
 import {
   onRequestDelete as deleteQuizDelete,
@@ -242,9 +246,17 @@ function createHarness() {
     ),
     "utf8",
   );
+  const m4 = readFileSync(
+    path.resolve(
+      process.cwd(),
+      "migrations/0004_creator_space_personal_history.sql",
+    ),
+    "utf8",
+  );
   sqlite.exec(m1);
   sqlite.exec(m2);
   sqlite.exec(m3);
+  sqlite.exec(m4);
 
   const env: Env = {
     DB: createSqliteD1(sqlite),
@@ -331,6 +343,188 @@ function sampleQuestions() {
 }
 
 describe("Accountless Creator Space D1 runtime & security verification", () => {
+  test("personal attempt history is opt-in, isolated, paginated, and idempotent", async () => {
+    const { sqlite, call } = createHarness();
+    const owner = new Jar();
+    const otherSpace = new Jar();
+
+    const created = await call(
+      createSpacePost,
+      "/api/creator-space",
+      {
+        method: "POST",
+        body: JSON.stringify({ deviceLabel: "History owner" }),
+      },
+      {},
+      owner,
+    );
+    assert.equal(created.res.status, 201);
+    assert.equal(created.json["space"].preferences.syncPersonalHistory, false);
+
+    const attempt = {
+      id: "local-attempt-001",
+      quizId: "legacy-quiz-001",
+      quizTitle: "Weekend favourites",
+      playerName: "Maya",
+      score: 2,
+      totalQuestions: 3,
+      percentage: 66.67,
+      durationSeconds: 24,
+      answers: [0, 1, 2],
+      completedAt: new Date(Date.now() - 60_000).toISOString(),
+    };
+
+    const blocked = await call(
+      personalHistoryPost,
+      "/api/creator-space/personal-history",
+      { method: "POST", body: JSON.stringify({ attempts: [attempt] }) },
+      {},
+      owner,
+    );
+    assert.equal(blocked.res.status, 409);
+
+    const enabled = await call(
+      patchSpacePrefs,
+      "/api/creator-space/preferences",
+      {
+        method: "PATCH",
+        body: JSON.stringify({
+          expectedRevision: 1,
+          syncPersonalHistory: true,
+        }),
+      },
+      {},
+      owner,
+    );
+    assert.equal(enabled.res.status, 200);
+    assert.equal(enabled.json["space"].preferences.syncPersonalHistory, true);
+
+    const firstImport = await call(
+      personalHistoryPost,
+      "/api/creator-space/personal-history",
+      { method: "POST", body: JSON.stringify({ attempts: [attempt] }) },
+      {},
+      owner,
+    );
+    assert.equal(firstImport.res.status, 200);
+    assert.equal(firstImport.json["inserted"], 1);
+    assert.equal(firstImport.json["skipped"], 0);
+
+    const duplicateImport = await call(
+      personalHistoryPost,
+      "/api/creator-space/personal-history",
+      { method: "POST", body: JSON.stringify({ attempts: [attempt] }) },
+      {},
+      owner,
+    );
+    assert.equal(duplicateImport.res.status, 200);
+    assert.equal(duplicateImport.json["inserted"], 0);
+    assert.equal(duplicateImport.json["skipped"], 1);
+
+    const invalid = await call(
+      personalHistoryPost,
+      "/api/creator-space/personal-history",
+      {
+        method: "POST",
+        body: JSON.stringify({
+          attempts: [{ ...attempt, percentage: 99 }],
+        }),
+      },
+      {},
+      owner,
+    );
+    assert.equal(invalid.res.status, 400);
+
+    const listed = await call(
+      personalHistoryGet,
+      "/api/creator-space/personal-history?page=1",
+      {},
+      {},
+      owner,
+    );
+    assert.equal(listed.res.status, 200);
+    assert.equal(listed.json["pagination"].totalAttempts, 1);
+    assert.equal(listed.json["attempts"][0].id, attempt.id);
+    assert.deepEqual(listed.json["attempts"][0].answers, [0, 1, 2]);
+    assert.equal(
+      Object.prototype.hasOwnProperty.call(
+        listed.json["attempts"][0],
+        "correctOptionIndex",
+      ),
+      false,
+    );
+
+    // Personal records never enter official creator-side submission tables.
+    const officialCount = sqlite
+      .prepare("SELECT COUNT(*) AS total FROM attempts")
+      .get() as { total: number };
+    assert.equal(Number(officialCount.total), 0);
+
+    // Another Creator Space cannot read this Space's personal history.
+    const second = await call(
+      createSpacePost,
+      "/api/creator-space",
+      {
+        method: "POST",
+        body: JSON.stringify({ deviceLabel: "Other owner" }),
+      },
+      {},
+      otherSpace,
+    );
+    assert.equal(second.res.status, 201);
+    const secondEnabled = await call(
+      patchSpacePrefs,
+      "/api/creator-space/preferences",
+      {
+        method: "PATCH",
+        body: JSON.stringify({
+          expectedRevision: 1,
+          syncPersonalHistory: true,
+        }),
+      },
+      {},
+      otherSpace,
+    );
+    assert.equal(secondEnabled.res.status, 200);
+    const isolated = await call(
+      personalHistoryGet,
+      "/api/creator-space/personal-history",
+      {},
+      {},
+      otherSpace,
+    );
+    assert.equal(isolated.res.status, 200);
+    assert.equal(isolated.json["pagination"].totalAttempts, 0);
+
+    // Turning sync off stops access but does not silently delete stored data.
+    const disabled = await call(
+      patchSpacePrefs,
+      "/api/creator-space/preferences",
+      {
+        method: "PATCH",
+        body: JSON.stringify({
+          expectedRevision: 2,
+          syncPersonalHistory: false,
+        }),
+      },
+      {},
+      owner,
+    );
+    assert.equal(disabled.res.status, 200);
+    const disabledRead = await call(
+      personalHistoryGet,
+      "/api/creator-space/personal-history",
+      {},
+      {},
+      owner,
+    );
+    assert.equal(disabledRead.res.status, 409);
+    const retained = sqlite
+      .prepare("SELECT COUNT(*) AS total FROM creator_personal_attempts")
+      .get() as { total: number };
+    assert.equal(Number(retained.total), 1);
+  });
+
   test("rolling session expiry, expired-device status, active counts, and revocation-safe cookie refresh", async () => {
     const { sqlite, env, call } = createHarness();
     const firstDevice = new Jar();
@@ -496,6 +690,7 @@ describe("Accountless Creator Space D1 runtime & security verification", () => {
       "device_pairings",
       "quiz_space_ownership",
       "creator_local_imports",
+      "creator_personal_attempts",
     ]) {
       assert.ok(tableNames.includes(expected), `missing table ${expected}`);
     }
@@ -519,6 +714,11 @@ describe("Accountless Creator Space D1 runtime & security verification", () => {
     ]) {
       assert.ok(triggerNames.includes(expected), `missing trigger ${expected}`);
     }
+
+    const spaceCols = sqlite
+      .prepare("PRAGMA table_info(creator_spaces)")
+      .all() as Array<{ name: string }>;
+    assert.ok(spaceCols.some((column) => column.name === "sync_personal_history"));
 
     const quizCols = sqlite
       .prepare("PRAGMA table_info(quizzes)")
