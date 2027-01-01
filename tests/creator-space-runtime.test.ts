@@ -2299,7 +2299,6 @@ describe("Accountless Creator Space D1 runtime & security verification", () => {
   });
 });
 
-
 test("Creator Space restore stages a complete manifest and preflights clone IDs without live writes", async () => {
   const { sqlite, call } = createHarness();
   const owner = new Jar();
@@ -2348,12 +2347,14 @@ test("Creator Space restore stages a complete manifest and preflights clone IDs 
       category: "Friendship",
       creatorName: "Maya",
       createdAt: "2027-01-01T10:00:00.000Z",
-      questions: [{
-        id: "source-question-restore",
-        prompt: "Tea or coffee?",
-        options: ["Tea", "Coffee"],
-        correctIndex: 0,
-      }],
+      questions: [
+        {
+          id: "source-question-restore",
+          prompt: "Tea or coffee?",
+          options: ["Tea", "Coffee"],
+          correctIndex: 0,
+        },
+      ],
       isPublic: true,
       isClosed: false,
       isLocked: true,
@@ -2402,11 +2403,13 @@ test("Creator Space restore stages a complete manifest and preflights clone IDs 
         operation: "manifest",
         restoreId,
         chunkIndex: 1,
-        items: [{
-          kind: "attempt",
-          id: "source-attempt-restore",
-          sourceQuizId: "source-quiz-restore",
-        }],
+        items: [
+          {
+            kind: "attempt",
+            id: "source-attempt-restore",
+            sourceQuizId: "source-quiz-restore",
+          },
+        ],
       }),
     },
     {},
@@ -2433,12 +2436,12 @@ test("Creator Space restore stages a complete manifest and preflights clone IDs 
       "SELECT source_id, target_id, source_slug, target_slug, status FROM creator_space_restore_objects WHERE restore_id = ? AND kind = 'quiz'",
     )
     .get(restoreId) as {
-      source_id: string;
-      target_id: string;
-      source_slug: string;
-      target_slug: string;
-      status: string;
-    };
+    source_id: string;
+    target_id: string;
+    source_slug: string;
+    target_slug: string;
+    status: string;
+  };
   assert.equal(mappedQuiz.status, "ready");
   assert.notEqual(mappedQuiz.target_id, mappedQuiz.source_id);
   assert.notEqual(mappedQuiz.target_slug, mappedQuiz.source_slug);
