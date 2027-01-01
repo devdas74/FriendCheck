@@ -56,6 +56,7 @@ import { onRequestPost as creatorSpaceRotatePost } from "../functions/api/creato
 import { onRequestPost as creatorSpaceRecoverPost } from "../functions/api/creator-space/recovery/recover.ts";
 import { onRequestPost as creatorSpaceLegacyClaimPost } from "../functions/api/creator-space/legacy-claims.ts";
 import { onRequestPost as creatorSpaceLocalImportPost } from "../functions/api/creator-space/imports/local.ts";
+import { onRequestPost as creatorSpaceRestorePost } from "../functions/api/creator-space/restore.ts";
 import {
   onRequestGet as creatorSpacePersonalHistoryGet,
   onRequestPost as creatorSpacePersonalHistoryPost,
@@ -421,6 +422,9 @@ function matchPagesFunction(
   }
   if (pathname === "/api/creator-space/imports/local" && method === "POST") {
     return { handler: creatorSpaceLocalImportPost, params: {} };
+  }
+  if (pathname === "/api/creator-space/restore" && method === "POST") {
+    return { handler: creatorSpaceRestorePost, params: {} };
   }
   if (pathname === "/api/creator-space/personal-history") {
     if (method === "GET") {
