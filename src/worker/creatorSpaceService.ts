@@ -541,8 +541,11 @@ export async function syncPersonalAttempts(
           id, space_id, source_attempt_id, source_device_id, quiz_id,
           quiz_title, player_name, score, total_questions, percentage,
           duration_seconds, answers_json, completed_at, imported_at
-        ) VALUES (
-          ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14
+        )
+        SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14
+        WHERE EXISTS (
+          SELECT 1 FROM creator_spaces
+          WHERE id = ?2 AND status = 'active' AND sync_personal_history = 1
         )`,
       )
       .bind(
