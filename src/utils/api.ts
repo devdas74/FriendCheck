@@ -617,13 +617,21 @@ export async function apiSyncPersonalAttempts(
   });
 }
 
-export async function apiListPersonalAttempts(afterSequence = 0): Promise<{
+export async function apiListPersonalAttempts(
+  afterSequence = 0,
+  throughSequence?: number,
+): Promise<{
   attempts: QuizAttempt[];
   nextCursor: number;
   hasMore: boolean;
+  snapshotCursor: number;
 }> {
+  const params = new URLSearchParams({ after: String(afterSequence) });
+  if (throughSequence !== undefined) {
+    params.set("through", String(throughSequence));
+  }
   return requestJson(
-    `/api/creator-space/personal-history?after=${encodeURIComponent(String(afterSequence))}`,
+    `/api/creator-space/personal-history?${params.toString()}`,
   );
 }
 
