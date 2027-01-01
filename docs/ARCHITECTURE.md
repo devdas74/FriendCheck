@@ -169,7 +169,7 @@ Development implementation and verification do not authorize production deployme
 
 - **Pairing integrity (Phase 1):** implemented in migration `0003`; revocation expires outstanding approvals and active approver/Space checks guard approval and completion.
 - **Session lifecycle (Phase 2):** rolling 30-day inactivity expiry, five-minute D1 write throttle, valid-session-derived status/counts, and revocation-safe cookie refresh are implemented.
-- **Camera scanner (Phase 3):** native browser QR scanning, same-origin camera permission, 5-scan/second detection cap, stream cleanup, explicit approval, and manual fallback are implemented. Real Android Chrome testing remains outstanding.
+- **Camera scanner (Phase 3):** native browser QR scanning, same-origin camera permission in both the Pages `_headers` file and Worker response headers, 5-scan/second detection cap, stream cleanup, explicit approval, and manual fallback are implemented. Real Android Chrome testing remains outstanding.
 - **Personal history (Phase 4):** separate table/API, default-OFF opt-in, explicit local-history preview/import, batch writes, idempotency, stable sequence cursor pagination, and retry outbox are implemented. Existing personal data never affects official quiz results.
 - **Saved display name (Phase 4):** server preference hydration and cross-device updates are implemented; generated guest names are not promoted to the shared preference.
 - **Import integrity (Phase 5):** local preference imports use an atomic unique ledger plus revision-guarded update, consistent nickname validation, and stale/concurrent-write protection.
@@ -177,6 +177,6 @@ Development implementation and verification do not authorize production deployme
 
 ### 10.10 Verification and production boundary
 
-Backend Verification run [#53087208767](https://github.com/devdas74/FriendCheck/actions/runs/53087208767) passed on commit `952383e`, verifying Phase 1. The subsequent Phase 2–5 changes are on corrective source checkpoint `0d65977` and have not yet passed the workflow on that exact tree. The run on `952383e` must not be treated as verification of later code.
+Backend Verification run [#53087208767](https://github.com/devdas74/FriendCheck/actions/runs/53087208767) passed on commit `952383e`, verifying Phase 1. The subsequent Phase 2–5 changes are on corrective source checkpoint `aed3491` and have not yet passed the workflow on that exact tree. The run on `952383e` must not be treated as verification of later code.
 
 The exact current-head workflow, real Android Chrome scan, and final source/diff review remain pending. Migrations `0003` and `0004` are Development-only source until separately approved and applied to production. Do not deploy or migrate production as part of verification.
