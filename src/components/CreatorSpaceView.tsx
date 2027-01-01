@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Check,
+  Cloud,
   Copy,
   KeyRound,
   Laptop,
@@ -215,6 +216,23 @@ export function CreatorSpaceView({
     useState<CreatorSpaceSummary | null>(null);
   const [confirmRotateKey, setConfirmRotateKey] = useState(false);
   const [isRotatingKey, setIsRotatingKey] = useState(false);
+
+  // Optional encrypted Google Drive backup.
+  const [backupBusy, setBackupBusy] = useState(false);
+  const [backupError, setBackupError] = useState<string | null>(null);
+  const [lastBackupAt, setLastBackupAt] = useState<string | null>(() => loadLastBackupAt());
+  const [backupRecoveryCode, setBackupRecoveryCode] = useState<string | null>(null);
+  const [backupRecoveryCodeSaved, setBackupRecoveryCodeSaved] = useState(false);
+  const [restoreCode, setRestoreCode] = useState("");
+  const [pendingRestoreSnapshot, setPendingRestoreSnapshot] =
+    useState<CreatorSpaceBackupSnapshot | null>(null);
+  const [restorePreferencesConflict, setRestorePreferencesConflict] = useState(false);
+  const [restoreProgress, setRestoreProgress] = useState<string | null>(null);
+  const [restoreLinks, setRestoreLinks] = useState<Array<{ title: string; url: string }> | null>(null);
+  const [hasActiveRestore, setHasActiveRestore] = useState(() =>
+    Boolean(loadActiveBackupRestore()),
+  );
+  const googleDriveConfigured = Boolean(import.meta.env.VITE_GOOGLE_CLIENT_ID);
 
   const localSnapshot = useMemo(() => {
     const savedName = loadSavedPlayerName();
