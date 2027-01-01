@@ -1064,11 +1064,17 @@ export async function restoreCreatorSpacePersonalAttempts(
   rawAttempts: unknown,
 ): Promise<{ restored: number; alreadyRestored: number }> {
   const job = await getRestoreJob(db, session, restoreId);
-  if (job.status !== "restoring") {
+  if (job.status !== "restoring" && job.status !== "preflighted") {
     throw new AppHttpError(
       409,
-      "Complete quiz restoration before importing personal history.",
+      "Complete restore preflight before importing personal history.",
     );
+  }
+  if (job.status === "preflighted") {
+    await db
+      .prepare("UPDATE creator_space_restore_jobs SET status = 'restoring', updated_at = ?2 WHERE id = ?1 AND status = 'preflighted'")
+      .bind(restoreId, Date.now())
+      .run();
   }
   const parsed = z
     .array(creatorSpaceBackupAttemptSchema)
@@ -1188,11 +1194,11 @@ export async function completeCreatorSpaceRestore(
 
   const quizCounts = await db
     .prepare(
-      \`SELECT
+      `SELECT
          COUNT(*) AS total,
          SUM(CASE WHEN status = 'ready' THEN 1 ELSE 0 END) AS ready
        FROM creator_space_restore_objects
-       WHERE restore_id = ?1 AND kind = 'quiz'\`,
+       WHERE restore_id = ?1 AND kind = 'quiz'`,
     )
     .bind(restoreId)
     .first<{ total: number; ready: number | null }>();
@@ -1231,14 +1237,14 @@ export async function completeCreatorSpaceRestore(
     }
     const updated = await db
       .prepare(
-        \`UPDATE creator_spaces
+        `UPDATE creator_spaces
          SET default_creator_name = ?2,
              locale = ?3,
              default_is_public = ?4,
              sync_personal_history = ?5,
              revision = revision + 1,
              updated_at = ?6
-         WHERE id = ?1 AND revision = ?7 AND status = 'active'\`,
+         WHERE id = ?1 AND revision = ?7 AND status = 'active'`,
       )
       .bind(
         session.spaceId,
@@ -1261,7 +1267,7 @@ export async function completeCreatorSpaceRestore(
   const now = Date.now();
   await db.batch([
     db.prepare(
-      \`UPDATE quizzes
+      `UPDATE quizzes
        SET is_public = COALESCE((
              SELECT CAST(json_extract(o.payload_json, '$.isPublic') AS INTEGER)
              FROM creator_space_restore_objects o
@@ -1284,7 +1290,7 @@ export async function completeCreatorSpaceRestore(
            restore_pending = 0,
            restore_id = NULL,
            updated_at = ?2
-       WHERE restore_id = ?1 AND restore_pending = 1\`,
+       WHERE restore_id = ?1 AND restore_pending = 1`,
     ).bind(restoreId, now),
     db.prepare(
       "UPDATE creator_space_restore_objects SET status = 'restored' WHERE restore_id = ?1 AND kind = 'quiz' AND status = 'ready'",
