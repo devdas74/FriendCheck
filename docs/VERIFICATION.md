@@ -56,11 +56,11 @@ The app-source verification SHA above is the same source baseline as the latest 
 
 The audited Development history contained 342 workflow runs. Counts observed:
 
-| Workflow | Successful | Failed | Cancelled | Total |
-|---|---:|---:|---:|---:|
-| Auto Format | 201 | 32 | 52 | 285 |
-| Backend Verification | 13 | 10 | 0 | 23 |
-| UI Verification | 14 | 7 | 0 | 21 |
+| Workflow             | Successful | Failed | Cancelled | Total |
+| -------------------- | ---------: | -----: | --------: | ----: |
+| Auto Format          |        201 |     32 |        52 |   285 |
+| Backend Verification |         13 |     10 |         0 |    23 |
+| UI Verification      |         14 |      7 |         0 |    21 |
 
 Additional successful operations included production build/deploy, a production D1 migration, Pages production-branch configuration, Pages project creation, and read-only production recovery inspection. These are operational events, not ordinary source verification; see OPERATIONS.md.
 
