@@ -267,11 +267,13 @@ Implementation status on Development (2026-12-31):
 A separate scheduled Worker (`wrangler.cleanup.toml`) runs bounded expired-quiz and rate-limit cleanup every 15 minutes. It is not auto-deployed and contains a placeholder production D1 ID. Production provisioning/deployment still requires explicit user approval. Pages middleware cleanup remains an opportunistic fallback.
 
 Limitations that remain launch gates:
+
 - No production backup has been taken and no remote recovery drill has been performed. Production D1 does not yet exist/configuration still contains placeholders.
 - Manual backup creation/retention is not automated and does not guarantee a recovery-point objective.
 - D1 Time Travel may retain deleted data for up to its documented seven-day window; manual backup retention does not control provider snapshots.
 - The 30-day in-product restore window is independent from the 7-day disaster-recovery backup retention policy. Privacy copy must explain backup/snapshot retention.
 - Do not add R2 or any paid/usage-billed backup destination under the no-card/free constraint.
+
 ## 11. Independent review and correction loop
 
 After Gemini's one-pass implementation:
