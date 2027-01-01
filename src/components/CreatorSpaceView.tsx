@@ -48,6 +48,7 @@ import {
   loadSavedPlayerName,
 } from "../utils/storage";
 import { QrCodeSvg } from "./QrCodeSvg";
+import { QrScanner } from "./QrScanner";
 import { TurnstileWidget, isTurnstileConfigured } from "./TurnstileWidget";
 
 interface CreatorSpaceViewProps {
@@ -145,6 +146,7 @@ export function CreatorSpaceView({
 
   // Authorized device pairing approval state
   const [approveInput, setApproveInput] = useState("");
+  const [isQrScannerOpen, setIsQrScannerOpen] = useState(false);
   const [inspectedPairing, setInspectedPairing] =
     useState<PairingInspectResult | null>(null);
   const [approveError, setApproveError] = useState<string | null>(null);
@@ -384,6 +386,14 @@ export function CreatorSpaceView({
       setIsRecovering(false);
     }
   };
+
+  const handleQrScan = useCallback((value: string) => {
+    setApproveInput(value);
+    setIsQrScannerOpen(false);
+    setInspectedPairing(null);
+    setApproveError(null);
+    setApproveMessage("QR captured. Review the device details before approving.");
+  }, []);
 
   const handleInspectPairing = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -1438,6 +1448,28 @@ export function CreatorSpaceView({
               {isInspecting ? "Checking..." : "Review Request"}
             </button>
           </form>
+
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setIsQrScannerOpen(true);
+                setApproveError(null);
+                setApproveMessage(null);
+                setInspectedPairing(null);
+              }}
+              className="cursor-pointer rounded-lg border border-[var(--color-hairline)] bg-[var(--color-paper)] px-4 py-2 text-xs font-semibold text-[var(--color-ink)] hover:bg-[var(--color-surface-muted)]"
+            >
+              Scan QR with camera
+            </button>
+          </div>
+
+          {isQrScannerOpen && (
+            <QrScanner
+              onScan={handleQrScan}
+              onClose={() => setIsQrScannerOpen(false)}
+            />
+          )}
 
           {approveError && (
             <p
