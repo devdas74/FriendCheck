@@ -525,13 +525,14 @@ describe("Accountless Creator Space D1 runtime & security verification", () => {
 
     const listed = await call(
       personalHistoryGet,
-      "/api/creator-space/personal-history?page=1",
+      "/api/creator-space/personal-history",
       {},
       {},
       owner,
     );
     assert.equal(listed.res.status, 200);
-    assert.equal(listed.json["pagination"].totalAttempts, 1);
+    assert.equal(listed.json["hasMore"], false);
+    assert.ok(Number(listed.json["nextCursor"]) > 0);
     assert.equal(listed.json["attempts"][0].id, attempt.id);
     assert.deepEqual(listed.json["attempts"][0].answers, [0, 1, 2]);
     assert.equal(
@@ -582,7 +583,8 @@ describe("Accountless Creator Space D1 runtime & security verification", () => {
       otherSpace,
     );
     assert.equal(isolated.res.status, 200);
-    assert.equal(isolated.json["pagination"].totalAttempts, 0);
+    assert.equal(isolated.json["attempts"].length, 0);
+    assert.equal(isolated.json["hasMore"], false);
 
     // Turning sync off stops access but does not silently delete stored data.
     const disabled = await call(
