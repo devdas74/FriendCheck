@@ -55,7 +55,7 @@ FriendCheck is an accountless, mobile-first friendship-quiz product. The Develop
 
 ## Optional Google Drive backup — approved direction
 
-- The user approved an optional user-owned Google Drive backup for Creator Space data.
+- The user approved an optional user-owned Google Drive backup for Creator Space data. The versioned client-side AES-256-GCM/HKDF encryption primitive and focused regression tests are now committed; the rest of the integration is pending.
 - Design: visible app-created Drive folder, narrow `drive.file` scope, browser-side AES-256-GCM encryption derived from the Creator Space recovery key, and strict restore into an empty Space.
 - This is a backup snapshot, not live synchronization; D1 remains authoritative. Google Drive authorization does not grant subscription entitlements.
 - Development implementation and verification are pending. See [GOOGLE_DRIVE_BACKUP.md](GOOGLE_DRIVE_BACKUP.md).

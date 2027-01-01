@@ -1,0 +1,253 @@
+/**
+ * Client-side encryption envelope for optional Creator Space Google Drive backups.
+ *
+ * The Creator Space recovery key never leaves the browser. The encrypted envelope
+ * is safe to send to Drive and to the FriendCheck backup transport.
+ */
+
+export const CREATOR_SPACE_BACKUP_FORMAT =
+  "friendcheck-creator-space-backup" as const;
+export const CREATOR_SPACE_BACKUP_VERSION = 1 as const;
+export const MAX_CREATOR_SPACE_BACKUP_PLAINTEXT_BYTES = 12 * 1024 * 1024;
+
+const RECOVERY_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+const BACKUP_KEY_CONTEXT = "FriendCheck Creator Space backup v1";
+const encoder = new TextEncoder();
+const decoder = new TextDecoder("utf-8", { fatal: true });
+
+export interface EncryptedCreatorSpaceBackup {
+  format: typeof CREATOR_SPACE_BACKUP_FORMAT;
+  version: typeof CREATOR_SPACE_BACKUP_VERSION;
+  kdf: "HKDF-SHA-256";
+  cipher: "AES-256-GCM";
+  salt: string;
+  iv: string;
+  createdAt: string;
+  ciphertext: string;
+}
+
+function normalizeRecoveryKey(input: string): string {
+  if (typeof input !== "string") {
+    throw new Error("Enter your Creator Space recovery key.");
+  }
+  const cleaned = input.toUpperCase().replace(/[^A-Z0-9]/g, "");
+  if (
+    cleaned.length !== 39 ||
+    !cleaned.startsWith("FCS") ||
+    Array.from(cleaned.slice(3)).some(
+      (character) => !RECOVERY_ALPHABET.includes(character),
+    )
+  ) {
+    throw new Error("Enter a valid Creator Space recovery key.");
+  }
+  return cleaned;
+}
+
+function encodeBase64Url(bytes: Uint8Array): string {
+  let binary = "";
+  const chunkSize = 0x8000;
+  for (let offset = 0; offset < bytes.length; offset += chunkSize) {
+    binary += String.fromCharCode(
+      ...bytes.subarray(offset, Math.min(offset + chunkSize, bytes.length)),
+    );
+  }
+  return btoa(binary)
+    .replaceAll("+", "-")
+    .replaceAll("/", "_")
+    .replace(/=+$/g, "");
+}
+
+function decodeBase64Url(value: string, maximumBytes: number): Uint8Array {
+  if (
+    typeof value !== "string" ||
+    value.length === 0 ||
+    value.length > Math.ceil((maximumBytes * 4) / 3) + 4 ||
+    !/^[A-Za-z0-9_-]+$/.test(value)
+  ) {
+    throw new Error("The backup file is invalid or too large.");
+  }
+  const standard = value.replaceAll("-", "+").replaceAll("_", "/");
+  const padded = standard + "=".repeat((4 - (standard.length % 4)) % 4);
+  let binary: string;
+  try {
+    binary = atob(padded);
+  } catch {
+    throw new Error("The backup file is invalid.");
+  }
+  if (binary.length > maximumBytes) {
+    throw new Error("The backup file is too large.");
+  }
+  const bytes = new Uint8Array(binary.length);
+  for (let index = 0; index < binary.length; index += 1) {
+    bytes[index] = binary.charCodeAt(index);
+  }
+  return bytes;
+}
+
+function createAuthenticatedHeader(
+  envelope: Pick<
+    EncryptedCreatorSpaceBackup,
+    "format" | "version" | "kdf" | "cipher" | "salt" | "iv" | "createdAt"
+  >,
+): Uint8Array {
+  // Property order is intentionally fixed; this exact header is AES-GCM AAD.
+  return encoder.encode(
+    JSON.stringify({
+      format: envelope.format,
+      version: envelope.version,
+      kdf: envelope.kdf,
+      cipher: envelope.cipher,
+      salt: envelope.salt,
+      iv: envelope.iv,
+      createdAt: envelope.createdAt,
+    }),
+  );
+}
+
+async function deriveBackupKey(
+  recoveryKey: string,
+  salt: Uint8Array,
+): Promise<CryptoKey> {
+  const normalized = normalizeRecoveryKey(recoveryKey);
+  const keyMaterial = await crypto.subtle.importKey(
+    "raw",
+    encoder.encode(normalized),
+    "HKDF",
+    false,
+    ["deriveKey"],
+  );
+  return crypto.subtle.deriveKey(
+    {
+      name: "HKDF",
+      hash: "SHA-256",
+      salt: salt as BufferSource,
+      info: encoder.encode(BACKUP_KEY_CONTEXT),
+    },
+    keyMaterial,
+    { name: "AES-GCM", length: 256 },
+    false,
+    ["encrypt", "decrypt"],
+  );
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+export async function encryptCreatorSpaceBackup(
+  snapshot: unknown,
+  recoveryKey: string,
+  createdAt = new Date().toISOString(),
+): Promise<EncryptedCreatorSpaceBackup> {
+  if (!isRecord(snapshot)) {
+    throw new Error("The Creator Space backup snapshot is invalid.");
+  }
+  if (!Number.isFinite(Date.parse(createdAt))) {
+    throw new Error("The backup timestamp is invalid.");
+  }
+
+  const plaintext = encoder.encode(JSON.stringify(snapshot));
+  if (plaintext.byteLength === 0) {
+    throw new Error("The Creator Space backup is empty.");
+  }
+  if (plaintext.byteLength > MAX_CREATOR_SPACE_BACKUP_PLAINTEXT_BYTES) {
+    throw new Error("The Creator Space backup is too large to encrypt.");
+  }
+
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const envelopeHeader = {
+    format: CREATOR_SPACE_BACKUP_FORMAT,
+    version: CREATOR_SPACE_BACKUP_VERSION,
+    kdf: "HKDF-SHA-256" as const,
+    cipher: "AES-256-GCM" as const,
+    salt: encodeBase64Url(salt),
+    iv: encodeBase64Url(iv),
+    createdAt: new Date(createdAt).toISOString(),
+  };
+  const key = await deriveBackupKey(recoveryKey, salt);
+  const ciphertext = await crypto.subtle.encrypt(
+    {
+      name: "AES-GCM",
+      iv: iv as BufferSource,
+      additionalData: createAuthenticatedHeader(envelopeHeader),
+      tagLength: 128,
+    },
+    key,
+    plaintext,
+  );
+
+  return {
+    ...envelopeHeader,
+    ciphertext: encodeBase64Url(new Uint8Array(ciphertext)),
+  };
+}
+
+export async function decryptCreatorSpaceBackup(
+  input: unknown,
+  recoveryKey: string,
+): Promise<Record<string, unknown>> {
+  if (!isRecord(input)) {
+    throw new Error("The backup file is invalid.");
+  }
+  const allowedKeys = [
+    "format",
+    "version",
+    "kdf",
+    "cipher",
+    "salt",
+    "iv",
+    "createdAt",
+    "ciphertext",
+  ];
+  if (
+    Object.keys(input).length !== allowedKeys.length ||
+    allowedKeys.some((key) => !Object.hasOwn(input, key)) ||
+    input.format !== CREATOR_SPACE_BACKUP_FORMAT ||
+    input.version !== CREATOR_SPACE_BACKUP_VERSION ||
+    input.kdf !== "HKDF-SHA-256" ||
+    input.cipher !== "AES-256-GCM" ||
+    typeof input.salt !== "string" ||
+    typeof input.iv !== "string" ||
+    typeof input.createdAt !== "string" ||
+    !Number.isFinite(Date.parse(input.createdAt)) ||
+    typeof input.ciphertext !== "string"
+  ) {
+    throw new Error("The backup format is not supported or is invalid.");
+  }
+
+  const envelope = input as unknown as EncryptedCreatorSpaceBackup;
+  const salt = decodeBase64Url(envelope.salt, 16);
+  const iv = decodeBase64Url(envelope.iv, 12);
+  const ciphertext = decodeBase64Url(
+    envelope.ciphertext,
+    MAX_CREATOR_SPACE_BACKUP_PLAINTEXT_BYTES + 16,
+  );
+  if (salt.byteLength !== 16 || iv.byteLength !== 12 || ciphertext.byteLength < 16) {
+    throw new Error("The backup file is invalid.");
+  }
+
+  try {
+    const key = await deriveBackupKey(recoveryKey, salt);
+    const plaintext = await crypto.subtle.decrypt(
+      {
+        name: "AES-GCM",
+        iv: iv as BufferSource,
+        additionalData: createAuthenticatedHeader(envelope),
+        tagLength: 128,
+      },
+      key,
+      ciphertext as BufferSource,
+    );
+    const parsed: unknown = JSON.parse(decoder.decode(plaintext));
+    if (!isRecord(parsed)) {
+      throw new Error("The backup contents are invalid.");
+    }
+    return parsed;
+  } catch {
+    // Do not distinguish a wrong key from authenticated-ciphertext tampering.
+    throw new Error(
+      "Could not decrypt this backup. Check the Creator Space recovery key and file integrity.",
+    );
+  }
+}

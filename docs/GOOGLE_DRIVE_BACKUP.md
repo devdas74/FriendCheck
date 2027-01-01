@@ -1,6 +1,6 @@
 # FriendCheck — Optional Google Drive Backup
 
-**Status:** Approved product direction; Development implementation pending.  
+**Status:** Approved product direction; core client-side encryption envelope and focused tests implemented on Development. Snapshot export/restore, Google OAuth/Drive transport, UI, and exact-head verification remain pending.  
 **Working branch:** `Development`  
 **Product authority:** `PRODUCT_SPEC.md`  
 **Related architecture:** `docs/ACCOUNTLESS_CREATOR_SPACE.md`
