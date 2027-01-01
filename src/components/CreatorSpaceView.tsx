@@ -752,7 +752,9 @@ export function CreatorSpaceView({
       onToast("Encrypted FriendCheck backup saved to Google Drive.");
     } catch (error) {
       setBackupError(
-        error instanceof Error ? error.message : "Could not create the Google Drive backup.",
+        error instanceof Error
+          ? error.message
+          : "Could not create the Google Drive backup.",
       );
       setRestoreProgress(null);
     } finally {
@@ -818,10 +820,14 @@ export function CreatorSpaceView({
       }
     } catch (error) {
       const message =
-        error instanceof Error ? error.message : "Could not restore the backup.";
+        error instanceof Error
+          ? error.message
+          : "Could not restore the backup.";
       setBackupError(message);
       setRestorePreferencesConflict(
-        message.includes("Creator Space preferences changed during restoration"),
+        message.includes(
+          "Creator Space preferences changed during restoration",
+        ),
       );
       setHasActiveRestore(Boolean(loadActiveBackupRestore()));
       setRestoreProgress(null);
@@ -868,7 +874,9 @@ export function CreatorSpaceView({
       await runRestoreSnapshot(snapshot);
     } catch (error) {
       setBackupError(
-        error instanceof Error ? error.message : "Could not read the Google Drive backup.",
+        error instanceof Error
+          ? error.message
+          : "Could not read the Google Drive backup.",
       );
       setRestoreProgress(null);
       setHasActiveRestore(Boolean(loadActiveBackupRestore()));
@@ -890,10 +898,14 @@ export function CreatorSpaceView({
       setPendingRestoreSnapshot(null);
       setRestorePreferencesConflict(false);
       setRestoreProgress(null);
-      onToast("The unfinished backup restore was cancelled. Existing data was left unchanged.");
+      onToast(
+        "The unfinished backup restore was cancelled. Existing data was left unchanged.",
+      );
     } catch (error) {
       setBackupError(
-        error instanceof Error ? error.message : "Could not cancel the unfinished restore.",
+        error instanceof Error
+          ? error.message
+          : "Could not cancel the unfinished restore.",
       );
     } finally {
       setBackupBusy(false);
@@ -904,9 +916,13 @@ export function CreatorSpaceView({
     if (!backupRecoveryCode) return;
     try {
       await navigator.clipboard.writeText(backupRecoveryCode);
-      onToast("Backup recovery code copied. Save it somewhere separate from Google Drive.");
+      onToast(
+        "Backup recovery code copied. Save it somewhere separate from Google Drive.",
+      );
     } catch {
-      setBackupError("Clipboard access failed. Select and copy the recovery code manually.");
+      setBackupError(
+        "Clipboard access failed. Select and copy the recovery code manually.",
+      );
     }
   };
 
