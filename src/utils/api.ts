@@ -638,6 +638,15 @@ export async function apiListPersonalAttempts(
   );
 }
 
+export async function apiCreatorSpaceRestore<T>(
+  payload: Record<string, unknown>,
+): Promise<T> {
+  return requestJson<T>("/api/creator-space/restore", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
 export interface SupportReportInput {
   category:
     | "bug"
