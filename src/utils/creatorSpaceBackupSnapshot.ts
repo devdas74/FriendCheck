@@ -358,12 +358,19 @@ export async function restoreCreatorSpaceBackupSnapshot(
   options: {
     skipPreferences?: boolean;
     onProgress?: (progress: CreatorSpaceBackupRestoreProgress) => void;
+    confirmAfterPreflight?: (preview: {
+      mode: "same_space" | "clone";
+      quizCount: number;
+      participantCount: number;
+      personalAttemptCount: number;
+    }) => boolean | Promise<boolean>;
   } = {},
 ): Promise<{
   mode: "same_space" | "clone";
   restoredQuizzes: Array<{ sourceQuizId: string; slug: string }>;
   preferencesRestored: boolean;
   preservedPlayerName: boolean;
+  cancelled?: boolean;
 }> {
   const snapshot = validateCreatorSpaceBackupSnapshot(input);
   const fingerprint = await snapshotFingerprint(snapshot);
@@ -566,6 +573,29 @@ export async function restoreCreatorSpaceBackupSnapshot(
 
   if (status.status !== "preflighted" && status.status !== "restoring") {
     throw new Error("The backup restore is not in a resumable state.");
+  }
+
+  if (
+    options.confirmAfterPreflight &&
+    !(await options.confirmAfterPreflight({
+      mode,
+      quizCount: snapshot.creatorSpaceData.quizzes.length,
+      participantCount: snapshot.creatorSpaceData.quizzes.reduce(
+        (total, item) => total + item.participants.length,
+        0,
+      ),
+      personalAttemptCount: snapshot.creatorSpaceData.personalAttempts.length,
+    }))
+  ) {
+    await apiCreatorSpaceRestore({ operation: "abort", restoreId });
+    clearActiveBackupRestore();
+    return {
+      mode,
+      restoredQuizzes: [],
+      preferencesRestored: false,
+      preservedPlayerName: localPlan.preservedPlayerName,
+      cancelled: true,
+    };
   }
 
   const restoredQuizzes: Array<{ sourceQuizId: string; slug: string }> = [];
