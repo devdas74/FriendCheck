@@ -1451,7 +1451,6 @@ export async function getActiveCreatorSpaceRestore(
     preferencesRestored: boolean;
   }>;
 }> {
-  const now = Date.now();
   const activeRow = await db
     .prepare(
       `SELECT id
@@ -1489,11 +1488,11 @@ export async function getActiveCreatorSpaceRestore(
     .prepare(
       `SELECT id, mode, snapshot_hash, preferences_restored
        FROM creator_space_restore_jobs
-       WHERE space_id = ?1 AND status = 'completed' AND created_at >= ?2
+       WHERE space_id = ?1 AND status = 'completed'
        ORDER BY created_at DESC
-       LIMIT 10`,
+       LIMIT 50`,
     )
-    .bind(session.spaceId, now - 30 * 24 * 60 * 60 * 1000)
+    .bind(session.spaceId)
     .all<{
       id: string;
       mode: "same_space" | "clone";
