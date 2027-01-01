@@ -139,7 +139,7 @@ export function SupportView() {
         </h1>
         <p className="mt-3 max-w-2xl text-sm leading-6 text-[var(--color-muted)]">
           Find a quick answer or tell us when something is not working. You can
-          report a problem without creating an account or sharing your identity.
+          report a problem without signing in or providing an email address.
         </p>
       </div>
 
@@ -280,7 +280,9 @@ export function SupportView() {
           Reports are stored privately for support. Email is optional and is
           used only if a reply is needed. The administrator can access and
           delete submitted reports. We do not attach your Creator Space or quiz
-          identity to a report.
+          identity to a report. For abuse prevention, Cloudflare edge IP
+          information is processed in separate rate-limit records, not attached
+          to the report.
         </p>
       </div>
 
