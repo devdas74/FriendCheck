@@ -120,10 +120,11 @@ export interface CreatorDevice {
   id: string;
   label: string;
   deviceSummary: string;
-  status: "active" | "revoked";
+  status: "active" | "expired" | "revoked";
   isCurrent: boolean;
   createdAt: string;
   lastSeenAt: string;
+  expiresAt: string | null;
   revokedAt: string | null;
 }
 
