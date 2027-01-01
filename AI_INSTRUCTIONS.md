@@ -142,3 +142,93 @@ The latest independent source audit found three remaining issues documented in s
 Work directly on the existing `Development` branch. Do not create another working branch. Update implementation/verification documentation to match the final code. Provide the final commit SHA, changed-file list, exact commands and results, preview hostname policy, and test evidence.
 
 Do not trigger GitHub Actions, deploy, provision Cloudflare resources, activate billing, or change DNS/nameservers. Manual workflows and all production/domain steps require the user's explicit approval.
+
+
+## 11. Accountless Creator Space implementation assignment
+
+The user has approved the Creator Space product direction and has assigned Gemini as the primary implementation agent for this major project. The complete implementation specification is:
+
+- PRODUCT_SPEC.md, section 12 — approved product behavior.
+- docs/ACCOUNTLESS_CREATOR_SPACE.md — complete architecture, implementation sequence, security requirements, migration plan, and acceptance criteria.
+- docs/ARCHITECTURE.md, section 10 — architecture summary.
+- IMPLEMENTATION_PLAN.md — project execution and checkpoints.
+
+**Gemini must follow these repository documents as the implementation plan.** Do not ask the user to restate the plan or provide a separate prompt. Do not stop for approval for routine technical choices that preserve the approved behavior.
+
+### 11.1 Scope and ownership
+
+Gemini owns the major Creator Space implementation on the existing Development branch. This includes source, tests, additive D1 migrations, API routes, UI integration, and affected documentation as required by the approved specification.
+
+Work incrementally through the documented phases. Inspect the current source, schema, APIs, and tests before choosing exact table names, route shapes, or component boundaries. The logical schema and API names in the architecture document are design guidance; Gemini may choose better exact names if the approved invariants are preserved.
+
+Do not create another working branch. Do not modify Stable/main or archival branches.
+
+### 11.2 Technical autonomy
+
+Gemini is expected to make ordinary engineering decisions independently, including:
+
+- Exact table/column names and normalized relationships.
+- API route names and request/response shapes.
+- Component boundaries and UI composition.
+- Cryptographic implementation details selected after inspecting existing utilities and Workers constraints.
+- Indexes, constraints, transaction patterns, and migration organization.
+- Test organization, helper abstractions, and safe implementation refinements.
+- Efficient polling/backoff and server-refresh behavior within the Free-tier budget.
+
+Keep documentation synchronized with verified implementation decisions. Distinguish proposed design from implemented and tested behavior.
+
+### 11.3 Mandatory invariants
+
+Do not violate these decisions:
+
+- One Creator Space is the ownership boundary.
+- Multiple linked devices remain simultaneously usable.
+- Each device has its own independently revocable session.
+- QR pairing requires explicit approval by an already-authorized device.
+- QR credentials are temporary and one-time; they are not recovery keys or permanent sessions.
+- Recovery uses a separate high-entropy recovery key.
+- D1 is authoritative for synchronized creator data.
+- Existing per-quiz recovery remains functional during migration.
+- Legacy quizzes require explicit per-quiz ownership proof and user confirmation; never auto-merge from a shared cookie.
+- Personal participant history stays separate from creator-side participant records.
+- Local-data import is explicit, validated, deduplicated, and safe to retry.
+- Stale updates must not silently overwrite newer server state.
+- Cross-Space access is denied server-side.
+- No mandatory email, phone, password, external identity provider, paid infrastructure, payment, or billing.
+- No production changes without separate explicit approval.
+
+### 11.4 Escalation — stop only for genuine blockers
+
+Gemini should stop and report when it encounters:
+
+- A contradiction with an approved product decision.
+- A security or data-integrity defect that requires changing the architecture.
+- An unavoidable risk to existing quiz ownership, creator access, recovery, or participant data.
+- A required capability that cannot be delivered reliably within the Cloudflare Free constraints.
+- A need for paid infrastructure, an external identity provider, email/SMS, or payment integration.
+- An irreversible production-impacting operation.
+- A product decision that cannot safely be inferred from the documented requirements.
+
+The report must explain the exact issue, evidence, impact, and viable alternatives. Do not stop merely because an ordinary implementation detail was not specified; choose the safest maintainable option and document it.
+
+### 11.5 Checkpoints and verification
+
+At each major phase, Gemini must:
+
+1. Implement the phase and its tests.
+2. Run focused tests and relevant existing regression tests.
+3. Inspect the resulting diff.
+4. Update the architecture/implementation documentation where behavior or schema has become concrete.
+5. Report changed files, migration details, exact commands/results, unresolved risks, and commit SHA.
+
+Do not claim a phase complete because code was written. A phase is complete only after its acceptance criteria are verified.
+
+Avoid unnecessary GitHub Actions runs to conserve the user's minutes. Do not trigger workflows without the user's approval. Use local checks where available, then request approval when a manual workflow is genuinely needed.
+
+### 11.6 Independent review and file ownership
+
+ChatGPT is the independent reviewer after Gemini pushes a checkpoint. Gemini owns major implementation defects and broad corrections. ChatGPT should return those findings with reproducible evidence and exact acceptance criteria rather than editing overlapping files concurrently. Small, isolated, low-risk defects may be corrected directly only when Gemini is not actively editing the same files.
+
+### 11.7 Production boundary
+
+All implementation and testing occur on Development with isolated local/test data. Do not run Development migrations against production D1. Do not deploy, provision Cloudflare resources, change DNS/nameservers, activate billing, or modify production configuration without separate explicit user approval.
