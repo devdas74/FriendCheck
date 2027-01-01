@@ -7,6 +7,25 @@ const PERSONAL_ATTEMPT_OUTBOX_KEY = "friendcheck_personal_attempt_outbox_v1";
 const SPACE_DISPLAY_NAME_SYNC_KEY = "friendcheck_space_display_name_sync_v1";
 const PERSONAL_HISTORY_CURSOR_KEY = "friendcheck_personal_history_cursor_v1";
 const ACTIVE_BACKUP_RESTORE_KEY = "friendcheck_active_backup_restore_v1";
+const LAST_BACKUP_AT_KEY = "friendcheck_last_backup_at_v1";
+
+export function loadLastBackupAt(): string | null {
+  try {
+    const value = localStorage.getItem(LAST_BACKUP_AT_KEY);
+    return value && Number.isFinite(Date.parse(value)) ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveLastBackupAt(value: string): boolean {
+  try {
+    localStorage.setItem(LAST_BACKUP_AT_KEY, value);
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 export interface ActiveBackupRestoreState {
   restoreId: string;
