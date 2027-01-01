@@ -2658,7 +2658,6 @@ test("Creator Space restore clones quizzes, restores results and history, then e
   assert.equal(restoredPersonal.source_device_id, null);
 });
 
-
 test("Creator Space restore rejects invalid participant answers during preflight before creating quizzes", async () => {
   const { sqlite, call } = createHarness();
   const owner = new Jar();
