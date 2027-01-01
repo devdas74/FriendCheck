@@ -101,7 +101,6 @@ test("backup recovery code generation produces a valid independent code", () => 
   assert.notEqual(code, backupRecoveryCode);
 });
 
-
 test("backup snapshot schema accepts the complete versioned data shape", () => {
   const snapshot = {
     schemaVersion: 1,
