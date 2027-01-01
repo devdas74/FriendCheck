@@ -2,7 +2,6 @@ import { z } from "zod";
 import {
   beginCreatorSpaceRestore,
   completeCreatorSpaceRestore,
-  finalizeCreatorSpaceRestoreQuiz,
   preflightCreatorSpaceRestore,
   restoreCreatorSpaceAttempts,
   restoreCreatorSpacePersonalAttempts,
