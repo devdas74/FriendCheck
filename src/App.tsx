@@ -1030,14 +1030,23 @@ export function App() {
                 titles, descriptions, creator display names, questions, answer
                 choices, and private answer keys. Participant data can include a
                 nickname or generated guest name, selected answers, score,
-                completion time, and server-measured quiz duration.
+                completion time, and server-measured quiz duration. Anyone with
+                a private quiz link can open that quiz and see its leaderboard,
+                including participant names and scores. Individual answer
+                picks, answer reviews, private notes, and answer keys are not
+                exposed to private-link holders.
               </p>
               <p>
-                Creator recovery codes are shown once and stored as salted
-                PBKDF2-HMAC-SHA256 hashes (100,000 iterations). Creator and
-                participant browser tokens are stored in HttpOnly cookies and
-                represented by SHA-256 hashes in the database. Creator cookies
-                last up to 7 days; participant cookies last up to 1 year.
+                Legacy per-quiz creator recovery codes are shown once and
+                stored as salted PBKDF2-HMAC-SHA256 hashes (100,000 iterations).
+                Legacy creator cookies last up to 7 days. Creator Space device
+                sessions use separate HttpOnly cookies and last up to 30 days;
+                participant cookies last up to 1 year. Session tokens are
+                represented by SHA-256 hashes in the database. Creator Space
+                also stores preferences, device labels and browser/OS summaries,
+                device and session timestamps/status, quiz ownership links, and
+                hashes/verifiers for its separate recovery key. Raw session
+                tokens and recovery keys are not stored in the database.
                 FriendCheck processes Cloudflare edge-provided IP addresses
                 (CF-Connecting-IP) and quiz identifiers in temporary rate-limit
                 records to protect quiz creation, submissions, and recovery.
@@ -1046,7 +1055,14 @@ export function App() {
                 This app does not require accounts, email addresses, or phone
                 numbers. Your browser stores your chosen player name and local
                 attempt history in local storage until you clear the site's
-                browser data.
+                browser data. Creator Space personal-history synchronization is
+                optional and OFF by default. When enabled, attempt history is
+                copied to the Creator Space database, including quiz title,
+                player name, score, total questions, percentage, duration,
+                selected answers, and completion time. Turning synchronization
+                off stops future transfers but does not erase history already
+                synced. The app currently has no self-service control to erase
+                synced personal history or close/delete a Creator Space.
               </p>
               <p>
                 Active quizzes and their results remain stored until the creator
@@ -1062,8 +1078,9 @@ export function App() {
               </p>
               <p>
                 Support reports can be submitted without an account. The
-                category and description are stored in a separate support
-                database; an email address is optional. Reports are visible only
+                category and description are stored in the
+                support_reports table in the same Cloudflare D1 database used by
+                the app; an email address is optional. Reports are visible only
                 through the protected support inbox and remain stored until the
                 administrator deletes them. Reports do not automatically include
                 quiz answers, Creator Space identity, or diagnostic information.
