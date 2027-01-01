@@ -742,9 +742,11 @@ export function App() {
       ];
       attemptsRef.current = nextAttempts;
       setAttempts(nextAttempts);
-      setPlayerName(attempt.playerName);
-      savePlayerName(attempt.playerName);
       const isGeneratedGuestName = /^Guest [0-9]{3}$/.test(attempt.playerName);
+      if (!isGeneratedGuestName) {
+        setPlayerName(attempt.playerName);
+        savePlayerName(attempt.playerName);
+      }
       if (
         creatorSpace &&
         !isGeneratedGuestName &&
