@@ -156,14 +156,16 @@ export async function createCreatorSpaceBackupSnapshot(): Promise<CreatorSpaceBa
   return validateCreatorSpaceBackupSnapshot(candidate);
 }
 
-
 function stableStringify(value: unknown): string {
   if (Array.isArray(value)) {
     return `[${value.map((item) => stableStringify(item)).join(",")}]`;
   }
   if (value && typeof value === "object") {
     const record = value as Record<string, unknown>;
-    return `{${Object.keys(record).sort().map((key) => `${JSON.stringify(key)}:${stableStringify(record[key])}`).join(",")}}`;
+    return `{${Object.keys(record)
+      .sort()
+      .map((key) => `${JSON.stringify(key)}:${stableStringify(record[key])}`)
+      .join(",")}}`;
   }
   return JSON.stringify(value) ?? "null";
 }
@@ -178,7 +180,9 @@ interface LocalRestorePlan {
   preservedPlayerName: boolean;
 }
 
-function prepareLocalRestore(snapshot: CreatorSpaceBackupSnapshot): LocalRestorePlan {
+function prepareLocalRestore(
+  snapshot: CreatorSpaceBackupSnapshot,
+): LocalRestorePlan {
   const originalQuizzes = loadCustomQuizzes();
   const originalAttempts = loadAttempts();
   const originalPlayerName = loadSavedPlayerName();
@@ -188,7 +192,9 @@ function prepareLocalRestore(snapshot: CreatorSpaceBackupSnapshot): LocalRestore
     const existing = quizzesById.get(incoming.id);
     if (existing) {
       if (stableStringify(backupQuiz(existing)) !== stableStringify(incoming)) {
-        throw new Error(`Local quiz ID conflict: "${incoming.title}". Existing data was not changed.`);
+        throw new Error(
+          `Local quiz ID conflict: "${incoming.title}". Existing data was not changed.`,
+        );
       }
       continue;
     }
@@ -199,12 +205,16 @@ function prepareLocalRestore(snapshot: CreatorSpaceBackupSnapshot): LocalRestore
     });
   }
 
-  const attemptsById = new Map(originalAttempts.map((attempt) => [attempt.id, attempt]));
+  const attemptsById = new Map(
+    originalAttempts.map((attempt) => [attempt.id, attempt]),
+  );
   for (const incoming of snapshot.localData.attempts) {
     const existing = attemptsById.get(incoming.id);
     if (existing) {
       if (stableStringify(existing) !== stableStringify(incoming)) {
-        throw new Error("Local attempt ID conflict. Existing history was not changed.");
+        throw new Error(
+          "Local attempt ID conflict. Existing history was not changed.",
+        );
       }
       continue;
     }
@@ -229,11 +239,15 @@ function prepareLocalRestore(snapshot: CreatorSpaceBackupSnapshot): LocalRestore
 
 function applyLocalRestore(plan: LocalRestorePlan): void {
   if (!saveCustomQuizzes(plan.mergedQuizzes)) {
-    throw new Error("Could not save local quizzes. Free device storage and retry.");
+    throw new Error(
+      "Could not save local quizzes. Free device storage and retry.",
+    );
   }
   if (!replaceAttempts(plan.mergedAttempts)) {
     saveCustomQuizzes(plan.originalQuizzes);
-    throw new Error("Could not save local attempt history. Free device storage and retry.");
+    throw new Error(
+      "Could not save local attempt history. Free device storage and retry.",
+    );
   }
   if (
     plan.nextPlayerName !== plan.originalPlayerName &&
@@ -241,11 +255,15 @@ function applyLocalRestore(plan: LocalRestorePlan): void {
   ) {
     replaceAttempts(plan.originalAttempts);
     saveCustomQuizzes(plan.originalQuizzes);
-    throw new Error("Could not save the player name. Existing local data was restored.");
+    throw new Error(
+      "Could not save the player name. Existing local data was restored.",
+    );
   }
 }
 
-async function snapshotFingerprint(snapshot: CreatorSpaceBackupSnapshot): Promise<string> {
+async function snapshotFingerprint(
+  snapshot: CreatorSpaceBackupSnapshot,
+): Promise<string> {
   const bytes = new TextEncoder().encode(stableStringify(snapshot));
   const digest = await crypto.subtle.digest("SHA-256", bytes);
   return Array.from(new Uint8Array(digest), (value) =>
@@ -254,11 +272,17 @@ async function snapshotFingerprint(snapshot: CreatorSpaceBackupSnapshot): Promis
 }
 
 type RestoreManifestItem =
-  | { kind: "quiz"; quiz: CreatorSpaceBackupSnapshot["creatorSpaceData"]["quizzes"][number]["quiz"]; expectedParticipantCount: number }
+  | {
+      kind: "quiz";
+      quiz: CreatorSpaceBackupSnapshot["creatorSpaceData"]["quizzes"][number]["quiz"];
+      expectedParticipantCount: number;
+    }
   | { kind: "attempt"; id: string; sourceQuizId: string }
   | { kind: "personal_attempt"; id: string; quizId: string };
 
-function splitManifestItems(items: RestoreManifestItem[][] | RestoreManifestItem[]): RestoreManifestItem[][] {
+function splitManifestItems(
+  items: RestoreManifestItem[][] | RestoreManifestItem[],
+): RestoreManifestItem[][] {
   const chunks: RestoreManifestItem[][] = [];
   let current: RestoreManifestItem[] = [];
   const placeholderId = "00000000-0000-4000-8000-000000000000";
@@ -273,18 +297,24 @@ function splitManifestItems(items: RestoreManifestItem[][] | RestoreManifestItem
     const size = new TextEncoder().encode(JSON.stringify(body)).byteLength;
     if (candidate.length > 25 || size > 28 * 1024) {
       if (current.length === 0) {
-        throw new Error("A quiz record is too large for the safe restore request limit.");
+        throw new Error(
+          "A quiz record is too large for the safe restore request limit.",
+        );
       }
       chunks.push(current);
       current = [item];
-      const singleSize = new TextEncoder().encode(JSON.stringify({
-        operation: "manifest",
-        restoreId: placeholderId,
-        chunkIndex: 9999,
-        items: current,
-      })).byteLength;
+      const singleSize = new TextEncoder().encode(
+        JSON.stringify({
+          operation: "manifest",
+          restoreId: placeholderId,
+          chunkIndex: 9999,
+          items: current,
+        }),
+      ).byteLength;
       if (singleSize > 28 * 1024) {
-        throw new Error("A quiz record is too large for the safe restore request limit.");
+        throw new Error(
+          "A quiz record is too large for the safe restore request limit.",
+        );
       }
     } else {
       current = candidate;
@@ -346,7 +376,9 @@ export async function restoreCreatorSpaceBackupSnapshot(
 
   if (active) {
     if (active.fingerprint !== fingerprint) {
-      throw new Error("A different backup restore is already in progress. Resume or cancel it before starting another backup.");
+      throw new Error(
+        "A different backup restore is already in progress. Resume or cancel it before starting another backup.",
+      );
     }
     restoreId = active.restoreId;
     const status = await apiCreatorSpaceRestore<{
@@ -364,7 +396,9 @@ export async function restoreCreatorSpaceBackupSnapshot(
       };
     }
     if (status.status === "failed") {
-      throw new Error("The restore preflight found a conflict. Cancel this restore before retrying.");
+      throw new Error(
+        "The restore preflight found a conflict. Cancel this restore before retrying.",
+      );
     }
   } else {
     const begun = await apiCreatorSpaceRestore<{
@@ -382,7 +416,8 @@ export async function restoreCreatorSpaceBackupSnapshot(
         (total, item) => total + item.participants.length,
         0,
       ),
-      expectedPersonalAttemptCount: snapshot.creatorSpaceData.personalAttempts.length,
+      expectedPersonalAttemptCount:
+        snapshot.creatorSpaceData.personalAttempts.length,
       expectedManifestChunks: manifestChunks.length,
       preferences: snapshot.preferences,
     });
@@ -391,7 +426,9 @@ export async function restoreCreatorSpaceBackupSnapshot(
     active = { restoreId, fingerprint };
     if (!saveActiveBackupRestore(active)) {
       await apiCreatorSpaceRestore({ operation: "abort", restoreId });
-      throw new Error("Could not save the restore session locally. No live records were changed.");
+      throw new Error(
+        "Could not save the restore session locally. No live records were changed.",
+      );
     }
   }
 
@@ -446,7 +483,11 @@ export async function restoreCreatorSpaceBackupSnapshot(
   applyLocalRestore(localPlan);
 
   const restoredQuizzes: Array<{ sourceQuizId: string; slug: string }> = [];
-  for (let index = 0; index < snapshot.creatorSpaceData.quizzes.length; index += 1) {
+  for (
+    let index = 0;
+    index < snapshot.creatorSpaceData.quizzes.length;
+    index += 1
+  ) {
     const item = snapshot.creatorSpaceData.quizzes[index]!;
     const created = await apiCreatorSpaceRestore<{
       quizId: string;
@@ -459,19 +500,21 @@ export async function restoreCreatorSpaceBackupSnapshot(
     restoredQuizzes.push({ sourceQuizId: item.quiz.id, slug: created.slug });
 
     for (let offset = 0; offset < item.participants.length; offset += 25) {
-      const compact = item.participants.slice(offset, offset + 25).map((participant) => ({
-        id: participant.attemptId,
-        playerName: participant.playerName,
-        score: participant.score,
-        totalQuestions: participant.totalQuestions,
-        percentage: participant.percentage,
-        durationSeconds: Math.max(1, participant.durationSeconds),
-        completedAt: participant.completedAt,
-        answers: participant.answers.map((answer) => ({
-          questionId: answer.questionId,
-          selectedOptionIndex: answer.selectedOptionIndex,
-        })),
-      }));
+      const compact = item.participants
+        .slice(offset, offset + 25)
+        .map((participant) => ({
+          id: participant.attemptId,
+          playerName: participant.playerName,
+          score: participant.score,
+          totalQuestions: participant.totalQuestions,
+          percentage: participant.percentage,
+          durationSeconds: Math.max(1, participant.durationSeconds),
+          completedAt: participant.completedAt,
+          answers: participant.answers.map((answer) => ({
+            questionId: answer.questionId,
+            selectedOptionIndex: answer.selectedOptionIndex,
+          })),
+        }));
       await apiCreatorSpaceRestore({
         operation: "restore-attempts",
         restoreId,
