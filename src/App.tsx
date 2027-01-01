@@ -162,9 +162,8 @@ export function App() {
       }
       if (remoteAttempts.length > 0) {
         setAttempts((current) => {
-          const merged = new Map(
-            current.map((attempt) => [attempt.id, attempt]),
-          );
+          const merged = new Map<string, QuizAttempt>();
+          for (const attempt of current) merged.set(attempt.id, attempt);
           for (const attempt of remoteAttempts) {
             if (!merged.has(attempt.id)) merged.set(attempt.id, attempt);
           }
