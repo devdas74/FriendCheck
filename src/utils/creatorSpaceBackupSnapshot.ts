@@ -388,6 +388,7 @@ export async function restoreCreatorSpaceBackupSnapshot(
     }>({ operation: "status", restoreId });
     mode = status.mode;
     if (status.status === "completed") {
+      applyLocalRestore(localPlan);
       clearActiveBackupRestore();
       return {
         mode,
@@ -489,18 +490,6 @@ export async function restoreCreatorSpaceBackupSnapshot(
     throw new Error("The backup restore is not in a resumable state.");
   }
 
-  try {
-    applyLocalRestore(localPlan);
-  } catch (error) {
-    try {
-      await apiCreatorSpaceRestore({ operation: "abort", restoreId });
-      clearActiveBackupRestore();
-    } catch {
-      // Keep the active restore reference if the server could not abort it.
-    }
-    throw error;
-  }
-
   const restoredQuizzes: Array<{ sourceQuizId: string; slug: string }> = [];
   for (
     let index = 0;
@@ -570,6 +559,7 @@ export async function restoreCreatorSpaceBackupSnapshot(
     restoreId,
     skipPreferences: options.skipPreferences ?? false,
   });
+  applyLocalRestore(localPlan);
   clearActiveBackupRestore();
   return {
     mode,
