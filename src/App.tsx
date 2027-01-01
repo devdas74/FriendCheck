@@ -979,7 +979,13 @@ export function App() {
           <div className="flex w-full flex-col justify-between gap-2 sm:flex-row sm:items-center">
             <span>{EN_COPY.footer.tagline}</span>
             <div className="flex flex-wrap items-center gap-4">
-              <button type="button" onClick={() => handleNavigate("support")} className="font-semibold text-[var(--color-cobalt)] underline underline-offset-4">Help & Support</button>
+              <button
+                type="button"
+                onClick={() => handleNavigate("support")}
+                className="font-semibold text-[var(--color-cobalt)] underline underline-offset-4"
+              >
+                Help & Support
+              </button>
               <span>{EN_COPY.footer.note}</span>
             </div>
           </div>
@@ -1028,11 +1034,10 @@ export function App() {
               <p>
                 Support reports can be submitted without an account. The
                 category and description are stored in a separate support
-                database; an email address is optional. Reports are visible
-                only through the protected support inbox and remain stored
-                until the administrator deletes them. Reports do not
-                automatically include quiz answers, Creator Space identity, or
-                diagnostic information.
+                database; an email address is optional. Reports are visible only
+                through the protected support inbox and remain stored until the
+                administrator deletes them. Reports do not automatically include
+                quiz answers, Creator Space identity, or diagnostic information.
               </p>
               <p>
                 Deleting data from the live D1 database does not immediately

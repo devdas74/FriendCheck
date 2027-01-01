@@ -181,7 +181,6 @@ Backend Verification run [#53087208767](https://github.com/devdas74/FriendCheck/
 
 The exact current-head workflow, real Android Chrome scan, and final source/diff review remain pending. Migrations `0003` and `0004` are Development-only source until separately approved and applied to production. Do not deploy or migrate production as part of verification.
 
-
 ### 10.11 Help & Support (Development implementation)
 
 - The footer opens a compact Help & Support page with basic FAQs and an anonymous report form. Reports require a category and a 10–3,000 character description; email is optional. No account, Creator Space ID, quiz ID, diagnostics, screenshot, or uploaded file is attached.
