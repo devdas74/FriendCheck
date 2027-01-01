@@ -187,7 +187,7 @@ The job passed frozen Bun install, TypeScript validation, production build/Pages
 
 ### Phases 2–5 implemented, awaiting exact-head verification
 
-Corrective source checkpoint: [`aed3491`](https://github.com/devdas74/FriendCheck/commit/aed34913ca65dae3374678e13de555ccd1b947f9); subsequent commits in this checkpoint are documentation-only. The source changes after `952383e` include:
+Corrective source checkpoint: [`4f760e2`](https://github.com/devdas74/FriendCheck/commit/4f760e29baf9a41824fb0eef7b2b264ec6a8a7e3); subsequent commits in this checkpoint are documentation-only. The source changes after `952383e` include:
 
 1. **Session lifecycle:** rolling 30-day inactivity expiry, five-minute D1 write throttling, accurate active/expired/revoked status and active-session counts, middleware cookie refresh only after server-side active-session validation, and regression tests for expiry/revocation.
 2. **Camera QR scanner:** same-origin, user-initiated native `BarcodeDetector` scanning, rear-camera preference, bounded scan rate, track cleanup, scan-to-inspect only, and manual fallback. A real Android Chrome camera test remains outstanding.
@@ -205,5 +205,7 @@ Corrective source checkpoint: [`aed3491`](https://github.com/devdas74/FriendChec
 - Legacy compatibility: verify Creator Space revocation does not silently mutate independent legacy per-quiz credentials.
 - Confirm frozen dependency install on the exact final head and confirm `bun.lock` remains unchanged.
 - Production migration/deployment for `0003` and `0004` remains separately approval-gated. No production D1 access or deployment is part of the Development verification workflow.
+
+Backend Verification run [#53090875667](https://github.com/devdas74/FriendCheck/actions/runs/53090875667) failed in the personal-history cursor test because its expected batch count remained 50 after the implementation limit was reduced to 25. The API result was 25; the stale assertion was corrected in commit `4f760e2`. Rerun Backend Verification on the current Development head before treating Phases 2–5 as verified.
 
 No duplicate workflow was created. No production D1 migration, deployment, Cloudflare provisioning, billing, DNS or nameserver changes were made.
