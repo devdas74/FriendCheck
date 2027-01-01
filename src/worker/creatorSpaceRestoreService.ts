@@ -1388,6 +1388,7 @@ export async function getCreatorSpaceRestoreStatus(
 ): Promise<{
   status: string;
   mode: "same_space" | "clone";
+  snapshotHash: string;
   expectedQuizCount: number;
   expectedQuestionCount: number;
   expectedAttemptCount: number;
@@ -1421,6 +1422,7 @@ export async function getCreatorSpaceRestoreStatus(
   return {
     status: job.status,
     mode: job.mode,
+    snapshotHash: job.snapshot_hash,
     expectedQuizCount: Number(job.expected_quiz_count),
     expectedQuestionCount: Number(job.expected_question_count),
     expectedAttemptCount: Number(job.expected_attempt_count),
@@ -1429,5 +1431,36 @@ export async function getCreatorSpaceRestoreStatus(
     totalObjects: Number(objects?.total ?? 0),
     restoredObjects: Number(restored?.total ?? 0),
     preferencesRestored: Number(job.preferences_restored) === 1,
+  };
+}
+
+
+export async function getActiveCreatorSpaceRestore(
+  db: D1Database,
+  session: AuthenticatedSpaceSession,
+): Promise<{
+  restoreId: string;
+  status: string;
+  mode: "same_space" | "clone";
+  snapshotHash: string;
+} | null> {
+  const active = await db
+    .prepare(
+      `SELECT id
+       FROM creator_space_restore_jobs
+       WHERE space_id = ?1
+         AND status IN ('staging', 'preflighting', 'preflighted', 'restoring')
+       ORDER BY created_at DESC
+       LIMIT 1`,
+    )
+    .bind(session.spaceId)
+    .first<{ id: string }>();
+  if (!active) return null;
+  const job = await getRestoreJob(db, session, active.id);
+  return {
+    restoreId: job.id,
+    status: job.status,
+    mode: job.mode,
+    snapshotHash: job.snapshot_hash,
   };
 }
