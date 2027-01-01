@@ -1364,7 +1364,11 @@ export function CreatorSpaceView({
                         {device.deviceSummary} · Last active{" "}
                         {formatRelativeDate(device.lastSeenAt)}
                         {device.status === "active" && device.expiresAt && (
-                          <> · Session expires {formatRelativeDate(device.expiresAt)}</>
+                          <>
+                            {" "}
+                            · Session expires{" "}
+                            {formatRelativeDate(device.expiresAt)}
+                          </>
                         )}
                       </p>
                     </div>
