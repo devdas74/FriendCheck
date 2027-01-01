@@ -661,8 +661,22 @@ export function App() {
     if (!quiz.slug) return;
     setIsDashboardBusy(true);
     try {
+      const expectedRevision = quiz.revision;
+      if (
+        typeof expectedRevision !== "number" ||
+        !Number.isSafeInteger(expectedRevision) ||
+        expectedRevision < 1
+      ) {
+        const latest = await apiGetCreatorDashboard(quiz.slug);
+        setActiveDashboard(latest);
+        showToast("Quiz data refreshed. Try the change again.");
+        return;
+      }
       const nextClosed = !quiz.isClosed;
-      await apiUpdateQuiz(quiz.slug, { isClosed: nextClosed });
+      await apiUpdateQuiz(quiz.slug, {
+        isClosed: nextClosed,
+        expectedRevision,
+      });
       const dashboard = await apiGetCreatorDashboard(quiz.slug);
       setActiveDashboard(dashboard);
       void refreshMyQuizzes();
@@ -681,8 +695,22 @@ export function App() {
     if (!quiz.slug) return;
     setIsDashboardBusy(true);
     try {
+      const expectedRevision = quiz.revision;
+      if (
+        typeof expectedRevision !== "number" ||
+        !Number.isSafeInteger(expectedRevision) ||
+        expectedRevision < 1
+      ) {
+        const latest = await apiGetCreatorDashboard(quiz.slug);
+        setActiveDashboard(latest);
+        showToast("Quiz data refreshed. Try the change again.");
+        return;
+      }
       const nextPublic = !quiz.isPublic;
-      await apiUpdateQuiz(quiz.slug, { isPublic: nextPublic });
+      await apiUpdateQuiz(quiz.slug, {
+        isPublic: nextPublic,
+        expectedRevision,
+      });
       const dashboard = await apiGetCreatorDashboard(quiz.slug);
       setActiveDashboard(dashboard);
       void refreshMyQuizzes();
