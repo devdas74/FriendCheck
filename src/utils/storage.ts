@@ -1,10 +1,10 @@
-import type { Quiz, QuizAttempt } from '../types';
+import type { Quiz, QuizAttempt } from "../types";
 
-const QUIZZES_KEY = 'friendcheck_quizzes_v1';
-const ATTEMPTS_KEY = 'friendcheck_attempts_v1';
-const PLAYER_NAME_KEY = 'friendcheck_player_name_v1';
-const PERSONAL_ATTEMPT_OUTBOX_KEY = 'friendcheck_personal_attempt_outbox_v1';
-const SPACE_DISPLAY_NAME_SYNC_KEY = 'friendcheck_space_display_name_sync_v1';
+const QUIZZES_KEY = "friendcheck_quizzes_v1";
+const ATTEMPTS_KEY = "friendcheck_attempts_v1";
+const PLAYER_NAME_KEY = "friendcheck_player_name_v1";
+const PERSONAL_ATTEMPT_OUTBOX_KEY = "friendcheck_personal_attempt_outbox_v1";
+const SPACE_DISPLAY_NAME_SYNC_KEY = "friendcheck_space_display_name_sync_v1";
 
 export interface SpaceDisplayNameSyncState {
   spaceId: string;
@@ -51,9 +51,9 @@ export function saveAttempts(attempts: QuizAttempt[]): void {
 
 export function loadSavedPlayerName(): string {
   try {
-    return localStorage.getItem(PLAYER_NAME_KEY) || '';
+    return localStorage.getItem(PLAYER_NAME_KEY) || "";
   } catch {
-    return '';
+    return "";
   }
 }
 
@@ -64,7 +64,6 @@ export function savePlayerName(name: string): void {
     // Ignore storage errors
   }
 }
-
 
 export function loadPersonalAttemptOutbox(): QuizAttempt[] {
   try {
@@ -98,7 +97,10 @@ export function removePersonalAttemptsFromOutbox(ids: string[]): void {
     const remaining = loadPersonalAttemptOutbox().filter(
       (attempt) => !remove.has(attempt.id),
     );
-    localStorage.setItem(PERSONAL_ATTEMPT_OUTBOX_KEY, JSON.stringify(remaining));
+    localStorage.setItem(
+      PERSONAL_ATTEMPT_OUTBOX_KEY,
+      JSON.stringify(remaining),
+    );
   } catch {
     // A later retry will safely resend; the server deduplicates by attempt ID.
   }
