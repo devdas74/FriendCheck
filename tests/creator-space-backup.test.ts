@@ -81,7 +81,7 @@ test("Creator Space backup rejects unsupported and malformed envelopes", async (
     backupRecoveryCode,
   );
   await assert.rejects(
-    decryptCreatorSpaceBackup({ ...encrypted, version: 2 }, backupRecoveryCode),
+    decryptCreatorSpaceBackup({ ...encrypted, version: 3 }, backupRecoveryCode),
     /format is not supported/,
   );
   await assert.rejects(
