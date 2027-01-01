@@ -16,10 +16,7 @@ interface Window {
             error?: string;
             error_description?: string;
           }) => void;
-          error_callback?: (error: {
-            type?: string;
-            message?: string;
-          }) => void;
+          error_callback?: (error: { type?: string; message?: string }) => void;
         }): {
           requestAccessToken(): void;
         };
