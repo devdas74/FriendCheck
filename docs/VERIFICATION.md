@@ -187,7 +187,7 @@ The job passed frozen Bun install, TypeScript validation, production build/Pages
 
 ### Phases 2–5 implemented, awaiting exact-head verification
 
-Current Development head at this documentation checkpoint: [`daa59fb`](https://github.com/devdas74/FriendCheck/commit/daa59fb6e7c850653d17ee5394ff4d6c6cf4748e). The source changes after `952383e` include:
+Corrective source checkpoint: [`0d65977`](https://github.com/devdas74/FriendCheck/commit/0d65977ad8c48c2747f91c0649751b0a333edbcc); subsequent commits in this checkpoint are documentation-only. The source changes after `952383e` include:
 
 1. **Session lifecycle:** rolling 30-day inactivity expiry, five-minute D1 write throttling, accurate active/expired/revoked status and active-session counts, middleware cookie refresh only after server-side active-session validation, and regression tests for expiry/revocation.
 2. **Camera QR scanner:** same-origin, user-initiated native `BarcodeDetector` scanning, rear-camera preference, bounded scan rate, track cleanup, scan-to-inspect only, and manual fallback. A real Android Chrome camera test remains outstanding.
@@ -195,7 +195,7 @@ Current Development head at this documentation checkpoint: [`daa59fb`](https://g
 4. **Saved display name:** server preference hydration and synchronization across linked devices; generated guest names are not promoted to the shared preference.
 5. **Local import integrity:** atomic unique-ledger/revision-guarded preference updates, consistent nickname validation, and concurrent duplicate-import regression tests.
 
-**Do not claim these phases passed CI yet.** Run #53087208767 tested `952383e`, before the above changes. The existing manual Backend Verification workflow must be run against the exact current Development head after the user approves it.
+**Do not claim these phases passed CI yet.** Run #53087208767 tested `952383e`, before the above changes. The existing manual Backend Verification workflow must be run against the exact exact corrective source checkpoint after the user approves verification.
 
 ### Remaining acceptance gates
 
