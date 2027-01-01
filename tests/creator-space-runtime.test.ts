@@ -39,6 +39,7 @@ import {
   purgeExpiredDevicePairings,
   purgeExpiredOrRevokedSpaceSessions,
 } from "../src/worker/creatorSpaceService.ts";
+import { onRequest as middlewareOnRequest } from "../functions/_middleware.ts";
 
 class SqliteD1PreparedStatement {
   private sqlite: DatabaseSync;
@@ -330,6 +331,148 @@ function sampleQuestions() {
 }
 
 describe("Accountless Creator Space D1 runtime & security verification", () => {
+  test("rolling session expiry, expired-device status, active counts, and revocation-safe cookie refresh", async () => {
+    const { sqlite, env, call } = createHarness();
+    const firstDevice = new Jar();
+    const secondDevice = new Jar();
+
+    const created = await call(
+      createSpacePost,
+      "/api/creator-space",
+      {
+        method: "POST",
+        body: JSON.stringify({ deviceLabel: "First device" }),
+      },
+      {},
+      firstDevice,
+    );
+    assert.equal(created.res.status, 201);
+    const firstDeviceId = created.json["space"].currentDevice.id as string;
+    const recoveryKey = created.json["recoveryKey"] as string;
+
+    const recovered = await call(
+      recoverSpacePost,
+      "/api/creator-space/recovery/recover",
+      {
+        method: "POST",
+        body: JSON.stringify({
+          recoveryKey,
+          deviceLabel: "Second device",
+        }),
+      },
+      {},
+      secondDevice,
+    );
+    assert.equal(recovered.res.status, 200);
+    assert.equal(recovered.json["space"].activeDeviceCount, 2);
+
+    // An expired session must not count as an active device, even while its
+    // device row remains marked active for audit/history purposes.
+    sqlite
+      .prepare("UPDATE creator_device_sessions SET expires_at = ? WHERE device_id = ?")
+      .run(Date.now() - 1000, firstDeviceId);
+
+    const listed = await call(
+      listSpaceDevicesGet,
+      "/api/creator-space/devices",
+      {},
+      {},
+      secondDevice,
+    );
+    assert.equal(listed.res.status, 200);
+    const expiredRow = (listed.json["devices"] as Array<Record<string, unknown>>)
+      .find((device) => device["id"] === firstDeviceId);
+    assert.equal(expiredRow?.["status"], "expired");
+    assert.equal(
+      (listed.json["devices"] as Array<Record<string, unknown>>)
+        .find((device) => device["id"] !== firstDeviceId)?.["status"],
+      "active",
+    );
+
+    const summary = await call(
+      getSpaceGet,
+      "/api/creator-space",
+      {},
+      {},
+      secondDevice,
+    );
+    assert.equal(summary.res.status, 200);
+    assert.equal(summary.json["space"].activeDeviceCount, 1);
+
+    // Simulate authenticated activity after the write-throttle interval.
+    const secondDeviceId = secondDevice.get("fc_space_session")!;
+    const secondDeviceRow = sqlite
+      .prepare("SELECT id FROM creator_devices WHERE label = ?")
+      .get("Second device") as { id: string };
+    const now = Date.now();
+    sqlite
+      .prepare(
+        "UPDATE creator_device_sessions SET last_seen_at = ?, expires_at = ? WHERE device_id = ?",
+      )
+      .run(now - 6 * 60 * 1000, now + 60 * 1000, secondDeviceRow.id);
+
+    const invokeMiddleware = async () => {
+      const request = new Request(
+        "http://127.0.0.1:3000/api/creator-space",
+        { headers: { Cookie: `fc_space_session=${secondDeviceId}` } },
+      );
+      const context = {
+        request,
+        env,
+        params: {},
+        waitUntil: (promise: Promise<unknown>) => {
+          void promise.catch(() => {});
+        },
+        passThroughOnException: () => {},
+        next: async () =>
+          new Response("{}", {
+            status: 200,
+            headers: { "Content-Type": "application/json" },
+          }),
+        data: {},
+        functionPath: "/api/creator-space",
+      };
+      return middlewareOnRequest(context as never);
+    };
+
+    const refreshed = await invokeMiddleware();
+    const refreshedCookies =
+      (refreshed.headers as Headers & { getSetCookie?: () => string[] })
+        .getSetCookie?.() ?? [];
+    assert.ok(
+      refreshedCookies.some((cookie) => cookie.includes("fc_space_session=")),
+      "active session should receive a refreshed HttpOnly cookie",
+    );
+    const refreshedSession = sqlite
+      .prepare(
+        "SELECT expires_at, last_seen_at FROM creator_device_sessions WHERE device_id = ?",
+      )
+      .get(secondDeviceRow.id) as { expires_at: number; last_seen_at: number };
+    assert.ok(refreshedSession.expires_at > Date.now() + 29 * 24 * 60 * 60 * 1000);
+    assert.ok(refreshedSession.last_seen_at >= now);
+
+    // Revocation between requests must prevent the middleware from reissuing
+    // a cookie, even when the old browser still sends its token.
+    sqlite
+      .prepare(
+        "UPDATE creator_devices SET status = 'revoked', revoked_at = ? WHERE id = ?",
+      )
+      .run(Date.now(), secondDeviceRow.id);
+    sqlite
+      .prepare(
+        "UPDATE creator_device_sessions SET revoked_at = ? WHERE device_id = ? AND revoked_at IS NULL",
+      )
+      .run(Date.now(), secondDeviceRow.id);
+    const afterRevocation = await invokeMiddleware();
+    const revokedCookies =
+      (afterRevocation.headers as Headers & { getSetCookie?: () => string[] })
+        .getSetCookie?.() ?? [];
+    assert.equal(
+      revokedCookies.some((cookie) => cookie.includes("fc_space_session=")),
+      false,
+    );
+  });
+
   test("migrations/0002_creator_spaces.sql adds all expected tables, revision column, and triggers cleanly", () => {
     const { sqlite } = createHarness();
     const tables = sqlite
