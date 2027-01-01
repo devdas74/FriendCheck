@@ -343,6 +343,93 @@ function sampleQuestions() {
 }
 
 describe("Accountless Creator Space D1 runtime & security verification", () => {
+  test("personal history cursor pagination returns every record exactly once", async () => {
+    const { call } = createHarness();
+    const owner = new Jar();
+    const created = await call(
+      createSpacePost,
+      "/api/creator-space",
+      {
+        method: "POST",
+        body: JSON.stringify({ deviceLabel: "History pagination owner" }),
+      },
+      {},
+      owner,
+    );
+    assert.equal(created.res.status, 201);
+
+    const enabled = await call(
+      patchSpacePrefs,
+      "/api/creator-space/preferences",
+      {
+        method: "PATCH",
+        body: JSON.stringify({
+          expectedRevision: 1,
+          syncPersonalHistory: true,
+        }),
+      },
+      {},
+      owner,
+    );
+    assert.equal(enabled.res.status, 200);
+
+    const attempts = Array.from({ length: 101 }, (_, index) => ({
+      id: `cursor-attempt-${String(index).padStart(3, "0")}`,
+      quizId: "cursor-quiz",
+      quizTitle: "Cursor pagination",
+      playerName: "Maya",
+      score: 1,
+      totalQuestions: 1,
+      percentage: 100,
+      durationSeconds: 3,
+      answers: [index % 4],
+      completedAt: new Date(Date.now() - index * 1000).toISOString(),
+    }));
+
+    for (let index = 0; index < attempts.length; index += 50) {
+      const uploaded = await call(
+        personalHistoryPost,
+        "/api/creator-space/personal-history",
+        {
+          method: "POST",
+          body: JSON.stringify({ attempts: attempts.slice(index, index + 50) }),
+        },
+        {},
+        owner,
+      );
+      assert.equal(uploaded.res.status, 200);
+      assert.equal(uploaded.json["inserted"], attempts.slice(index, index + 50).length);
+    }
+
+    const firstPage = await call(
+      personalHistoryGet,
+      "/api/creator-space/personal-history",
+      {},
+      {},
+      owner,
+    );
+    assert.equal(firstPage.res.status, 200);
+    assert.equal(firstPage.json["attempts"].length, 100);
+    assert.equal(firstPage.json["hasMore"], true);
+
+    const secondPage = await call(
+      personalHistoryGet,
+      `/api/creator-space/personal-history?after=${firstPage.json["nextCursor"]}`,
+      {},
+      {},
+      owner,
+    );
+    assert.equal(secondPage.res.status, 200);
+    assert.equal(secondPage.json["attempts"].length, 1);
+    assert.equal(secondPage.json["hasMore"], false);
+
+    const ids = [
+      ...(firstPage.json["attempts"] as Array<{ id: string }>).map((item) => item.id),
+      ...(secondPage.json["attempts"] as Array<{ id: string }>).map((item) => item.id),
+    ];
+    assert.equal(new Set(ids).size, 101);
+  });
+
   test("concurrent duplicate local preference imports commit once and reject reserved names", async () => {
     const { sqlite, call } = createHarness();
     const owner = new Jar();
