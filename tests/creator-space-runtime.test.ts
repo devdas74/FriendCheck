@@ -392,7 +392,7 @@ describe("Accountless Creator Space D1 runtime & security verification", () => {
         "/api/creator-space/personal-history",
         {
           method: "POST",
-          body: JSON.stringify({ attempts: attempts.slice(index, index + 50) }),
+          body: JSON.stringify({ attempts: attempts.slice(index, index + 25) }),
         },
         {},
         owner,
