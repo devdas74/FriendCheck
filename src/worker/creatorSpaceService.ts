@@ -1952,12 +1952,14 @@ export async function importLocalDataIntoSpace(
 
       const spaceRow = await db
         .prepare(
-          `SELECT default_creator_name, updated_at, revision
+          `SELECT default_creator_name, locale, default_is_public, updated_at, revision
            FROM creator_spaces WHERE id = ?1 LIMIT 1`,
         )
         .bind(session.spaceId)
         .first<{
           default_creator_name: string | null;
+          locale: "en" | "hi";
+          default_is_public: number;
           updated_at: number;
           revision: number;
         }>();
@@ -2007,6 +2009,10 @@ export async function importLocalDataIntoSpace(
 
       const ledgerId = generateUuid();
       const expectedRevision = Number(spaceRow.revision);
+      const expectedName = validName ?? spaceRow.default_creator_name;
+      const expectedLocale = validLocale ?? spaceRow.locale;
+      const expectedPublic =
+        validPublic ?? Number(spaceRow.default_is_public);
       const updates: string[] = ["revision = revision + 1", "updated_at = ?1"];
       const params: unknown[] = [nowMs];
       let p = 2;
@@ -2064,10 +2070,19 @@ export async function importLocalDataIntoSpace(
              WHERE id = ?1 AND status = 'imported'
                AND NOT EXISTS (
                  SELECT 1 FROM creator_spaces
-                 WHERE id = ?2 AND revision = ?3 AND updated_at = ?4
+                 WHERE id = ?2
+                   AND default_creator_name IS ?3
+                   AND locale = ?4
+                   AND default_is_public = ?5
                )`,
           )
-          .bind(ledgerId, session.spaceId, expectedRevision + 1, nowMs),
+          .bind(
+            ledgerId,
+            session.spaceId,
+            expectedName,
+            expectedLocale,
+            expectedPublic,
+          ),
       ]);
 
       const ledgerInserted = Number(results[0]?.meta.changes ?? 0);
