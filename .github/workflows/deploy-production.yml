@@ -132,7 +132,7 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           set -euo pipefail
-          mapfile -t migrations < <(find migrations -maxdepth 1 -type f -name '*.sql' -printf '%f\\n' | sort)
+          mapfile -t migrations < <(find migrations -maxdepth 1 -type f -name '*.sql' -printf '%f\n' | sort)
           if [ "${#migrations[@]}" -eq 0 ]; then
             echo "::error::No committed D1 migrations were found."
             exit 1
