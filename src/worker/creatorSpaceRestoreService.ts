@@ -1072,7 +1072,9 @@ export async function restoreCreatorSpacePersonalAttempts(
   }
   if (job.status === "preflighted") {
     await db
-      .prepare("UPDATE creator_space_restore_jobs SET status = 'restoring', updated_at = ?2 WHERE id = ?1 AND status = 'preflighted'")
+      .prepare(
+        "UPDATE creator_space_restore_jobs SET status = 'restoring', updated_at = ?2 WHERE id = ?1 AND status = 'preflighted'",
+      )
       .bind(restoreId, Date.now())
       .run();
   }
@@ -1189,7 +1191,10 @@ export async function completeCreatorSpaceRestore(
     .bind(restoreId)
     .first<{ total: number }>();
   if (Number(incomplete?.total ?? 0) > 0) {
-    throw new AppHttpError(409, "Some backup records have not been restored yet.");
+    throw new AppHttpError(
+      409,
+      "Some backup records have not been restored yet.",
+    );
   }
 
   const quizCounts = await db
@@ -1206,7 +1211,10 @@ export async function completeCreatorSpaceRestore(
     Number(quizCounts?.total ?? 0) !== Number(job.expected_quiz_count) ||
     Number(quizCounts?.ready ?? 0) !== Number(job.expected_quiz_count)
   ) {
-    throw new AppHttpError(409, "Not all restored quizzes are ready to publish.");
+    throw new AppHttpError(
+      409,
+      "Not all restored quizzes are ready to publish.",
+    );
   }
 
   const pendingQuizzes = await db
@@ -1216,7 +1224,10 @@ export async function completeCreatorSpaceRestore(
     .bind(restoreId)
     .first<{ total: number }>();
   if (Number(pendingQuizzes?.total ?? 0) !== Number(job.expected_quiz_count)) {
-    throw new AppHttpError(409, "The number of pending restored quizzes does not match the backup.");
+    throw new AppHttpError(
+      409,
+      "The number of pending restored quizzes does not match the backup.",
+    );
   }
 
   if (!skipPreferences) {
@@ -1226,14 +1237,20 @@ export async function completeCreatorSpaceRestore(
     } catch {
       throw new AppHttpError(500, "Stored restore preferences are invalid.");
     }
-    const parsed = z.object({
-      defaultCreatorName: z.string().max(48).nullable(),
-      locale: z.enum(["en", "hi"]),
-      defaultIsPublic: z.boolean(),
-      syncPersonalHistory: z.boolean(),
-    }).strict().safeParse(preferences);
+    const parsed = z
+      .object({
+        defaultCreatorName: z.string().max(48).nullable(),
+        locale: z.enum(["en", "hi"]),
+        defaultIsPublic: z.boolean(),
+        syncPersonalHistory: z.boolean(),
+      })
+      .strict()
+      .safeParse(preferences);
     if (!parsed.success) {
-      throw new AppHttpError(500, "Stored restore preferences failed validation.");
+      throw new AppHttpError(
+        500,
+        "Stored restore preferences failed validation.",
+      );
     }
     const updated = await db
       .prepare(
@@ -1266,8 +1283,9 @@ export async function completeCreatorSpaceRestore(
 
   const now = Date.now();
   await db.batch([
-    db.prepare(
-      `UPDATE quizzes
+    db
+      .prepare(
+        `UPDATE quizzes
        SET is_public = COALESCE((
              SELECT CAST(json_extract(o.payload_json, '$.isPublic') AS INTEGER)
              FROM creator_space_restore_objects o
@@ -1291,30 +1309,42 @@ export async function completeCreatorSpaceRestore(
            restore_id = NULL,
            updated_at = ?2
        WHERE restore_id = ?1 AND restore_pending = 1`,
-    ).bind(restoreId, now),
-    db.prepare(
-      "UPDATE creator_space_restore_objects SET status = 'restored' WHERE restore_id = ?1 AND kind = 'quiz' AND status = 'ready'",
-    ).bind(restoreId),
-    db.prepare(
-      "UPDATE play_sessions SET restore_id = NULL WHERE restore_id = ?1",
-    ).bind(restoreId),
-    db.prepare(
-      "UPDATE creator_personal_attempts SET restore_id = NULL WHERE restore_id = ?1",
-    ).bind(restoreId),
-    db.prepare(
-      "UPDATE creator_space_restore_jobs SET status = 'completed', preferences_restored = ?3, updated_at = ?2 WHERE id = ?1 AND status IN ('preflighted', 'restoring')",
-    ).bind(restoreId, now, skipPreferences ? 0 : 1),
-    db.prepare(
-      "DELETE FROM creator_space_restore_objects WHERE restore_id = ?1",
-    ).bind(restoreId),
-    db.prepare(
-      "DELETE FROM creator_space_restore_manifest_chunks WHERE restore_id = ?1",
-    ).bind(restoreId),
+      )
+      .bind(restoreId, now),
+    db
+      .prepare(
+        "UPDATE creator_space_restore_objects SET status = 'restored' WHERE restore_id = ?1 AND kind = 'quiz' AND status = 'ready'",
+      )
+      .bind(restoreId),
+    db
+      .prepare(
+        "UPDATE play_sessions SET restore_id = NULL WHERE restore_id = ?1",
+      )
+      .bind(restoreId),
+    db
+      .prepare(
+        "UPDATE creator_personal_attempts SET restore_id = NULL WHERE restore_id = ?1",
+      )
+      .bind(restoreId),
+    db
+      .prepare(
+        "UPDATE creator_space_restore_jobs SET status = 'completed', preferences_restored = ?3, updated_at = ?2 WHERE id = ?1 AND status IN ('preflighted', 'restoring')",
+      )
+      .bind(restoreId, now, skipPreferences ? 0 : 1),
+    db
+      .prepare(
+        "DELETE FROM creator_space_restore_objects WHERE restore_id = ?1",
+      )
+      .bind(restoreId),
+    db
+      .prepare(
+        "DELETE FROM creator_space_restore_manifest_chunks WHERE restore_id = ?1",
+      )
+      .bind(restoreId),
   ]);
 
   return { completed: true, preferencesRestored: !skipPreferences };
 }
-
 
 export async function abortCreatorSpaceRestore(
   db: D1Database,
@@ -1327,18 +1357,22 @@ export async function abortCreatorSpaceRestore(
   }
   const now = Date.now();
   await db.batch([
-    db.prepare(
-      "UPDATE quizzes SET deleted_at = ?2 WHERE restore_id = ?1 AND restore_pending = 1",
-    ).bind(restoreId, now),
-    db.prepare(
-      "DELETE FROM quizzes WHERE restore_id = ?1 AND restore_pending = 1",
-    ).bind(restoreId),
-    db.prepare(
-      "DELETE FROM creator_personal_attempts WHERE restore_id = ?1",
-    ).bind(restoreId),
-    db.prepare(
-      "DELETE FROM creator_space_restore_jobs WHERE id = ?1",
-    ).bind(restoreId),
+    db
+      .prepare(
+        "UPDATE quizzes SET deleted_at = ?2 WHERE restore_id = ?1 AND restore_pending = 1",
+      )
+      .bind(restoreId, now),
+    db
+      .prepare(
+        "DELETE FROM quizzes WHERE restore_id = ?1 AND restore_pending = 1",
+      )
+      .bind(restoreId),
+    db
+      .prepare("DELETE FROM creator_personal_attempts WHERE restore_id = ?1")
+      .bind(restoreId),
+    db
+      .prepare("DELETE FROM creator_space_restore_jobs WHERE id = ?1")
+      .bind(restoreId),
   ]);
   return { aborted: true };
 }
