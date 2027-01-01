@@ -793,10 +793,14 @@ describe("Accountless Creator Space D1 runtime & security verification", () => {
       )
       .run(now - 6 * 60 * 1000, now + 60 * 1000, secondDeviceRow.id);
 
-    const invokeMiddleware = async () => {
+    const invokeMiddleware = async (setCookie?: string) => {
       const request = new Request("http://127.0.0.1:3000/api/creator-space", {
         headers: { Cookie: `fc_space_session=${secondDeviceId}` },
       });
+      const responseHeaders = new Headers({
+        "Content-Type": "application/json",
+      });
+      if (setCookie) responseHeaders.set("Set-Cookie", setCookie);
       const context = {
         request,
         env,
@@ -808,7 +812,7 @@ describe("Accountless Creator Space D1 runtime & security verification", () => {
         next: async () =>
           new Response("{}", {
             status: 200,
-            headers: { "Content-Type": "application/json" },
+            headers: responseHeaders,
           }),
         data: {},
         functionPath: "/api/creator-space",
@@ -834,6 +838,31 @@ describe("Accountless Creator Space D1 runtime & security verification", () => {
       refreshedSession.expires_at > Date.now() + 29 * 24 * 60 * 60 * 1000,
     );
     assert.ok(refreshedSession.last_seen_at >= now);
+
+    // A route-issued replacement session cookie must not be overwritten by
+    // refreshing the old request cookie.
+    sqlite
+      .prepare(
+        "UPDATE creator_device_sessions SET last_seen_at = ? WHERE device_id = ?",
+      )
+      .run(Date.now() - 6 * 60 * 1000, secondDeviceRow.id);
+    const replacement = await invokeMiddleware(
+      "fc_space_session=replacement-session-token; Path=/api; HttpOnly; Secure; SameSite=Lax",
+    );
+    const replacementCookies =
+      (replacement.headers as Headers & { getSetCookie?: () => string[] })
+        .getSetCookie?.() ?? [replacement.headers.get("Set-Cookie") ?? ""];
+    assert.ok(
+      replacementCookies.some((cookie) =>
+        cookie.includes("fc_space_session=replacement-session-token"),
+      ),
+    );
+    assert.equal(
+      replacementCookies.some((cookie) =>
+        cookie.includes(`fc_space_session=${secondDeviceId}`),
+      ),
+      false,
+    );
 
     // Revocation between requests must prevent the middleware from reissuing
     // a cookie, even when the old browser still sends its token.
