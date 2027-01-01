@@ -26,6 +26,7 @@ export const creatorSpaceBackupQuizSchema = z
     isLocked: z.boolean().optional(),
     revision: z.number().int().positive().optional(),
     coverKey: z.enum(["hero", "weekend", "music", "food"]).optional(),
+    locale: z.enum(["en", "hi"]).optional(),
   })
   .strict();
 
