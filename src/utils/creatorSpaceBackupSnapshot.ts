@@ -39,6 +39,7 @@ function backupQuiz(quiz: Quiz): Record<string, unknown> {
     ...(quiz.isLocked === undefined ? {} : { isLocked: quiz.isLocked }),
     ...(quiz.revision === undefined ? {} : { revision: quiz.revision }),
     ...(quiz.coverKey === undefined ? {} : { coverKey: quiz.coverKey }),
+    ...(quiz.locale === undefined ? {} : { locale: quiz.locale }),
   };
 }
 
