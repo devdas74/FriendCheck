@@ -56,6 +56,10 @@ import { onRequestPost as creatorSpaceRotatePost } from "../functions/api/creato
 import { onRequestPost as creatorSpaceRecoverPost } from "../functions/api/creator-space/recovery/recover.ts";
 import { onRequestPost as creatorSpaceLegacyClaimPost } from "../functions/api/creator-space/legacy-claims.ts";
 import { onRequestPost as creatorSpaceLocalImportPost } from "../functions/api/creator-space/imports/local.ts";
+import {
+  onRequestGet as creatorSpacePersonalHistoryGet,
+  onRequestPost as creatorSpacePersonalHistoryPost,
+} from "../functions/api/creator-space/personal-history/index.ts";
 
 const PORT = Number.parseInt(process.env["PORT"] ?? "3000", 10) || 3000;
 const HOST = "0.0.0.0";
@@ -417,6 +421,14 @@ function matchPagesFunction(
   }
   if (pathname === "/api/creator-space/imports/local" && method === "POST") {
     return { handler: creatorSpaceLocalImportPost, params: {} };
+  }
+  if (pathname === "/api/creator-space/personal-history") {
+    if (method === "GET") {
+      return { handler: creatorSpacePersonalHistoryGet, params: {} };
+    }
+    if (method === "POST") {
+      return { handler: creatorSpacePersonalHistoryPost, params: {} };
+    }
   }
 
   return { handler: apiCatchall, params: {} };
