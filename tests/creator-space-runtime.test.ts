@@ -718,7 +718,9 @@ describe("Accountless Creator Space D1 runtime & security verification", () => {
     const spaceCols = sqlite
       .prepare("PRAGMA table_info(creator_spaces)")
       .all() as Array<{ name: string }>;
-    assert.ok(spaceCols.some((column) => column.name === "sync_personal_history"));
+    assert.ok(
+      spaceCols.some((column) => column.name === "sync_personal_history"),
+    );
 
     const quizCols = sqlite
       .prepare("PRAGMA table_info(quizzes)")
