@@ -162,13 +162,14 @@ export function App() {
       }
       if (remoteAttempts.length > 0) {
         setAttempts((current) => {
-          const merged = new Map(current.map((attempt) => [attempt.id, attempt]));
+          const merged = new Map(
+            current.map((attempt) => [attempt.id, attempt]),
+          );
           for (const attempt of remoteAttempts) {
             if (!merged.has(attempt.id)) merged.set(attempt.id, attempt);
           }
           return Array.from(merged.values()).sort(
-            (a, b) =>
-              Date.parse(b.completedAt) - Date.parse(a.completedAt),
+            (a, b) => Date.parse(b.completedAt) - Date.parse(a.completedAt),
           );
         });
       }
@@ -191,7 +192,11 @@ export function App() {
       enqueuePersonalAttempts(newAttempts);
       void syncPersonalHistory();
     }
-  }, [attempts, creatorSpace?.preferences.syncPersonalHistory, syncPersonalHistory]);
+  }, [
+    attempts,
+    creatorSpace?.preferences.syncPersonalHistory,
+    syncPersonalHistory,
+  ]);
 
   useEffect(() => {
     if (!creatorSpace?.preferences.syncPersonalHistory) return;
@@ -207,7 +212,11 @@ export function App() {
       window.removeEventListener("online", refreshWhenActive);
       document.removeEventListener("visibilitychange", refreshWhenActive);
     };
-  }, [creatorSpace?.id, creatorSpace?.preferences.syncPersonalHistory, syncPersonalHistory]);
+  }, [
+    creatorSpace?.id,
+    creatorSpace?.preferences.syncPersonalHistory,
+    syncPersonalHistory,
+  ]);
 
   const refreshPublicQuizzes = useCallback(async () => {
     try {
