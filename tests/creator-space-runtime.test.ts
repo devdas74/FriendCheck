@@ -464,7 +464,7 @@ describe("Accountless Creator Space D1 runtime & security verification", () => {
   });
 
   test("pairing approval SQL rejects a device revoked after request authentication", async () => {
-    const { sqlite, env, call } = createHarness();
+    const { sqlite, call } = createHarness();
     const approver = new Jar();
     const requester = new Jar();
 
