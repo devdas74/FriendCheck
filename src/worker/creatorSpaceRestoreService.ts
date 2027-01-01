@@ -1,6 +1,7 @@
 import { z } from "zod";
 import {
   creatorSpaceBackupAttemptSchema,
+  creatorSpaceBackupParticipantSchema,
   creatorSpaceBackupQuizSchema,
 } from "../shared/creatorSpaceBackupSnapshot.ts";
 import {
@@ -26,13 +27,15 @@ const manifestItemSchema = z.discriminatedUnion("kind", [
       kind: z.literal("attempt"),
       id: z.string().min(1).max(128),
       sourceQuizId: z.string().min(1).max(128),
+      participant: creatorSpaceBackupParticipantSchema,
     })
     .strict(),
   z
     .object({
       kind: z.literal("personal_attempt"),
       id: z.string().min(1).max(128),
-      quizId: z.string().min(1).max(128).optional(),
+      quizId: z.string().min(1).max(128),
+      attempt: creatorSpaceBackupAttemptSchema,
     })
     .strict(),
 ]);
@@ -316,20 +319,20 @@ export async function stageCreatorSpaceRestoreManifest(
         db
           .prepare(
             `INSERT INTO creator_space_restore_objects (
-            restore_id, kind, source_id, source_quiz_id, status
-          ) VALUES (?1, 'attempt', ?2, ?3, 'staged')`,
+            restore_id, kind, source_id, source_quiz_id, payload_json, status
+          ) VALUES (?1, 'attempt', ?2, ?3, ?4, 'staged')`,
           )
-          .bind(restoreId, item.id, item.sourceQuizId),
+          .bind(restoreId, item.id, item.sourceQuizId, JSON.stringify(item.participant)),
       );
     } else {
       statements.push(
         db
           .prepare(
             `INSERT INTO creator_space_restore_objects (
-            restore_id, kind, source_id, source_quiz_id, status
-          ) VALUES (?1, 'personal_attempt', ?2, ?3, 'staged')`,
+            restore_id, kind, source_id, source_quiz_id, payload_json, status
+          ) VALUES (?1, 'personal_attempt', ?2, ?3, ?4, 'staged')`,
           )
-          .bind(restoreId, item.id, item.quizId ?? null),
+          .bind(restoreId, item.id, item.quizId, JSON.stringify(item.attempt)),
       );
     }
   }
@@ -475,7 +478,7 @@ export async function preflightCreatorSpaceRestore(
 
   const { results } = await db
     .prepare(
-      `SELECT sequence, kind, source_id, source_slug
+      `SELECT sequence, kind, source_id, source_quiz_id, source_slug, payload_json
        FROM creator_space_restore_objects
        WHERE restore_id = ?1 AND sequence > ?2
        ORDER BY sequence ASC
@@ -486,12 +489,64 @@ export async function preflightCreatorSpaceRestore(
       sequence: number;
       kind: "quiz" | "question" | "attempt" | "personal_attempt";
       source_id: string;
+      source_quiz_id: string | null;
       source_slug: string | null;
+      payload_json: string | null;
     }>();
 
   const rows = results ?? [];
   const updates: D1PreparedStatement[] = [];
+  const quizCache = new Map<string, ReturnType<typeof parseStoredQuiz>>();
   for (const row of rows) {
+    if (row.kind === "attempt") {
+      if (!row.payload_json || !row.source_quiz_id) {
+        throw new AppHttpError(400, "A participant result is missing its preflight data.");
+      }
+      let participantValue: unknown;
+      try {
+        participantValue = JSON.parse(row.payload_json);
+      } catch {
+        throw new AppHttpError(400, "A participant result contains invalid data.");
+      }
+      const participant = creatorSpaceBackupParticipantSchema.safeParse(participantValue);
+      if (!participant.success || participant.data.attemptId !== row.source_id) {
+        throw new AppHttpError(400, "A participant result failed backup validation.");
+      }
+      let quiz = quizCache.get(row.source_quiz_id);
+      if (!quiz) {
+        const quizRow = await db
+          .prepare("SELECT payload_json FROM creator_space_restore_objects WHERE restore_id = ?1 AND kind = 'quiz' AND source_id = ?2 LIMIT 1")
+          .bind(restoreId, row.source_quiz_id)
+          .first<{ payload_json: string | null }>();
+        if (!quizRow?.payload_json) {
+          throw new AppHttpError(400, "A participant result references a missing quiz.");
+        }
+        quiz = parseStoredQuiz(quizRow.payload_json);
+        quizCache.set(row.source_quiz_id, quiz);
+      }
+      validateParticipantAgainstQuiz(participant.data, quiz);
+    } else if (row.kind === "personal_attempt") {
+      if (!row.payload_json || !row.source_quiz_id) {
+        throw new AppHttpError(400, "A personal history record is missing its preflight data.");
+      }
+      let attemptValue: unknown;
+      try {
+        attemptValue = JSON.parse(row.payload_json);
+      } catch {
+        throw new AppHttpError(400, "A personal history record contains invalid data.");
+      }
+      const attempt = creatorSpaceBackupAttemptSchema.safeParse(attemptValue);
+      if (
+        !attempt.success ||
+        attempt.data.id !== row.source_id ||
+        attempt.data.quizId !== row.source_quiz_id ||
+        attempt.data.answers.length !== attempt.data.totalQuestions ||
+        attempt.data.score > attempt.data.totalQuestions ||
+        Math.round((attempt.data.score / attempt.data.totalQuestions) * 100) !== attempt.data.percentage
+      ) {
+        throw new AppHttpError(400, "A personal history record failed backup validation.");
+      }
+    }
     const targetId = job.mode === "same_space" ? row.source_id : generateUuid();
     const targetSlug =
       row.kind === "quiz"
@@ -642,6 +697,42 @@ function parseStoredQuiz(raw: string) {
     );
   }
   return parsed.data;
+}
+
+function validateParticipantAgainstQuiz(
+  participant: z.infer<typeof creatorSpaceBackupParticipantSchema>,
+  quiz: z.infer<typeof creatorSpaceBackupQuizSchema>,
+): void {
+  if (
+    participant.totalQuestions !== quiz.questions.length ||
+    participant.answers.length !== quiz.questions.length ||
+    participant.score > participant.totalQuestions
+  ) {
+    throw new AppHttpError(400, "A participant result does not match its quiz.");
+  }
+  const questions = new Map(quiz.questions.map((question) => [question.id, question]));
+  const seen = new Set<string>();
+  let score = 0;
+  for (const answer of participant.answers) {
+    const question = questions.get(answer.questionId);
+    if (
+      !question ||
+      seen.has(answer.questionId) ||
+      question.correctIndex === undefined ||
+      answer.selectedOptionIndex >= question.options.length
+    ) {
+      throw new AppHttpError(400, "A participant answer does not match its quiz.");
+    }
+    seen.add(answer.questionId);
+    if (answer.selectedOptionIndex === question.correctIndex) score += 1;
+  }
+  if (
+    seen.size !== quiz.questions.length ||
+    score !== participant.score ||
+    Math.round((score / participant.totalQuestions) * 100) !== participant.percentage
+  ) {
+    throw new AppHttpError(400, "A participant score does not match its answer key.");
+  }
 }
 
 export async function restoreCreatorSpaceQuiz(
