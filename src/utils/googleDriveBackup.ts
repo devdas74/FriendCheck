@@ -19,7 +19,9 @@ interface GoogleDriveFile {
 function getGoogleClientId(): string {
   const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID?.trim();
   if (!clientId) {
-    throw new Error("Google Drive backup is not configured yet. Add the FriendCheck Google OAuth client ID to the Development environment.");
+    throw new Error(
+      "Google Drive backup is not configured yet. Add the FriendCheck Google OAuth client ID to the Development environment.",
+    );
   }
   return clientId;
 }
@@ -29,7 +31,9 @@ export function requestGoogleDriveAccessToken(): Promise<string> {
   getGoogleClientId();
   const oauth = window.google?.accounts?.oauth2;
   if (!oauth) {
-    throw new Error("Google Identity Services did not load. Check your connection and retry.");
+    throw new Error(
+      "Google Identity Services did not load. Check your connection and retry.",
+    );
   }
 
   return new Promise((resolve, reject) => {
@@ -38,13 +42,23 @@ export function requestGoogleDriveAccessToken(): Promise<string> {
       scope: DRIVE_SCOPE,
       callback: (response: GoogleTokenResponse) => {
         if (response.error || !response.access_token) {
-          reject(new Error(response.error_description || response.error || "Google authorization was not completed."));
+          reject(
+            new Error(
+              response.error_description ||
+                response.error ||
+                "Google authorization was not completed.",
+            ),
+          );
           return;
         }
         resolve(response.access_token);
       },
       error_callback: (error: { type?: string; message?: string }) => {
-        reject(new Error(error.message || error.type || "Google authorization failed."));
+        reject(
+          new Error(
+            error.message || error.type || "Google authorization failed.",
+          ),
+        );
       },
     });
     client.requestAccessToken();
@@ -60,11 +74,12 @@ async function driveRequest<T>(
   headers.set("Authorization", `Bearer ${token}`);
   const response = await fetch(url, { ...init, headers });
   if (!response.ok) {
-    const data = await response.json().catch(() => ({})) as {
+    const data = (await response.json().catch(() => ({}))) as {
       error?: { message?: string };
     };
     throw new Error(
-      data.error?.message || `Google Drive request failed (${response.status}).`,
+      data.error?.message ||
+        `Google Drive request failed (${response.status}).`,
     );
   }
   return response.json() as Promise<T>;
@@ -136,7 +151,8 @@ async function uploadResumable(
     throw new Error(`Could not start Google Drive upload (${init.status}).`);
   }
   const uploadUrl = init.headers.get("Location");
-  if (!uploadUrl) throw new Error("Google Drive did not return a resumable upload URL.");
+  if (!uploadUrl)
+    throw new Error("Google Drive did not return a resumable upload URL.");
 
   const uploaded = await fetch(uploadUrl, {
     method: "PUT",
@@ -147,7 +163,9 @@ async function uploadResumable(
     body: content,
   });
   if (!uploaded.ok) {
-    throw new Error(`Google Drive upload failed (${uploaded.status}). Retry the backup.`);
+    throw new Error(
+      `Google Drive upload failed (${uploaded.status}). Retry the backup.`,
+    );
   }
   return uploaded.json() as Promise<GoogleDriveFile>;
 }
@@ -171,7 +189,12 @@ export async function uploadCreatorSpaceBackupToDrive(
 
   let saved: GoogleDriveFile;
   if (content.size > RESUMABLE_UPLOAD_THRESHOLD) {
-    saved = await uploadResumable(token, existing?.id ?? null, metadata, content);
+    saved = await uploadResumable(
+      token,
+      existing?.id ?? null,
+      metadata,
+      content,
+    );
   } else if (existing?.id) {
     saved = await driveRequest<GoogleDriveFile>(
       token,
@@ -210,14 +233,19 @@ export async function downloadCreatorSpaceBackupFromDrive(
 ): Promise<{ backup: unknown; modifiedTime: string }> {
   const folderId = await getOrCreateBackupFolder(token);
   const file = await findBackupFile(token, folderId);
-  if (!file) throw new Error("No FriendCheck backup file was found in your Google Drive folder.");
+  if (!file)
+    throw new Error(
+      "No FriendCheck backup file was found in your Google Drive folder.",
+    );
 
   const response = await fetch(
     `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(file.id)}?alt=media`,
     { headers: { Authorization: `Bearer ${token}` } },
   );
   if (!response.ok) {
-    throw new Error(`Could not download the FriendCheck backup (${response.status}).`);
+    throw new Error(
+      `Could not download the FriendCheck backup (${response.status}).`,
+    );
   }
   const backup: unknown = await response.json();
   return {
