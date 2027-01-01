@@ -422,18 +422,20 @@ describe("Accountless Creator Space D1 runtime & security verification", () => {
       {
         method: "POST",
         body: JSON.stringify({
-          attempts: [{
-            id: "cursor-attempt-after-snapshot",
-            quizId: "cursor-quiz",
-            quizTitle: "Cursor pagination",
-            playerName: "Maya",
-            score: 1,
-            totalQuestions: 1,
-            percentage: 100,
-            durationSeconds: 3,
-            answers: [0],
-            completedAt: new Date().toISOString(),
-          }],
+          attempts: [
+            {
+              id: "cursor-attempt-after-snapshot",
+              quizId: "cursor-quiz",
+              quizTitle: "Cursor pagination",
+              playerName: "Maya",
+              score: 1,
+              totalQuestions: 1,
+              percentage: 100,
+              durationSeconds: 3,
+              answers: [0],
+              completedAt: new Date().toISOString(),
+            },
+          ],
         }),
       },
       {},
