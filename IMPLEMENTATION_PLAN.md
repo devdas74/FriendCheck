@@ -74,6 +74,7 @@ Verify QR scanning on real Android Chrome:
 ### P2 — Resolve Creator Space deletion and personal-history erasure
 
 This is an open product/privacy decision, not an implementation task yet. The user must decide how deletion affects:
+
 - owned quizzes and their official participant submissions;
 - linked devices and sessions;
 - legacy per-quiz recovery credentials;
@@ -105,6 +106,7 @@ Do not add destructive deletion or claim that turning sync OFF erases existing d
 A work item is complete only when its acceptance criteria pass and the result is documented. Every meaningful checkpoint must record the branch and full SHA, decisions, files changed, exact tests/results, workflow evidence, unresolved risks, and next action.
 
 At handover, report:
+
 1. user problem and product outcome;
 2. changed files and commit SHA;
 3. design choice and important trade-offs;
