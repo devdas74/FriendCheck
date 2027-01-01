@@ -733,6 +733,183 @@ export function CreatorSpaceView({
     }
   };
 
+  const handleBackupNow = async () => {
+    if (!space) return;
+    setBackupBusy(true);
+    setBackupError(null);
+    setRestoreProgress("Preparing encrypted backup...");
+    try {
+      const token = await requestGoogleDriveAccessToken();
+      const snapshot = await createCreatorSpaceBackupSnapshot();
+      const recoveryCode = generateBackupRecoveryCode();
+      const encrypted = await encryptCreatorSpaceBackup(snapshot, recoveryCode);
+      const saved = await uploadCreatorSpaceBackupToDrive(token, encrypted);
+      setLastBackupAt(saved.modifiedTime);
+      saveLastBackupAt(saved.modifiedTime);
+      setBackupRecoveryCode(recoveryCode);
+      setBackupRecoveryCodeSaved(false);
+      setRestoreProgress(null);
+      onToast("Encrypted FriendCheck backup saved to Google Drive.");
+    } catch (error) {
+      setBackupError(
+        error instanceof Error ? error.message : "Could not create the Google Drive backup.",
+      );
+      setRestoreProgress(null);
+    } finally {
+      setBackupBusy(false);
+    }
+  };
+
+  const runRestoreSnapshot = async (
+    snapshot: CreatorSpaceBackupSnapshot,
+    skipPreferences = false,
+  ) => {
+    setBackupBusy(true);
+    setBackupError(null);
+    try {
+      const result = await restoreCreatorSpaceBackupSnapshot(snapshot, {
+        skipPreferences,
+        onProgress: (progress) => {
+          setRestoreProgress(
+            `${progress.phase}: ${progress.completed}/${progress.total}`,
+          );
+        },
+      });
+      const refreshed = await apiGetCreatorSpace();
+      if (refreshed.space) onSpaceChanged(refreshed.space);
+      await onRefreshQuizzes();
+
+      if (result.mode === "clone") {
+        const links = result.restoredQuizzes.map((restored) => {
+          const source = snapshot.creatorSpaceData.quizzes.find(
+            (item) => item.quiz.id === restored.sourceQuizId,
+          );
+          const quiz = source?.quiz;
+          const shareUrl = quiz
+            ? buildShareUrl({
+                ...quiz,
+                slug: restored.slug,
+                isStarter: false,
+                source: "backend",
+              })
+            : `${window.location.origin}/?quiz=${encodeURIComponent(restored.slug)}`;
+          return {
+            title: quiz?.title ?? "Restored quiz",
+            url: shareUrl,
+          };
+        });
+        setRestoreLinks(links);
+      } else {
+        setRestoreLinks(null);
+      }
+
+      setPendingRestoreSnapshot(null);
+      setRestorePreferencesConflict(false);
+      setRestoreCode("");
+      setHasActiveRestore(false);
+      setRestoreProgress(null);
+      onToast(
+        result.preferencesRestored
+          ? "FriendCheck backup restored."
+          : "Backup restored. Your current Creator Space preferences were kept.",
+      );
+      if (result.preservedPlayerName) {
+        onToast("Your existing local player name was kept.");
+      }
+    } catch (error) {
+      const message =
+        error instanceof Error ? error.message : "Could not restore the backup.";
+      setBackupError(message);
+      setRestorePreferencesConflict(
+        message.includes("Creator Space preferences changed during restoration"),
+      );
+      setHasActiveRestore(Boolean(loadActiveBackupRestore()));
+      setRestoreProgress(null);
+    } finally {
+      setBackupBusy(false);
+    }
+  };
+
+  const handleRestoreFromDrive = async () => {
+    if (!restoreCode.trim()) {
+      setBackupError("Enter the backup recovery code first.");
+      return;
+    }
+    setBackupBusy(true);
+    setBackupError(null);
+    setRestoreProgress("Connecting to Google Drive...");
+    try {
+      const token = await requestGoogleDriveAccessToken();
+      const downloaded = await downloadCreatorSpaceBackupFromDrive(token);
+      const decrypted = await decryptCreatorSpaceBackup(
+        downloaded.backup,
+        restoreCode,
+      );
+      const snapshot = validateCreatorSpaceBackupSnapshot(decrypted);
+      const quizCount = snapshot.creatorSpaceData.quizzes.length;
+      const participantCount = snapshot.creatorSpaceData.quizzes.reduce(
+        (total, item) => total + item.participants.length,
+        0,
+      );
+      const personalCount = snapshot.creatorSpaceData.personalAttempts.length;
+      const mode =
+        snapshot.sourceSpaceId === space?.id
+          ? "the original Creator Space"
+          : "this Creator Space with new quiz links";
+      const confirmed = window.confirm(
+        `Restore this backup into ${mode}?\n\n${quizCount} quizzes, ${participantCount} official participant results, and ${personalCount} personal history records. Existing conflicting records will not be overwritten.`,
+      );
+      if (!confirmed) {
+        setRestoreProgress(null);
+        return;
+      }
+      setPendingRestoreSnapshot(snapshot);
+      setBackupBusy(false);
+      await runRestoreSnapshot(snapshot);
+    } catch (error) {
+      setBackupError(
+        error instanceof Error ? error.message : "Could not read the Google Drive backup.",
+      );
+      setRestoreProgress(null);
+      setHasActiveRestore(Boolean(loadActiveBackupRestore()));
+      setBackupBusy(false);
+    }
+  };
+
+  const handleFinishRestoreKeepingPreferences = async () => {
+    if (!pendingRestoreSnapshot) return;
+    await runRestoreSnapshot(pendingRestoreSnapshot, true);
+  };
+
+  const handleCancelBackupRestore = async () => {
+    setBackupBusy(true);
+    setBackupError(null);
+    try {
+      await abortActiveCreatorSpaceBackupRestore();
+      setHasActiveRestore(false);
+      setPendingRestoreSnapshot(null);
+      setRestorePreferencesConflict(false);
+      setRestoreProgress(null);
+      onToast("The unfinished backup restore was cancelled. Existing data was left unchanged.");
+    } catch (error) {
+      setBackupError(
+        error instanceof Error ? error.message : "Could not cancel the unfinished restore.",
+      );
+    } finally {
+      setBackupBusy(false);
+    }
+  };
+
+  const handleCopyBackupRecoveryCode = async () => {
+    if (!backupRecoveryCode) return;
+    try {
+      await navigator.clipboard.writeText(backupRecoveryCode);
+      onToast("Backup recovery code copied. Save it somewhere separate from Google Drive.");
+    } catch {
+      setBackupError("Clipboard access failed. Select and copy the recovery code manually.");
+    }
+  };
+
   const handleRotateKey = async () => {
     setIsRotatingKey(true);
     try {
