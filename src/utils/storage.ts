@@ -23,11 +23,13 @@ export function loadCustomQuizzes(): Quiz[] {
   }
 }
 
-export function saveCustomQuizzes(quizzes: Quiz[]): void {
+export function saveCustomQuizzes(quizzes: Quiz[]): boolean {
   try {
     localStorage.setItem(QUIZZES_KEY, JSON.stringify(quizzes));
+    return true;
   } catch {
-    // Ignore storage quota errors gracefully
+    // Report quota/storage failures to backup restore callers.
+    return false;
   }
 }
 
@@ -66,11 +68,12 @@ export function loadSavedPlayerName(): string {
   }
 }
 
-export function savePlayerName(name: string): void {
+export function savePlayerName(name: string): boolean {
   try {
     localStorage.setItem(PLAYER_NAME_KEY, name.trim());
+    return true;
   } catch {
-    // Ignore storage errors
+    return false;
   }
 }
 
