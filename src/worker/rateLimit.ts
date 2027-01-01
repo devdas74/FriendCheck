@@ -247,8 +247,11 @@ export const RATE_LIMIT_RULES = {
   },
   spaceBackupRestore: {
     name: "space_backup_restore",
-    windowMs: 10 * 60 * 1000,
-    maxRequests: 120,
+    // A maximum-size backup may require many bounded manifest, preflight and
+    // restore calls. Keep a daily per-IP ceiling rather than blocking normal
+    // large restores after only 120 requests.
+    windowMs: 24 * 60 * 60 * 1000,
+    maxRequests: 30000,
   },
 } as const;
 
