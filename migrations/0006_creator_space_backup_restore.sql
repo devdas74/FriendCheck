@@ -1,6 +1,6 @@
 -- FriendCheck D1 Migration 0006: resumable Creator Space backup restoration.
 -- Restore staging is metadata inside the existing D1 database, not a separate backup service.
--- Live quizzes remain private and unavailable to participants until their restore item is finalized.
+-- Live quizzes remain private and unavailable to participants until the whole restore completes.
 
 CREATE TABLE IF NOT EXISTS creator_space_restore_jobs (
   id TEXT PRIMARY KEY NOT NULL,
@@ -15,6 +15,7 @@ CREATE TABLE IF NOT EXISTS creator_space_restore_jobs (
   expected_personal_attempt_count INTEGER NOT NULL CHECK (expected_personal_attempt_count >= 0),
   expected_manifest_chunks INTEGER NOT NULL CHECK (expected_manifest_chunks >= 1),
   target_space_revision INTEGER NOT NULL CHECK (target_space_revision >= 1),
+  snapshot_hash TEXT NOT NULL CHECK (length(snapshot_hash) = 64),
   preferences_json TEXT NOT NULL CHECK (json_valid(preferences_json)),
   preferences_restored INTEGER NOT NULL DEFAULT 0 CHECK (preferences_restored IN (0, 1)),
   preflight_cursor INTEGER NOT NULL DEFAULT 0 CHECK (preflight_cursor >= 0),
