@@ -47,10 +47,11 @@ export interface CreatorDeviceDto {
   id: string;
   label: string;
   deviceSummary: string;
-  status: "active" | "revoked";
+  status: "active" | "expired" | "revoked";
   isCurrent: boolean;
   createdAt: string;
   lastSeenAt: string;
+  expiresAt: string | null;
   revokedAt: string | null;
 }
 
@@ -191,24 +192,6 @@ export async function resolveSpaceSession(
 
   if (!row) return null;
 
-  // Throttle last_seen_at writes to stay well within Cloudflare D1 Free row-write quotas.
-  if (nowMs - Number(row.device_last_seen_at) >= LAST_SEEN_UPDATE_INTERVAL_MS) {
-    await db
-      .batch([
-        db
-          .prepare(
-            `UPDATE creator_devices SET last_seen_at = ?2 WHERE id = ?1 AND status = 'active'`,
-          )
-          .bind(row.device_id, nowMs),
-        db
-          .prepare(
-            `UPDATE creator_device_sessions SET last_seen_at = ?2 WHERE id = ?1 AND revoked_at IS NULL`,
-          )
-          .bind(row.session_id, nowMs),
-      ])
-      .catch(() => {});
-  }
-
   return {
     sessionId: row.session_id,
     deviceId: row.device_id,
@@ -219,6 +202,54 @@ export async function resolveSpaceSession(
     deviceLastSeenAt: Number(row.device_last_seen_at),
     sessionExpiresAt: Number(row.expires_at),
   };
+}
+
+/**
+ * Extend a valid device session on authenticated API activity.
+ * The five-minute write throttle keeps D1 writes bounded. Revoked, expired,
+ * inactive-device, and inactive-Space credentials are never refreshed.
+ */
+export async function refreshSpaceSession(
+  db: D1Database,
+  rawToken: string | undefined,
+  nowMs = Date.now(),
+): Promise<Date | null> {
+  if (!rawToken || rawToken.length < 24) return null;
+  const tokenHash = await hashToken(rawToken);
+  const nextExpiry = nowMs + SPACE_SESSION_TTL_MS;
+  const row = await db
+    .prepare(
+      `UPDATE creator_device_sessions
+       SET last_seen_at = ?2, expires_at = ?3
+       WHERE token_hash = ?1
+         AND revoked_at IS NULL
+         AND expires_at > ?2
+         AND last_seen_at <= ?4
+         AND EXISTS (
+           SELECT 1 FROM creator_devices d
+           INNER JOIN creator_spaces sp ON sp.id = d.space_id
+           WHERE d.id = creator_device_sessions.device_id
+             AND d.space_id = creator_device_sessions.space_id
+             AND d.status = 'active' AND d.revoked_at IS NULL
+             AND sp.status = 'active'
+         )
+       RETURNING device_id, expires_at`,
+    )
+    .bind(tokenHash, nowMs, nextExpiry, nowMs - LAST_SEEN_UPDATE_INTERVAL_MS)
+    .first<{ device_id: string; expires_at: number }>();
+
+  if (!row) return null;
+
+  await db
+    .prepare(
+      `UPDATE creator_devices
+       SET last_seen_at = ?2
+       WHERE id = ?1 AND status = 'active' AND revoked_at IS NULL`,
+    )
+    .bind(row.device_id, nowMs)
+    .run();
+
+  return new Date(Number(row.expires_at));
 }
 
 export async function requireSpaceSession(
@@ -251,8 +282,11 @@ export async function getCreatorSpaceSummary(
          sp.status,
          sp.created_at,
          sp.updated_at,
-         (SELECT COUNT(*) FROM creator_devices d
-          WHERE d.space_id = sp.id AND d.status = 'active' AND d.revoked_at IS NULL) AS active_device_count,
+         (SELECT COUNT(DISTINCT d.id)
+          FROM creator_devices d
+          INNER JOIN creator_device_sessions s ON s.device_id = d.id AND s.space_id = d.space_id
+          WHERE d.space_id = sp.id AND d.status = 'active' AND d.revoked_at IS NULL
+            AND s.revoked_at IS NULL AND s.expires_at > ?2) AS active_device_count,
          (SELECT COUNT(*) FROM quiz_space_ownership qso
           INNER JOIN quizzes q ON q.id = qso.quiz_id
           WHERE qso.space_id = sp.id AND q.deleted_at IS NULL) AS quiz_count,
@@ -262,7 +296,7 @@ export async function getCreatorSpaceSummary(
        WHERE sp.id = ?1
        LIMIT 1`,
     )
-    .bind(session.spaceId)
+    .bind(session.spaceId, Date.now())
     .first<{
       id: string;
       revision: number;
@@ -303,6 +337,7 @@ export async function getCreatorSpaceSummary(
       isCurrent: true,
       createdAt: new Date(session.deviceCreatedAt).toISOString(),
       lastSeenAt: new Date(session.deviceLastSeenAt).toISOString(),
+      expiresAt: new Date(session.sessionExpiresAt).toISOString(),
       revokedAt: null,
     },
     createdAt: new Date(Number(row.created_at)).toISOString(),
@@ -448,30 +483,43 @@ export async function listSpaceDevices(
 ): Promise<CreatorDeviceDto[]> {
   const { results } = await db
     .prepare(
-      `SELECT id, label, device_summary, status, created_at, last_seen_at, revoked_at
-       FROM creator_devices
-       WHERE space_id = ?1
-       ORDER BY status ASC, last_seen_at DESC, created_at DESC`,
+      `SELECT d.id, d.label, d.device_summary,
+         CASE WHEN d.status = 'revoked' OR d.revoked_at IS NOT NULL THEN 'revoked'
+              WHEN EXISTS (
+                SELECT 1 FROM creator_device_sessions s
+                WHERE s.device_id = d.id AND s.space_id = d.space_id
+                  AND s.revoked_at IS NULL AND s.expires_at > ?2
+              ) THEN 'active'
+              ELSE 'expired' END AS effective_status,
+         d.created_at, d.last_seen_at, d.revoked_at,
+         (SELECT MAX(s.expires_at) FROM creator_device_sessions s
+          WHERE s.device_id = d.id AND s.space_id = d.space_id AND s.revoked_at IS NULL) AS expires_at
+       FROM creator_devices d
+       WHERE d.space_id = ?1
+       ORDER BY CASE effective_status WHEN 'active' THEN 0 WHEN 'expired' THEN 1 ELSE 2 END,
+                d.last_seen_at DESC, d.created_at DESC`,
     )
-    .bind(session.spaceId)
+    .bind(session.spaceId, Date.now())
     .all<{
       id: string;
       label: string;
       device_summary: string;
-      status: "active" | "revoked";
+      effective_status: "active" | "expired" | "revoked";
       created_at: number;
       last_seen_at: number;
       revoked_at: number | null;
+      expires_at: number | null;
     }>();
 
   return (results ?? []).map((row) => ({
     id: row.id,
     label: row.label,
     deviceSummary: row.device_summary,
-    status: row.status,
+    status: row.effective_status,
     isCurrent: row.id === session.deviceId,
     createdAt: new Date(Number(row.created_at)).toISOString(),
     lastSeenAt: new Date(Number(row.last_seen_at)).toISOString(),
+    expiresAt: row.expires_at === null ? null : new Date(Number(row.expires_at)).toISOString(),
     revokedAt:
       row.revoked_at === null
         ? null
@@ -501,20 +549,31 @@ export async function renameSpaceDevice(
 
   const row = await db
     .prepare(
-      `SELECT id, label, device_summary, status, created_at, last_seen_at, revoked_at
-       FROM creator_devices
-       WHERE id = ?1 AND space_id = ?2
+      `SELECT d.id, d.label, d.device_summary,
+         CASE WHEN d.status = 'revoked' OR d.revoked_at IS NOT NULL THEN 'revoked'
+              WHEN EXISTS (
+                SELECT 1 FROM creator_device_sessions s
+                WHERE s.device_id = d.id AND s.space_id = d.space_id
+                  AND s.revoked_at IS NULL AND s.expires_at > ?3
+              ) THEN 'active'
+              ELSE 'expired' END AS effective_status,
+         d.created_at, d.last_seen_at, d.revoked_at,
+         (SELECT MAX(s.expires_at) FROM creator_device_sessions s
+          WHERE s.device_id = d.id AND s.space_id = d.space_id AND s.revoked_at IS NULL) AS expires_at
+       FROM creator_devices d
+       WHERE d.id = ?1 AND d.space_id = ?2
        LIMIT 1`,
     )
-    .bind(deviceId, session.spaceId)
+    .bind(deviceId, session.spaceId, Date.now())
     .first<{
       id: string;
       label: string;
       device_summary: string;
-      status: "active" | "revoked";
+      effective_status: "active" | "expired" | "revoked";
       created_at: number;
       last_seen_at: number;
       revoked_at: number | null;
+      expires_at: number | null;
     }>();
 
   if (!row) {
@@ -525,10 +584,11 @@ export async function renameSpaceDevice(
     id: row.id,
     label: row.label,
     deviceSummary: row.device_summary,
-    status: row.status,
+    status: row.effective_status,
     isCurrent: row.id === session.deviceId,
     createdAt: new Date(Number(row.created_at)).toISOString(),
     lastSeenAt: new Date(Number(row.last_seen_at)).toISOString(),
+    expiresAt: row.expires_at === null ? null : new Date(Number(row.expires_at)).toISOString(),
     revokedAt:
       row.revoked_at === null
         ? null
