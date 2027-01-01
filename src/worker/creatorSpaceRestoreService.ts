@@ -226,7 +226,7 @@ export async function stageCreatorSpaceRestoreManifest(
   ) {
     throw new AppHttpError(400, "Invalid backup manifest chunk index.");
   }
-  const parsed = z.array(manifestItemSchema).max(25).safeParse(rawItems);
+  const parsed = z.array(manifestItemSchema).max(50).safeParse(rawItems);
   if (!parsed.success) {
     throw new AppHttpError(
       400,
