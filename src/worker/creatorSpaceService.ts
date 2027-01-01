@@ -847,9 +847,26 @@ export async function decideDevicePairing(
          WHERE id = ?1
            AND confirmation_code = ?2
            AND status = 'pending'
-           AND expires_at > ?5`,
+           AND expires_at > ?5
+           AND EXISTS (
+             SELECT 1
+             FROM creator_devices approver
+             INNER JOIN creator_spaces approved_space
+               ON approved_space.id = approver.space_id
+             INNER JOIN creator_device_sessions approver_session
+               ON approver_session.device_id = approver.id
+              AND approver_session.space_id = approved_space.id
+             WHERE approver.id = ?4
+               AND approver.space_id = ?3
+               AND approver.status = 'active'
+               AND approver.revoked_at IS NULL
+               AND approved_space.status = 'active'
+               AND approver_session.id = ?6
+               AND approver_session.revoked_at IS NULL
+               AND approver_session.expires_at > ?5
+           )`,
       )
-      .bind(input.pairingId, code, session.spaceId, session.deviceId, nowMs)
+      .bind(input.pairingId, code, session.spaceId, session.deviceId, nowMs, session.sessionId)
       .run();
 
     if (Number(res.meta.changes ?? 0) === 0) {
@@ -869,9 +886,26 @@ export async function decideDevicePairing(
        WHERE id = ?1
          AND confirmation_code = ?2
          AND status = 'pending'
-         AND expires_at > ?3`,
+         AND expires_at > ?3
+         AND EXISTS (
+           SELECT 1
+           FROM creator_devices approver
+           INNER JOIN creator_spaces approved_space
+             ON approved_space.id = approver.space_id
+           INNER JOIN creator_device_sessions approver_session
+             ON approver_session.device_id = approver.id
+            AND approver_session.space_id = approved_space.id
+           WHERE approver.id = ?4
+             AND approver.space_id = ?5
+             AND approver.status = 'active'
+             AND approver.revoked_at IS NULL
+             AND approved_space.status = 'active'
+             AND approver_session.id = ?6
+             AND approver_session.revoked_at IS NULL
+             AND approver_session.expires_at > ?3
+         )`,
     )
-    .bind(input.pairingId, code, nowMs)
+    .bind(input.pairingId, code, nowMs, session.deviceId, session.spaceId, session.sessionId)
     .run();
 
   if (Number(res.meta.changes ?? 0) === 0) {
@@ -1029,7 +1063,25 @@ export async function completeDevicePairing(
                issued_device_id = ?2,
                issued_session_id = ?3,
                consumed_at = ?4
-           WHERE id = ?1 AND status = 'approved' AND expires_at > ?4`,
+           WHERE id = ?1
+             AND status = 'approved'
+             AND expires_at > ?4
+             AND EXISTS (
+               SELECT 1
+               FROM creator_devices approver
+               INNER JOIN creator_spaces approved_space
+                 ON approved_space.id = approver.space_id
+               INNER JOIN creator_device_sessions approver_session
+                 ON approver_session.device_id = approver.id
+                AND approver_session.space_id = approved_space.id
+               WHERE approver.id = device_pairings.approved_by_device_id
+                 AND approver.space_id = device_pairings.approved_space_id
+                 AND approver.status = 'active'
+                 AND approver.revoked_at IS NULL
+                 AND approved_space.status = 'active'
+                 AND approver_session.revoked_at IS NULL
+                 AND approver_session.expires_at > ?4
+             )`,
         )
         .bind(row.id, deviceId, sessionId, nowMs),
     ]);

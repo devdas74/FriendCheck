@@ -234,8 +234,13 @@ function createHarness() {
     path.resolve(process.cwd(), "migrations/0002_creator_spaces.sql"),
     "utf8",
   );
+  const m3 = readFileSync(
+    path.resolve(process.cwd(), "migrations/0003_creator_space_pairing_integrity.sql"),
+    "utf8",
+  );
   sqlite.exec(m1);
   sqlite.exec(m2);
+  sqlite.exec(m3);
 
   const env: Env = {
     DB: createSqliteD1(sqlite),
@@ -354,6 +359,10 @@ describe("Accountless Creator Space D1 runtime & security verification", () => {
       "device_pairings_valid_transition",
       "device_pairings_approve_requires_space",
       "device_pairings_consume_requires_session",
+      "device_pairings_expire_on_approver_revocation",
+      "device_pairings_approve_requires_active_approver",
+      "device_pairings_consume_requires_active_approver",
+      "device_pairings_consume_requires_active_issued_session",
     ]) {
       assert.ok(triggerNames.includes(expected), `missing trigger ${expected}`);
     }
@@ -362,6 +371,242 @@ describe("Accountless Creator Space D1 runtime & security verification", () => {
       .prepare("PRAGMA table_info(quizzes)")
       .all() as Array<{ name: string }>;
     assert.ok(quizCols.some((c) => c.name === "revision"));
+  });
+
+  test("pairing integrity expires approved requests when the approver is revoked", async () => {
+    const { sqlite, call } = createHarness();
+    const approver = new Jar();
+    const requester = new Jar();
+
+    const created = await call(
+      createSpacePost,
+      "/api/creator-space",
+      { method: "POST", body: JSON.stringify({ deviceLabel: "Approver device" }) },
+      {},
+      approver,
+    );
+    assert.equal(created.res.status, 201);
+    const approverDeviceId = created.json["space"].currentDevice.id as string;
+
+    const pairing = await call(
+      startPairingPost,
+      "/api/creator-space/pairings",
+      { method: "POST", body: JSON.stringify({ deviceLabel: "New device" }) },
+      {},
+      requester,
+    );
+    assert.equal(pairing.res.status, 201);
+
+    const approved = await call(
+      decidePairingPost,
+      "/api/creator-space/pairings/decide",
+      {
+        method: "POST",
+        body: JSON.stringify({
+          pairingId: pairing.json["pairingId"],
+          confirmationCode: pairing.json["confirmationCode"],
+          decision: "approve",
+        }),
+      },
+      {},
+      approver,
+    );
+    assert.equal(approved.res.status, 200);
+
+    const revoked = await call(
+      revokeDevicePost,
+      `/api/creator-space/devices/${approverDeviceId}/revoke`,
+      { method: "POST" },
+      { deviceId: approverDeviceId },
+      approver,
+    );
+    assert.equal(revoked.res.status, 200);
+
+    const status = await call(
+      pairingStatusPost,
+      "/api/creator-space/pairings/status",
+      {
+        method: "POST",
+        body: JSON.stringify({ pairingSecret: pairing.json["pairingSecret"] }),
+      },
+      {},
+      requester,
+    );
+    assert.equal(status.json["status"], "expired");
+
+    const completed = await call(
+      completePairingPost,
+      "/api/creator-space/pairings/complete",
+      {
+        method: "POST",
+        body: JSON.stringify({ pairingSecret: pairing.json["pairingSecret"] }),
+      },
+      {},
+      requester,
+    );
+    assert.equal(completed.res.status, 410);
+    assert.equal(
+      Number((sqlite.prepare("SELECT COUNT(*) AS n FROM creator_devices").get() as { n: number }).n),
+      1,
+    );
+  });
+
+  test("pairing approval SQL rejects a device revoked after request authentication", async () => {
+    const { sqlite, env, call } = createHarness();
+    const approver = new Jar();
+    const requester = new Jar();
+
+    const created = await call(
+      createSpacePost,
+      "/api/creator-space",
+      { method: "POST", body: JSON.stringify({ deviceLabel: "Approver device" }) },
+      {},
+      approver,
+    );
+    const deviceId = created.json["space"].currentDevice.id as string;
+    const spaceId = created.json["space"].id as string;
+    const pairing = await call(
+      startPairingPost,
+      "/api/creator-space/pairings",
+      { method: "POST", body: JSON.stringify({ deviceLabel: "Requester" }) },
+      {},
+      requester,
+    );
+
+    const sessionRow = sqlite
+      .prepare("SELECT id, device_id, space_id, expires_at FROM creator_device_sessions WHERE device_id = ?")
+      .get(deviceId) as { id: string; device_id: string; space_id: string; expires_at: number };
+    sqlite
+      .prepare("UPDATE creator_devices SET status = 'revoked', revoked_at = ? WHERE id = ?")
+      .run(Date.now(), deviceId);
+
+    const staleApproval = await call(
+      decidePairingPost,
+      "/api/creator-space/pairings/decide",
+      {
+        method: "POST",
+        body: JSON.stringify({
+          pairingId: pairing.json["pairingId"],
+          confirmationCode: pairing.json["confirmationCode"],
+          decision: "approve",
+        }),
+      },
+      {},
+      approver,
+    );
+    // The HTTP layer rejects the now-revoked cookie before the service runs.
+    assert.equal(staleApproval.res.status, 401);
+
+    // Also prove the database trigger blocks a stale approval write after the route's
+    // authentication step has already completed.
+    assert.throws(
+      () =>
+        sqlite
+          .prepare(
+            `UPDATE device_pairings
+             SET status = 'approved', approved_space_id = ?, approved_by_device_id = ?, approved_at = ?
+             WHERE id = ?`,
+          )
+          .run(spaceId, deviceId, Date.now(), pairing.json["pairingId"]),
+      /PAIRING_APPROVER_INACTIVE/,
+    );
+    assert.ok(sessionRow.expires_at > Date.now());
+    assert.equal(sessionRow.space_id, spaceId);
+  });
+
+  test("pairing completion rejects an approver whose session was revoked after approval", async () => {
+    const { sqlite, call } = createHarness();
+    const approver = new Jar();
+    const requester = new Jar();
+
+    const created = await call(
+      createSpacePost,
+      "/api/creator-space",
+      { method: "POST", body: JSON.stringify({ deviceLabel: "Approver" }) },
+      {},
+      approver,
+    );
+    const approverDeviceId = created.json["space"].currentDevice.id as string;
+    const pairing = await call(
+      startPairingPost,
+      "/api/creator-space/pairings",
+      { method: "POST", body: JSON.stringify({ deviceLabel: "Requester" }) },
+      {},
+      requester,
+    );
+    const approved = await call(
+      decidePairingPost,
+      "/api/creator-space/pairings/decide",
+      {
+        method: "POST",
+        body: JSON.stringify({
+          pairingId: pairing.json["pairingId"],
+          confirmationCode: pairing.json["confirmationCode"],
+          decision: "approve",
+        }),
+      },
+      {},
+      approver,
+    );
+    assert.equal(approved.res.status, 200);
+
+    sqlite
+      .prepare("UPDATE creator_device_sessions SET revoked_at = ? WHERE device_id = ?")
+      .run(Date.now(), approverDeviceId);
+
+    const completed = await call(
+      completePairingPost,
+      "/api/creator-space/pairings/complete",
+      {
+        method: "POST",
+        body: JSON.stringify({ pairingSecret: pairing.json["pairingSecret"] }),
+      },
+      {},
+      requester,
+    );
+    assert.equal(completed.res.status, 409);
+    assert.equal(
+      Number((sqlite.prepare("SELECT COUNT(*) AS n FROM creator_devices").get() as { n: number }).n),
+      1,
+    );
+    assert.equal(
+      (sqlite.prepare("SELECT status FROM device_pairings WHERE id = ?")
+        .get(pairing.json["pairingId"]) as { status: string }).status,
+      "approved",
+    );
+  });
+
+  test("pairing decision endpoint enforces persistent rate limiting", async () => {
+    const { call } = createHarness();
+    const approver = new Jar();
+    const created = await call(
+      createSpacePost,
+      "/api/creator-space",
+      { method: "POST", body: JSON.stringify({ deviceLabel: "Rate limit device" }) },
+      {},
+      approver,
+    );
+    assert.equal(created.res.status, 201);
+
+    const body = {
+      pairingId: "00000000-0000-4000-8000-000000000099",
+      confirmationCode: "ABC-DEF",
+      decision: "reject",
+    };
+    const statuses: number[] = [];
+    for (let i = 0; i < 21; i += 1) {
+      const response = await call(
+        decidePairingPost,
+        "/api/creator-space/pairings/decide",
+        { method: "POST", body: JSON.stringify(body) },
+        {},
+        approver,
+        "203.0.113.77",
+      );
+      statuses.push(response.res.status);
+    }
+    assert.equal(statuses.slice(0, 20).every((status) => status === 409), true);
+    assert.equal(statuses[20], 429);
   });
 
   test("multi-device pairing, approval, replay protection, race safety, and device lifecycle", async () => {

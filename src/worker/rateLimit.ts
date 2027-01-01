@@ -210,6 +210,11 @@ export const RATE_LIMIT_RULES = {
     windowMs: 10 * 60 * 1000,
     maxRequests: 30,
   },
+  spacePairingDecide: {
+    name: "space_pairing_decide",
+    windowMs: 10 * 60 * 1000,
+    maxRequests: 20,
+  },
   spacePairingStatus: {
     name: "space_pairing_status",
     windowMs: 5 * 60 * 1000,
