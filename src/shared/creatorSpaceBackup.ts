@@ -7,11 +7,12 @@
 
 export const CREATOR_SPACE_BACKUP_FORMAT =
   "friendcheck-creator-space-backup" as const;
-export const CREATOR_SPACE_BACKUP_VERSION = 2 as const;
-export const MAX_CREATOR_SPACE_BACKUP_PLAINTEXT_BYTES = 12 * 1024 * 1024;
+export const CREATOR_SPACE_BACKUP_VERSION = 3 as const;
+export const MAX_CREATOR_SPACE_BACKUP_PLAINTEXT_BYTES = 64 * 1024 * 1024;
+export const MAX_CREATOR_SPACE_BACKUP_COMPRESSED_BYTES = 16 * 1024 * 1024;
 
 const RECOVERY_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
-const BACKUP_KEY_CONTEXT = "FriendCheck independent backup recovery v2";
+const BACKUP_KEY_CONTEXT = "FriendCheck independent backup recovery v3";
 const encoder = new TextEncoder();
 const decoder = new TextDecoder("utf-8", { fatal: true });
 
@@ -20,6 +21,7 @@ export interface EncryptedCreatorSpaceBackup {
   version: typeof CREATOR_SPACE_BACKUP_VERSION;
   kdf: "HKDF-SHA-256";
   cipher: "AES-256-GCM";
+  compression: "gzip";
   salt: string;
   iv: string;
   createdAt: string;
@@ -100,7 +102,7 @@ function decodeBase64Url(value: string, maximumBytes: number): Uint8Array {
 function createAuthenticatedHeader(
   envelope: Pick<
     EncryptedCreatorSpaceBackup,
-    "format" | "version" | "kdf" | "cipher" | "salt" | "iv" | "createdAt"
+    "format" | "version" | "kdf" | "cipher" | "compression" | "salt" | "iv" | "createdAt"
   >,
 ): Uint8Array {
   // Property order is intentionally fixed; this exact header is AES-GCM AAD.
@@ -110,6 +112,7 @@ function createAuthenticatedHeader(
       version: envelope.version,
       kdf: envelope.kdf,
       cipher: envelope.cipher,
+      compression: envelope.compression,
       salt: envelope.salt,
       iv: envelope.iv,
       createdAt: envelope.createdAt,
@@ -143,6 +146,37 @@ async function deriveBackupKey(
   );
 }
 
+async function gzipTransform(
+  input: Uint8Array,
+  direction: "compress" | "decompress",
+  maximumOutputBytes: number,
+): Promise<Uint8Array> {
+  const transform =
+    direction === "compress"
+      ? new CompressionStream("gzip")
+      : new DecompressionStream("gzip");
+  const reader = new Blob([input]).stream().pipeThrough(transform).getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > maximumOutputBytes) {
+      await reader.cancel();
+      throw new Error("The backup exceeds the supported size limit.");
+    }
+    chunks.push(value);
+  }
+  const output = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    output.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return output;
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
@@ -167,6 +201,11 @@ export async function encryptCreatorSpaceBackup(
     throw new Error("The Creator Space backup is too large to encrypt.");
   }
 
+  const compressed = await gzipTransform(
+    plaintext,
+    "compress",
+    MAX_CREATOR_SPACE_BACKUP_COMPRESSED_BYTES,
+  );
   const salt = crypto.getRandomValues(new Uint8Array(16));
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const envelopeHeader = {
@@ -174,6 +213,7 @@ export async function encryptCreatorSpaceBackup(
     version: CREATOR_SPACE_BACKUP_VERSION,
     kdf: "HKDF-SHA-256" as const,
     cipher: "AES-256-GCM" as const,
+    compression: "gzip" as const,
     salt: encodeBase64Url(salt),
     iv: encodeBase64Url(iv),
     createdAt: new Date(createdAt).toISOString(),
@@ -187,7 +227,7 @@ export async function encryptCreatorSpaceBackup(
       tagLength: 128,
     },
     key,
-    plaintext,
+    compressed,
   );
 
   return {
@@ -208,6 +248,7 @@ export async function decryptCreatorSpaceBackup(
     "version",
     "kdf",
     "cipher",
+    "compression",
     "salt",
     "iv",
     "createdAt",
@@ -220,6 +261,7 @@ export async function decryptCreatorSpaceBackup(
     input.version !== CREATOR_SPACE_BACKUP_VERSION ||
     input.kdf !== "HKDF-SHA-256" ||
     input.cipher !== "AES-256-GCM" ||
+    input.compression !== "gzip" ||
     typeof input.salt !== "string" ||
     typeof input.iv !== "string" ||
     typeof input.createdAt !== "string" ||
@@ -234,7 +276,7 @@ export async function decryptCreatorSpaceBackup(
   const iv = decodeBase64Url(envelope.iv, 12);
   const ciphertext = decodeBase64Url(
     envelope.ciphertext,
-    MAX_CREATOR_SPACE_BACKUP_PLAINTEXT_BYTES + 16,
+    MAX_CREATOR_SPACE_BACKUP_COMPRESSED_BYTES + 16,
   );
   if (
     salt.byteLength !== 16 ||
@@ -256,7 +298,12 @@ export async function decryptCreatorSpaceBackup(
       key,
       ciphertext as BufferSource,
     );
-    const parsed: unknown = JSON.parse(decoder.decode(plaintext));
+    const decompressed = await gzipTransform(
+      new Uint8Array(plaintext),
+      "decompress",
+      MAX_CREATOR_SPACE_BACKUP_PLAINTEXT_BYTES,
+    );
+    const parsed: unknown = JSON.parse(decoder.decode(decompressed));
     if (!isRecord(parsed)) {
       throw new Error("The backup contents are invalid.");
     }
