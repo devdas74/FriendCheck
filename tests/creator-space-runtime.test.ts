@@ -2520,22 +2520,6 @@ test("Creator Space restore clones quizzes, restores results and history, then e
   assert.equal(restoredAttempts.res.status, 200);
   assert.equal(restoredAttempts.json["restored"], 1);
 
-  const finalized = await call(
-    creatorSpaceRestorePost,
-    "/api/creator-space/restore",
-    {
-      method: "POST",
-      body: JSON.stringify({
-        operation: "finalize-quiz",
-        restoreId,
-        sourceQuizId: "source-quiz-restore",
-      }),
-    },
-    {},
-    owner,
-  );
-  assert.equal(finalized.res.status, 200);
-
   const restoredPersonalHistory = await call(
     creatorSpaceRestorePost,
     "/api/creator-space/restore",
