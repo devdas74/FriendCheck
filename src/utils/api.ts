@@ -617,16 +617,12 @@ export async function apiSyncPersonalAttempts(
   });
 }
 
-export async function apiListPersonalAttempts(page = 1): Promise<{
+export async function apiListPersonalAttempts(afterSequence = 0): Promise<{
   attempts: QuizAttempt[];
-  pagination: {
-    page: number;
-    pageSize: number;
-    totalAttempts: number;
-    totalPages: number;
-  };
+  nextCursor: number;
+  hasMore: boolean;
 }> {
   return requestJson(
-    `/api/creator-space/personal-history?page=${encodeURIComponent(String(page))}`,
+    `/api/creator-space/personal-history?after=${encodeURIComponent(String(afterSequence))}`,
   );
 }
