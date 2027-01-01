@@ -599,10 +599,12 @@ export async function listPersonalAttempts(
   session: AuthenticatedSpaceSession,
   afterSequence = 0,
   pageSize = 50,
+  throughSequence?: number,
 ): Promise<{
   attempts: PersonalAttemptDto[];
   nextCursor: number;
   hasMore: boolean;
+  snapshotCursor: number;
 }> {
   // Read-only owner access remains available when future synchronization is OFF.
   // The POST sync path still enforces the preference before accepting new records.
@@ -611,17 +613,28 @@ export async function listPersonalAttempts(
     Math.min(Number.MAX_SAFE_INTEGER, Math.trunc(afterSequence)),
   );
   const safePageSize = Math.max(1, Math.min(100, Math.trunc(pageSize)));
+  const maximum = await db
+    .prepare(
+      "SELECT COALESCE(MAX(sequence), 0) AS maximum_sequence FROM creator_personal_attempts WHERE space_id = ?1",
+    )
+    .bind(session.spaceId)
+    .first<{ maximum_sequence: number }>();
+  const currentMaximum = Math.max(0, Number(maximum?.maximum_sequence ?? 0));
+  const snapshotCursor =
+    throughSequence === undefined
+      ? currentMaximum
+      : Math.max(0, Math.min(currentMaximum, Math.trunc(throughSequence)));
   const { results } = await db
     .prepare(
       `SELECT sequence, source_attempt_id, quiz_id, quiz_title, player_name,
          score, total_questions, percentage, duration_seconds, answers_json,
          completed_at
        FROM creator_personal_attempts
-       WHERE space_id = ?1 AND sequence > ?2
+       WHERE space_id = ?1 AND sequence > ?2 AND sequence <= ?3
        ORDER BY sequence ASC
-       LIMIT ?3`,
+       LIMIT ?4`,
     )
-    .bind(session.spaceId, safeCursor, safePageSize + 1)
+    .bind(session.spaceId, safeCursor, snapshotCursor, safePageSize + 1)
     .all<{
       sequence: number;
       source_attempt_id: string;
@@ -679,6 +692,7 @@ export async function listPersonalAttempts(
         ? Number(pageRows[pageRows.length - 1]!.sequence)
         : safeCursor,
     hasMore,
+    snapshotCursor,
   };
 }
 
