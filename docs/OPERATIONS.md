@@ -1,0 +1,114 @@
+# FriendCheck — Production Operations and Recovery Record
+
+**Scope:** Production infrastructure facts and evidence only. This document must distinguish an observed fact from an assumption. Update it after every approved production action or meaningful read-only inspection.
+
+## 1. Infrastructure direction
+
+- Hosting: Cloudflare Pages.
+- Backend: Pages Functions / Workers runtime.
+- Database: Cloudflare D1 (SQLite).
+- Bot protection: Cloudflare Turnstile Free.
+- Intended custom hostname: `friendcheck.devdas74.com`.
+- Existing DNS provider/nameservers are to remain unchanged; only the FriendCheck record may be considered after explicit approval.
+- No billing activation or paid Cloudflare services under the approved plan.
+
+Do not place account tokens, secret values, recovery keys, or production data in this document.
+
+## 2. Production D1 identity
+
+A successful read-only inspection run reported:
+
+- Database name: `friendcheck-prod`
+- Database ID: `a932aab5-df1b-4455-8a8f-b59cac5665f2`
+- Region: APAC
+- Table count reported by inspection: 8
+
+This is the database identity observed by the inspection run, not a guarantee that its schema or migration state has not changed since.
+
+## 3. Verified production migration history
+
+### Migration run #52997144624
+
+- Run: https://github.com/devdas74/FriendCheck/actions/runs/52997144624
+- Source commit: `5d3ab08377a9c1d40ab36121e0c0f4f1e07a04e5`
+- The run successfully listed remote migrations before and after applying migrations.
+- Both lists showed `0001_initial.sql` only.
+- The source tree at that commit contained only `migrations/0001_initial.sql`.
+- **Verified conclusion:** migration `0001_initial.sql` was successfully applied by this run.
+- **Not established:** whether any later manual or automated migration action changed production after this run.
+
+Current Development contains migrations `0001` through `0005`. The inspected evidence does not prove that migrations `0002`, `0003`, `0004`, or `0005` have been applied in production. Treat their production state as **unknown / not verified**, not as applied.
+
+### Current-state inspection
+
+The manual read-only workflow was updated at Development commit `b00f50ca582eaefaf66cdadd93b73a76b2ff4147` to run:
+
+```sh
+bunx wrangler d1 migrations list friendcheck-prod --remote --env production
+```
+
+It then inspects D1 storage information and retrieves a Time Travel bookmark. This command is read-only. The workflow has not yet produced a fresh post-update migration-state result in the evidence available for this record.
+
+Workflow: https://github.com/devdas74/FriendCheck/actions/workflows/inspect-production-d1-recovery.yml
+
+**Next required operation:** user approval to manually run this workflow, then record the exact run URL, timestamp, migration list, and result here. Do not apply migrations during this inspection.
+
+## 4. Verified production deployment history
+
+### Deployment run #52997479254
+
+- Run: https://github.com/devdas74/FriendCheck/actions/runs/52997479254
+- Source commit: `5d3ab08377a9c1d40ab36121e0c0f4f1e07a04e5`
+- Logs confirm production build, TypeScript checks, Pages output verification, Wrangler upload, and Cloudflare deployment completion.
+- Deployment URL: https://3e6367ef.friendcheck-8bi.pages.dev
+- **Verified conclusion:** this run deployed the artifact built from the stated source commit.
+- **Not established:** that current Development HEAD is deployed, or that the intended custom hostname serves this artifact.
+
+A later run #53099514974 successfully configured the Pages production branch as `Development`. Changing the production branch setting is not itself proof that a deployment occurred. Run #53099638549 was validation, not another deployment.
+
+Do not claim that no other automatic deployment happened unless deployment mode/history has been independently established. The last manually triggered deployment positively verified in the inspected history is the run above.
+
+## 5. Backup and recovery
+
+### Encrypted backup implementation
+
+`scripts/d1-backup.ts` implements encrypted SQL export/restore support:
+
+- AES-256-GCM authenticated encryption.
+- scrypt-derived encryption key.
+- Random salt and nonce.
+- Passphrase requirement of at least 20 characters.
+- Encrypted export file with restrictive local permissions.
+- Temporary plaintext cleanup.
+- Restore target restricted to a separately named `friendcheck-recovery-<label>` D1 database; production, preview, and local targets are rejected by the restore guard.
+
+The script does not upload to Google Drive or another external storage destination.
+
+### What has and has not been verified
+
+- Synthetic local export/encryption/restore tests passed in Backend Verification.
+- No verified external production D1 backup exists in the evidence reviewed.
+- No remote production recovery drill has been performed.
+- A Time Travel bookmark was retrieved successfully by the read-only inspection workflow. Bookmark retrieval is not a restore and does not prove a recovery drill.
+- The user rejected GitHub Artifact storage for production backups. Do not use it as a production backup destination.
+- Google Drive was discussed as a possible destination, but no connected/approved automated upload path is established here.
+
+Before any production migration or release, a suitable encrypted external backup and tested isolated recovery procedure are launch gates. Do not overwrite live production during a recovery test.
+
+## 6. Cleanup Worker
+
+A separate scheduled cleanup Worker is defined in `wrangler.cleanup.toml`. It performs bounded cleanup of expired quizzes and rate-limit records on a 15-minute schedule. Its production deployment is not verified. It must not be described as running in production without fresh deployment evidence.
+
+## 7. Production safety rules
+
+- Development migrations must never be run against production as part of testing.
+- Production migration and deployment are separate actions and require explicit user approval.
+- Before a migration: inspect current applied migrations, review the exact SQL and ordering, establish an encrypted backup and isolated restore proof, and document rollback/forward-repair limitations.
+- Never restore an old backup over live production without an explicit recovery decision and a reviewed risk of resurrecting records deleted after the backup.
+- Verification workflows must not deploy or mutate production.
+- Do not enable billing, paid services, or change DNS/nameservers under routine implementation authority.
+- Never place secret values, tokens, recovery keys, or production exports in GitHub source, logs, or artifacts.
+
+## 8. Append-only event ledger
+
+Add new dated entries here after each production operation or inspection. Include action type (read-only / mutation / deployment / migration / backup / restore), actor/approval, workflow URL, source SHA, exact target, result, and limitations. Correct errors with a dated correction entry; do not erase prior events.
