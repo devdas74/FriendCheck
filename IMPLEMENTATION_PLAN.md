@@ -1,6 +1,6 @@
 # FriendCheck — Implementation Plan
 
-**Status:** Section 15 and Section 16 corrections implemented and verified locally; awaiting GitHub Development sync (no `.git` directory in this workspace), reviewer re-audit, and approval for manual CI workflows. Cloudflare setup and production approval remain pending.  
+**Status:** Existing FriendCheck production site is live; the user has confirmed the custom hostname is active, HTTPS works, and quiz creation/participant submission have been tested. Creator Space documentation is now being established on Development; Creator Space implementation has not started. Scheduled cleanup Worker deployment and an independently reproduced production backup/restore drill remain to be verified.  
 **Source branch:** Development  
 **Product authority:** PRODUCT_SPEC.md  
 **AI execution rules:** AI_INSTRUCTIONS.md  
@@ -68,9 +68,9 @@ After Gemini reports completion:
 | Automated backend and browser verification                | Local checks passed; manual GitHub workflows not yet run                         |
 | Cloudflare Free no-card account check                     | Pending (manual)                                                                 |
 | D1 export and restore verification                        | Gemini-reported local verification; reviewer has not independently reproduced it |
-| Production deployment approval                            | Pending (manual)                                                                 |
-| FriendCheck DNS CNAME approval and setup                  | Pending (manual)                                                                 |
-| Live-domain HTTPS and mobile verification                 | Pending (manual)                                                                 |
+| Production deployment approval                            | Initial production deployment completed; future releases remain approval-gated |
+| FriendCheck DNS CNAME approval and setup                  | Completed; friendcheck.devdas74.com is active                                   |
+| Live-domain HTTPS and mobile verification                 | User-confirmed HTTPS and basic quiz journey tested                               |
 
 See docs/CLOUDFLARE_GEMINI_IMPLEMENTATION.md for the complete architecture, quota limits, security invariants, implementation instructions, backup requirements, review loop and launch checklist.
 
@@ -104,3 +104,61 @@ A fresh inspection of the pushed Development source found three remaining issues
 **Ownership:** Gemini owns all three fixes, including the small action-validation change, because the user has now explicitly asked Gemini to fix all outstanding issues. ChatGPT will act as independent reviewer only after Gemini pushes. Do not edit overlapping source files concurrently.
 
 **Restrictions:** Development branch only; no new working branch; no GitHub Actions runs without user approval; no production deployment, Cloudflare provisioning, billing activation, DNS or nameserver changes.
+
+
+## 9. Accountless Creator Space — foundational project
+
+**Status:** Product direction approved; documentation baseline committed to Development; implementation not yet started.
+
+The next major project is the accountless Creator Space and multi-device synchronization architecture. Gemini is the primary implementation agent. ChatGPT is the independent reviewer.
+
+### 9.1 Source-of-truth documents
+
+- PRODUCT_SPEC.md, section 12: approved product behavior.
+- docs/ACCOUNTLESS_CREATOR_SPACE.md: complete architecture, security model, data model, pairing/recovery protocols, migration plan, implementation phases, and acceptance criteria.
+- docs/ARCHITECTURE.md, section 10: architecture summary.
+- AI_INSTRUCTIONS.md, section 11: Gemini ownership, technical autonomy, escalation rules, and verification requirements.
+
+Gemini must follow these repository documents directly. A separate user-written implementation prompt is not required.
+
+### 9.2 Approved ownership and access model
+
+- One Creator Space is the ownership boundary for creator-owned data.
+- Multiple devices can remain linked and active simultaneously.
+- Each device has an independent revocable session.
+- An existing authorized device explicitly approves QR/manual pairing.
+- A separate recovery key restores access if every linked device is lost.
+- D1 is authoritative for synchronized creator data.
+- Future Premium entitlements attach to Creator Space; payments and billing are out of scope.
+
+### 9.3 Migration and compatibility rules
+
+- Preserve existing per-quiz recovery codes and creator-session behavior during transition.
+- Never merge legacy quizzes based only on a shared browser cookie/session.
+- Require explicit selection and ownership proof for each legacy quiz claim.
+- Keep personal participant attempt history separate from creator-side participant submissions.
+- Browser-local imports require explicit consent, server-side validation, deduplication, and safe retry behavior.
+- Use additive D1 migrations; do not rewrite the initial migration or destroy legacy access.
+- Resolve stale concurrent edits explicitly; never silently overwrite newer server state.
+
+### 9.4 Implementation checkpoints
+
+1. Source/schema/local-storage audit and final compatibility map.
+2. Creator Space identity and first-device session foundation.
+3. Secure QR/manual device pairing.
+4. Device listing, rename, and server-enforced revocation.
+5. Recovery-key creation, recovery, and rotation.
+6. Creator data authorization and cross-device synchronization.
+7. Explicit legacy quiz claiming.
+8. Browser-local data import.
+9. Integrated mobile/desktop UI.
+10. Security, migration, concurrency, and end-to-end verification.
+11. Rollout, backup, rollback/forward-repair, and production-readiness documentation.
+
+The detailed phase requirements and tests are in docs/ACCOUNTLESS_CREATOR_SPACE.md. Gemini may choose routine technical details after source inspection, but must preserve the approved invariants.
+
+### 9.5 Review and approval boundaries
+
+Gemini owns major implementation and architectural corrections. It should stop only for genuine product, security, data-integrity, Free-tier, or irreversible-operation blockers. ChatGPT independently reviews completed checkpoints and returns major defects to Gemini with evidence.
+
+Work on Development only. Avoid unnecessary Actions runs. Production deployment, production D1 migrations, Cloudflare provisioning, billing, DNS, and nameserver changes remain separately gated by explicit user approval.
