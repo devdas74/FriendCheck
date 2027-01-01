@@ -2314,6 +2314,20 @@ test("Creator Space restore clones quizzes, restores results and history, then e
   );
   assert.equal(created.res.status, 201);
 
+  const activeBefore = await call(
+    creatorSpaceRestorePost,
+    "/api/creator-space/restore",
+    {
+      method: "POST",
+      body: JSON.stringify({ operation: "active-status" }),
+    },
+    {},
+    owner,
+  );
+  assert.equal(activeBefore.res.status, 200);
+  assert.equal(activeBefore.json["active"], null);
+  assert.deepEqual(activeBefore.json["recentCompleted"], []);
+
   const begun = await call(
     creatorSpaceRestorePost,
     "/api/creator-space/restore",
@@ -2343,6 +2357,20 @@ test("Creator Space restore clones quizzes, restores results and history, then e
   const restoreId = begun.json["restoreId"] as string;
   assert.equal(begun.json["mode"], "clone");
 
+  const activeDuring = await call(
+    creatorSpaceRestorePost,
+    "/api/creator-space/restore",
+    {
+      method: "POST",
+      body: JSON.stringify({ operation: "active-status" }),
+    },
+    {},
+    owner,
+  );
+  assert.equal(activeDuring.res.status, 200);
+  assert.equal(activeDuring.json["active"]["restoreId"], restoreId);
+  assert.equal(activeDuring.json["active"]["snapshotHash"], "a".repeat(64));
+  assert.deepEqual(activeDuring.json["recentCompleted"], []);
   const quizItem = {
     kind: "quiz",
     expectedParticipantCount: 1,
