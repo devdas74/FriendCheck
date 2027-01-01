@@ -245,6 +245,11 @@ export const RATE_LIMIT_RULES = {
     windowMs: 10 * 60 * 1000,
     maxRequests: 30,
   },
+  spaceBackupRestore: {
+    name: "space_backup_restore",
+    windowMs: 10 * 60 * 1000,
+    maxRequests: 120,
+  },
 } as const;
 
 export function recoveryAuthRateLimitRule(slug: string): RateLimitRule {
