@@ -235,7 +235,10 @@ function createHarness() {
     "utf8",
   );
   const m3 = readFileSync(
-    path.resolve(process.cwd(), "migrations/0003_creator_space_pairing_integrity.sql"),
+    path.resolve(
+      process.cwd(),
+      "migrations/0003_creator_space_pairing_integrity.sql",
+    ),
     "utf8",
   );
   sqlite.exec(m1);
@@ -381,7 +384,10 @@ describe("Accountless Creator Space D1 runtime & security verification", () => {
     const created = await call(
       createSpacePost,
       "/api/creator-space",
-      { method: "POST", body: JSON.stringify({ deviceLabel: "Approver device" }) },
+      {
+        method: "POST",
+        body: JSON.stringify({ deviceLabel: "Approver device" }),
+      },
       {},
       approver,
     );
@@ -446,7 +452,13 @@ describe("Accountless Creator Space D1 runtime & security verification", () => {
     );
     assert.equal(completed.res.status, 410);
     assert.equal(
-      Number((sqlite.prepare("SELECT COUNT(*) AS n FROM creator_devices").get() as { n: number }).n),
+      Number(
+        (
+          sqlite.prepare("SELECT COUNT(*) AS n FROM creator_devices").get() as {
+            n: number;
+          }
+        ).n,
+      ),
       1,
     );
   });
@@ -459,7 +471,10 @@ describe("Accountless Creator Space D1 runtime & security verification", () => {
     const created = await call(
       createSpacePost,
       "/api/creator-space",
-      { method: "POST", body: JSON.stringify({ deviceLabel: "Approver device" }) },
+      {
+        method: "POST",
+        body: JSON.stringify({ deviceLabel: "Approver device" }),
+      },
       {},
       approver,
     );
@@ -474,10 +489,19 @@ describe("Accountless Creator Space D1 runtime & security verification", () => {
     );
 
     const sessionRow = sqlite
-      .prepare("SELECT id, device_id, space_id, expires_at FROM creator_device_sessions WHERE device_id = ?")
-      .get(deviceId) as { id: string; device_id: string; space_id: string; expires_at: number };
+      .prepare(
+        "SELECT id, device_id, space_id, expires_at FROM creator_device_sessions WHERE device_id = ?",
+      )
+      .get(deviceId) as {
+      id: string;
+      device_id: string;
+      space_id: string;
+      expires_at: number;
+    };
     sqlite
-      .prepare("UPDATE creator_devices SET status = 'revoked', revoked_at = ? WHERE id = ?")
+      .prepare(
+        "UPDATE creator_devices SET status = 'revoked', revoked_at = ? WHERE id = ?",
+      )
       .run(Date.now(), deviceId);
 
     const staleApproval = await call(
@@ -551,7 +575,9 @@ describe("Accountless Creator Space D1 runtime & security verification", () => {
     assert.equal(approved.res.status, 200);
 
     sqlite
-      .prepare("UPDATE creator_device_sessions SET revoked_at = ? WHERE device_id = ?")
+      .prepare(
+        "UPDATE creator_device_sessions SET revoked_at = ? WHERE device_id = ?",
+      )
       .run(Date.now(), approverDeviceId);
 
     const completed = await call(
@@ -566,12 +592,21 @@ describe("Accountless Creator Space D1 runtime & security verification", () => {
     );
     assert.equal(completed.res.status, 409);
     assert.equal(
-      Number((sqlite.prepare("SELECT COUNT(*) AS n FROM creator_devices").get() as { n: number }).n),
+      Number(
+        (
+          sqlite.prepare("SELECT COUNT(*) AS n FROM creator_devices").get() as {
+            n: number;
+          }
+        ).n,
+      ),
       1,
     );
     assert.equal(
-      (sqlite.prepare("SELECT status FROM device_pairings WHERE id = ?")
-        .get(pairing.json["pairingId"]) as { status: string }).status,
+      (
+        sqlite
+          .prepare("SELECT status FROM device_pairings WHERE id = ?")
+          .get(pairing.json["pairingId"]) as { status: string }
+      ).status,
       "approved",
     );
   });
@@ -582,7 +617,10 @@ describe("Accountless Creator Space D1 runtime & security verification", () => {
     const created = await call(
       createSpacePost,
       "/api/creator-space",
-      { method: "POST", body: JSON.stringify({ deviceLabel: "Rate limit device" }) },
+      {
+        method: "POST",
+        body: JSON.stringify({ deviceLabel: "Rate limit device" }),
+      },
       {},
       approver,
     );
@@ -605,7 +643,10 @@ describe("Accountless Creator Space D1 runtime & security verification", () => {
       );
       statuses.push(response.res.status);
     }
-    assert.equal(statuses.slice(0, 20).every((status) => status === 409), true);
+    assert.equal(
+      statuses.slice(0, 20).every((status) => status === 409),
+      true,
+    );
     assert.equal(statuses[20], 429);
   });
 

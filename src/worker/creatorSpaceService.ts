@@ -866,7 +866,14 @@ export async function decideDevicePairing(
                AND approver_session.expires_at > ?5
            )`,
       )
-      .bind(input.pairingId, code, session.spaceId, session.deviceId, nowMs, session.sessionId)
+      .bind(
+        input.pairingId,
+        code,
+        session.spaceId,
+        session.deviceId,
+        nowMs,
+        session.sessionId,
+      )
       .run();
 
     if (Number(res.meta.changes ?? 0) === 0) {
@@ -905,7 +912,14 @@ export async function decideDevicePairing(
              AND approver_session.expires_at > ?3
          )`,
     )
-    .bind(input.pairingId, code, nowMs, session.deviceId, session.spaceId, session.sessionId)
+    .bind(
+      input.pairingId,
+      code,
+      nowMs,
+      session.deviceId,
+      session.spaceId,
+      session.sessionId,
+    )
     .run();
 
   if (Number(res.meta.changes ?? 0) === 0) {
