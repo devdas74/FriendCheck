@@ -140,8 +140,12 @@ export function App() {
     }
   }, [creatorSpace?.id, creatorSpace?.preferences.defaultCreatorName]);
 
+  const activeSpaceId = creatorSpace?.id;
+  const personalHistorySyncEnabled =
+    creatorSpace?.preferences.syncPersonalHistory ?? false;
+
   const syncPersonalHistory = useCallback(async () => {
-    if (!creatorSpace?.preferences.syncPersonalHistory) return;
+    if (!activeSpaceId || !personalHistorySyncEnabled) return;
     try {
       let outbox = loadPersonalAttemptOutbox();
       while (outbox.length > 0) {
@@ -151,7 +155,7 @@ export function App() {
         outbox = loadPersonalAttemptOutbox();
       }
 
-      let cursor = loadPersonalHistorySyncCursor(creatorSpace.id);
+      let cursor = loadPersonalHistorySyncCursor(activeSpaceId);
       let hasMore = true;
       while (hasMore) {
         const result = await apiListPersonalAttempts(cursor);
@@ -177,7 +181,7 @@ export function App() {
         }
         if (result.nextCursor > cursor) {
           cursor = result.nextCursor;
-          savePersonalHistorySyncCursor(creatorSpace.id, cursor);
+          savePersonalHistorySyncCursor(activeSpaceId, cursor);
         } else if (result.hasMore) {
           throw new Error("Personal history sync cursor did not advance.");
         }
@@ -186,7 +190,7 @@ export function App() {
     } catch {
       // Keep local attempts and the outbox intact; retry on the next app activity.
     }
-  }, [creatorSpace]);
+  }, [activeSpaceId, personalHistorySyncEnabled]);
 
   useEffect(() => {
     if (!creatorSpace) return;
@@ -268,6 +272,20 @@ export function App() {
     void refreshMyQuizzes();
     void refreshCreatorSpace();
   }, [refreshPublicQuizzes, refreshMyQuizzes, refreshCreatorSpace]);
+
+  useEffect(() => {
+    const refreshSpaceWhenActive = () => {
+      if (document.visibilityState === "visible") {
+        void refreshCreatorSpace();
+      }
+    };
+    window.addEventListener("online", refreshSpaceWhenActive);
+    document.addEventListener("visibilitychange", refreshSpaceWhenActive);
+    return () => {
+      window.removeEventListener("online", refreshSpaceWhenActive);
+      document.removeEventListener("visibilitychange", refreshSpaceWhenActive);
+    };
+  }, [refreshCreatorSpace]);
 
   const openQuizBySlug = useCallback(
     async (slugOrId: string, openManage = false) => {
