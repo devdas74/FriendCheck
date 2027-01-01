@@ -228,13 +228,15 @@ export const updateSpacePreferencesSchema = z
       .optional(),
     locale: z.enum(["en", "hi"]).optional(),
     defaultIsPublic: z.boolean().optional(),
+    syncPersonalHistory: z.boolean().optional(),
   })
   .strict()
   .refine(
     (payload) =>
       payload.defaultCreatorName !== undefined ||
       payload.locale !== undefined ||
-      payload.defaultIsPublic !== undefined,
+      payload.defaultIsPublic !== undefined ||
+      payload.syncPersonalHistory !== undefined,
     { message: "Provide at least one preference to update." },
   );
 
@@ -324,6 +326,71 @@ export const localImportSchema = z
       .max(50, "You can import up to 50 items per request."),
   })
   .strict();
+
+const personalAttemptSchema = z
+  .object({
+    id: z.string().trim().min(1).max(128),
+    quizId: z.string().trim().min(1).max(128),
+    quizTitle: z.string().trim().min(1).max(120),
+    playerName: z
+      .string()
+      .trim()
+      .min(1)
+      .max(32)
+      .refine(
+        isAcceptableNickname,
+        "Please choose a nickname without abusive language or reserved staff names.",
+      ),
+    score: z.number().int().min(0).max(10),
+    totalQuestions: z.number().int().min(1).max(10),
+    percentage: z.number().min(0).max(100),
+    durationSeconds: z.number().int().min(0).max(86_400),
+    answers: z
+      .array(z.number().int().min(0).max(3))
+      .min(1)
+      .max(10),
+    completedAt: z.string().datetime(),
+  })
+  .strict()
+  .superRefine((attempt, ctx) => {
+    if (attempt.score > attempt.totalQuestions) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["score"],
+        message: "Score cannot exceed the number of questions.",
+      });
+    }
+    if (attempt.answers.length !== attempt.totalQuestions) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["answers"],
+        message: "Answer count must match the number of questions.",
+      });
+    }
+    const expected = (attempt.score / attempt.totalQuestions) * 100;
+    if (Math.abs(attempt.percentage - expected) > 1.1) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["percentage"],
+        message: "Percentage does not match the score.",
+      });
+    }
+    addContentIssue(attempt.quizTitle, ctx, ["quizTitle"]);
+  });
+
+export const personalHistorySyncSchema = z
+  .object({
+    attempts: z
+      .array(personalAttemptSchema)
+      .min(1, "Select at least one personal attempt.")
+      .max(50, "You can sync up to 50 personal attempts per request."),
+  })
+  .strict();
+
+export type PersonalAttemptInput = z.infer<typeof personalAttemptSchema>;
+export type PersonalHistorySyncInput = z.infer<
+  typeof personalHistorySyncSchema
+>;
 
 export type CreateQuizInput = z.infer<typeof createQuizSchema>;
 export type UpdateQuizInput = z.infer<typeof updateQuizSchema>;
