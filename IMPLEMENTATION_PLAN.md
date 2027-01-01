@@ -8,7 +8,8 @@
 **Architecture:** [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/ACCOUNTLESS_CREATOR_SPACE.md](docs/ACCOUNTLESS_CREATOR_SPACE.md)  
 **Verification:** [docs/VERIFICATION.md](docs/VERIFICATION.md)  
 **Production operations:** [docs/OPERATIONS.md](docs/OPERATIONS.md)  
-**Decision history:** [docs/DECISION_LOG.md](docs/DECISION_LOG.md)
+**Decision history:** [docs/DECISION_LOG.md](docs/DECISION_LOG.md)  
+**Monetization strategy:** [docs/MONETIZATION_PLAN.md](docs/MONETIZATION_PLAN.md)
 
 ## 1. Purpose and working model
 
