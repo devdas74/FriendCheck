@@ -604,7 +604,8 @@ export async function listPersonalAttempts(
   nextCursor: number;
   hasMore: boolean;
 }> {
-  await requirePersonalHistorySyncEnabled(db, session.spaceId);
+  // Read-only owner access remains available when future synchronization is OFF.
+  // The POST sync path still enforces the preference before accepting new records.
   const safeCursor = Math.max(
     0,
     Math.min(Number.MAX_SAFE_INTEGER, Math.trunc(afterSequence)),
