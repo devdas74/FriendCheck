@@ -57,7 +57,7 @@ async function getRestoreJob(
       `SELECT id, space_id, source_space_id, mode, status,
          expected_quiz_count, expected_question_count, expected_attempt_count,
          expected_personal_attempt_count, expected_manifest_chunks,
-         target_space_revision, preferences_json, preflight_cursor, expires_at
+         target_space_revision, preferences_json, preferences_restored, preflight_cursor, expires_at
        FROM creator_space_restore_jobs
        WHERE id = ?1 AND space_id = ?2
        LIMIT 1`,
@@ -82,6 +82,7 @@ async function getRestoreJob(
       expected_manifest_chunks: number;
       target_space_revision: number;
       preferences_json: string;
+      preferences_restored: number;
       preflight_cursor: number;
       expires_at: number;
     }>();
@@ -1235,7 +1236,7 @@ export async function completeCreatorSpaceRestore(
 ): Promise<{ completed: boolean; preferencesRestored: boolean }> {
   const job = await getRestoreJob(db, session, restoreId);
   if (job.status === "completed") {
-    return { completed: true, preferencesRestored: !skipPreferences };
+    return { completed: true, preferencesRestored: Number(job.preferences_restored) === 1 };
   }
   if (job.status !== "restoring" && job.status !== "preflighted") {
     throw new AppHttpError(409, "The restore is not ready to complete.");
@@ -1309,7 +1310,7 @@ export async function completeCreatorSpaceRestore(
   await db.batch([
     db
       .prepare(
-        "UPDATE creator_space_restore_jobs SET status = 'completed', updated_at = ?2 WHERE id = ?1 AND status IN ('preflighted', 'restoring')",
+        "UPDATE creator_space_restore_jobs SET status = 'completed', preferences_restored = ?3, updated_at = ?2 WHERE id = ?1 AND status IN ('preflighted', 'restoring')",
       )
       .bind(restoreId, now),
     db
