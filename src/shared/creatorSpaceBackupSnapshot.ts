@@ -97,7 +97,9 @@ export const creatorSpaceBackupSnapshotSchema = z
             z
               .object({
                 quiz: creatorSpaceBackupQuizSchema,
-                participants: z.array(creatorSpaceBackupParticipantSchema).max(100000),
+                participants: z
+                  .array(creatorSpaceBackupParticipantSchema)
+                  .max(100000),
               })
               .strict(),
           )
