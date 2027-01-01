@@ -42,11 +42,23 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
     if (afterSequence === null) {
       return jsonResponse({ error: "Invalid personal history cursor." }, 400);
     }
+    const rawThrough = url.searchParams.get("through");
+    const throughSequence =
+      rawThrough === null
+        ? undefined
+        : /^[0-9]+$/.test(rawThrough) &&
+            Number.isSafeInteger(Number(rawThrough))
+          ? Number(rawThrough)
+          : null;
+    if (throughSequence === null) {
+      return jsonResponse({ error: "Invalid personal history snapshot cursor." }, 400);
+    }
     const result = await listPersonalAttempts(
       context.env.DB,
       session,
       afterSequence,
       100,
+      throughSequence,
     );
     return jsonResponse(result);
   } catch (error) {
