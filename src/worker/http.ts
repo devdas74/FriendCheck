@@ -16,7 +16,7 @@ export const MAX_JSON_BODY_BYTES = 32 * 1024;
 export const BASE_SECURITY_HEADERS: Readonly<Record<string, string>> = {
   "X-Content-Type-Options": "nosniff",
   "Referrer-Policy": "strict-origin-when-cross-origin",
-  "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+  "Permissions-Policy": "camera=(self), microphone=(), geolocation=()",
 };
 
 export const HTML_CSP_HEADER =
