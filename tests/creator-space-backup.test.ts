@@ -22,9 +22,29 @@ test("Creator Space backup encrypts and decrypts a snapshot", async () => {
   );
 
   assert.equal(encrypted.format, "friendcheck-creator-space-backup");
-  assert.equal(encrypted.version, 2);
+  assert.equal(encrypted.version, 3);
+  assert.equal(encrypted.compression, "gzip");
   assert.equal(JSON.stringify(encrypted).includes("private quiz title"), false);
   assert.equal(JSON.stringify(encrypted).includes(backupRecoveryCode), false);
+  assert.deepEqual(
+    await decryptCreatorSpaceBackup(encrypted, backupRecoveryCode),
+    snapshot,
+  );
+});
+
+test("Creator Space backup compresses repetitive snapshots before encryption", async () => {
+  const snapshot = {
+    schemaVersion: 1,
+    records: Array.from({ length: 10000 }, (_, index) => ({
+      id: `attempt-${index}`,
+      answers: [0, 1, 2, 3, 1, 0, 2, 3, 1, 0],
+      playerName: "Participant",
+    })),
+  };
+  const plaintextBytes = new TextEncoder().encode(JSON.stringify(snapshot)).byteLength;
+  const encrypted = await encryptCreatorSpaceBackup(snapshot, backupRecoveryCode);
+  assert.ok(plaintextBytes > 1024 * 1024);
+  assert.ok(encrypted.ciphertext.length < 100_000);
   assert.deepEqual(
     await decryptCreatorSpaceBackup(encrypted, backupRecoveryCode),
     snapshot,
@@ -82,7 +102,7 @@ test("Creator Space backup rejects unsupported and malformed envelopes", async (
     backupRecoveryCode,
   );
   await assert.rejects(
-    decryptCreatorSpaceBackup({ ...encrypted, version: 3 }, backupRecoveryCode),
+    decryptCreatorSpaceBackup({ ...encrypted, version: 4 }, backupRecoveryCode),
     /format is not supported/,
   );
   await assert.rejects(
