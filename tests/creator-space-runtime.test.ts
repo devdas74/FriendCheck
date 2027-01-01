@@ -849,9 +849,9 @@ describe("Accountless Creator Space D1 runtime & security verification", () => {
     const replacement = await invokeMiddleware(
       "fc_space_session=replacement-session-token; Path=/api; HttpOnly; Secure; SameSite=Lax",
     );
-    const replacementCookies =
-      (replacement.headers as Headers & { getSetCookie?: () => string[] })
-        .getSetCookie?.() ?? [replacement.headers.get("Set-Cookie") ?? ""];
+    const replacementCookies = (
+      replacement.headers as Headers & { getSetCookie?: () => string[] }
+    ).getSetCookie?.() ?? [replacement.headers.get("Set-Cookie") ?? ""];
     assert.ok(
       replacementCookies.some((cookie) =>
         cookie.includes("fc_space_session=replacement-session-token"),
