@@ -6,6 +6,50 @@ const PLAYER_NAME_KEY = "friendcheck_player_name_v1";
 const PERSONAL_ATTEMPT_OUTBOX_KEY = "friendcheck_personal_attempt_outbox_v1";
 const SPACE_DISPLAY_NAME_SYNC_KEY = "friendcheck_space_display_name_sync_v1";
 const PERSONAL_HISTORY_CURSOR_KEY = "friendcheck_personal_history_cursor_v1";
+const ACTIVE_BACKUP_RESTORE_KEY = "friendcheck_active_backup_restore_v1";
+
+export interface ActiveBackupRestoreState {
+  restoreId: string;
+  fingerprint: string;
+}
+
+export function loadActiveBackupRestore(): ActiveBackupRestoreState | null {
+  try {
+    const raw = localStorage.getItem(ACTIVE_BACKUP_RESTORE_KEY);
+    if (!raw) return null;
+    const value: unknown = JSON.parse(raw);
+    if (
+      typeof value === "object" &&
+      value !== null &&
+      "restoreId" in value &&
+      "fingerprint" in value &&
+      typeof value.restoreId === "string" &&
+      typeof value.fingerprint === "string"
+    ) {
+      return { restoreId: value.restoreId, fingerprint: value.fingerprint };
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveActiveBackupRestore(state: ActiveBackupRestoreState): boolean {
+  try {
+    localStorage.setItem(ACTIVE_BACKUP_RESTORE_KEY, JSON.stringify(state));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function clearActiveBackupRestore(): void {
+  try {
+    localStorage.removeItem(ACTIVE_BACKUP_RESTORE_KEY);
+  } catch {
+    // Ignore storage errors.
+  }
+}
 
 export interface SpaceDisplayNameSyncState {
   spaceId: string;
