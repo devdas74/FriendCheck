@@ -67,3 +67,10 @@ This file records durable product, architecture, security, privacy, cost, and op
 - **Decision:** Every meaningful checkpoint must be durably recorded with exact branch/SHA, scope, decisions, files, test results, workflow run IDs and tested SHAs, production actions, unresolved risks, and next step.
 - **Status:** Approved and incorporated into AI_INSTRUCTIONS.md and this documentation system.
 - **Rationale:** Avoid circular work, forgotten decisions, stale status, and solutions that fix a local symptom while damaging the product as a whole.
+
+## 2027-01-01 — Staged website monetization strategy
+
+- **Decision:** The long-term goal is to use legitimate monetization to help fund FriendCheck and LiveStagix development. Website advertising is the first route to investigate, with AdSense subject to each property's eligibility and approval. FriendCheck's core quiz flow must remain usable without payment and must never be interrupted or obscured by ads.
+- **Sequence:** Improve useful content and product readiness; establish privacy-conscious measurement; verify current provider eligibility, disclosures, and hosting/domain compatibility; apply where appropriate; add restrained placements only after approval; evaluate real results before considering Premium features or sponsored quizzes. AdMob is a separate future possibility only if a native Android app is pursued.
+- **Status:** Strategic direction recorded. Exact properties, eligibility, application timing, premium features/prices, and sponsorship remain unverified or hypotheses. No ad integration, payment provider, billing, subscription, or revenue is implemented/verified. This entry does not authorize account setup, billing, third-party scripts, or production changes.
+- **Authority:** User-approved documentation task; [MONETIZATION_PLAN.md](MONETIZATION_PLAN.md) and PRODUCT_SPEC.md section 6.
