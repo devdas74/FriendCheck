@@ -604,11 +604,28 @@ export async function restoreCreatorSpaceBackupSnapshot(
 }
 
 export async function abortActiveCreatorSpaceBackupRestore(): Promise<void> {
-  const active = loadActiveBackupRestore();
-  if (!active) return;
-  await apiCreatorSpaceRestore({
-    operation: "abort",
+  const local = loadActiveBackupRestore();
+  const active = local
+    ? { restoreId: local.restoreId }
+    : (
+        await apiCreatorSpaceRestore<{
+          active: { restoreId: string } | null;
+        }>({ operation: "active-status" })
+      ).active;
+  if (!active) {
+    clearActiveBackupRestore();
+    return;
+  }
+
+  const status = await apiCreatorSpaceRestore<{ status: string }>({
+    operation: "status",
     restoreId: active.restoreId,
   });
+  if (status.status !== "completed") {
+    await apiCreatorSpaceRestore({
+      operation: "abort",
+      restoreId: active.restoreId,
+    });
+  }
   clearActiveBackupRestore();
 }
