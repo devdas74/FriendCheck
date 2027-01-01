@@ -386,7 +386,7 @@ describe("Accountless Creator Space D1 runtime & security verification", () => {
       completedAt: new Date(Date.now() - index * 1000).toISOString(),
     }));
 
-    for (let index = 0; index < attempts.length; index += 50) {
+    for (let index = 0; index < attempts.length; index += 25) {
       const uploaded = await call(
         personalHistoryPost,
         "/api/creator-space/personal-history",
