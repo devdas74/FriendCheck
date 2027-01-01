@@ -709,6 +709,30 @@ describe("Accountless Creator Space D1 runtime & security verification", () => {
       .prepare("SELECT COUNT(*) AS total FROM creator_personal_attempts")
       .get() as { total: number };
     assert.equal(Number(retained.total), 1);
+    const blockedUpload = await call(
+      personalHistoryPost,
+      "/api/creator-space/personal-history",
+      {
+        method: "POST",
+        body: JSON.stringify({
+          attempts: [{
+            id: "attempt-after-sync-disabled",
+            quizId: "cursor-quiz",
+            quizTitle: "Cursor pagination",
+            playerName: "Maya",
+            score: 1,
+            totalQuestions: 1,
+            percentage: 100,
+            durationSeconds: 3,
+            answers: [0],
+            completedAt: new Date().toISOString(),
+          }],
+        }),
+      },
+      {},
+      owner,
+    );
+    assert.equal(blockedUpload.res.status, 409);
   });
 
   test("rolling session expiry, expired-device status, active counts, and revocation-safe cookie refresh", async () => {
