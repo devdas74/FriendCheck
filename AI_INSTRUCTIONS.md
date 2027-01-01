@@ -57,6 +57,7 @@ The user is product owner and final authority for material product decisions and
 The AI may make ordinary technical decisions within the approved product direction and architecture, including component boundaries, internal APIs, schema details, validation, tests, and safe refactoring. Preserve approved product, security, privacy, cost, and compatibility invariants.
 
 Do not ask for repeated approval for routine, reversible engineering choices. Ask before:
+
 - changing approved user-visible product behaviour or a material product decision;
 - performing production migrations, deployments, data operations, resource provisioning, DNS/nameserver changes, billing activation, or paid-service adoption;
 - triggering a manual GitHub Actions workflow (it consumes the user's limited Actions budget);
@@ -113,12 +114,14 @@ If a genuine blocker appears, stop only the affected work. Report the exact evid
 A checkpoint is a durable project record, not merely a chat message. Keep records as work progresses; do not wait until the end of a long task.
 
 At the start of a task, record or confirm:
+
 - date and task/goal;
 - starting branch and full starting commit SHA;
 - user-approved scope and constraints;
 - relevant prior decision/checkpoint and current acceptance criteria.
 
 At every meaningful checkpoint, record:
+
 - what was investigated and what evidence was used;
 - decisions made, including whether proposed, approved, or inferred;
 - files changed and why;
@@ -128,6 +131,7 @@ At every meaningful checkpoint, record:
 - unresolved questions, risks, and the precise next action.
 
 At completion, record:
+
 - final branch and full commit SHA;
 - complete changed-file list;
 - verified behaviour and what remains unverified;
@@ -194,6 +198,7 @@ The user's GitHub Actions minutes are limited. Treat every run as a cost.
 ## 12. Escalation criteria
 
 Stop and ask the user when:
+
 - the requested solution conflicts with an approved product decision;
 - a security, privacy, or data-integrity issue requires changing an approved invariant;
 - user data, creator ownership, recovery, or participant records face an unavoidable risk;
