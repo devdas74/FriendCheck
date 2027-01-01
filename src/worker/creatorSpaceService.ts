@@ -586,7 +586,7 @@ export async function listPersonalAttempts(
     0,
     Math.min(Number.MAX_SAFE_INTEGER, Math.trunc(afterSequence)),
   );
-  const safePageSize = Math.max(1, Math.min(50, Math.trunc(pageSize)));
+  const safePageSize = Math.max(1, Math.min(100, Math.trunc(pageSize)));
   const { results } = await db
     .prepare(
       `SELECT sequence, source_attempt_id, quiz_id, quiz_title, player_name,
