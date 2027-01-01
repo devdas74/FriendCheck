@@ -146,6 +146,7 @@ function mapSummaryToQuiz(row: ApiQuizSummary): Quiz {
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
     coverKey: row.coverKey ?? undefined,
+    locale: row.locale,
     isPublic: row.isPublic,
     isClosed: row.isClosed,
     isLocked: row.isLocked,
