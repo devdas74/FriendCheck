@@ -31,6 +31,7 @@ export interface Quiz {
   spaceOwned?: boolean;
   alreadySubmitted?: boolean;
   coverKey?: QuizCoverKey;
+  locale?: "en" | "hi";
   isStarter?: boolean;
   source?: "starter" | "backend";
 }
