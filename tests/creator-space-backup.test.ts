@@ -127,7 +127,7 @@ test("backup snapshot schema accepts the complete versioned data shape", () => {
 });
 
 test("backup snapshot schema rejects unknown fields and malformed data", () => {
-  const snapshot = {
+  const validSnapshot = {
     schemaVersion: 1,
     createdAt: "2027-01-01T12:00:00.000Z",
     sourceSpaceId: "space-1",
@@ -139,14 +139,17 @@ test("backup snapshot schema rejects unknown fields and malformed data", () => {
     },
     localData: { quizzes: [], attempts: [], playerName: "" },
     creatorSpaceData: { quizzes: [], personalAttempts: [] },
-    deviceSessionToken: "must-not-be-backed-up",
   };
-  assert.throws(() => validateCreatorSpaceBackupSnapshot(snapshot));
   assert.throws(() =>
     validateCreatorSpaceBackupSnapshot({
-      ...snapshot,
-      deviceSessionToken: undefined,
-      preferences: { ...snapshot.preferences, locale: "xx" },
+      ...validSnapshot,
+      deviceSessionToken: "must-not-be-backed-up",
+    }),
+  );
+  assert.throws(() =>
+    validateCreatorSpaceBackupSnapshot({
+      ...validSnapshot,
+      preferences: { ...validSnapshot.preferences, locale: "xx" },
     }),
   );
 });
