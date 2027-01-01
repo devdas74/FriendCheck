@@ -471,7 +471,7 @@ export async function listPublicQuizzes(
          COUNT(qq.id) AS question_count
        FROM quizzes q
        LEFT JOIN quiz_questions qq ON qq.quiz_id = q.id
-       WHERE q.deleted_at IS NULL AND q.is_public = 1
+       WHERE q.deleted_at IS NULL AND q.restore_pending = 0 AND q.is_public = 1
        GROUP BY q.id
        ORDER BY q.created_at DESC
        LIMIT ?1`,
@@ -522,7 +522,7 @@ export async function listIndexablePublicQuizzes(
     .prepare(
       `SELECT slug, updated_at
        FROM quizzes
-       WHERE is_public = 1 AND is_closed = 0 AND deleted_at IS NULL
+       WHERE is_public = 1 AND is_closed = 0 AND deleted_at IS NULL AND restore_pending = 0
        ORDER BY updated_at DESC
        LIMIT 49996`,
     )
@@ -553,7 +553,7 @@ export async function getPublicQuizSeoMetadata(
     .prepare(
       `SELECT slug, title, description, category, creator_name, is_closed, updated_at
        FROM quizzes
-       WHERE slug = ?1 AND is_public = 1 AND deleted_at IS NULL
+       WHERE slug = ?1 AND is_public = 1 AND deleted_at IS NULL AND restore_pending = 0
        LIMIT 1`,
     )
     .bind(slug)
@@ -602,6 +602,7 @@ export async function listCreatorQuizzes(
            INNER JOIN quizzes q ON q.id = qso.quiz_id
            WHERE qso.space_id = ?1
              AND q.deleted_at IS NULL
+             AND q.restore_pending = 0
            ORDER BY q.created_at DESC`,
         )
         .bind(spaceSession.spaceId)
@@ -672,6 +673,7 @@ export async function listCreatorQuizzes(
            AND cs.revoked_at IS NULL
            AND cs.expires_at > ?2
            AND q.deleted_at IS NULL
+           AND q.restore_pending = 0
          ORDER BY q.created_at DESC`,
       )
       .bind(tokenHash, nowMs)
@@ -738,7 +740,7 @@ export async function getPublicQuizBySlug(
       `SELECT id, slug, title, description, category, creator_name, cover_key,
               locale, is_public, is_closed, is_locked, submission_count, created_at
        FROM quizzes
-       WHERE slug = ?1 AND deleted_at IS NULL
+       WHERE slug = ?1 AND deleted_at IS NULL AND restore_pending = 0
        LIMIT 1`,
     )
     .bind(slug)
@@ -827,7 +829,7 @@ export async function getPublicQuizLeaderboard(
     .prepare(
       `SELECT id, slug, title, category, creator_name, submission_count
        FROM quizzes
-       WHERE slug = ?1 AND deleted_at IS NULL
+       WHERE slug = ?1 AND deleted_at IS NULL AND restore_pending = 0
        LIMIT 1`,
     )
     .bind(slug)
@@ -939,7 +941,7 @@ export async function authenticateCreatorWithRecoveryCode(
     .prepare(
       `SELECT id, recovery_code_hash, recovery_locked_until
        FROM quizzes
-       WHERE slug = ?1 AND deleted_at IS NULL
+       WHERE slug = ?1 AND deleted_at IS NULL AND restore_pending = 0
        LIMIT 1`,
     )
     .bind(slug)
@@ -1183,7 +1185,7 @@ export async function getCreatorQuizDetails(
               locale, is_public, is_closed, is_locked, revision, submission_count,
               created_at, updated_at
        FROM quizzes
-       WHERE id = ?1 AND deleted_at IS NULL
+       WHERE id = ?1 AND deleted_at IS NULL AND restore_pending = 0
        LIMIT 1`,
     )
     .bind(session.quizId)
@@ -1522,7 +1524,7 @@ export async function updateQuizAsCreator(
   const current = await db
     .prepare(
       `SELECT id, is_locked, submission_count, revision FROM quizzes
-       WHERE id = ?1 AND deleted_at IS NULL
+       WHERE id = ?1 AND deleted_at IS NULL AND restore_pending = 0
        LIMIT 1`,
     )
     .bind(session.quizId)
@@ -1754,7 +1756,7 @@ export async function startPlaySession(
   const quizRow = await db
     .prepare(
       `SELECT id, is_closed FROM quizzes
-       WHERE slug = ?1 AND deleted_at IS NULL
+       WHERE slug = ?1 AND deleted_at IS NULL AND restore_pending = 0
        LIMIT 1`,
     )
     .bind(slug)
@@ -1823,7 +1825,7 @@ export async function getParticipantOwnResult(
   const quizRow = await db
     .prepare(
       `SELECT id, slug FROM quizzes
-       WHERE slug = ?1 AND deleted_at IS NULL
+       WHERE slug = ?1 AND deleted_at IS NULL AND restore_pending = 0
        LIMIT 1`,
     )
     .bind(slug)
@@ -1918,7 +1920,7 @@ export async function submitQuizAttempt(
   const quizRow = await db
     .prepare(
       `SELECT id, slug, is_closed FROM quizzes
-       WHERE slug = ?1 AND deleted_at IS NULL
+       WHERE slug = ?1 AND deleted_at IS NULL AND restore_pending = 0
        LIMIT 1`,
     )
     .bind(slug)
