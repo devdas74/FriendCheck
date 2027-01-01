@@ -619,13 +619,17 @@ export function CreatorSpaceView({
       let skipped = 0;
       const attempts = localSnapshot.localAttempts;
       for (let index = 0; index < attempts.length; index += 50) {
-        const result = await apiSyncPersonalAttempts(attempts.slice(index, index + 50));
+        const result = await apiSyncPersonalAttempts(
+          attempts.slice(index, index + 50),
+        );
         inserted += result.inserted;
         skipped += result.skipped;
       }
       setPersonalHistoryImportResult({ inserted, skipped });
       setImportAttemptsSelected(false);
-      onToast(`Personal history imported: ${inserted} added, ${skipped} already present.`);
+      onToast(
+        `Personal history imported: ${inserted} added, ${skipped} already present.`,
+      );
     } catch (err) {
       setImportError(
         err instanceof Error
@@ -1699,16 +1703,20 @@ export function CreatorSpaceView({
                     !space.preferences.syncPersonalHistory ||
                     localSnapshot.localAttempts.length === 0
                   }
-                  onChange={(event) => setImportAttemptsSelected(event.target.checked)}
+                  onChange={(event) =>
+                    setImportAttemptsSelected(event.target.checked)
+                  }
                   className="mt-0.5 h-4 w-4 accent-[var(--color-cobalt)]"
                 />
                 <span>
                   <span className="block font-semibold text-[var(--color-ink)]">
-                    Import personal attempt history ({localSnapshot.localAttempts.length})
+                    Import personal attempt history (
+                    {localSnapshot.localAttempts.length})
                   </span>
                   <span className="mt-0.5 block text-xs text-[var(--color-muted)]">
-                    This browser may be shared. Import only if these attempts belong to you.
-                    These records remain separate from official participant submissions and leaderboards.
+                    This browser may be shared. Import only if these attempts
+                    belong to you. These records remain separate from official
+                    participant submissions and leaderboards.
                   </span>
                 </span>
               </label>
@@ -1716,11 +1724,14 @@ export function CreatorSpaceView({
                 <ul className="space-y-1 rounded-md bg-[var(--color-paper)] p-3 text-xs text-[var(--color-muted)]">
                   {localSnapshot.localAttempts.slice(0, 3).map((attempt) => (
                     <li key={attempt.id}>
-                      {attempt.quizTitle} · {attempt.playerName} · {formatRelativeDate(attempt.completedAt)}
+                      {attempt.quizTitle} · {attempt.playerName} ·{" "}
+                      {formatRelativeDate(attempt.completedAt)}
                     </li>
                   ))}
                   {localSnapshot.localAttempts.length > 3 && (
-                    <li>And {localSnapshot.localAttempts.length - 3} more attempts</li>
+                    <li>
+                      And {localSnapshot.localAttempts.length - 3} more attempts
+                    </li>
                   )}
                 </ul>
               )}
@@ -1740,11 +1751,14 @@ export function CreatorSpaceView({
                 onClick={() => void handleImportPersonalHistory()}
                 className="cursor-pointer rounded-lg border border-[var(--color-hairline)] bg-[var(--color-paper)] px-4 py-2 text-xs font-semibold text-[var(--color-ink)] hover:bg-[var(--color-surface-muted)] disabled:cursor-not-allowed disabled:opacity-50"
               >
-                {isImportingAttempts ? "Importing history..." : "Import selected personal history"}
+                {isImportingAttempts
+                  ? "Importing history..."
+                  : "Import selected personal history"}
               </button>
               {personalHistoryImportResult && (
                 <p className="text-xs font-medium text-[var(--color-emerald-ink)]">
-                  Imported {personalHistoryImportResult.inserted}; skipped {personalHistoryImportResult.skipped} duplicates.
+                  Imported {personalHistoryImportResult.inserted}; skipped{" "}
+                  {personalHistoryImportResult.skipped} duplicates.
                 </p>
               )}
             </div>
@@ -1872,9 +1886,13 @@ export function CreatorSpaceView({
                 className="mt-0.5 h-4 w-4 accent-[var(--color-cobalt)]"
               />
               <span>
-                <span className="block font-medium">Sync personal attempt history across linked devices</span>
+                <span className="block font-medium">
+                  Sync personal attempt history across linked devices
+                </span>
                 <span className="mt-0.5 block text-xs text-[var(--color-muted)]">
-                  Off by default. When enabled, new attempts sync automatically. Existing browser history is uploaded only after you preview and explicitly import it.
+                  Off by default. When enabled, new attempts sync automatically.
+                  Existing browser history is uploaded only after you preview
+                  and explicitly import it.
                 </span>
               </span>
             </label>
