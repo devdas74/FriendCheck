@@ -37,4 +37,3 @@ test("scheduled cleanup executes bounded expired-quiz, rate-limit, pairing, and 
   assert.match(statements[3]!, /DELETE FROM creator_device_sessions/);
   assert.match(statements[3]!, /LIMIT \?3/);
 });
-

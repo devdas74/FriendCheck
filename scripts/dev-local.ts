@@ -1,5 +1,11 @@
 import http from "node:http";
-import { existsSync, mkdirSync, readFileSync, readdirSync, statSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  statSync,
+} from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { createServer as createViteServer } from "vite";
@@ -373,7 +379,9 @@ function matchPagesFunction(
       params: { deviceId: decodeURIComponent(deviceRevokeMatch[1]!) },
     };
   }
-  const deviceMatch = pathname.match(/^\/api\/creator-space\/devices\/([^/]+)$/);
+  const deviceMatch = pathname.match(
+    /^\/api\/creator-space\/devices\/([^/]+)$/,
+  );
   if (deviceMatch && method === "PATCH") {
     return {
       handler: creatorSpaceDevicePatch,

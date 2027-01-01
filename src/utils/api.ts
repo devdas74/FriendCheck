@@ -448,7 +448,10 @@ export async function apiListSpaceQuizzes(): Promise<Quiz[]> {
   const data = await requestJson<{ quizzes: ApiQuizSummary[] }>(
     "/api/creator-space/quizzes",
   );
-  return data.quizzes.map((q) => ({ ...mapSummaryToQuiz(q), spaceOwned: true }));
+  return data.quizzes.map((q) => ({
+    ...mapSummaryToQuiz(q),
+    spaceOwned: true,
+  }));
 }
 
 export async function apiListSpaceDevices(): Promise<CreatorDevice[]> {
@@ -592,9 +595,7 @@ export async function apiImportLocalData(payload: {
   items: Array<{
     dedupKey: string;
     recordType:
-      | "creator_preference"
-      | "legacy_quiz_claim_ref"
-      | "participant_attempt";
+      "creator_preference" | "legacy_quiz_claim_ref" | "participant_attempt";
     updatedAt?: string;
     payload: Record<string, unknown>;
   }>;

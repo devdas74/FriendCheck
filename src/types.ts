@@ -1,11 +1,7 @@
 export type QuizCategory =
-  | 'Friendship'
-  | 'Habits'
-  | 'Music'
-  | 'Food'
-  | 'Pop Culture';
+  "Friendship" | "Habits" | "Music" | "Food" | "Pop Culture";
 
-export type QuizCoverKey = 'hero' | 'weekend' | 'music' | 'food';
+export type QuizCoverKey = "hero" | "weekend" | "music" | "food";
 
 export interface QuizQuestion {
   id: string;
@@ -36,7 +32,7 @@ export interface Quiz {
   alreadySubmitted?: boolean;
   coverKey?: QuizCoverKey;
   isStarter?: boolean;
-  source?: 'starter' | 'backend';
+  source?: "starter" | "backend";
 }
 
 export interface QuizAttempt {
@@ -124,7 +120,7 @@ export interface CreatorDevice {
   id: string;
   label: string;
   deviceSummary: string;
-  status: 'active' | 'revoked';
+  status: "active" | "revoked";
   isCurrent: boolean;
   createdAt: string;
   lastSeenAt: string;
@@ -133,7 +129,7 @@ export interface CreatorDevice {
 
 export interface CreatorSpacePreferences {
   defaultCreatorName: string | null;
-  locale: 'en' | 'hi';
+  locale: "en" | "hi";
   defaultIsPublic: boolean;
 }
 
@@ -141,8 +137,8 @@ export interface CreatorSpaceSummary {
   id: string;
   revision: number;
   preferences: CreatorSpacePreferences;
-  entitlementTier: 'free';
-  status: 'active' | 'disabled';
+  entitlementTier: "free";
+  status: "active" | "disabled";
   activeDeviceCount: number;
   quizCount: number;
   recoveryKeyVersion: number;
@@ -160,7 +156,7 @@ export interface PairingStartResult {
 }
 
 export interface PairingStatusResult {
-  status: 'pending' | 'approved' | 'rejected' | 'consumed' | 'expired';
+  status: "pending" | "approved" | "rejected" | "consumed" | "expired";
   confirmationCode: string;
   expiresAt: string;
 }
@@ -170,7 +166,7 @@ export interface PairingInspectResult {
   confirmationCode: string;
   requesterLabel: string;
   requesterDeviceSummary: string;
-  status: 'pending' | 'approved' | 'rejected' | 'consumed' | 'expired';
+  status: "pending" | "approved" | "rejected" | "consumed" | "expired";
   expiresAt: string;
 }
 
@@ -181,16 +177,16 @@ export interface LocalImportSummary {
   details: Array<{
     dedupKey: string;
     recordType: string;
-    outcome: 'imported' | 'skipped' | 'rejected';
+    outcome: "imported" | "skipped" | "rejected";
     reason: string;
   }>;
 }
 
 export type AppView =
-  | 'discover'
-  | 'create'
-  | 'library'
-  | 'space'
-  | 'leaderboard'
-  | 'play'
-  | 'dashboard';
+  | "discover"
+  | "create"
+  | "library"
+  | "space"
+  | "leaderboard"
+  | "play"
+  | "dashboard";

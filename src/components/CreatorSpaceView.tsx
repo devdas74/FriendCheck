@@ -113,8 +113,9 @@ export function CreatorSpaceView({
 
   // Unauth pairing requester state
   const [pairLabel, setPairLabel] = useState("");
-  const [activePairing, setActivePairing] =
-    useState<PairingStartResult | null>(null);
+  const [activePairing, setActivePairing] = useState<PairingStartResult | null>(
+    null,
+  );
   const [pairingStatus, setPairingStatus] = useState<string>("idle");
   const [pairingError, setPairingError] = useState<string | null>(null);
   const [pairingNow, setPairingNow] = useState(() => Date.now());
@@ -267,7 +268,9 @@ export function CreatorSpaceView({
       } catch (err) {
         if (cancelled) return;
         setPairingError(
-          err instanceof Error ? err.message : "Could not check pairing status.",
+          err instanceof Error
+            ? err.message
+            : "Could not check pairing status.",
         );
         delayMs = Math.min(6000, delayMs + 1000);
         pollTimerRef.current = window.setTimeout(() => void poll(), delayMs);
@@ -302,7 +305,9 @@ export function CreatorSpaceView({
     setCreateError(null);
     try {
       const result = await apiCreateCreatorSpace({
-        ...(newDeviceLabel.trim() ? { deviceLabel: newDeviceLabel.trim() } : {}),
+        ...(newDeviceLabel.trim()
+          ? { deviceLabel: newDeviceLabel.trim() }
+          : {}),
         ...(newCreatorName.trim()
           ? { defaultCreatorName: newCreatorName.trim() }
           : {}),
@@ -880,7 +885,9 @@ export function CreatorSpaceView({
               </p>
             </div>
 
-            {!activePairing || pairingStatus === "expired" || pairingStatus === "rejected" ? (
+            {!activePairing ||
+            pairingStatus === "expired" ||
+            pairingStatus === "rejected" ? (
               <div className="space-y-4">
                 {pairingStatus === "expired" && (
                   <p className="rounded-lg border border-[var(--color-crimson-ink)]/30 bg-[var(--color-crimson-soft)] px-3.5 py-2.5 text-xs font-medium text-[var(--color-crimson-ink)]">
@@ -960,7 +967,10 @@ export function CreatorSpaceView({
                       onClick={() =>
                         copyText(activePairing.qrPayload, () => {
                           setCopiedPayload(true);
-                          window.setTimeout(() => setCopiedPayload(false), 1800);
+                          window.setTimeout(
+                            () => setCopiedPayload(false),
+                            1800,
+                          );
                         })
                       }
                       className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--color-hairline)] bg-[var(--color-surface)] px-3.5 py-2 text-xs font-semibold text-[var(--color-ink)] hover:border-[var(--color-hover-border)]"
@@ -1594,7 +1604,8 @@ export function CreatorSpaceView({
 
             <div className="p-4 text-sm">
               <p className="font-semibold text-[var(--color-ink)]">
-                Personal quiz attempt history ({localSnapshot.localAttempts.length})
+                Personal quiz attempt history (
+                {localSnapshot.localAttempts.length})
               </p>
               <p className="mt-0.5 text-xs text-[var(--color-muted)]">
                 Kept local to this browser only — never mixed into creator-side
@@ -1604,7 +1615,8 @@ export function CreatorSpaceView({
 
             <div className="p-4 text-sm">
               <p className="font-semibold text-[var(--color-ink)]">
-                Legacy browser-local quiz drafts ({localSnapshot.localQuizzes.length})
+                Legacy browser-local quiz drafts (
+                {localSnapshot.localQuizzes.length})
               </p>
               <p className="mt-0.5 text-xs text-[var(--color-muted)]">
                 Unverified local records cannot auto-claim server quizzes. Use
@@ -1697,9 +1709,7 @@ export function CreatorSpaceView({
                 <select
                   id="pref-locale"
                   value={prefLocale}
-                  onChange={(e) =>
-                    setPrefLocale(e.target.value as "en" | "hi")
-                  }
+                  onChange={(e) => setPrefLocale(e.target.value as "en" | "hi")}
                   className="mt-1.5 w-full rounded-lg border border-[var(--color-hairline)] bg-[var(--color-paper)] px-3.5 py-2.5 text-sm text-[var(--color-ink)] focus:border-[var(--color-cobalt)] focus:outline-none"
                 >
                   <option value="en">English</option>

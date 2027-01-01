@@ -170,6 +170,6 @@ The approved Accountless Creator Space and multi-device access implementation (`
   - Note on local Turnstile: when a production `VITE_TURNSTILE_SITE_KEY` is present in the environment, Cloudflare Turnstile widget rejects `127.0.0.1` with code `110200` on local HTTP dev (expected domain restriction; production/preview Turnstile enforcement remains unchanged and fail-closed).
 
 Pending outside this workspace:
+
 - This workspace has no `.git` directory, so changes have **not** been committed or pushed to GitHub `Development` and no GitHub Actions workflow was triggered.
 - Remote D1 migrations, production deployment, cleanup Worker deployment, Cloudflare provisioning, billing, and DNS/nameserver changes remain untouched pending explicit approval.
-

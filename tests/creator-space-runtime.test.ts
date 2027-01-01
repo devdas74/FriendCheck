@@ -267,7 +267,10 @@ function createHarness() {
       headers.set("Origin", origin);
     }
     if (!headers.has("CF-Connecting-IP")) {
-      headers.set("CF-Connecting-IP", clientIp ?? `198.51.100.${(ipCounter++ % 240) + 1}`);
+      headers.set(
+        "CF-Connecting-IP",
+        clientIp ?? `198.51.100.${(ipCounter++ % 240) + 1}`,
+      );
     }
     if (jar) {
       const c = jar.header();
@@ -574,7 +577,9 @@ describe("Accountless Creator Space D1 runtime & security verification", () => {
       "/api/creator-space/pairings/complete",
       {
         method: "POST",
-        body: JSON.stringify({ pairingSecret: rejectStart.json["pairingSecret"] }),
+        body: JSON.stringify({
+          pairingSecret: rejectStart.json["pairingSecret"],
+        }),
       },
       {},
       loserJar,
@@ -907,7 +912,13 @@ describe("Accountless Creator Space D1 runtime & security verification", () => {
     );
 
     // Public route never leaks answer keys or Space internals
-    const pub = await call(getQuizGet, `/api/quizzes/${slug}`, {}, { slug }, playerJar);
+    const pub = await call(
+      getQuizGet,
+      `/api/quizzes/${slug}`,
+      {},
+      { slug },
+      playerJar,
+    );
     assert.equal(pub.res.status, 200);
     assert.equal(pub.text.includes("correctOptionIndex"), false);
     assert.equal(pub.text.includes("Always tea first"), false);
@@ -917,7 +928,9 @@ describe("Accountless Creator Space D1 runtime & security verification", () => {
     assert.throws(
       () =>
         sqlite
-          .prepare("UPDATE quiz_space_ownership SET space_id = ? WHERE quiz_id = ?")
+          .prepare(
+            "UPDATE quiz_space_ownership SET space_id = ? WHERE quiz_id = ?",
+          )
           .run(s2Id, quizId),
       /QUIZ_ALREADY_OWNED/,
     );
@@ -987,7 +1000,13 @@ describe("Accountless Creator Space D1 runtime & security verification", () => {
     assert.equal(qCountAfterStale, 2);
 
     // Participant attempt locks questions even on Space-owned quizzes
-    await call(playPost, `/api/quizzes/${slug}/play`, { method: "POST" }, { slug }, playerJar);
+    await call(
+      playPost,
+      `/api/quizzes/${slug}/play`,
+      { method: "POST" },
+      { slug },
+      playerJar,
+    );
     const pubQuestions = pub.json["quiz"].questions as Array<{ id: string }>;
     const attempt = await call(
       attemptsPost,
@@ -996,7 +1015,10 @@ describe("Accountless Creator Space D1 runtime & security verification", () => {
         method: "POST",
         body: JSON.stringify({
           playerName: "Ananya",
-          answers: pubQuestions.map((q) => ({ questionId: q.id, selectedOptionIndex: 0 })),
+          answers: pubQuestions.map((q) => ({
+            questionId: q.id,
+            selectedOptionIndex: 0,
+          })),
         }),
       },
       { slug },
@@ -1070,14 +1092,19 @@ describe("Accountless Creator Space D1 runtime & security verification", () => {
 
     // After lockout expires, valid key2 adds recoveryJar as device #2 while space1Jar stays active
     sqlite
-      .prepare("UPDATE creator_space_recovery SET locked_until = ? WHERE status = 'active'")
+      .prepare(
+        "UPDATE creator_space_recovery SET locked_until = ? WHERE status = 'active'",
+      )
       .run(Date.now() - 1000);
     const recovered = await call(
       recoverSpacePost,
       "/api/creator-space/recovery/recover",
       {
         method: "POST",
-        body: JSON.stringify({ recoveryKey: key2, deviceLabel: "Recovered Tab" }),
+        body: JSON.stringify({
+          recoveryKey: key2,
+          deviceLabel: "Recovered Tab",
+        }),
       },
       {},
       recoveryJar,

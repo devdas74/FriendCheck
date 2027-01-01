@@ -190,7 +190,9 @@ export const deviceLabelSchema = z
   .max(48, "Device label must be 48 characters or fewer.")
   .superRefine((label, ctx) => addContentIssue(label, ctx, []));
 
-export const deviceIdParamSchema = z.string().uuid("Invalid device identifier.");
+export const deviceIdParamSchema = z
+  .string()
+  .uuid("Invalid device identifier.");
 
 export const createCreatorSpaceSchema = z
   .object({
@@ -267,7 +269,8 @@ export const inspectPairingSchema = z
   })
   .strict()
   .refine(
-    (payload) => Boolean(payload.qrPayload) !== Boolean(payload.confirmationCode),
+    (payload) =>
+      Boolean(payload.qrPayload) !== Boolean(payload.confirmationCode),
     { message: "Provide either a QR pairing payload or a confirmation code." },
   );
 

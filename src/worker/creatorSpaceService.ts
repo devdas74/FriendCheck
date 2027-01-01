@@ -128,7 +128,11 @@ function parseQrPayload(
   if (parts.length !== 2) return null;
   const confirmationCode = normalizePairingConfirmationCode(parts[0] ?? "");
   const pairingSecret = (parts[1] ?? "").trim();
-  if (!confirmationCode || pairingSecret.length < 24 || pairingSecret.length > 128) {
+  if (
+    !confirmationCode ||
+    pairingSecret.length < 24 ||
+    pairingSecret.length > 128
+  ) {
     return null;
   }
   return { confirmationCode, pairingSecret };
@@ -469,7 +473,9 @@ export async function listSpaceDevices(
     createdAt: new Date(Number(row.created_at)).toISOString(),
     lastSeenAt: new Date(Number(row.last_seen_at)).toISOString(),
     revokedAt:
-      row.revoked_at === null ? null : new Date(Number(row.revoked_at)).toISOString(),
+      row.revoked_at === null
+        ? null
+        : new Date(Number(row.revoked_at)).toISOString(),
   }));
 }
 
@@ -524,7 +530,9 @@ export async function renameSpaceDevice(
     createdAt: new Date(Number(row.created_at)).toISOString(),
     lastSeenAt: new Date(Number(row.last_seen_at)).toISOString(),
     revokedAt:
-      row.revoked_at === null ? null : new Date(Number(row.revoked_at)).toISOString(),
+      row.revoked_at === null
+        ? null
+        : new Date(Number(row.revoked_at)).toISOString(),
   };
 }
 
@@ -622,7 +630,10 @@ export async function startDevicePairing(
   const nowMs = Date.now();
   const expiresAtMs = nowMs + PAIRING_TTL_MS;
   const deviceSummary = summarizeUserAgent(userAgent);
-  const requesterLabel = normalizeDefaultLabel(input.deviceLabel, deviceSummary);
+  const requesterLabel = normalizeDefaultLabel(
+    input.deviceLabel,
+    deviceSummary,
+  );
   const pairingSecret = generatePairingSecret();
   const secretHash = await hashPairingSecret(pairingSecret);
 
@@ -663,7 +674,10 @@ export async function startDevicePairing(
     }
   }
 
-  throw new AppHttpError(503, "Could not start device pairing. Please try again.");
+  throw new AppHttpError(
+    503,
+    "Could not start device pairing. Please try again.",
+  );
 }
 
 export async function pollDevicePairingStatus(
@@ -912,8 +926,15 @@ export async function completeDevicePairing(
   // Safe idempotent retry only for the legitimate device already holding the issued session cookie.
   if (row.status === "consumed") {
     if (existingSpaceToken && row.issued_session_id) {
-      const existingSession = await resolveSpaceSession(db, existingSpaceToken, nowMs);
-      if (existingSession && existingSession.sessionId === row.issued_session_id) {
+      const existingSession = await resolveSpaceSession(
+        db,
+        existingSpaceToken,
+        nowMs,
+      );
+      if (
+        existingSession &&
+        existingSession.sessionId === row.issued_session_id
+      ) {
         return {
           space: await getCreatorSpaceSummary(db, existingSession),
           idempotentReplay: true,
@@ -993,7 +1014,14 @@ export async function completeDevicePairing(
             id, device_id, space_id, token_hash, created_at, expires_at, last_seen_at, revoked_at
           ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?5, NULL)`,
         )
-        .bind(sessionId, deviceId, row.approved_space_id, tokenHash, nowMs, expiresAtMs),
+        .bind(
+          sessionId,
+          deviceId,
+          row.approved_space_id,
+          tokenHash,
+          nowMs,
+          expiresAtMs,
+        ),
       db
         .prepare(
           `UPDATE device_pairings
@@ -1013,7 +1041,10 @@ export async function completeDevicePairing(
         .bind(deviceId)
         .run()
         .catch(() => {});
-      throw new AppHttpError(409, "This pairing request has already been used.");
+      throw new AppHttpError(
+        409,
+        "This pairing request has already been used.",
+      );
     }
   } catch (error) {
     if (error instanceof AppHttpError) throw error;
@@ -1077,11 +1108,16 @@ export async function rotateSpaceRecoveryKey(
           status, failed_attempts, locked_until, created_at, rotated_at
         ) VALUES (?1, ?2, ?3, ?4, ?5, 'active', 0, NULL, ?6, NULL)`,
       )
-      .bind(newRowId, session.spaceId, nextVersion, keyLookupHash, verifierHash, nowMs),
+      .bind(
+        newRowId,
+        session.spaceId,
+        nextVersion,
+        keyLookupHash,
+        verifierHash,
+        nowMs,
+      ),
     db
-      .prepare(
-        `UPDATE creator_spaces SET updated_at = ?2 WHERE id = ?1`,
-      )
+      .prepare(`UPDATE creator_spaces SET updated_at = ?2 WHERE id = ?1`)
       .bind(session.spaceId, nowMs),
   ]);
 
@@ -1235,7 +1271,14 @@ export async function recoverCreatorSpace(
           id, device_id, space_id, token_hash, created_at, expires_at, last_seen_at, revoked_at
         ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?5, NULL)`,
       )
-      .bind(sessionId, deviceId, recoveryRow.space_id, tokenHash, nowMs, expiresAtMs),
+      .bind(
+        sessionId,
+        deviceId,
+        recoveryRow.space_id,
+        tokenHash,
+        nowMs,
+        expiresAtMs,
+      ),
   ]);
 
   const session: AuthenticatedSpaceSession = {
@@ -1566,7 +1609,9 @@ export async function importLocalDataIntoSpace(
       const rawLocale = item.payload["locale"];
       const rawPublic = item.payload["defaultIsPublic"];
       const validName =
-        typeof rawName === "string" && rawName.trim().length > 0 && rawName.trim().length <= 32
+        typeof rawName === "string" &&
+        rawName.trim().length > 0 &&
+        rawName.trim().length <= 32
           ? rawName.trim()
           : null;
       const validLocale =
@@ -1598,7 +1643,13 @@ export async function importLocalDataIntoSpace(
         Number.isFinite(sourceUpdatedMs) &&
         sourceUpdatedMs < Number(spaceRow.updated_at);
 
-      if (localIsOlder || (spaceRow?.default_creator_name && validName && validLocale === null && validPublic === null)) {
+      if (
+        localIsOlder ||
+        (spaceRow?.default_creator_name &&
+          validName &&
+          validLocale === null &&
+          validPublic === null)
+      ) {
         await db
           .prepare(
             `INSERT OR IGNORE INTO creator_local_imports (

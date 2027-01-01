@@ -174,10 +174,7 @@ describe("Creator Space crypto, QR payload, and validation units", () => {
       false,
     );
 
-    assert.equal(
-      renameDeviceSchema.safeParse({ label: "   " }).success,
-      false,
-    );
+    assert.equal(renameDeviceSchema.safeParse({ label: "   " }).success, false);
     assert.equal(
       renameDeviceSchema.safeParse({ label: "x".repeat(49) }).success,
       false,
@@ -196,10 +193,7 @@ describe("Creator Space crypto, QR payload, and validation units", () => {
       pairingSecretSchema.safeParse({ pairingSecret: "short" }).success,
       false,
     );
-    assert.equal(
-      inspectPairingSchema.safeParse({}).success,
-      false,
-    );
+    assert.equal(inspectPairingSchema.safeParse({}).success, false);
     assert.equal(
       inspectPairingSchema.safeParse({
         confirmationCode: "ABC-DEF",

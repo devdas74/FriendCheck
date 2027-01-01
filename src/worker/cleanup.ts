@@ -9,9 +9,7 @@ interface CleanupEnv {
   DB: D1Database;
 }
 
-export async function runScheduledCleanup(
-  db: D1Database,
-): Promise<{
+export async function runScheduledCleanup(db: D1Database): Promise<{
   quizzes: number;
   rateLimits: number;
   devicePairings: number;

@@ -38,7 +38,11 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     if (result.revokedSelf) {
       appendClearSpaceSessionCookie(context.request, headers);
     }
-    return jsonResponse({ revoked: true, revokedSelf: result.revokedSelf }, 200, headers);
+    return jsonResponse(
+      { revoked: true, revokedSelf: result.revokedSelf },
+      200,
+      headers,
+    );
   } catch (error) {
     return handleRouteError(error);
   }

@@ -28,7 +28,9 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     const parsed = startPairingSchema.safeParse(body);
     if (!parsed.success) {
       return jsonResponse(
-        { error: parsed.error.issues[0]?.message || "Invalid pairing request." },
+        {
+          error: parsed.error.issues[0]?.message || "Invalid pairing request.",
+        },
         400,
       );
     }

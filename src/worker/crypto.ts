@@ -377,7 +377,8 @@ export function summarizeUserAgent(userAgent: string | null): string {
 
   let browser = "Browser";
   if (ua.includes("edg/")) browser = "Edge";
-  else if (ua.includes("firefox/") || ua.includes("fxios/")) browser = "Firefox";
+  else if (ua.includes("firefox/") || ua.includes("fxios/"))
+    browser = "Firefox";
   else if (ua.includes("chrome/") || ua.includes("crios/")) browser = "Chrome";
   else if (ua.includes("safari/")) browser = "Safari";
 

@@ -250,15 +250,15 @@ Never merge personal attempt history with creator-owned participant records.
 
 This is a logical schema, not a mandate to use exact names. Gemini must inspect the current migration and choose a minimal, normalized additive schema with suitable foreign keys, uniqueness, indexes, constraints, and transactional behavior.
 
-| Logical entity | Purpose | Important properties |
-|---|---|---|
-| Creator Space | Unified ownership identity | Opaque ID, creation/update timestamps, lifecycle state |
-| Device | Registered browser/device | Space FK, label, broad metadata, created/last-seen timestamps, revoked state |
-| Device session | Independent device authentication | Device FK, hashed opaque token, created/expiry/revocation timestamps |
-| Recovery verifier | Recovery-key verification and rotation | Space FK, verifier/salt or key version, created/rotated timestamps, status |
-| Pairing challenge | Pending QR/manual pairing | Hashed one-time secret, expiry, confirmation code, status, requester metadata, approval and consumption timestamps |
-| Creator preferences | Space-level preferences | Space FK, validated fields or payload, update/version metadata |
-| Quiz ownership | Creator Space ownership of quizzes | Quiz FK and Space FK, unique quiz ownership, migration provenance/timestamps |
+| Logical entity      | Purpose                                | Important properties                                                                                               |
+| ------------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Creator Space       | Unified ownership identity             | Opaque ID, creation/update timestamps, lifecycle state                                                             |
+| Device              | Registered browser/device              | Space FK, label, broad metadata, created/last-seen timestamps, revoked state                                       |
+| Device session      | Independent device authentication      | Device FK, hashed opaque token, created/expiry/revocation timestamps                                               |
+| Recovery verifier   | Recovery-key verification and rotation | Space FK, verifier/salt or key version, created/rotated timestamps, status                                         |
+| Pairing challenge   | Pending QR/manual pairing              | Hashed one-time secret, expiry, confirmation code, status, requester metadata, approval and consumption timestamps |
+| Creator preferences | Space-level preferences                | Space FK, validated fields or payload, update/version metadata                                                     |
+| Quiz ownership      | Creator Space ownership of quizzes     | Quiz FK and Space FK, unique quiz ownership, migration provenance/timestamps                                       |
 
 Possible names include creator_spaces, creator_devices, creator_device_sessions, creator_space_recovery, device_pairings, and creator_preferences. These are illustrative. Avoid redundant tables if existing structures can be extended safely.
 
@@ -277,22 +277,22 @@ Migration rules:
 
 Exact route names and request shapes are Gemini's implementation decisions. The API must provide equivalent server-enforced capabilities:
 
-| Capability | Operation | Authorization |
-|---|---|---|
-| Create Space | Create Creator Space and first device | Unauthenticated, protected by validation and rate limits |
-| Current Space | Read current Space summary | Active device session |
-| List devices | List devices in current Space | Active device session |
-| Rename device | Change device label | Active session; same Space |
-| Revoke device | Revoke one device | Active session; same Space |
-| Revoke others | Revoke all other devices | Active session; same Space |
-| Start pairing | Create pending challenge | New device, unauthenticated |
-| Inspect pairing | Resolve challenge for approval | Existing active device |
-| Approve/reject | Transition pending challenge | Existing active device |
-| Complete pairing | Consume approved challenge and issue new session | New device with pairing proof |
-| Set/rotate recovery | Create or rotate recovery verifier | Active device session |
-| Recover Space | Verify recovery key and register new device | Recovery credential |
-| Claim legacy quiz | Attach verified legacy quiz | Active Space session plus legacy ownership proof |
-| Import local data | Validate and import selected local data | Active Space session |
+| Capability          | Operation                                        | Authorization                                            |
+| ------------------- | ------------------------------------------------ | -------------------------------------------------------- |
+| Create Space        | Create Creator Space and first device            | Unauthenticated, protected by validation and rate limits |
+| Current Space       | Read current Space summary                       | Active device session                                    |
+| List devices        | List devices in current Space                    | Active device session                                    |
+| Rename device       | Change device label                              | Active session; same Space                               |
+| Revoke device       | Revoke one device                                | Active session; same Space                               |
+| Revoke others       | Revoke all other devices                         | Active session; same Space                               |
+| Start pairing       | Create pending challenge                         | New device, unauthenticated                              |
+| Inspect pairing     | Resolve challenge for approval                   | Existing active device                                   |
+| Approve/reject      | Transition pending challenge                     | Existing active device                                   |
+| Complete pairing    | Consume approved challenge and issue new session | New device with pairing proof                            |
+| Set/rotate recovery | Create or rotate recovery verifier               | Active device session                                    |
+| Recover Space       | Verify recovery key and register new device      | Recovery credential                                      |
+| Claim legacy quiz   | Attach verified legacy quiz                      | Active Space session plus legacy ownership proof         |
+| Import local data   | Validate and import selected local data          | Active Space session                                     |
 
 Every endpoint must enforce authorization server-side, validate request bodies strictly, use same-origin/CSRF protections for state-changing browser requests, apply suitable rate limits, and avoid leaking credentials or cross-Space existence information.
 
@@ -358,12 +358,14 @@ Do not build the feature as a UI shell before the identity and ownership model i
 Automated tests must cover at least:
 
 ### Identity and isolation
+
 - Space creation and first-device registration.
 - Independent sessions for two devices.
 - Session expiry and revocation.
 - Cross-Space access denial for every protected resource class.
 
 ### Pairing
+
 - Successful QR and manual-code pairing.
 - Approval required; scan alone grants nothing.
 - Wrong confirmation code.
@@ -373,12 +375,14 @@ Automated tests must cover at least:
 - Pairing bound to the approving Space.
 
 ### Device management
+
 - List and rename own devices.
 - Revoke one device and prove its old cookie is rejected.
 - Revoke other devices while retaining the current session.
 - Cannot revoke another Space's device.
 
 ### Recovery
+
 - Successful recovery on a new browser.
 - Invalid key and generic failure behavior.
 - Persistent rate limiting and lockout.
@@ -386,6 +390,7 @@ Automated tests must cover at least:
 - Recovery does not silently revoke active devices.
 
 ### Legacy migration
+
 - Claim using valid legacy proof.
 - Reject invalid proof.
 - Reject already-owned quiz and cross-Space claim.
@@ -394,6 +399,7 @@ Automated tests must cover at least:
 - Existing per-quiz recovery remains functional.
 
 ### Synchronization and local import
+
 - Quiz created on one device is visible on another.
 - Quiz edits propagate through server state.
 - Participant submissions/results are visible on both.
@@ -404,6 +410,7 @@ Automated tests must cover at least:
 - Personal attempt history remains separate from creator participant records.
 
 ### End-to-end scenario
+
 1. Create a Creator Space on an Android phone.
 2. Create a quiz and verify it is owned by that Space.
 3. Open FriendCheck on desktop and request pairing.
@@ -478,4 +485,3 @@ All specification phases are implemented in this workspace and verified locally:
 - **Verification**: `npm run lint` passed, `npm run build` + `scripts/verify-pages-output.ts` passed, 39/39 unit/runtime tests passed (`tests/creator-space-unit.test.ts`, `tests/creator-space-runtime.test.ts`, `tests/cleanup.test.ts`, plus existing suites), and Playwright desktop (`1440×900`) + mobile (`390×844`) checks passed with mobile nav/tab fixes applied.
 - **Rollback posture**: forward-repair / additive-only. Legacy creator access stays active throughout transition.
 - **Pending outside workspace**: no `.git` directory is present here, so GitHub `Development` commit/push, CI execution, remote D1 migration, cleanup Worker deployment, and production rollout have **not** been performed.
-

@@ -91,7 +91,6 @@ To protect the 100k/day Workers Free request quota, `/` is intentionally exclude
 - `devdas74.com` and `livestagix.devdas74.com` remain untouched.
 - `friendcheck.devdas74.com` CNAME is added manually only after Cloudflare Pages project association and explicit user approval.
 
-
 ## 10. Accountless Creator Space — approved future architecture
 
 **Status:** Approved architectural direction; not yet implemented. The current runtime and schema remain the existing per-quiz creator-session model until Gemini completes the implementation on Development and it is independently reviewed.
@@ -165,4 +164,3 @@ Development implementation and verification do not authorize production deployme
 - **Endpoints (`functions/api/creator-space/**`)**: 17 Pages Functions covering Space status/create, preferences with `expectedRevision`, device list/rename/revoke/revoke-others/revoke-all, pairing start/status/inspect/decide/complete, recovery rotate/recover, Space quizzes, explicit single-quiz legacy claim, and idempotent local import (rejecting `participant_attempt` and unverified `legacy_quiz_claim_ref`).
 - **Concurrency & cleanup**: quiz metadata/question edits and Space preference edits check `expectedRevision` and return `409 REVISION_CONFLICT` with authoritative server state (`serverQuiz` / `serverState`). `src/worker/cleanup.ts` runs bounded deletes for `quizzes`, `rate_limits`, `device_pairings`, and `creator_device_sessions`.
 - **Rollback / forward repair**: `0002_creator_spaces.sql` is strictly additive and leaves `0001_initial.sql` tables, legacy `FC-*` recovery codes, and `creator_sessions` intact. Because SQLite cannot trivially drop a `CHECK`-constrained column in place without table rebuilds, rollback in production should disable the new routes/UI via forward-fix rather than dropping tables; never execute `0002_creator_spaces.sql` against production D1 without a verified encrypted backup and explicit user approval.
-

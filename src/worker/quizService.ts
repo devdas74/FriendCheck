@@ -874,7 +874,11 @@ export async function verifyCreatorSessionForSlug(
   slug: string,
   rawToken: string | undefined,
   rawSpaceSessionToken?: string,
-): Promise<{ quizId: string; sessionId: string; via: "legacy" | "space" } | null> {
+): Promise<{
+  quizId: string;
+  sessionId: string;
+  via: "legacy" | "space";
+} | null> {
   // Check Space ownership first when a Space session cookie is present.
   if (rawSpaceSessionToken && rawSpaceSessionToken.length >= 24) {
     const spaceSession = await resolveSpaceSession(db, rawSpaceSessionToken);
@@ -1504,7 +1508,12 @@ export async function updateQuizAsCreator(
       }
       throw new AppHttpError(404, "Quiz not found.");
     }
-    return getCreatorQuizDetails(db, slug, rawSessionToken, rawSpaceSessionToken);
+    return getCreatorQuizDetails(
+      db,
+      slug,
+      rawSessionToken,
+      rawSpaceSessionToken,
+    );
   }
 
   // Question edit: verify unlocked state AND revision AND rely on SQLite triggers.

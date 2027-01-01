@@ -1,4 +1,4 @@
-import type { AppView } from '../types';
+import type { AppView } from "../types";
 
 interface HeaderProps {
   activeView: AppView;
@@ -7,27 +7,27 @@ interface HeaderProps {
 }
 
 const NAV_ITEMS: Array<{
-  id: Exclude<AppView, 'play' | 'dashboard'>;
+  id: Exclude<AppView, "play" | "dashboard">;
   label: string;
   mobileLabel: string;
 }> = [
-  { id: 'discover', label: 'Discover', mobileLabel: 'Discover' },
-  { id: 'create', label: 'Create', mobileLabel: 'Create' },
-  { id: 'library', label: 'My Quizzes', mobileLabel: 'Quizzes' },
-  { id: 'space', label: 'Creator Space', mobileLabel: 'Space' },
-  { id: 'leaderboard', label: 'Leaderboard', mobileLabel: 'Leaders' },
+  { id: "discover", label: "Discover", mobileLabel: "Discover" },
+  { id: "create", label: "Create", mobileLabel: "Create" },
+  { id: "library", label: "My Quizzes", mobileLabel: "Quizzes" },
+  { id: "space", label: "Creator Space", mobileLabel: "Space" },
+  { id: "leaderboard", label: "Leaderboard", mobileLabel: "Leaders" },
 ];
 
 export function Header({ activeView, onNavigate, onStartCreate }: HeaderProps) {
   const isNavItemActive = (id: string) =>
-    activeView === id || (activeView === 'dashboard' && id === 'library');
+    activeView === id || (activeView === "dashboard" && id === "library");
 
   return (
     <header className="sticky top-0 z-30 border-b border-[var(--color-hairline)] bg-[var(--color-paper)]/95 backdrop-blur-sm">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-8 px-4 py-3.5 sm:px-6">
         <button
           type="button"
-          onClick={() => onNavigate('discover')}
+          onClick={() => onNavigate("discover")}
           className="font-display cursor-pointer text-xl font-bold tracking-tight text-[var(--color-ink)] whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--color-cobalt)]"
         >
           FriendCheck
@@ -46,8 +46,8 @@ export function Header({ activeView, onNavigate, onStartCreate }: HeaderProps) {
                 onClick={() => onNavigate(item.id)}
                 className={`relative cursor-pointer py-1 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--color-cobalt)] ${
                   isActive
-                    ? 'text-[var(--color-ink)]'
-                    : 'text-[var(--color-muted)] hover:text-[var(--color-ink)]'
+                    ? "text-[var(--color-ink)]"
+                    : "text-[var(--color-muted)] hover:text-[var(--color-ink)]"
                 }`}
               >
                 {item.label}
@@ -86,8 +86,8 @@ export function Header({ activeView, onNavigate, onStartCreate }: HeaderProps) {
               onClick={() => onNavigate(item.id)}
               className={`cursor-pointer py-0.5 transition-colors whitespace-nowrap shrink-0 ${
                 isActive
-                  ? 'text-[var(--color-cobalt)] underline underline-offset-4 decoration-2'
-                  : 'text-[var(--color-muted)]'
+                  ? "text-[var(--color-cobalt)] underline underline-offset-4 decoration-2"
+                  : "text-[var(--color-muted)]"
               }`}
             >
               {item.mobileLabel}

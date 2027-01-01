@@ -167,4 +167,3 @@ Work on Development only. Avoid unnecessary Actions runs. Production deployment,
 Checkpoints 1–11 are implemented locally in this workspace and verified against `npm run lint`, `npm run build` (including `scripts/verify-pages-output.ts`), 39/39 unit and isolated D1 runtime tests (`tests/creator-space-unit.test.ts`, `tests/creator-space-runtime.test.ts`, plus existing suites), and desktop/mobile Playwright checks on `http://127.0.0.1:3000`. `.github/workflows/backend-verification.yml` was updated to include the two new Creator Space test suites (not triggered).
 
 Because this workspace contains no `.git` directory, syncing to GitHub `Development`, running CI, applying `0002_creator_spaces.sql` to any remote D1 database, deploying the scheduled cleanup Worker, and approving any production rollout remain pending outside this workspace.
-

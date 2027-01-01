@@ -18,7 +18,10 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     const body = await parseJsonBody(context.request);
     const parsed = pairingSecretSchema.safeParse(body);
     if (!parsed.success) {
-      return jsonResponse({ error: "Invalid pairing completion request." }, 400);
+      return jsonResponse(
+        { error: "Invalid pairing completion request." },
+        400,
+      );
     }
     const completed = await completeDevicePairing(
       context.env.DB,

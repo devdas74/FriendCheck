@@ -58,8 +58,9 @@ export function App() {
   const [myQuizzes, setMyQuizzes] = useState<Quiz[]>([]);
   const [isLoadingMyQuizzes, setIsLoadingMyQuizzes] = useState(false);
   const [myQuizzesError, setMyQuizzesError] = useState<string | null>(null);
-  const [creatorSpace, setCreatorSpace] =
-    useState<CreatorSpaceSummary | null>(null);
+  const [creatorSpace, setCreatorSpace] = useState<CreatorSpaceSummary | null>(
+    null,
+  );
   const [isLoadingSpace, setIsLoadingSpace] = useState(false);
   const [conflictQuiz, setConflictQuiz] = useState<Quiz | null>(null);
 
@@ -663,9 +664,7 @@ export function App() {
             defaultCreatorName={
               creatorSpace?.preferences.defaultCreatorName || playerName
             }
-            defaultIsPublic={
-              creatorSpace?.preferences.defaultIsPublic ?? false
-            }
+            defaultIsPublic={creatorSpace?.preferences.defaultIsPublic ?? false}
             editingQuiz={editingQuiz}
             isSaving={isSavingQuiz}
             serverError={createError}
