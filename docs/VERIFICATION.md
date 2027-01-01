@@ -187,11 +187,11 @@ The job passed frozen Bun install, TypeScript validation, production build/Pages
 
 ### Phases 2–5 implemented, awaiting exact-head verification
 
-Corrective source checkpoint: [`0d65977`](https://github.com/devdas74/FriendCheck/commit/0d65977ad8c48c2747f91c0649751b0a333edbcc); subsequent commits in this checkpoint are documentation-only. The source changes after `952383e` include:
+Corrective source checkpoint: [`aed3491`](https://github.com/devdas74/FriendCheck/commit/aed34913ca65dae3374678e13de555ccd1b947f9); subsequent commits in this checkpoint are documentation-only. The source changes after `952383e` include:
 
 1. **Session lifecycle:** rolling 30-day inactivity expiry, five-minute D1 write throttling, accurate active/expired/revoked status and active-session counts, middleware cookie refresh only after server-side active-session validation, and regression tests for expiry/revocation.
 2. **Camera QR scanner:** same-origin, user-initiated native `BarcodeDetector` scanning, rear-camera preference, bounded scan rate, track cleanup, scan-to-inspect only, and manual fallback. A real Android Chrome camera test remains outstanding.
-3. **Personal attempt history:** additive migration `0004_creator_space_personal_history.sql`; default-OFF Space-wide opt-in; separate table/API; server-side validation; idempotent batches; stable auto-increment cursor pagination; local retry outbox; explicit preview/import of existing local history; and tests for isolation, opt-in, validation, deduplication and cursor paging.
+3. **Personal attempt history:** additive migration `0004_creator_space_personal_history.sql`; default-OFF Space-wide opt-in; separate table/API; server-side validation; idempotent batches; stable auto-increment cursor pagination (100 rows/page); 25-record write batches; local retry outbox; explicit preview/import of existing local history; and tests for isolation, opt-in, validation, deduplication and cursor paging.
 4. **Saved display name:** server preference hydration and synchronization across linked devices; generated guest names are not promoted to the shared preference.
 5. **Local import integrity:** atomic unique-ledger/revision-guarded preference updates, consistent nickname validation, and concurrent duplicate-import regression tests.
 
