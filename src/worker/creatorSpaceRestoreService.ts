@@ -1470,13 +1470,19 @@ export async function getActiveCreatorSpaceRestore(
     snapshotHash: string;
   } | null = null;
   if (activeRow) {
-    const job = await getRestoreJob(db, session, activeRow.id);
-    active = {
-      restoreId: job.id,
-      status: job.status,
-      mode: job.mode,
-      snapshotHash: job.snapshot_hash,
-    };
+    try {
+      const job = await getRestoreJob(db, session, activeRow.id);
+      active = {
+        restoreId: job.id,
+        status: job.status,
+        mode: job.mode,
+        snapshotHash: job.snapshot_hash,
+      };
+    } catch (error) {
+      if (!(error instanceof AppHttpError) || error.status !== 410) {
+        throw error;
+      }
+    }
   }
 
   const completed = await db
