@@ -416,6 +416,11 @@ export async function restoreCreatorSpaceBackupSnapshot(
         mode: "same_space" | "clone";
         snapshotHash: string;
       } | null;
+      recentCompleted: Array<{
+        restoreId: string;
+        mode: "same_space" | "clone";
+        snapshotHash: string;
+      }>;
     }>({ operation: "active-status" });
 
     if (activeResult.active) {
@@ -432,6 +437,19 @@ export async function restoreCreatorSpaceBackupSnapshot(
         );
       }
     } else {
+      const completedMatch = activeResult.recentCompleted.find(
+        (item) => item.snapshotHash === fingerprint,
+      );
+      if (completedMatch) {
+        mode = completedMatch.mode;
+        applyLocalRestore(localPlan);
+        return {
+          mode,
+          restoredQuizzes: [],
+          preferencesRestored: true,
+          preservedPlayerName: localPlan.preservedPlayerName,
+        };
+      }
       const begun = await apiCreatorSpaceRestore<{
         restoreId: string;
         mode: "same_space" | "clone";
