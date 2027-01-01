@@ -8,7 +8,7 @@ Verification and deployment workflows are **manual (`workflow_dispatch`)**. Only
 bun install --frozen-lockfile # Deterministic install using committed bun.lock (Bun 1.4.5)
 npm run lint                  # Type-check client (tsconfig.json) and Worker (tsconfig.worker.json)
 npm run build                 # Build dist/ and run scripts/verify-pages-output.ts
-npm run db:migrate:local      # Apply migrations/0001_initial.sql to local D1 (friendcheck-local)
+npm run db:migrate:local      # Apply all pending migrations from migrations/ to local D1 (friendcheck-local)
 node --import tsx --test tests/worker-unit.test.ts tests/seo.test.ts tests/indexnow.test.ts tests/d1-runtime.test.ts tests/cleanup.test.ts tests/backup.test.ts
 ```
 
