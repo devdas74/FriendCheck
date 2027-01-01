@@ -46,14 +46,18 @@ const participantSchema = z.object({
   percentage: z.number().min(0).max(100),
   durationSeconds: z.number().int().min(0),
   completedAt: z.string().datetime(),
-  answers: z.array(z.object({
-    questionId: z.string().min(1).max(128),
-    prompt: z.string().min(1).max(2000),
-    options: z.array(z.string().min(1).max(500)).min(2).max(4),
-    selectedOptionIndex: z.number().int().min(0).max(3),
-    correctOptionIndex: z.number().int().min(0).max(3),
-    isCorrect: z.boolean(),
-  })).max(10),
+  answers: z
+    .array(
+      z.object({
+        questionId: z.string().min(1).max(128),
+        prompt: z.string().min(1).max(2000),
+        options: z.array(z.string().min(1).max(500)).min(2).max(4),
+        selectedOptionIndex: z.number().int().min(0).max(3),
+        correctOptionIndex: z.number().int().min(0).max(3),
+        isCorrect: z.boolean(),
+      }),
+    )
+    .max(10),
 });
 
 const preferencesSchema = z.object({
@@ -63,29 +67,37 @@ const preferencesSchema = z.object({
   syncPersonalHistory: z.boolean(),
 });
 
-export const creatorSpaceBackupSnapshotSchema = z.object({
-  schemaVersion: z.literal(1),
-  createdAt: z.string().datetime(),
-  sourceSpaceId: z.string().min(1).max(128),
-  preferences: preferencesSchema,
-  localData: z.object({
-    quizzes: z.array(quizSchema).max(10000),
-    attempts: z.array(attemptSchema).max(100000),
-    playerName: z.string().max(48),
-  }),
-  creatorSpaceData: z.object({
-    quizzes: z.array(z.object({
-      quiz: quizSchema,
-      participants: z.array(participantSchema).max(100000),
-    })).max(10000),
-    personalAttempts: z.array(attemptSchema).max(100000),
-  }),
-}).strict();
+export const creatorSpaceBackupSnapshotSchema = z
+  .object({
+    schemaVersion: z.literal(1),
+    createdAt: z.string().datetime(),
+    sourceSpaceId: z.string().min(1).max(128),
+    preferences: preferencesSchema,
+    localData: z.object({
+      quizzes: z.array(quizSchema).max(10000),
+      attempts: z.array(attemptSchema).max(100000),
+      playerName: z.string().max(48),
+    }),
+    creatorSpaceData: z.object({
+      quizzes: z
+        .array(
+          z.object({
+            quiz: quizSchema,
+            participants: z.array(participantSchema).max(100000),
+          }),
+        )
+        .max(10000),
+      personalAttempts: z.array(attemptSchema).max(100000),
+    }),
+  })
+  .strict();
 
 export type CreatorSpaceBackupSnapshot = z.infer<
   typeof creatorSpaceBackupSnapshotSchema
 >;
 
-export function validateCreatorSpaceBackupSnapshot(input: unknown): CreatorSpaceBackupSnapshot {
+export function validateCreatorSpaceBackupSnapshot(
+  input: unknown,
+): CreatorSpaceBackupSnapshot {
   return creatorSpaceBackupSnapshotSchema.parse(input);
 }
