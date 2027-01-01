@@ -3,6 +3,13 @@ import type { Quiz, QuizAttempt } from '../types';
 const QUIZZES_KEY = 'friendcheck_quizzes_v1';
 const ATTEMPTS_KEY = 'friendcheck_attempts_v1';
 const PLAYER_NAME_KEY = 'friendcheck_player_name_v1';
+const PERSONAL_ATTEMPT_OUTBOX_KEY = 'friendcheck_personal_attempt_outbox_v1';
+const SPACE_DISPLAY_NAME_SYNC_KEY = 'friendcheck_space_display_name_sync_v1';
+
+export interface SpaceDisplayNameSyncState {
+  spaceId: string;
+  value: string | null;
+}
 
 export function loadCustomQuizzes(): Quiz[] {
   try {
@@ -55,5 +62,70 @@ export function savePlayerName(name: string): void {
     localStorage.setItem(PLAYER_NAME_KEY, name.trim());
   } catch {
     // Ignore storage errors
+  }
+}
+
+
+export function loadPersonalAttemptOutbox(): QuizAttempt[] {
+  try {
+    const raw = localStorage.getItem(PERSONAL_ATTEMPT_OUTBOX_KEY);
+    if (!raw) return [];
+    const parsed: unknown = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as QuizAttempt[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function enqueuePersonalAttempts(attempts: QuizAttempt[]): void {
+  try {
+    const existing = loadPersonalAttemptOutbox();
+    const byId = new Map(existing.map((attempt) => [attempt.id, attempt]));
+    for (const attempt of attempts) byId.set(attempt.id, attempt);
+    localStorage.setItem(
+      PERSONAL_ATTEMPT_OUTBOX_KEY,
+      JSON.stringify(Array.from(byId.values())),
+    );
+  } catch {
+    // Keep the original local attempt history even if the outbox is full.
+  }
+}
+
+export function removePersonalAttemptsFromOutbox(ids: string[]): void {
+  try {
+    const remove = new Set(ids);
+    const remaining = loadPersonalAttemptOutbox().filter(
+      (attempt) => !remove.has(attempt.id),
+    );
+    localStorage.setItem(PERSONAL_ATTEMPT_OUTBOX_KEY, JSON.stringify(remaining));
+  } catch {
+    // A later retry will safely resend; the server deduplicates by attempt ID.
+  }
+}
+
+export function loadSpaceDisplayNameSyncState(): SpaceDisplayNameSyncState | null {
+  try {
+    const raw = localStorage.getItem(SPACE_DISPLAY_NAME_SYNC_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<SpaceDisplayNameSyncState>;
+    if (
+      typeof parsed.spaceId !== "string" ||
+      !(typeof parsed.value === "string" || parsed.value === null)
+    ) {
+      return null;
+    }
+    return { spaceId: parsed.spaceId, value: parsed.value };
+  } catch {
+    return null;
+  }
+}
+
+export function saveSpaceDisplayNameSyncState(
+  state: SpaceDisplayNameSyncState,
+): void {
+  try {
+    localStorage.setItem(SPACE_DISPLAY_NAME_SYNC_KEY, JSON.stringify(state));
+  } catch {
+    // The server remains authoritative; this marker is only local reconciliation state.
   }
 }
