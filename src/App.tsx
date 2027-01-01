@@ -115,6 +115,39 @@ export function App() {
   }, [attempts]);
 
   useEffect(() => {
+    const handleOtherTabAttempts = (event: StorageEvent) => {
+      if (event.key !== "friendcheck_attempts_v1" || !event.newValue) return;
+      try {
+        const parsed: unknown = JSON.parse(event.newValue);
+        if (!Array.isArray(parsed)) return;
+        const merged = new Map<string, QuizAttempt>();
+        for (const attempt of attemptsRef.current) {
+          merged.set(attempt.id, attempt);
+        }
+        let changed = false;
+        for (const attempt of parsed as QuizAttempt[]) {
+          if (!merged.has(attempt.id)) {
+            merged.set(attempt.id, attempt);
+            changed = true;
+          }
+        }
+        if (changed) {
+          const next = Array.from(merged.values()).sort(
+            (a, b) => Date.parse(b.completedAt) - Date.parse(a.completedAt),
+          );
+          attemptsRef.current = next;
+          setAttempts(next);
+          saveAttempts(next);
+        }
+      } catch {
+        // Ignore malformed cross-tab storage events; the server remains authoritative.
+      }
+    };
+    window.addEventListener("storage", handleOtherTabAttempts);
+    return () => window.removeEventListener("storage", handleOtherTabAttempts);
+  }, []);
+
+  useEffect(() => {
     if (!creatorSpace) return;
     const remoteName = creatorSpace.preferences.defaultCreatorName;
     const marker = loadSpaceDisplayNameSyncState();
