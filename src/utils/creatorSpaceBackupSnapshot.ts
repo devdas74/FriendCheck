@@ -641,7 +641,9 @@ export async function abortActiveCreatorSpaceBackupRestore(): Promise<void> {
     restoreId: active.restoreId,
   });
   if (status.status === "completed") {
-    throw new Error("The server restore is already complete. Retry the same backup to finish saving local data.");
+    throw new Error(
+      "The server restore is already complete. Retry the same backup to finish saving local data.",
+    );
   }
   await apiCreatorSpaceRestore({
     operation: "abort",
