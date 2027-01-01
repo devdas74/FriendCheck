@@ -23,6 +23,12 @@ import type {
 import { EN_COPY } from "../i18n/en";
 import { personalHistorySyncSchema } from "../shared/validation";
 import {
+  decryptCreatorSpaceBackup,
+  encryptCreatorSpaceBackup,
+  generateBackupRecoveryCode,
+} from "../shared/creatorSpaceBackup";
+import { validateCreatorSpaceBackupSnapshot, type CreatorSpaceBackupSnapshot } from "../shared/creatorSpaceBackupSnapshot";
+import {
   ApiError,
   apiClaimLegacyQuiz,
   apiCompleteDevicePairing,
@@ -43,12 +49,25 @@ import {
   apiSyncPersonalAttempts,
   apiUpdateSpacePreferences,
 } from "../utils/api";
-import { extractQuizSlug, formatRelativeDate } from "../utils/share";
+import { buildShareUrl, extractQuizSlug, formatRelativeDate } from "../utils/share";
 import {
+  loadActiveBackupRestore,
   loadAttempts,
   loadCustomQuizzes,
+  loadLastBackupAt,
   loadSavedPlayerName,
+  saveLastBackupAt,
 } from "../utils/storage";
+import {
+  abortActiveCreatorSpaceBackupRestore,
+  createCreatorSpaceBackupSnapshot,
+  restoreCreatorSpaceBackupSnapshot,
+} from "../utils/creatorSpaceBackupSnapshot";
+import {
+  downloadCreatorSpaceBackupFromDrive,
+  requestGoogleDriveAccessToken,
+  uploadCreatorSpaceBackupToDrive,
+} from "../utils/googleDriveBackup";
 import { QrCodeSvg } from "./QrCodeSvg";
 import { QrScanner } from "./QrScanner";
 import { TurnstileWidget, isTurnstileConfigured } from "./TurnstileWidget";
