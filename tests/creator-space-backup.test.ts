@@ -41,8 +41,13 @@ test("Creator Space backup compresses repetitive snapshots before encryption", a
       playerName: "Participant",
     })),
   };
-  const plaintextBytes = new TextEncoder().encode(JSON.stringify(snapshot)).byteLength;
-  const encrypted = await encryptCreatorSpaceBackup(snapshot, backupRecoveryCode);
+  const plaintextBytes = new TextEncoder().encode(
+    JSON.stringify(snapshot),
+  ).byteLength;
+  const encrypted = await encryptCreatorSpaceBackup(
+    snapshot,
+    backupRecoveryCode,
+  );
   assert.ok(plaintextBytes > 1024 * 1024);
   assert.ok(encrypted.ciphertext.length < 100_000);
   assert.deepEqual(

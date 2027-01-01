@@ -102,7 +102,14 @@ function decodeBase64Url(value: string, maximumBytes: number): Uint8Array {
 function createAuthenticatedHeader(
   envelope: Pick<
     EncryptedCreatorSpaceBackup,
-    "format" | "version" | "kdf" | "cipher" | "compression" | "salt" | "iv" | "createdAt"
+    | "format"
+    | "version"
+    | "kdf"
+    | "cipher"
+    | "compression"
+    | "salt"
+    | "iv"
+    | "createdAt"
   >,
 ): Uint8Array {
   // Property order is intentionally fixed; this exact header is AES-GCM AAD.
