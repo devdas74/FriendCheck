@@ -1,0 +1,99 @@
+import { z } from "zod";
+import {
+  beginCreatorSpaceRestore,
+  preflightCreatorSpaceRestore,
+  stageCreatorSpaceRestoreManifest,
+} from "../../../src/worker/creatorSpaceRestoreService.ts";
+import {
+  requireSpaceSession,
+} from "../../../src/worker/creatorSpaceService.ts";
+import type { Env } from "../../../src/worker/env.ts";
+import {
+  handleRouteError,
+  jsonResponse,
+  parseJsonBody,
+  readSpaceSessionCookie,
+  verifySameOrigin,
+} from "../../../src/worker/http.ts";
+import {
+  RATE_LIMIT_RULES,
+  enforcePersistentRateLimit,
+} from "../../../src/worker/rateLimit.ts";
+
+const restoreRequestSchema = z.discriminatedUnion("operation", [
+  z.object({
+    operation: z.literal("begin"),
+    sourceSpaceId: z.string().min(1).max(128),
+    expectedQuizCount: z.number().int().min(0).max(10000),
+    expectedQuestionCount: z.number().int().min(0).max(100000),
+    expectedAttemptCount: z.number().int().min(0).max(100000),
+    expectedPersonalAttemptCount: z.number().int().min(0).max(100000),
+    expectedManifestChunks: z.number().int().min(1).max(10000),
+  }).strict(),
+  z.object({
+    operation: z.literal("manifest"),
+    restoreId: z.string().uuid(),
+    chunkIndex: z.number().int().min(0).max(9999),
+    items: z.array(z.unknown()).max(25),
+  }).strict(),
+  z.object({
+    operation: z.literal("preflight"),
+    restoreId: z.string().uuid(),
+  }).strict(),
+]);
+
+export const onRequestPost: PagesFunction<Env> = async (context) => {
+  const originError = verifySameOrigin(context.request);
+  if (originError) return originError;
+
+  const limited = await enforcePersistentRateLimit(
+    context.env.DB,
+    context.request,
+    RATE_LIMIT_RULES.spaceBackupRestore,
+  );
+  if (limited) return limited;
+
+  try {
+    const session = await requireSpaceSession(
+      context.env.DB,
+      readSpaceSessionCookie(context.request),
+    );
+    const body = await parseJsonBody(context.request);
+    const parsed = restoreRequestSchema.safeParse(body);
+    if (!parsed.success) {
+      return jsonResponse(
+        { error: parsed.error.issues[0]?.message || "Invalid backup restore request." },
+        400,
+      );
+    }
+
+    if (parsed.data.operation === "begin") {
+      const result = await beginCreatorSpaceRestore(
+        context.env.DB,
+        session,
+        parsed.data,
+      );
+      return jsonResponse(result, 201);
+    }
+
+    if (parsed.data.operation === "manifest") {
+      const result = await stageCreatorSpaceRestoreManifest(
+        context.env.DB,
+        session,
+        parsed.data.restoreId,
+        parsed.data.chunkIndex,
+        parsed.data.items,
+      );
+      return jsonResponse(result);
+    }
+
+    const result = await preflightCreatorSpaceRestore(
+      context.env.DB,
+      session,
+      parsed.data.restoreId,
+    );
+    return jsonResponse(result);
+  } catch (error) {
+    return handleRouteError(error);
+  }
+};
