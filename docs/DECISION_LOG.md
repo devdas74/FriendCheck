@@ -87,7 +87,6 @@ This file records durable product, architecture, security, privacy, cost, and op
 - **Status:** Approved product/architecture direction; implementation pending. Google Cloud OAuth configuration and Cloudflare secrets remain a later user-assisted setup step.
 - **Authority:** User approval in the 2027-01-01 FriendCheck conversation; technical constraints verified against current Google Drive/OAuth documentation.
 
-
 ## 2027-01-01 — Google Drive backup architecture finalized after source audit
 
 - **Browser/Drive:** User approved browser-direct Google Identity Services token flow and direct Drive API calls. No backup backend, OAuth refresh-token storage, or separate backup service. Use visible app-created folder and `drive.file`.

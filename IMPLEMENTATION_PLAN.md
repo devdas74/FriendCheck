@@ -132,7 +132,6 @@ At handover, report:
 
 Detailed Creator Space invariants and test scenarios remain in docs/ACCOUNTLESS_CREATOR_SPACE.md. Do not duplicate that entire specification here.
 
-
 ## P0 — Implement approved Google Drive backup on Development
 
 Architecture is finalized in `docs/GOOGLE_DRIVE_BACKUP.md` and the authoritative decisions are in `docs/DECISION_LOG.md`.
