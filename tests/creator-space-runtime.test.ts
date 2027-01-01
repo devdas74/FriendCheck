@@ -2327,6 +2327,7 @@ test("Creator Space restore clones quizzes, restores results and history, then e
         expectedAttemptCount: 1,
         expectedPersonalAttemptCount: 1,
         expectedManifestChunks: 2,
+        snapshotHash: "a".repeat(64),
         preferences: {
           defaultCreatorName: "Maya",
           locale: "en",
