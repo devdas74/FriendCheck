@@ -358,7 +358,7 @@ test("creator and participant journeys work on desktop and mobile", async ({
   const toast = page.getByRole("status");
   await expect(toast).toBeVisible();
   if ((page.viewportSize()?.width ?? 0) < 640) {
-    await expect(toast).toHaveCSS("bottom", "auto");
+    await expect(toast).not.toHaveCSS("top", "auto");
     const toastBox = await toast.boundingBox();
     const accuracyBox = await page
       .getByText("Average accuracy", { exact: true })
