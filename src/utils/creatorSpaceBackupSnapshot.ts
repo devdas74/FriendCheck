@@ -281,7 +281,7 @@ type RestoreManifestItem =
   | { kind: "personal_attempt"; id: string; quizId: string };
 
 function splitManifestItems(
-  items: RestoreManifestItem[][] | RestoreManifestItem[],
+  items: RestoreManifestItem[],
 ): RestoreManifestItem[][] {
   const chunks: RestoreManifestItem[][] = [];
   let current: RestoreManifestItem[] = [];
