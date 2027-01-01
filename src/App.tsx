@@ -182,7 +182,7 @@ export function App() {
     try {
       let outbox = loadPersonalAttemptOutbox();
       while (outbox.length > 0) {
-        const batch = outbox.slice(0, 50);
+        const batch = outbox.slice(0, 25);
         await apiSyncPersonalAttempts(batch);
         removePersonalAttemptsFromOutbox(batch.map((attempt) => attempt.id));
         outbox = loadPersonalAttemptOutbox();
