@@ -48,11 +48,7 @@ export const creatorSpaceBackupAttemptSchema = z
 export const creatorSpaceBackupParticipantAnswerSchema = z
   .object({
     questionId: z.string().min(1).max(128),
-    prompt: z.string().min(1).max(140),
-    options: z.array(z.string().min(1).max(80)).min(2).max(4),
     selectedOptionIndex: z.number().int().min(0).max(3),
-    correctOptionIndex: z.number().int().min(0).max(3),
-    isCorrect: z.boolean(),
   })
   .strict();
 
