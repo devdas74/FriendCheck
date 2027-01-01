@@ -1,3 +1,5 @@
+> **ARCHIVE — historical implementation brief.** This document records earlier implementation instructions and historical checkpoints. It is retained for provenance only. It is not the current product specification, implementation backlog, AI operating policy, production status, or verification ledger. Follow `PRODUCT_SPEC.md`, `AI_INSTRUCTIONS.md`, `IMPLEMENTATION_PLAN.md`, and the current records under `docs/` instead. Historical claims in this file may be superseded; verify current state against the live Development source and exact workflow evidence.
+
 # Historical Archive — FriendCheck Cloudflare + Gemini Implementation Brief
 
 **Status:** Historical/archive-only. Superseded by `PRODUCT_SPEC.md`, `IMPLEMENTATION_PLAN.md`, `docs/ARCHITECTURE.md`, `docs/ACCOUNTLESS_CREATOR_SPACE.md`, `docs/VERIFICATION.md`, and `AI_INSTRUCTIONS.md`. Do not follow its Gemini ownership, rollout, or correction assignments as current instructions.  
