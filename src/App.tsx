@@ -168,7 +168,9 @@ export function App() {
             (a, b) => Date.parse(b.completedAt) - Date.parse(a.completedAt),
           );
           if (!saveAttempts(mergedAttempts)) {
-            throw new Error("Could not persist synced personal history locally.");
+            throw new Error(
+              "Could not persist synced personal history locally.",
+            );
           }
           attemptsRef.current = mergedAttempts;
           setAttempts(mergedAttempts);
@@ -724,9 +726,7 @@ export function App() {
       setAttempts(nextAttempts);
       setPlayerName(attempt.playerName);
       savePlayerName(attempt.playerName);
-      const isGeneratedGuestName = /^Guest [0-9]{3}$/.test(
-        attempt.playerName,
-      );
+      const isGeneratedGuestName = /^Guest [0-9]{3}$/.test(attempt.playerName);
       if (
         creatorSpace &&
         !isGeneratedGuestName &&
