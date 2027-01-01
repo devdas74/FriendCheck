@@ -345,10 +345,7 @@ const personalAttemptSchema = z
     totalQuestions: z.number().int().min(1).max(10),
     percentage: z.number().min(0).max(100),
     durationSeconds: z.number().int().min(0).max(86_400),
-    answers: z
-      .array(z.number().int().min(0).max(3))
-      .min(1)
-      .max(10),
+    answers: z.array(z.number().int().min(0).max(3)).min(1).max(10),
     completedAt: z.string().datetime(),
   })
   .strict()
