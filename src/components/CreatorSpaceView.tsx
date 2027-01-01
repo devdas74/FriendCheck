@@ -625,7 +625,7 @@ export function CreatorSpaceView({
           personalHistorySyncSchema.safeParse({ attempts: [attempt] }).success,
       );
       const invalid = localSnapshot.localAttempts.length - attempts.length;
-      for (let index = 0; index < attempts.length; index += 50) {
+      for (let index = 0; index < attempts.length; index += 25) {
         const result = await apiSyncPersonalAttempts(
           attempts.slice(index, index + 50),
         );
