@@ -817,7 +817,26 @@ export function CreatorSpaceView({
             `${progress.phase}: ${progress.completed}/${progress.total}`,
           );
         },
+        confirmAfterPreflight: skipPreferences
+          ? undefined
+          : (preview) => {
+              const destination =
+                preview.mode === "same_space"
+                  ? "the original Creator Space"
+                  : "this Creator Space with new quiz links";
+              return window.confirm(
+                `Preflight completed: no conflicting quiz IDs, share links, or record IDs were found.\n\nRestore into ${destination}?\n\n${preview.quizCount} quizzes, ${preview.participantCount} official participant results, and ${preview.personalAttemptCount} personal history records. Official submissions receive new participant identities; previous browser-level duplicate-prevention associations cannot be restored. Existing records will not be overwritten.`,
+              );
+            },
       });
+      if (result.cancelled) {
+        setPendingRestoreSnapshot(null);
+        setHasActiveRestore(false);
+        setRestoreProgress(null);
+        setRestoreCode("");
+        onToast("Restore cancelled after preflight. No backup records were restored.");
+        return;
+      }
       const refreshed = await apiGetCreatorSpace();
       if (refreshed.space) onSpaceChanged(refreshed.space);
       await onRefreshQuizzes();
@@ -896,24 +915,6 @@ export function CreatorSpaceView({
         restoreCode,
       );
       const snapshot = validateCreatorSpaceBackupSnapshot(decrypted);
-      const quizCount = snapshot.creatorSpaceData.quizzes.length;
-      const participantCount = snapshot.creatorSpaceData.quizzes.reduce(
-        (total, item) => total + item.participants.length,
-        0,
-      );
-      const personalCount = snapshot.creatorSpaceData.personalAttempts.length;
-      const mode =
-        snapshot.sourceSpaceId === space?.id
-          ? "the original Creator Space"
-          : "this Creator Space with new quiz links";
-      const confirmed = window.confirm(
-        `Restore this backup into ${mode}?\n\n${quizCount} quizzes, ${participantCount} official participant results, and ${personalCount} personal history records. Existing conflicting records will not be overwritten.`,
-      );
-      if (!confirmed) {
-        setRestoreProgress(null);
-        setBackupBusy(false);
-        return;
-      }
       setPendingRestoreSnapshot(snapshot);
       setBackupBusy(false);
       await runRestoreSnapshot(snapshot);
