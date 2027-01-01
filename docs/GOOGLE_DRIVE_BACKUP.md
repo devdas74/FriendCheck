@@ -18,6 +18,7 @@
 ## Backup contents
 
 Included:
+
 - Local quizzes, local completed attempts and saved player name.
 - Creator Space preferences.
 - Active Creator Space-owned quizzes, questions and answer keys.
@@ -25,6 +26,7 @@ Included:
 - Already-synchronized personal participant history, including when future personal-history sync is OFF.
 
 Excluded:
+
 - Device sessions, session cookies, pairing challenges/secrets and recovery-key verifiers.
 - Google OAuth access tokens, outbox state, sync cursors and rate-limit state.
 - Support reports and subscription/entitlement data.
@@ -69,6 +71,7 @@ The restore endpoint accepts small bounded requests; the global JSON request-siz
 Set the public build-time variable `VITE_GOOGLE_CLIENT_ID` to a Google OAuth Web client ID. It is documented in `.env.example`.
 
 In Google Cloud:
+
 - Enable Google Drive API.
 - Configure an OAuth Web client with the FriendCheck origin in authorized JavaScript origins.
 - Configure the consent screen and any Google branding/verification requirements for the intended public release.
