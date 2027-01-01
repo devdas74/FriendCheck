@@ -236,6 +236,14 @@ function createHarness(includeSpaceMigration = true) {
       "utf8",
     );
     sqlite.exec(supportMigrationSql);
+    const backupRestoreMigrationSql = readFileSync(
+      path.resolve(
+        process.cwd(),
+        "migrations/0006_creator_space_backup_restore.sql",
+      ),
+      "utf8",
+    );
+    sqlite.exec(backupRestoreMigrationSql);
   }
 
   const indexHtml = readFileSync(
