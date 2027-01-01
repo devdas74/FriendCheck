@@ -724,8 +724,12 @@ export function App() {
       setAttempts(nextAttempts);
       setPlayerName(attempt.playerName);
       savePlayerName(attempt.playerName);
+      const isGeneratedGuestName = /^Guest [0-9]{3}$/.test(
+        attempt.playerName,
+      );
       if (
         creatorSpace &&
+        !isGeneratedGuestName &&
         creatorSpace.preferences.defaultCreatorName !== attempt.playerName
       ) {
         void apiUpdateSpacePreferences({
