@@ -1,6 +1,6 @@
-# FriendCheck Architecture (Cloudflare Free Tier)
+# FriendCheck Architecture (Cloudflare Free Tier)\n\n> **Current-state note (2027-01-01):** This document describes the implemented Development architecture, not proof of production rollout. Current project status is in [PROJECT_STATUS.md](PROJECT_STATUS.md); exact verification evidence is in [VERIFICATION.md](VERIFICATION.md); production migration/deployment/backup facts are in [OPERATIONS.md](OPERATIONS.md). D1 is SQLite. Never infer that all committed migrations have been applied remotely.
 
-## 1. Runtime Topology
+\n## 1. Runtime Topology
 
 | Layer               | Technology                                | Rationale                                                                                                            |
 | ------------------- | ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
