@@ -61,7 +61,9 @@ function assertCompleteAnswerKeys(quiz: Quiz): void {
 export async function createCreatorSpaceBackupSnapshot(): Promise<CreatorSpaceBackupSnapshot> {
   const auth = await apiGetCreatorSpace();
   if (!auth.authenticated || !auth.space) {
-    throw new Error("Connect or recover your Creator Space before backing it up.");
+    throw new Error(
+      "Connect or recover your Creator Space before backing it up.",
+    );
   }
 
   const summaries = await apiListSpaceQuizzes();
@@ -72,7 +74,9 @@ export async function createCreatorSpaceBackupSnapshot(): Promise<CreatorSpaceBa
 
   for (const summary of summaries) {
     if (!summary.slug) {
-      throw new Error("A Creator Space quiz is missing its share link. No backup was created.");
+      throw new Error(
+        "A Creator Space quiz is missing its share link. No backup was created.",
+      );
     }
     const firstPage = await apiGetCreatorDashboard(summary.slug, 1);
     assertCompleteAnswerKeys(firstPage.quiz);
@@ -91,7 +95,9 @@ export async function createCreatorSpaceBackupSnapshot(): Promise<CreatorSpaceBa
       }
       participants.push(...nextPage.participants);
     }
-    if (participants.length !== firstPage.participantPagination.totalParticipants) {
+    if (
+      participants.length !== firstPage.participantPagination.totalParticipants
+    ) {
       throw new Error(
         `Could not retrieve all participant results for "${summary.title}". No backup was created.`,
       );
