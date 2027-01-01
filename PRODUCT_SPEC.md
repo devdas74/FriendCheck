@@ -193,3 +193,60 @@ These must be resolved through product/technical investigation rather than silen
 ## 11. Decision discipline
 
 The agreed user experience and product rules in this document should not be changed without explaining the impact and asking for approval. Ordinary technical choices may be made by the implementation agent when they meet the requirements and guardrails in `AI_INSTRUCTIONS.md`.
+
+
+## 12. Accountless Creator Space and multi-device access
+
+**Status:** Approved product direction for the next foundational project. This section does not mean the feature is already implemented.
+
+### Creator Space
+
+FriendCheck will introduce a unified, accountless Creator Space as the ownership boundary for creator-owned data. A Creator Space does not require email, phone number, password, or conventional registration.
+
+A Creator Space can have multiple linked devices active at the same time. Each device has its own independently revocable session. Creator-owned data is synchronized through the FriendCheck server, with D1 as the authoritative source.
+
+### Device linking
+
+- An already-authorized device can approve a new device.
+- The new device displays a temporary QR code and a short confirmation code.
+- Scanning the QR code does not grant access; the existing device must display the requesting device and the user must explicitly approve it.
+- Pairing credentials are temporary, one-time, and distinct from the recovery key.
+- A manual short-code fallback should be supported.
+- Users can inspect linked devices, rename them, revoke one device, or revoke all other devices.
+- Revocation must immediately be enforced by the server for protected requests.
+
+### Recovery
+
+A separate high-entropy recovery key is the fallback if all linked devices are lost.
+
+- Show the key once when created and again only after deliberate rotation.
+- Store only a secure verifier.
+- Never include it in a QR code, URL, or log.
+- Rotation invalidates the old key.
+- Recovery on a new device must not silently revoke other active devices.
+- If all devices and the recovery key are lost, there is no email/phone recovery backdoor.
+
+### Existing quizzes and data
+
+- Existing per-quiz recovery codes remain valid during migration.
+- Existing quizzes are not automatically merged because they share a browser cookie or creator session.
+- Users explicitly select and prove ownership of each legacy quiz before attaching it to a Creator Space.
+- A quiz can belong to at most one Creator Space.
+- Personal participant attempt history remains separate from creator-side participant submissions and dashboards.
+- Browser-local data import must be explicit, validated server-side, deduplicated, idempotent, and must not overwrite newer server data.
+
+### Synchronized data
+
+Creator Space synchronization includes quizzes, questions, creator-only answer keys, quiz settings, participant submissions, answer records, scores, leaderboards, statistics, and Creator Space preferences. Answer keys remain private to authorized creators.
+
+D1 is the source of truth. Stale edits must not silently overwrite newer server state. The implementation must define conflict handling and preserve existing question-locking and participant fairness rules.
+
+### Future entitlements
+
+Future Premium entitlements, if introduced, will belong to the Creator Space rather than an individual device or quiz. Payment processing, subscriptions, pricing, and billing are explicitly outside the current Creator Space project.
+
+### Product boundaries
+
+The implementation must use the existing Cloudflare Free architecture and must not introduce paid identity, database, email/SMS, or synchronization services. Production deployment and production database migrations require separate explicit approval.
+
+The complete architecture, security requirements, migration plan, implementation sequence, and acceptance tests are in [docs/ACCOUNTLESS_CREATOR_SPACE.md](docs/ACCOUNTLESS_CREATOR_SPACE.md).
