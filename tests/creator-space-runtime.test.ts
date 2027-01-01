@@ -2657,3 +2657,140 @@ test("Creator Space restore clones quizzes, restores results and history, then e
     .get() as { source_device_id: string | null };
   assert.equal(restoredPersonal.source_device_id, null);
 });
+
+
+test("Creator Space restore rejects invalid participant answers during preflight before creating quizzes", async () => {
+  const { sqlite, call } = createHarness();
+  const owner = new Jar();
+  const created = await call(
+    createSpacePost,
+    "/api/creator-space",
+    {
+      method: "POST",
+      body: JSON.stringify({ deviceLabel: "Invalid backup preflight test" }),
+    },
+    {},
+    owner,
+  );
+  assert.equal(created.res.status, 201);
+
+  const begun = await call(
+    creatorSpaceRestorePost,
+    "/api/creator-space/restore",
+    {
+      method: "POST",
+      body: JSON.stringify({
+        operation: "begin",
+        sourceSpaceId: "invalid-source-space",
+        expectedQuizCount: 1,
+        expectedQuestionCount: 1,
+        expectedAttemptCount: 1,
+        expectedPersonalAttemptCount: 0,
+        expectedManifestChunks: 2,
+        snapshotHash: "b".repeat(64),
+        preferences: {
+          defaultCreatorName: null,
+          locale: "en",
+          defaultIsPublic: false,
+          syncPersonalHistory: false,
+        },
+      }),
+    },
+    {},
+    owner,
+  );
+  assert.equal(begun.res.status, 201);
+  const restoreId = begun.json["restoreId"] as string;
+
+  const quiz = {
+    id: "invalid-preflight-quiz",
+    slug: "invalid-preflight-quiz",
+    title: "Preflight validation",
+    description: "",
+    category: "Friendship",
+    creatorName: "Maya",
+    createdAt: "2027-01-01T10:00:00.000Z",
+    questions: [
+      {
+        id: "invalid-preflight-question",
+        prompt: "Tea or coffee?",
+        options: ["Tea", "Coffee"],
+        correctIndex: 0,
+      },
+    ],
+    isPublic: true,
+    isClosed: false,
+    isLocked: false,
+  };
+  const quizChunk = await call(
+    creatorSpaceRestorePost,
+    "/api/creator-space/restore",
+    {
+      method: "POST",
+      body: JSON.stringify({
+        operation: "manifest",
+        restoreId,
+        chunkIndex: 0,
+        items: [{ kind: "quiz", quiz, expectedParticipantCount: 1 }],
+      }),
+    },
+    {},
+    owner,
+  );
+  assert.equal(quizChunk.res.status, 200);
+
+  const attemptChunk = await call(
+    creatorSpaceRestorePost,
+    "/api/creator-space/restore",
+    {
+      method: "POST",
+      body: JSON.stringify({
+        operation: "manifest",
+        restoreId,
+        chunkIndex: 1,
+        items: [
+          {
+            kind: "attempt",
+            id: "invalid-preflight-attempt",
+            sourceQuizId: quiz.id,
+            participant: {
+              attemptId: "invalid-preflight-attempt",
+              playerName: "Ravi",
+              score: 0,
+              totalQuestions: 1,
+              percentage: 0,
+              durationSeconds: 5,
+              completedAt: "2027-01-01T11:00:00.000Z",
+              answers: [
+                {
+                  questionId: "invalid-preflight-question",
+                  selectedOptionIndex: 0,
+                },
+              ],
+            },
+          },
+        ],
+      }),
+    },
+    {},
+    owner,
+  );
+  assert.equal(attemptChunk.res.status, 200);
+
+  const preflight = await call(
+    creatorSpaceRestorePost,
+    "/api/creator-space/restore",
+    {
+      method: "POST",
+      body: JSON.stringify({ operation: "preflight", restoreId }),
+    },
+    {},
+    owner,
+  );
+  assert.equal(preflight.res.status, 400);
+  assert.match(String(preflight.json["error"]), /score does not match/i);
+  const quizzes = sqlite
+    .prepare("SELECT COUNT(*) AS total FROM quizzes")
+    .get() as { total: number };
+  assert.equal(Number(quizzes.total), 0);
+});
