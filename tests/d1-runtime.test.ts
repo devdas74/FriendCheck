@@ -1009,6 +1009,10 @@ describe("Pages Functions + SQLite migration runtime verification", () => {
     assert.equal(listed.res.status, 200);
     assert.equal((listed.json["reports"] as unknown[]).length, 1);
     const report = (listed.json["reports"] as Array<{ id: string }>)[0];
+    assert.equal(
+      submitted.json["reference"],
+      report.id.replace(/-/g, "").slice(0, 12).toUpperCase(),
+    );
 
     const updated = await call(
       supportAdminPatch,
