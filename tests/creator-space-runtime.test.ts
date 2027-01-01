@@ -2327,6 +2327,12 @@ test("Creator Space restore stages a complete manifest and preflights clone IDs 
         expectedAttemptCount: 1,
         expectedPersonalAttemptCount: 0,
         expectedManifestChunks: 2,
+        preferences: {
+          defaultCreatorName: null,
+          locale: "en",
+          defaultIsPublic: false,
+          syncPersonalHistory: false,
+        },
       }),
     },
     {},
