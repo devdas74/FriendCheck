@@ -73,6 +73,7 @@ Production migration, deployment, backup, and recovery facts are maintained sepa
 
 - `PRODUCT_SPEC.md` — approved product behaviour, user journeys, constraints, and open product decisions.
 - `docs/PROJECT_STATUS.md` — concise authoritative current status and next checkpoint.
+- `docs/MONETIZATION_PLAN.md` — staged website advertising and future monetization strategy, status, safeguards, and approval gates.
 - `docs/DECISION_LOG.md` — durable product, architecture, privacy, security, and operational decisions.
 - `IMPLEMENTATION_PLAN.md` — current implementation priorities and acceptance approach.
 - `AI_INSTRUCTIONS.md` — mandatory AI reasoning, implementation, verification, and checkpoint rules.
