@@ -16,6 +16,9 @@ import {
   apiGetPublicQuiz,
   apiListMyQuizzes,
   apiListPublicQuizzes,
+  apiListPersonalAttempts,
+  apiSyncPersonalAttempts,
+  apiUpdateSpacePreferences,
   apiLogoutAllMyQuizzes,
   apiLogoutCreatorQuiz,
   apiRestoreDeletedQuiz,
@@ -30,10 +33,15 @@ import {
   getQuizSlugFromUrl,
 } from "./utils/share";
 import {
+  enqueuePersonalAttempts,
   loadAttempts,
+  loadPersonalAttemptOutbox,
   loadSavedPlayerName,
+  loadSpaceDisplayNameSyncState,
+  removePersonalAttemptsFromOutbox,
   saveAttempts,
   savePlayerName,
+  saveSpaceDisplayNameSyncState,
 } from "./utils/storage";
 import { EN_COPY } from "./i18n/en";
 import { Header } from "./components/Header";
@@ -65,6 +73,9 @@ export function App() {
   const [conflictQuiz, setConflictQuiz] = useState<Quiz | null>(null);
 
   const [attempts, setAttempts] = useState<QuizAttempt[]>(() => loadAttempts());
+  const knownAttemptIdsRef = useRef(
+    new Set(loadAttempts().map((attempt) => attempt.id)),
+  );
   const [playerName, setPlayerName] = useState<string>(() =>
     loadSavedPlayerName(),
   );
@@ -98,6 +109,105 @@ export function App() {
   useEffect(() => {
     saveAttempts(attempts);
   }, [attempts]);
+
+  useEffect(() => {
+    if (!creatorSpace) return;
+    const remoteName = creatorSpace.preferences.defaultCreatorName;
+    const marker = loadSpaceDisplayNameSyncState();
+    if (!marker || marker.spaceId !== creatorSpace.id) {
+      if (remoteName !== null) {
+        setPlayerName(remoteName);
+        savePlayerName(remoteName);
+      }
+      saveSpaceDisplayNameSyncState({
+        spaceId: creatorSpace.id,
+        value: remoteName,
+      });
+      return;
+    }
+    if (marker.value !== remoteName) {
+      const nextName = remoteName ?? "";
+      setPlayerName(nextName);
+      savePlayerName(nextName);
+      saveSpaceDisplayNameSyncState({
+        spaceId: creatorSpace.id,
+        value: remoteName,
+      });
+    }
+  }, [creatorSpace?.id, creatorSpace?.preferences.defaultCreatorName]);
+
+  const syncPersonalHistory = useCallback(async () => {
+    if (!creatorSpace?.preferences.syncPersonalHistory) return;
+    try {
+      let outbox = loadPersonalAttemptOutbox();
+      while (outbox.length > 0) {
+        const batch = outbox.slice(0, 50);
+        await apiSyncPersonalAttempts(batch);
+        removePersonalAttemptsFromOutbox(batch.map((attempt) => attempt.id));
+        outbox = loadPersonalAttemptOutbox();
+      }
+
+      const remoteAttempts: QuizAttempt[] = [];
+      let page = 1;
+      let totalPages = 1;
+      do {
+        const result = await apiListPersonalAttempts(page);
+        remoteAttempts.push(...result.attempts);
+        totalPages = result.pagination.totalPages;
+        page += 1;
+      } while (page <= totalPages);
+
+      for (const attempt of remoteAttempts) {
+        knownAttemptIdsRef.current.add(attempt.id);
+      }
+      if (remoteAttempts.length > 0) {
+        setAttempts((current) => {
+          const merged = new Map(current.map((attempt) => [attempt.id, attempt]));
+          for (const attempt of remoteAttempts) {
+            if (!merged.has(attempt.id)) merged.set(attempt.id, attempt);
+          }
+          return Array.from(merged.values()).sort(
+            (a, b) =>
+              Date.parse(b.completedAt) - Date.parse(a.completedAt),
+          );
+        });
+      }
+    } catch {
+      // Keep local attempts and the outbox intact; retry on the next app activity.
+    }
+  }, [creatorSpace]);
+
+  useEffect(() => {
+    const newAttempts = attempts.filter(
+      (attempt) => !knownAttemptIdsRef.current.has(attempt.id),
+    );
+    for (const attempt of newAttempts) {
+      knownAttemptIdsRef.current.add(attempt.id);
+    }
+    if (
+      newAttempts.length > 0 &&
+      creatorSpace?.preferences.syncPersonalHistory
+    ) {
+      enqueuePersonalAttempts(newAttempts);
+      void syncPersonalHistory();
+    }
+  }, [attempts, creatorSpace?.preferences.syncPersonalHistory, syncPersonalHistory]);
+
+  useEffect(() => {
+    if (!creatorSpace?.preferences.syncPersonalHistory) return;
+    void syncPersonalHistory();
+    const refreshWhenActive = () => {
+      if (document.visibilityState === "visible") {
+        void syncPersonalHistory();
+      }
+    };
+    window.addEventListener("online", refreshWhenActive);
+    document.addEventListener("visibilitychange", refreshWhenActive);
+    return () => {
+      window.removeEventListener("online", refreshWhenActive);
+      document.removeEventListener("visibilitychange", refreshWhenActive);
+    };
+  }, [creatorSpace?.id, creatorSpace?.preferences.syncPersonalHistory, syncPersonalHistory]);
 
   const refreshPublicQuizzes = useCallback(async () => {
     try {
@@ -595,10 +705,23 @@ export function App() {
       setAttempts((prev) => [attempt, ...prev]);
       setPlayerName(attempt.playerName);
       savePlayerName(attempt.playerName);
+      if (
+        creatorSpace &&
+        creatorSpace.preferences.defaultCreatorName !== attempt.playerName
+      ) {
+        void apiUpdateSpacePreferences({
+          expectedRevision: creatorSpace.revision,
+          defaultCreatorName: attempt.playerName,
+        })
+          .then(setCreatorSpace)
+          .catch(() => {
+            // A concurrent preference change wins; do not overwrite newer server state.
+          });
+      }
       void refreshPublicQuizzes();
       void refreshMyQuizzes();
     },
-    [refreshPublicQuizzes, refreshMyQuizzes],
+    [creatorSpace, refreshPublicQuizzes, refreshMyQuizzes],
   );
 
   const handleViewLeaderboard = (quiz: Quiz) => {
