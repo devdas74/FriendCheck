@@ -15,6 +15,7 @@ CREATE TABLE IF NOT EXISTS creator_space_restore_jobs (
   expected_personal_attempt_count INTEGER NOT NULL CHECK (expected_personal_attempt_count >= 0),
   expected_manifest_chunks INTEGER NOT NULL CHECK (expected_manifest_chunks >= 1),
   target_space_revision INTEGER NOT NULL CHECK (target_space_revision >= 1),
+  preferences_json TEXT NOT NULL CHECK (json_valid(preferences_json)),
   preflight_cursor INTEGER NOT NULL DEFAULT 0 CHECK (preflight_cursor >= 0),
   created_at INTEGER NOT NULL,
   updated_at INTEGER NOT NULL,
