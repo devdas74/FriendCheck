@@ -625,7 +625,13 @@ export async function listPersonalAttempts(
       const parsed: unknown = JSON.parse(row.answers_json);
       if (
         Array.isArray(parsed) &&
-        parsed.every((value) => Number.isInteger(value) && value >= 0 && value <= 3)
+        parsed.every(
+          (value) =>
+            typeof value === "number" &&
+            Number.isInteger(value) &&
+            value >= 0 &&
+            value <= 3,
+        )
       ) {
         answers = parsed as number[];
       }
