@@ -1448,6 +1448,7 @@ export async function getActiveCreatorSpaceRestore(
     restoreId: string;
     mode: "same_space" | "clone";
     snapshotHash: string;
+    preferencesRestored: boolean;
   }>;
 }> {
   const now = Date.now();
@@ -1480,7 +1481,7 @@ export async function getActiveCreatorSpaceRestore(
 
   const completed = await db
     .prepare(
-      `SELECT id, mode, snapshot_hash
+      `SELECT id, mode, snapshot_hash, preferences_restored
        FROM creator_space_restore_jobs
        WHERE space_id = ?1 AND status = 'completed' AND created_at >= ?2
        ORDER BY created_at DESC
@@ -1491,6 +1492,7 @@ export async function getActiveCreatorSpaceRestore(
       id: string;
       mode: "same_space" | "clone";
       snapshot_hash: string;
+      preferences_restored: number;
     }>();
 
   return {
@@ -1499,6 +1501,7 @@ export async function getActiveCreatorSpaceRestore(
       restoreId: row.id,
       mode: row.mode,
       snapshotHash: row.snapshot_hash,
+      preferencesRestored: Number(row.preferences_restored) === 1,
     })),
   };
 }
