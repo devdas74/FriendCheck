@@ -571,6 +571,10 @@ export async function syncPersonalAttempts(
     (total, result) => total + Number(result.meta.changes ?? 0),
     0,
   );
+  if (inserted === 0) {
+    // Distinguish idempotent duplicates from an opt-out that raced this batch.
+    await requirePersonalHistorySyncEnabled(db, session.spaceId);
+  }
   return { inserted, skipped: input.attempts.length - inserted };
 }
 
