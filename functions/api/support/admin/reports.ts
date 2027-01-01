@@ -2,7 +2,6 @@ import {
   AppHttpError,
   handleRouteError,
   jsonResponse,
-  verifySameOrigin,
 } from "../../../../src/worker/http.ts";
 import type { Env, PagesContext } from "../../../../src/worker/env.ts";
 import {

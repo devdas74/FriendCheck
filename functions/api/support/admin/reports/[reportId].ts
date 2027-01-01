@@ -61,7 +61,7 @@ export const onRequestPatch: PagesFunction<Env> = async (
     const originError = verifySameOrigin(context.request);
     if (originError) return originError;
     const reportId = context.params.reportId;
-    if (!reportId || !/^[0-9a-f-]{36}$/i.test(reportId))
+    if (typeof reportId !== "string" || !/^[0-9a-f-]{36}$/i.test(reportId))
       throw new AppHttpError(400, "Invalid report reference.");
     const raw = await parseJsonBody(context.request);
     const parsed = z
@@ -92,7 +92,7 @@ export const onRequestDelete: PagesFunction<Env> = async (
     const originError = verifySameOrigin(context.request);
     if (originError) return originError;
     const reportId = context.params.reportId;
-    if (!reportId || !/^[0-9a-f-]{36}$/i.test(reportId))
+    if (typeof reportId !== "string" || !/^[0-9a-f-]{36}$/i.test(reportId))
       throw new AppHttpError(400, "Invalid report reference.");
     const result = await context.env.DB.prepare(
       "DELETE FROM support_reports WHERE id = ?1",

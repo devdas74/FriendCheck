@@ -345,7 +345,7 @@ test("creator and participant journeys work on desktop and mobile", async ({
   await page.getByRole("button", { name: "Back", exact: true }).click();
   await expect(page.getByRole("button", { name: "Open Quiz" })).toBeVisible();
   await page.emulateMedia({ colorScheme: "light" });
-  await page.getByRole("button", { name: "My Quizzes" }).click();
+  await page.getByRole("button", { name: /^(My Quizzes|Quizzes)$/ }).click();
   await page.getByRole("button", { name: "Manage" }).first().click();
   await page.emulateMedia({ colorScheme: "dark" });
   const copyShareLink = page.getByRole("button", { name: "Copy Share Link" });
