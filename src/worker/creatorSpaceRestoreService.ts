@@ -1377,7 +1377,6 @@ export async function abortCreatorSpaceRestore(
   return { aborted: true };
 }
 
-
 export async function getCreatorSpaceRestoreStatus(
   db: D1Database,
   session: AuthenticatedSpaceSession,
@@ -1396,15 +1395,24 @@ export async function getCreatorSpaceRestoreStatus(
 }> {
   const job = await getRestoreJob(db, session, restoreId);
   const [chunks, objects, restored] = await Promise.all([
-    db.prepare(
-      "SELECT COUNT(*) AS total FROM creator_space_restore_manifest_chunks WHERE restore_id = ?1",
-    ).bind(restoreId).first<{ total: number }>(),
-    db.prepare(
-      "SELECT COUNT(*) AS total FROM creator_space_restore_objects WHERE restore_id = ?1",
-    ).bind(restoreId).first<{ total: number }>(),
-    db.prepare(
-      "SELECT COUNT(*) AS total FROM creator_space_restore_objects WHERE restore_id = ?1 AND status = 'restored'",
-    ).bind(restoreId).first<{ total: number }>(),
+    db
+      .prepare(
+        "SELECT COUNT(*) AS total FROM creator_space_restore_manifest_chunks WHERE restore_id = ?1",
+      )
+      .bind(restoreId)
+      .first<{ total: number }>(),
+    db
+      .prepare(
+        "SELECT COUNT(*) AS total FROM creator_space_restore_objects WHERE restore_id = ?1",
+      )
+      .bind(restoreId)
+      .first<{ total: number }>(),
+    db
+      .prepare(
+        "SELECT COUNT(*) AS total FROM creator_space_restore_objects WHERE restore_id = ?1 AND status = 'restored'",
+      )
+      .bind(restoreId)
+      .first<{ total: number }>(),
   ]);
   return {
     status: job.status,
