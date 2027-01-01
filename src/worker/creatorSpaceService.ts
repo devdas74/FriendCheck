@@ -17,6 +17,7 @@ import {
   verifySpaceRecoverySecret,
 } from "./crypto.ts";
 import { AppHttpError } from "./http.ts";
+import { isAcceptableNickname } from "../shared/validation.ts";
 import type {
   CreateCreatorSpaceInput,
   DecidePairingInput,
@@ -1923,7 +1924,8 @@ export async function importLocalDataIntoSpace(
       const validName =
         typeof rawName === "string" &&
         rawName.trim().length > 0 &&
-        rawName.trim().length <= 32
+        rawName.trim().length <= 32 &&
+        isAcceptableNickname(rawName.trim())
           ? rawName.trim()
           : null;
       const validLocale =
@@ -1944,10 +1946,15 @@ export async function importLocalDataIntoSpace(
 
       const spaceRow = await db
         .prepare(
-          `SELECT default_creator_name, updated_at FROM creator_spaces WHERE id = ?1 LIMIT 1`,
+          `SELECT default_creator_name, updated_at, revision
+           FROM creator_spaces WHERE id = ?1 LIMIT 1`,
         )
         .bind(session.spaceId)
-        .first<{ default_creator_name: string | null; updated_at: number }>();
+        .first<{
+          default_creator_name: string | null;
+          updated_at: number;
+          revision: number;
+        }>();
 
       const localIsOlder =
         spaceRow &&
@@ -1988,6 +1995,12 @@ export async function importLocalDataIntoSpace(
         continue;
       }
 
+      if (!spaceRow) {
+        throw new AppHttpError(404, "Creator Space not found.");
+      }
+
+      const ledgerId = generateUuid();
+      const expectedRevision = Number(spaceRow.revision);
       const updates: string[] = ["revision = revision + 1", "updated_at = ?1"];
       const params: unknown[] = [nowMs];
       let p = 2;
@@ -2003,14 +2016,14 @@ export async function importLocalDataIntoSpace(
         updates.push(`default_is_public = ?${p++}`);
         params.push(validPublic);
       }
-      params.push(session.spaceId);
+      const spacePlaceholder = `?${p++}`;
+      const revisionPlaceholder = `?${p++}`;
+      const ledgerPlaceholder = `?${p++}`;
+      params.push(session.spaceId, expectedRevision, ledgerId);
 
-      await db.batch([
-        db
-          .prepare(
-            `UPDATE creator_spaces SET ${updates.join(", ")} WHERE id = ?${p}`,
-          )
-          .bind(...params),
+      // The unique ledger insert happens first in the same D1 transaction.
+      // Only the request that inserted this exact ledger row may update preferences.
+      const results = await db.batch([
         db
           .prepare(
             `INSERT OR IGNORE INTO creator_local_imports (
@@ -2018,7 +2031,7 @@ export async function importLocalDataIntoSpace(
             ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, 'imported', ?7)`,
           )
           .bind(
-            generateUuid(),
+            ledgerId,
             session.spaceId,
             item.dedupKey,
             item.recordType,
@@ -2026,15 +2039,58 @@ export async function importLocalDataIntoSpace(
             sourceUpdatedMs,
             nowMs,
           ),
+        db
+          .prepare(
+            `UPDATE creator_spaces
+             SET ${updates.join(", ")}
+             WHERE id = ${spacePlaceholder}
+               AND revision = ${revisionPlaceholder}
+               AND EXISTS (
+                 SELECT 1 FROM creator_local_imports
+                 WHERE id = ${ledgerPlaceholder} AND space_id = ${spacePlaceholder}
+               )`,
+          )
+          .bind(...params),
+        db
+          .prepare(
+            `UPDATE creator_local_imports
+             SET status = 'skipped'
+             WHERE id = ?1 AND status = 'imported'
+               AND NOT EXISTS (
+                 SELECT 1 FROM creator_spaces
+                 WHERE id = ?2 AND revision = ?3 AND updated_at = ?4
+               )`,
+          )
+          .bind(ledgerId, session.spaceId, expectedRevision + 1, nowMs),
       ]);
 
-      imported += 1;
-      details.push({
-        dedupKey: item.dedupKey,
-        recordType: item.recordType,
-        outcome: "imported",
-        reason: "Creator preference imported into your Space.",
-      });
+      const ledgerInserted = Number(results[0]?.meta.changes ?? 0);
+      const preferenceUpdated = Number(results[1]?.meta.changes ?? 0);
+      if (ledgerInserted === 0) {
+        skipped += 1;
+        details.push({
+          dedupKey: item.dedupKey,
+          recordType: item.recordType,
+          outcome: "skipped",
+          reason: "Already imported earlier (idempotent skip).",
+        });
+      } else if (preferenceUpdated === 0) {
+        skipped += 1;
+        details.push({
+          dedupKey: item.dedupKey,
+          recordType: item.recordType,
+          outcome: "skipped",
+          reason: "Kept the newer server preference after a concurrent update.",
+        });
+      } else {
+        imported += 1;
+        details.push({
+          dedupKey: item.dedupKey,
+          recordType: item.recordType,
+          outcome: "imported",
+          reason: "Creator preference imported into your Space.",
+        });
+      }
       continue;
     }
 
