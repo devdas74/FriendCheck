@@ -253,10 +253,18 @@ function createHarness() {
     ),
     "utf8",
   );
+  const m6 = readFileSync(
+    path.resolve(
+      process.cwd(),
+      "migrations/0006_creator_space_backup_restore.sql",
+    ),
+    "utf8",
+  );
   sqlite.exec(m1);
   sqlite.exec(m2);
   sqlite.exec(m3);
   sqlite.exec(m4);
+  sqlite.exec(m6);
 
   const env: Env = {
     DB: createSqliteD1(sqlite),
