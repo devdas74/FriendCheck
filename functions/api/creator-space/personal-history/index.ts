@@ -9,7 +9,6 @@ import {
   handleRouteError,
   jsonResponse,
   parseJsonBody,
-  parsePageQueryParam,
   readSpaceSessionCookie,
   verifySameOrigin,
 } from "../../../../src/worker/http.ts";
@@ -31,12 +30,23 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
       context.env.DB,
       readSpaceSessionCookie(context.request),
     );
-    const page = parsePageQueryParam(new URL(context.request.url));
+    const url = new URL(context.request.url);
+    const rawCursor = url.searchParams.get("after");
+    const afterSequence =
+      rawCursor === null
+        ? 0
+        : /^[0-9]+$/.test(rawCursor) &&
+            Number.isSafeInteger(Number(rawCursor))
+          ? Number(rawCursor)
+          : null;
+    if (afterSequence === null) {
+      return jsonResponse({ error: "Invalid personal history cursor." }, 400);
+    }
     const result = await listPersonalAttempts(
       context.env.DB,
       session,
-      page,
-      50,
+      afterSequence,
+      100,
     );
     return jsonResponse(result);
   } catch (error) {
