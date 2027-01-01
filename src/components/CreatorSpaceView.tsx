@@ -169,7 +169,9 @@ export function CreatorSpaceView({
   const [importAttemptsSelected, setImportAttemptsSelected] = useState(false);
   const [isImportingAttempts, setIsImportingAttempts] = useState(false);
   const [personalHistoryImportResult, setPersonalHistoryImportResult] =
-    useState<{ inserted: number; skipped: number; invalid: number } | null>(null);
+    useState<{ inserted: number; skipped: number; invalid: number } | null>(
+      null,
+    );
   const [isImporting, setIsImporting] = useState(false);
   const [importError, setImportError] = useState<string | null>(null);
   const [importResult, setImportResult] = useState<LocalImportSummary | null>(
@@ -618,8 +620,9 @@ export function CreatorSpaceView({
     try {
       let inserted = 0;
       let skipped = 0;
-      const attempts = localSnapshot.localAttempts.filter((attempt) =>
-        personalHistorySyncSchema.safeParse({ attempts: [attempt] }).success,
+      const attempts = localSnapshot.localAttempts.filter(
+        (attempt) =>
+          personalHistorySyncSchema.safeParse({ attempts: [attempt] }).success,
       );
       const invalid = localSnapshot.localAttempts.length - attempts.length;
       for (let index = 0; index < attempts.length; index += 50) {
@@ -1895,10 +1898,10 @@ export function CreatorSpaceView({
                   Sync personal attempt history across linked devices
                 </span>
                 <span className="mt-0.5 block text-xs text-[var(--color-muted)]">
-                  Off by default. This applies to every linked device, so
-                  enable it only if those browsers are used by you. New attempts
-                  sync automatically; existing browser history is uploaded only
-                  after you preview and explicitly import it.
+                  Off by default. This applies to every linked device, so enable
+                  it only if those browsers are used by you. New attempts sync
+                  automatically; existing browser history is uploaded only after
+                  you preview and explicitly import it.
                 </span>
               </span>
             </label>
