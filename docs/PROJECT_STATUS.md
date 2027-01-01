@@ -34,6 +34,7 @@ FriendCheck is an accountless, mobile-first friendship-quiz product. The Develop
 | Multi-device pairing, independent device revocation, recovery key | Approved and implemented in Development; exact production rollout not approved                                     |
 | Personal-history sync                                             | Implemented with opt-in default OFF; destructive erasure semantics remain an open product decision                 |
 | Help & Support submission                                         | Implemented in Development                                                                                         |
+| Optional Google Drive backup | Approved direction; design documented; Development implementation pending |
 | Dedicated support admin inbox at `/admin/reports`                 | Approved direction; implementation pending                                                                         |
 | Creator Space deletion / synced personal-history erasure          | Open product decision; do not implement destructive behaviour yet                                                  |
 | Full Hindi UI localization                                        | Not approved as part of current default-language preference; current preference sets new quiz locale metadata only |
@@ -51,6 +52,13 @@ FriendCheck is an accountless, mobile-first friendship-quiz product. The Develop
 - Website advertising (AdSense) is a proposed route subject to property-specific eligibility and approval; no approval, ad integration, or revenue is verified.
 - Premium features/pricing and sponsored quizzes remain hypotheses. No payment provider, billing, subscription, ad SDK, or sponsored-content system is implemented.
 - This documentation does not authorize monetization account setup, third-party scripts, billing, or production changes.
+
+## Optional Google Drive backup — approved direction
+
+- The user approved an optional user-owned Google Drive backup for Creator Space data.
+- Design: visible app-created Drive folder, narrow `drive.file` scope, browser-side AES-256-GCM encryption derived from the Creator Space recovery key, and strict restore into an empty Space.
+- This is a backup snapshot, not live synchronization; D1 remains authoritative. Google Drive authorization does not grant subscription entitlements.
+- Development implementation and verification are pending. See [GOOGLE_DRIVE_BACKUP.md](GOOGLE_DRIVE_BACKUP.md).
 
 ## Production state — evidence-bounded
 

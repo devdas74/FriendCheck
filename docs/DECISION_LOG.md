@@ -74,3 +74,15 @@ This file records durable product, architecture, security, privacy, cost, and op
 - **Sequence:** Improve useful content and product readiness; establish privacy-conscious measurement; verify current provider eligibility, disclosures, and hosting/domain compatibility; apply where appropriate; add restrained placements only after approval; evaluate real results before considering Premium features or sponsored quizzes. AdMob is a separate future possibility only if a native Android app is pursued.
 - **Status:** Strategic direction recorded. Exact properties, eligibility, application timing, premium features/prices, and sponsorship remain unverified or hypotheses. No ad integration, payment provider, billing, subscription, or revenue is implemented/verified. This entry does not authorize account setup, billing, third-party scripts, or production changes.
 - **Authority:** User-approved documentation task; [MONETIZATION_PLAN.md](MONETIZATION_PLAN.md) and PRODUCT_SPEC.md section 6.
+
+## 2027-01-01 — Optional user-owned Google Drive backup
+
+- **Decision:** Add an optional Google Drive backup for Creator Space data. Users may continue using FriendCheck without Google authorization.
+- **Storage/access:** Use a visible FriendCheck backup folder and the narrow non-sensitive `drive.file` scope. Do not use full-Drive access or hidden `appDataFolder`.
+- **Security:** Encrypt the snapshot on-device with AES-256-GCM; derive the key locally from the existing high-entropy Creator Space recovery key using HKDF-SHA-256. Google receives ciphertext only. The recovery key is required to decrypt; Google account authorization alone is insufficient.
+- **Data boundary:** Back up Creator Space preferences, owned active quizzes/questions/answer keys, and official participant submissions. Include personal participant history only when its existing opt-in synchronization preference is ON. Exclude device/session/pairing credentials, recovery verifiers, OAuth tokens, and subscription entitlements.
+- **Restore:** Validate/decrypt before writes, preview the restore, and restore only into an empty Creator Space. Never overwrite another Space or restore old sessions/entitlements.
+- **Automation:** Manual backup plus optional best-effort automatic backup while FriendCheck is active. A browser cannot guarantee scheduled execution while closed/offline.
+- **Subscription boundary:** A Google identity may be investigated later as a second optional recovery method for future entitlements, separate from Drive backup. Entitlements remain server-authoritative; Google Drive access does not grant Premium.
+- **Status:** Approved product/architecture direction; implementation pending. Google Cloud OAuth configuration and Cloudflare secrets remain a later user-assisted setup step.
+- **Authority:** User approval in the 2027-01-01 FriendCheck conversation; technical constraints verified against current Google Drive/OAuth documentation.

@@ -43,6 +43,20 @@ Implementation status does not by itself establish production migration, deploym
 - Do not apply migrations as part of this inspection.
 - The historical migration run positively verified migration 0001 only. Do not assume migrations 0002–0005 are applied.
 
+### P1 — Optional Google Drive backup
+
+Approved direction: implement user-owned encrypted Creator Space backups without mandatory Google registration.
+
+- Use Google Drive API v3 with the visible app-created backup folder and the narrow `drive.file` scope.
+- Implement a versioned snapshot/export/restore format; encrypt in the browser using the Creator Space recovery key-derived AES-256-GCM key.
+- Include active owned quizzes, questions/answer keys, official submissions, preferences, and personal history only when its existing opt-in sync is enabled.
+- Exclude sessions, pairing credentials, recovery verifiers, OAuth tokens, and subscription entitlements.
+- Use Google OAuth authorization-code flow; encrypt refresh tokens at rest in D1 with a Cloudflare secret.
+- Add restore preview and strict restore to an empty Creator Space only; validate before any write and preserve collision/ownership protections.
+- Add manual backup and optional best-effort auto-backup while the app is active. Do not promise closed-browser background execution.
+- Configure Google Cloud OAuth and Cloudflare secrets only after the Development implementation and tests are ready; no paid services.
+- See [docs/GOOGLE_DRIVE_BACKUP.md](docs/GOOGLE_DRIVE_BACKUP.md).
+
 ### P1 — Dedicated support reports inbox
 
 Approved direction: implement a dedicated in-product admin inbox at `/admin/reports`.

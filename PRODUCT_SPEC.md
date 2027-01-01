@@ -259,6 +259,23 @@ The implementation must use the existing Cloudflare Free architecture and must n
 
 The complete architecture, security requirements, migration plan, implementation sequence, and acceptance tests are in [docs/ACCOUNTLESS_CREATOR_SPACE.md](docs/ACCOUNTLESS_CREATOR_SPACE.md).
 
+### Optional Google Drive backup
+
+- Creator Space owners may optionally connect a Google account and store an encrypted backup in their own Google Drive. Google authorization is not mandatory for creating or using FriendCheck.
+- Use a visible FriendCheck backup folder and the narrow Google Drive `drive.file` permission. Do not request broad access to the user's Drive.
+- Encrypt the snapshot on the user's device before upload. The Creator Space recovery key is used to derive the backup encryption key; it is never sent to Google Drive or FriendCheck's backup endpoint.
+- Back up Creator Space preferences, owned quizzes/questions/answer keys, and official participant submissions. Include synchronized personal participant history only when its existing opt-in setting is ON. Do not silently back up local-only participant history.
+- Never include device sessions, pairing credentials, recovery verifiers, OAuth tokens, or subscription entitlements in the backup.
+- Google authorization finds and stores the file; it does not replace Creator Space authorization or prove a paid entitlement. The recovery key remains necessary to decrypt the backup.
+- Automatic backups are best-effort while the web app is active. Do not promise background execution while the browser is closed.
+- **Status:** approved direction; Development implementation pending. See [GOOGLE_DRIVE_BACKUP.md](docs/GOOGLE_DRIVE_BACKUP.md).
+
+### Future optional Google recovery for entitlements
+
+- A Google account may be investigated as a second optional recovery route for a future accountless Premium entitlement, alongside the approved QR-transfer and recovery-key paths.
+- Google identity must be verified independently and linked to a server-authoritative entitlement. A Drive backup file or Google authorization alone must never grant paid access.
+- This is a future extension, not part of the Google Drive backup implementation. No payment provider, subscriptions, billing, or Premium entitlement implementation is authorized by this decision.
+
 ## 13. Creator Space closure and personal-data erasure — open decision
 
 The current application has no self-service action to close/delete a Creator Space or erase already-synchronized personal attempt history. Turning history synchronization OFF only stops future transfers. Before implementing deletion, define whether owned quizzes and their official participant submissions are retained, transferred, or deleted; what happens to legacy per-quiz recovery credentials; how other linked devices are revoked; and how personal-history records are erased. Until the user approves these semantics, do not add a destructive deletion endpoint or imply that disabling synchronization erases existing data.

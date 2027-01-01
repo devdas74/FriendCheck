@@ -79,6 +79,18 @@ To protect the 100k/day Workers Free request quota, `/` is intentionally exclude
 - A recovery drill restores only into a separately provisioned `friendcheck-recovery-<label>` D1 database using `npm run db:restore:recovery -- <backup.sql.enc> <friendcheck-recovery-label>`. The command rejects production, preview and local targets. Inspect schema, row counts and foreign keys in the isolated recovery database. Never replace live production with a historical dump: it can predate later deletions and resurrect deleted data.
 - Live-database deletion does not immediately erase existing Time Travel snapshots or encrypted backups. The 7-day manual-backup retention cap does not control Cloudflare Time Travel. Disclose this distinction in the privacy policy before launch.
 
+### 8.1 Optional user-owned Google Drive backup
+
+The approved optional backup design is documented in [GOOGLE_DRIVE_BACKUP.md](GOOGLE_DRIVE_BACKUP.md).
+
+- Google Drive is a user-selected snapshot destination, not a live-sync authority. D1 remains authoritative during normal operation.
+- Use a visible app-created backup folder and `drive.file`; never request full-Drive access or use hidden `appDataFolder`.
+- The browser encrypts a scoped Creator Space snapshot with AES-256-GCM. The key is derived locally from the Creator Space recovery key using HKDF-SHA-256. The backup endpoint receives ciphertext only.
+- The OAuth refresh token is a separate credential: store it encrypted at rest in D1 using a dedicated Cloudflare secret; never expose it to the browser or logs.
+- Backups include active Space-owned quizzes and official submissions; synchronized personal history is included only when the existing opt-in preference is enabled. No device sessions, pairing secrets, recovery verifiers, OAuth tokens, or entitlements are exported.
+- Restore is previewed, validated, and restricted to an empty Creator Space. Never overwrite another Space or silently resurrect soft-deleted quizzes.
+- Automatic backup is best-effort while the app is active; no browser-only design can guarantee background execution while closed.
+
 ## 9. Environments & Domain Plan
 
 | Environment                         | D1 Binding Name       | `SITE_ORIGIN`                      | Turnstile / `ALLOWED_TURNSTILE_HOSTNAMES`                                            |
