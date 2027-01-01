@@ -106,6 +106,15 @@ export function saveAttempts(attempts: QuizAttempt[]): boolean {
   }
 }
 
+export function replaceAttempts(attempts: QuizAttempt[]): boolean {
+  try {
+    localStorage.setItem(ATTEMPTS_KEY, JSON.stringify(attempts));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function loadSavedPlayerName(): string {
   try {
     return localStorage.getItem(PLAYER_NAME_KEY) || "";
