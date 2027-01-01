@@ -720,13 +720,14 @@ export function App() {
         })
           .then(setCreatorSpace)
           .catch(() => {
-            // A concurrent preference change wins; do not overwrite newer server state.
+            // A concurrent preference change wins; reload it rather than overwriting it.
+            void refreshCreatorSpace();
           });
       }
       void refreshPublicQuizzes();
       void refreshMyQuizzes();
     },
-    [creatorSpace, refreshPublicQuizzes, refreshMyQuizzes],
+    [creatorSpace, refreshCreatorSpace, refreshPublicQuizzes, refreshMyQuizzes],
   );
 
   const handleViewLeaderboard = (quiz: Quiz) => {
