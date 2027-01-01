@@ -388,7 +388,9 @@ export async function restoreCreatorSpaceBackupSnapshot(
       preferencesRestored: boolean;
     }>({ operation: "status", restoreId });
     if (existingStatus.snapshotHash !== fingerprint) {
-      throw new Error("This restore session belongs to a different backup. Cancel it before continuing.");
+      throw new Error(
+        "This restore session belongs to a different backup. Cancel it before continuing.",
+      );
     }
     mode = existingStatus.mode;
     if (existingStatus.status === "completed") {
@@ -425,7 +427,9 @@ export async function restoreCreatorSpaceBackupSnapshot(
       restoreId = activeResult.active.restoreId;
       mode = activeResult.active.mode;
       if (!saveActiveBackupRestore({ restoreId, fingerprint })) {
-        throw new Error("Could not save the active restore reference on this device.");
+        throw new Error(
+          "Could not save the active restore reference on this device.",
+        );
       }
     } else {
       const begun = await apiCreatorSpaceRestore<{
