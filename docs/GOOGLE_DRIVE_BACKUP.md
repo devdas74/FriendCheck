@@ -134,3 +134,14 @@ The user approved the following final architecture after source/API investigatio
 4. Implement GIS token lifecycle and direct Drive file create/update/download.
 5. Add backup/restore UI and privacy disclosures.
 6. Run focused tests, then approved existing Backend/UI workflows on exact Development SHA. No Stable, production migration, deployment or external Google configuration without separate approval.
+
+
+## Development implementation checkpoint — 2027-01-01
+
+- **Completed in source:** independent generated 150-bit backup recovery code; version-2 AES-256-GCM/HKDF envelope; strict versioned snapshot schema; browser snapshot collection for local data, Creator Space quizzes/questions/answer keys, paginated official participants, preferences and personal history.
+- **Completed in API:** owner-authenticated personal-history GET is now read-only available when future sync is OFF. POST synchronization still checks the preference and remains blocked while OFF. The GET response exposes a stable maximum sequence cursor so backup pagination excludes records added after export began.
+- **Tests added/updated:** encryption/recovery-code tests, strict snapshot schema tests, personal-history read-while-OFF and POST-still-blocked coverage, and concurrent-upload cursor stability coverage.
+- **Not yet verified:** test suite, TypeScript/lint, build, Backend Verification and UI Verification have not been run for this source. The automatic formatter made formatting-only commits after source pushes; it is not a test result.
+- **Still pending:** restore API and migration, local-data restore merge, Google GIS/Drive transport, settings UI, and exact-head verification.
+- **Current Development HEAD at this checkpoint:** ef5b7e225758aa7d46ccc2a1e883223c2243ede3.
+- No Stable branch, production database, deployment, Google Cloud project, OAuth credentials or billing settings were touched.
