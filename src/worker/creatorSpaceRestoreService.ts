@@ -583,20 +583,28 @@ export async function preflightCreatorSpaceRestore(
   };
 }
 
-
-const restoreParticipantSchema = z.object({
-  id: z.string().min(1).max(128),
-  playerName: z.string().min(1).max(48),
-  score: z.number().int().min(0).max(10),
-  totalQuestions: z.number().int().positive().max(10),
-  percentage: z.number().int().min(0).max(100),
-  durationSeconds: z.number().int().min(1).max(36000),
-  completedAt: z.string().datetime(),
-  answers: z.array(z.object({
-    questionId: z.string().min(1).max(128),
-    selectedOptionIndex: z.number().int().min(0).max(3),
-  }).strict()).min(1).max(10),
-}).strict();
+const restoreParticipantSchema = z
+  .object({
+    id: z.string().min(1).max(128),
+    playerName: z.string().min(1).max(48),
+    score: z.number().int().min(0).max(10),
+    totalQuestions: z.number().int().positive().max(10),
+    percentage: z.number().int().min(0).max(100),
+    durationSeconds: z.number().int().min(1).max(36000),
+    completedAt: z.string().datetime(),
+    answers: z
+      .array(
+        z
+          .object({
+            questionId: z.string().min(1).max(128),
+            selectedOptionIndex: z.number().int().min(0).max(3),
+          })
+          .strict(),
+      )
+      .min(1)
+      .max(10),
+  })
+  .strict();
 
 function parseStoredQuiz(raw: string) {
   let value: unknown;
@@ -607,7 +615,10 @@ function parseStoredQuiz(raw: string) {
   }
   const parsed = creatorSpaceBackupQuizSchema.safeParse(value);
   if (!parsed.success) {
-    throw new AppHttpError(500, "Stored restore quiz metadata failed validation.");
+    throw new AppHttpError(
+      500,
+      "Stored restore quiz metadata failed validation.",
+    );
   }
   return parsed.data;
 }
@@ -620,27 +631,53 @@ export async function restoreCreatorSpaceQuiz(
 ): Promise<{ quizId: string; slug: string; alreadyCreated: boolean }> {
   const job = await getRestoreJob(db, session, restoreId);
   if (job.status !== "preflighted" && job.status !== "restoring") {
-    throw new AppHttpError(409, "Complete restore preflight before creating quizzes.");
+    throw new AppHttpError(
+      409,
+      "Complete restore preflight before creating quizzes.",
+    );
   }
   const item = await db
     .prepare(
       "SELECT target_id, target_slug, payload_json, status FROM creator_space_restore_objects WHERE restore_id = ?1 AND kind = 'quiz' AND source_id = ?2 LIMIT 1",
     )
     .bind(restoreId, sourceQuizId)
-    .first<{ target_id: string | null; target_slug: string | null; payload_json: string | null; status: string }>();
-  if (!item?.target_id || !item.target_slug || !item.payload_json || item.status !== "ready") {
+    .first<{
+      target_id: string | null;
+      target_slug: string | null;
+      payload_json: string | null;
+      status: string;
+    }>();
+  if (
+    !item?.target_id ||
+    !item.target_slug ||
+    !item.payload_json ||
+    item.status !== "ready"
+  ) {
     throw new AppHttpError(409, "This quiz is not ready for restoration.");
   }
 
   const existing = await db
-    .prepare("SELECT id, slug, restore_pending, restore_id FROM quizzes WHERE id = ?1 LIMIT 1")
+    .prepare(
+      "SELECT id, slug, restore_pending, restore_id FROM quizzes WHERE id = ?1 LIMIT 1",
+    )
     .bind(item.target_id)
-    .first<{ id: string; slug: string; restore_pending: number; restore_id: string | null }>();
+    .first<{
+      id: string;
+      slug: string;
+      restore_pending: number;
+      restore_id: string | null;
+    }>();
   if (existing) {
-    if (existing.restore_id === restoreId && Number(existing.restore_pending) === 1) {
+    if (
+      existing.restore_id === restoreId &&
+      Number(existing.restore_pending) === 1
+    ) {
       return { quizId: existing.id, slug: existing.slug, alreadyCreated: true };
     }
-    throw new AppHttpError(409, "A quiz ID was occupied after preflight. No existing quiz was changed.");
+    throw new AppHttpError(
+      409,
+      "A quiz ID was occupied after preflight. No existing quiz was changed.",
+    );
   }
 
   const quiz = parseStoredQuiz(item.payload_json);
@@ -649,17 +686,25 @@ export async function restoreCreatorSpaceQuiz(
       "SELECT source_id, target_id, payload_json FROM creator_space_restore_objects WHERE restore_id = ?1 AND kind = 'question' AND source_quiz_id = ?2 ORDER BY sequence ASC",
     )
     .bind(restoreId, sourceQuizId)
-    .all<{ source_id: string; target_id: string | null; payload_json: string | null }>();
+    .all<{
+      source_id: string;
+      target_id: string | null;
+      payload_json: string | null;
+    }>();
   if ((questions.results ?? []).length !== quiz.questions.length) {
-    throw new AppHttpError(409, "The restored quiz question manifest is incomplete.");
+    throw new AppHttpError(
+      409,
+      "The restored quiz question manifest is incomplete.",
+    );
   }
 
   const recoveryHash = await hashRecoveryCode(generateRecoveryCode());
   const now = Date.now();
   const createdAt = Date.parse(quiz.createdAt);
   const statements: D1PreparedStatement[] = [
-    db.prepare(
-      `INSERT INTO quizzes (
+    db
+      .prepare(
+        `INSERT INTO quizzes (
         id, slug, title, description, category, creator_name, cover_key, locale,
         is_public, is_closed, recovery_code_hash, recovery_failed_attempts,
         recovery_locked_until, is_locked, submission_count, created_at, updated_at,
@@ -668,69 +713,92 @@ export async function restoreCreatorSpaceQuiz(
         ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8,
         0, 0, ?9, 0, NULL, 0, 0, ?10, ?11, NULL, 1, 1, ?12
       )`,
-    ).bind(
-      item.target_id,
-      item.target_slug,
-      quiz.title,
-      quiz.description,
-      quiz.category,
-      quiz.creatorName,
-      quiz.coverKey ?? null,
-      quiz.locale ?? "en",
-      recoveryHash,
-      createdAt,
-      now,
-      restoreId,
-    ),
+      )
+      .bind(
+        item.target_id,
+        item.target_slug,
+        quiz.title,
+        quiz.description,
+        quiz.category,
+        quiz.creatorName,
+        quiz.coverKey ?? null,
+        quiz.locale ?? "en",
+        recoveryHash,
+        createdAt,
+        now,
+        restoreId,
+      ),
   ];
 
   for (let index = 0; index < quiz.questions.length; index += 1) {
     const question = quiz.questions[index]!;
     const mapped = questions.results![index]!;
-    if (!mapped.target_id || !mapped.payload_json || mapped.source_id !== question.id) {
-      throw new AppHttpError(409, "The restored quiz question mapping is inconsistent.");
+    if (
+      !mapped.target_id ||
+      !mapped.payload_json ||
+      mapped.source_id !== question.id
+    ) {
+      throw new AppHttpError(
+        409,
+        "The restored quiz question mapping is inconsistent.",
+      );
     }
     statements.push(
-      db.prepare(
-        `INSERT INTO quiz_questions (
+      db
+        .prepare(
+          `INSERT INTO quiz_questions (
           id, quiz_id, position, prompt, options, correct_option_index, note
         ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)`,
-      ).bind(
-        mapped.target_id,
-        item.target_id,
-        index,
-        question.prompt,
-        JSON.stringify(question.options),
-        question.correctIndex,
-        question.note ?? null,
-      ),
+        )
+        .bind(
+          mapped.target_id,
+          item.target_id,
+          index,
+          question.prompt,
+          JSON.stringify(question.options),
+          question.correctIndex,
+          question.note ?? null,
+        ),
     );
     statements.push(
-      db.prepare(
-        "UPDATE creator_space_restore_objects SET status = 'restored' WHERE restore_id = ?1 AND kind = 'question' AND source_id = ?2 AND status = 'ready'",
-      ).bind(restoreId, question.id),
+      db
+        .prepare(
+          "UPDATE creator_space_restore_objects SET status = 'restored' WHERE restore_id = ?1 AND kind = 'question' AND source_id = ?2 AND status = 'ready'",
+        )
+        .bind(restoreId, question.id),
     );
   }
 
   statements.push(
-    db.prepare(
-      `INSERT INTO quiz_space_ownership (quiz_id, space_id, claim_method, claimed_at)
+    db
+      .prepare(
+        `INSERT INTO quiz_space_ownership (quiz_id, space_id, claim_method, claimed_at)
        VALUES (?1, ?2, 'created', ?3)`,
-    ).bind(item.target_id, session.spaceId, now),
+      )
+      .bind(item.target_id, session.spaceId, now),
   );
   statements.push(
-    db.prepare(
-      "UPDATE creator_space_restore_jobs SET status = 'restoring', updated_at = ?2 WHERE id = ?1 AND status = 'preflighted'",
-    ).bind(restoreId, now),
+    db
+      .prepare(
+        "UPDATE creator_space_restore_jobs SET status = 'restoring', updated_at = ?2 WHERE id = ?1 AND status = 'preflighted'",
+      )
+      .bind(restoreId, now),
   );
 
   try {
     await db.batch(statements);
   } catch {
-    throw new AppHttpError(409, "Could not create the restored quiz. The restore can be retried safely.");
+    throw new AppHttpError(
+      409,
+      "Could not create the restored quiz. The restore can be retried safely.",
+    );
   }
 
-  return { quizId: item.target_id, slug: item.target_slug, alreadyCreated: false };
+  return {
+    quizId: item.target_id,
+    slug: item.target_slug,
+    alreadyCreated: false,
+  };
 }
 
 export async function restoreCreatorSpaceAttempts(
@@ -742,11 +810,21 @@ export async function restoreCreatorSpaceAttempts(
 ): Promise<{ restored: number; alreadyRestored: number }> {
   const job = await getRestoreJob(db, session, restoreId);
   if (job.status !== "restoring") {
-    throw new AppHttpError(409, "Create the restored quiz before importing participant results.");
+    throw new AppHttpError(
+      409,
+      "Create the restored quiz before importing participant results.",
+    );
   }
-  const parsed = z.array(restoreParticipantSchema).min(1).max(25).safeParse(rawAttempts);
+  const parsed = z
+    .array(restoreParticipantSchema)
+    .min(1)
+    .max(25)
+    .safeParse(rawAttempts);
   if (!parsed.success) {
-    throw new AppHttpError(400, parsed.error.issues[0]?.message ?? "Invalid participant restore chunk.");
+    throw new AppHttpError(
+      400,
+      parsed.error.issues[0]?.message ?? "Invalid participant restore chunk.",
+    );
   }
 
   const quizItem = await db
@@ -760,21 +838,33 @@ export async function restoreCreatorSpaceAttempts(
   }
   const quiz = parseStoredQuiz(quizItem.payload_json);
   const targetQuiz = await db
-    .prepare("SELECT id FROM quizzes WHERE id = ?1 AND restore_id = ?2 AND restore_pending = 1 LIMIT 1")
+    .prepare(
+      "SELECT id FROM quizzes WHERE id = ?1 AND restore_id = ?2 AND restore_pending = 1 LIMIT 1",
+    )
     .bind(quizItem.target_id, restoreId)
     .first<{ id: string }>();
-  if (!targetQuiz) throw new AppHttpError(409, "The restored quiz is not pending.");
+  if (!targetQuiz)
+    throw new AppHttpError(409, "The restored quiz is not pending.");
 
-  const questionMap = new Map<string, { targetId: string; correctIndex: number; options: string[] }>();
+  const questionMap = new Map<
+    string,
+    { targetId: string; correctIndex: number; options: string[] }
+  >();
   const questionRows = await db
     .prepare(
       "SELECT source_id, target_id, payload_json FROM creator_space_restore_objects WHERE restore_id = ?1 AND kind = 'question' AND source_quiz_id = ?2",
     )
     .bind(restoreId, sourceQuizId)
-    .all<{ source_id: string; target_id: string | null; payload_json: string | null }>();
+    .all<{
+      source_id: string;
+      target_id: string | null;
+      payload_json: string | null;
+    }>();
   for (const row of questionRows.results ?? []) {
     if (!row.target_id || !row.payload_json) continue;
-    const question = quiz.questions.find((candidate) => candidate.id === row.source_id);
+    const question = quiz.questions.find(
+      (candidate) => candidate.id === row.source_id,
+    );
     if (!question || question.correctIndex === undefined) continue;
     questionMap.set(row.source_id, {
       targetId: row.target_id,
@@ -790,7 +880,11 @@ export async function restoreCreatorSpaceAttempts(
   const now = Date.now();
 
   for (const attempt of parsed.data) {
-    if (seen.has(attempt.id)) throw new AppHttpError(400, "A participant appears more than once in this restore chunk.");
+    if (seen.has(attempt.id))
+      throw new AppHttpError(
+        400,
+        "A participant appears more than once in this restore chunk.",
+      );
     seen.add(attempt.id);
     const mapping = await db
       .prepare(
@@ -799,27 +893,46 @@ export async function restoreCreatorSpaceAttempts(
       .bind(restoreId, attempt.id, sourceQuizId)
       .first<{ target_id: string | null; status: string }>();
     if (!mapping?.target_id || mapping.status === "staged") {
-      throw new AppHttpError(409, "A participant result is missing from the preflight manifest.");
+      throw new AppHttpError(
+        409,
+        "A participant result is missing from the preflight manifest.",
+      );
     }
     if (mapping.status === "restored") {
       alreadyRestored += 1;
       continue;
     }
-    if (attempt.totalQuestions !== quiz.questions.length || attempt.answers.length !== quiz.questions.length) {
-      throw new AppHttpError(400, "A participant result does not match its quiz question count.");
+    if (
+      attempt.totalQuestions !== quiz.questions.length ||
+      attempt.answers.length !== quiz.questions.length
+    ) {
+      throw new AppHttpError(
+        400,
+        "A participant result does not match its quiz question count.",
+      );
     }
 
     const answerQuestionIds = new Set<string>();
     let computedScore = 0;
-    const answerRows: Array<{ targetQuestionId: string; selectedIndex: number; correct: boolean }> = [];
+    const answerRows: Array<{
+      targetQuestionId: string;
+      selectedIndex: number;
+      correct: boolean;
+    }> = [];
     for (const answer of attempt.answers) {
       if (answerQuestionIds.has(answer.questionId)) {
-        throw new AppHttpError(400, "A participant result contains duplicate question answers.");
+        throw new AppHttpError(
+          400,
+          "A participant result contains duplicate question answers.",
+        );
       }
       answerQuestionIds.add(answer.questionId);
       const question = questionMap.get(answer.questionId);
       if (!question || answer.selectedOptionIndex >= question.options.length) {
-        throw new AppHttpError(400, "A participant answer does not match the restored quiz.");
+        throw new AppHttpError(
+          400,
+          "A participant answer does not match the restored quiz.",
+        );
       }
       const correct = answer.selectedOptionIndex === question.correctIndex;
       if (correct) computedScore += 1;
@@ -832,65 +945,94 @@ export async function restoreCreatorSpaceAttempts(
     if (
       answerQuestionIds.size !== quiz.questions.length ||
       computedScore !== attempt.score ||
-      Math.round((computedScore / attempt.totalQuestions) * 100) !== attempt.percentage
+      Math.round((computedScore / attempt.totalQuestions) * 100) !==
+        attempt.percentage
     ) {
-      throw new AppHttpError(400, "A participant score does not match the restored answer key.");
+      throw new AppHttpError(
+        400,
+        "A participant score does not match the restored answer key.",
+      );
     }
 
     const completedAt = Date.parse(attempt.completedAt);
-    const participantHash = await hashToken(`friendcheck-restore:${restoreId}:${attempt.id}`);
+    const participantHash = await hashToken(
+      `friendcheck-restore:${restoreId}:${attempt.id}`,
+    );
     const startedAt = completedAt - attempt.durationSeconds * 1000;
     statements.push(
-      db.prepare(
-        `INSERT INTO play_sessions (
+      db
+        .prepare(
+          `INSERT INTO play_sessions (
           id, quiz_id, participant_token_hash, started_at, submitted_at, restore_id
         ) VALUES (?1, ?2, ?3, ?4, ?5, ?6)`,
-      ).bind(mapping.target_id, quizItem.target_id, participantHash, startedAt, completedAt, restoreId),
+        )
+        .bind(
+          mapping.target_id,
+          quizItem.target_id,
+          participantHash,
+          startedAt,
+          completedAt,
+          restoreId,
+        ),
     );
     statements.push(
-      db.prepare(
-        `INSERT INTO attempts (
+      db
+        .prepare(
+          `INSERT INTO attempts (
           id, quiz_id, participant_token_hash, player_name, score,
           total_questions, percentage, duration_seconds, completed_at
         ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)`,
-      ).bind(
-        mapping.target_id,
-        quizItem.target_id,
-        participantHash,
-        attempt.playerName,
-        attempt.score,
-        attempt.totalQuestions,
-        attempt.percentage,
-        attempt.durationSeconds,
-        completedAt,
-      ),
+        )
+        .bind(
+          mapping.target_id,
+          quizItem.target_id,
+          participantHash,
+          attempt.playerName,
+          attempt.score,
+          attempt.totalQuestions,
+          attempt.percentage,
+          attempt.durationSeconds,
+          completedAt,
+        ),
     );
     for (const answer of answerRows) {
       statements.push(
-        db.prepare(
-          `INSERT INTO attempt_answers (
+        db
+          .prepare(
+            `INSERT INTO attempt_answers (
             id, attempt_id, question_id, selected_option_index, is_correct
           ) VALUES (?1, ?2, ?3, ?4, ?5)`,
-        ).bind(generateUuid(), mapping.target_id, answer.targetQuestionId, answer.selectedIndex, answer.correct ? 1 : 0),
+          )
+          .bind(
+            generateUuid(),
+            mapping.target_id,
+            answer.targetQuestionId,
+            answer.selectedIndex,
+            answer.correct ? 1 : 0,
+          ),
       );
     }
     statements.push(
-      db.prepare(
-        "UPDATE creator_space_restore_objects SET status = 'restored' WHERE restore_id = ?1 AND kind = 'attempt' AND source_id = ?2 AND status = 'ready'",
-      ).bind(restoreId, attempt.id),
+      db
+        .prepare(
+          "UPDATE creator_space_restore_objects SET status = 'restored' WHERE restore_id = ?1 AND kind = 'attempt' AND source_id = ?2 AND status = 'ready'",
+        )
+        .bind(restoreId, attempt.id),
     );
     restored += 1;
   }
 
   if (restored > 0) {
     statements.push(
-      db.prepare(
-        `UPDATE quizzes
+      db
+        .prepare(
+          `UPDATE quizzes
          SET submission_count = (SELECT COUNT(*) FROM attempts WHERE quiz_id = ?1),
              is_locked = CASE WHEN (SELECT COUNT(*) FROM attempts WHERE quiz_id = ?1) > 0 THEN 1 ELSE 0 END,
              updated_at = ?2
          WHERE id = ?1 AND restore_id = ?3 AND restore_pending = 1`,
-      ).bind(quizItem.target_id, now, restoreId),
+        )
+        .bind(quizItem.target_id, now, restoreId),
     );
     await db.batch(statements);
   }
@@ -906,11 +1048,22 @@ export async function restoreCreatorSpacePersonalAttempts(
 ): Promise<{ restored: number; alreadyRestored: number }> {
   const job = await getRestoreJob(db, session, restoreId);
   if (job.status !== "restoring") {
-    throw new AppHttpError(409, "Complete quiz restoration before importing personal history.");
+    throw new AppHttpError(
+      409,
+      "Complete quiz restoration before importing personal history.",
+    );
   }
-  const parsed = z.array(creatorSpaceBackupAttemptSchema).min(1).max(25).safeParse(rawAttempts);
+  const parsed = z
+    .array(creatorSpaceBackupAttemptSchema)
+    .min(1)
+    .max(25)
+    .safeParse(rawAttempts);
   if (!parsed.success) {
-    throw new AppHttpError(400, parsed.error.issues[0]?.message ?? "Invalid personal history restore chunk.");
+    throw new AppHttpError(
+      400,
+      parsed.error.issues[0]?.message ??
+        "Invalid personal history restore chunk.",
+    );
   }
 
   const statements: D1PreparedStatement[] = [];
@@ -920,7 +1073,11 @@ export async function restoreCreatorSpacePersonalAttempts(
   const now = Date.now();
 
   for (const attempt of parsed.data) {
-    if (seen.has(attempt.id)) throw new AppHttpError(400, "Personal history contains duplicate attempt IDs.");
+    if (seen.has(attempt.id))
+      throw new AppHttpError(
+        400,
+        "Personal history contains duplicate attempt IDs.",
+      );
     seen.add(attempt.id);
     const mapping = await db
       .prepare(
@@ -929,7 +1086,10 @@ export async function restoreCreatorSpacePersonalAttempts(
       .bind(restoreId, attempt.id)
       .first<{ target_id: string | null; status: string }>();
     if (!mapping?.target_id || mapping.status === "staged") {
-      throw new AppHttpError(409, "A personal attempt is missing from the preflight manifest.");
+      throw new AppHttpError(
+        409,
+        "A personal attempt is missing from the preflight manifest.",
+      );
     }
     if (mapping.status === "restored") {
       alreadyRestored += 1;
@@ -944,31 +1104,35 @@ export async function restoreCreatorSpacePersonalAttempts(
     const quizId = quizMapping?.target_id ?? attempt.quizId;
     const completedAt = Date.parse(attempt.completedAt);
     statements.push(
-      db.prepare(
-        `INSERT INTO creator_personal_attempts (
+      db
+        .prepare(
+          `INSERT INTO creator_personal_attempts (
           id, space_id, source_attempt_id, source_device_id, quiz_id, quiz_title,
           player_name, score, total_questions, percentage, duration_seconds,
           answers_json, completed_at, imported_at
         ) VALUES (?1, ?2, ?1, NULL, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)`,
-      ).bind(
-        mapping.target_id,
-        session.spaceId,
-        quizId,
-        attempt.quizTitle,
-        attempt.playerName,
-        attempt.score,
-        attempt.totalQuestions,
-        attempt.percentage,
-        attempt.durationSeconds,
-        JSON.stringify(attempt.answers),
-        completedAt,
-        now,
-      ),
+        )
+        .bind(
+          mapping.target_id,
+          session.spaceId,
+          quizId,
+          attempt.quizTitle,
+          attempt.playerName,
+          attempt.score,
+          attempt.totalQuestions,
+          attempt.percentage,
+          attempt.durationSeconds,
+          JSON.stringify(attempt.answers),
+          completedAt,
+          now,
+        ),
     );
     statements.push(
-      db.prepare(
-        "UPDATE creator_space_restore_objects SET status = 'restored' WHERE restore_id = ?1 AND kind = 'personal_attempt' AND source_id = ?2 AND status = 'ready'",
-      ).bind(restoreId, attempt.id),
+      db
+        .prepare(
+          "UPDATE creator_space_restore_objects SET status = 'restored' WHERE restore_id = ?1 AND kind = 'personal_attempt' AND source_id = ?2 AND status = 'ready'",
+        )
+        .bind(restoreId, attempt.id),
     );
     restored += 1;
   }
@@ -992,7 +1156,12 @@ export async function finalizeCreatorSpaceRestoreQuiz(
       "SELECT target_id, payload_json, expected_participant_count, status FROM creator_space_restore_objects WHERE restore_id = ?1 AND kind = 'quiz' AND source_id = ?2 LIMIT 1",
     )
     .bind(restoreId, sourceQuizId)
-    .first<{ target_id: string | null; payload_json: string | null; expected_participant_count: number; status: string }>();
+    .first<{
+      target_id: string | null;
+      payload_json: string | null;
+      expected_participant_count: number;
+      status: string;
+    }>();
   if (!item?.target_id || !item.payload_json) {
     throw new AppHttpError(404, "Restore quiz item not found.");
   }
@@ -1009,7 +1178,10 @@ export async function finalizeCreatorSpaceRestoreQuiz(
     .bind(restoreId, sourceQuizId)
     .first<{ total: number }>();
   if (Number(counts?.total ?? 0) !== Number(item.expected_participant_count)) {
-    throw new AppHttpError(409, "Not all participant results for this quiz have been restored yet.");
+    throw new AppHttpError(
+      409,
+      "Not all participant results for this quiz have been restored yet.",
+    );
   }
 
   const result = await db
@@ -1036,10 +1208,13 @@ export async function finalizeCreatorSpaceRestoreQuiz(
     .run();
   if (Number(result.meta.changes ?? 0) === 0) {
     const exists = await db
-      .prepare("SELECT id FROM quizzes WHERE id = ?1 AND restore_pending = 0 LIMIT 1")
+      .prepare(
+        "SELECT id FROM quizzes WHERE id = ?1 AND restore_pending = 0 LIMIT 1",
+      )
       .bind(item.target_id)
       .first<{ id: string }>();
-    if (!exists) throw new AppHttpError(409, "The restored quiz could not be finalized.");
+    if (!exists)
+      throw new AppHttpError(409, "The restored quiz could not be finalized.");
   }
 
   await db
@@ -1060,7 +1235,8 @@ export async function completeCreatorSpaceRestore(
 ): Promise<{ completed: boolean; preferencesRestored: boolean }> {
   const job = await getRestoreJob(db, session, restoreId);
   if (job.status !== "restoring" && job.status !== "preflighted") {
-    if (job.status === "completed") return { completed: true, preferencesRestored: !skipPreferences };
+    if (job.status === "completed")
+      return { completed: true, preferencesRestored: !skipPreferences };
     throw new AppHttpError(409, "The restore is not ready to complete.");
   }
 
@@ -1071,7 +1247,10 @@ export async function completeCreatorSpaceRestore(
     .bind(restoreId)
     .first<{ total: number }>();
   if (Number(incomplete?.total ?? 0) > 0) {
-    throw new AppHttpError(409, "Some backup records have not been restored yet.");
+    throw new AppHttpError(
+      409,
+      "Some backup records have not been restored yet.",
+    );
   }
 
   const now = Date.now();
@@ -1083,16 +1262,24 @@ export async function completeCreatorSpaceRestore(
     } catch {
       throw new AppHttpError(500, "Stored restore preferences are invalid.");
     }
-    const parsed = z.object({
-      defaultCreatorName: z.string().max(48).nullable(),
-      locale: z.enum(["en", "hi"]),
-      defaultIsPublic: z.boolean(),
-      syncPersonalHistory: z.boolean(),
-    }).strict().safeParse(preferences);
-    if (!parsed.success) throw new AppHttpError(500, "Stored restore preferences failed validation.");
+    const parsed = z
+      .object({
+        defaultCreatorName: z.string().max(48).nullable(),
+        locale: z.enum(["en", "hi"]),
+        defaultIsPublic: z.boolean(),
+        syncPersonalHistory: z.boolean(),
+      })
+      .strict()
+      .safeParse(preferences);
+    if (!parsed.success)
+      throw new AppHttpError(
+        500,
+        "Stored restore preferences failed validation.",
+      );
     statements.push(
-      db.prepare(
-        `UPDATE creator_spaces
+      db
+        .prepare(
+          `UPDATE creator_spaces
          SET default_creator_name = ?2,
              locale = ?3,
              default_is_public = ?4,
@@ -1100,27 +1287,38 @@ export async function completeCreatorSpaceRestore(
              revision = revision + 1,
              updated_at = ?6
          WHERE id = ?1 AND revision = ?7 AND status = 'active'`,
-      ).bind(
-        session.spaceId,
-        parsed.data.defaultCreatorName,
-        parsed.data.locale,
-        parsed.data.defaultIsPublic ? 1 : 0,
-        parsed.data.syncPersonalHistory ? 1 : 0,
-        now,
-        Number(job.target_space_revision),
-      ),
+        )
+        .bind(
+          session.spaceId,
+          parsed.data.defaultCreatorName,
+          parsed.data.locale,
+          parsed.data.defaultIsPublic ? 1 : 0,
+          parsed.data.syncPersonalHistory ? 1 : 0,
+          now,
+          Number(job.target_space_revision),
+        ),
     );
   }
   statements.push(
-    db.prepare(
-      "UPDATE creator_space_restore_jobs SET status = 'completed', updated_at = ?2 WHERE id = ?1 AND status IN ('preflighted', 'restoring')",
-    ).bind(restoreId, now),
+    db
+      .prepare(
+        "UPDATE creator_space_restore_jobs SET status = 'completed', updated_at = ?2 WHERE id = ?1 AND status IN ('preflighted', 'restoring')",
+      )
+      .bind(restoreId, now),
   );
   statements.push(
-    db.prepare("DELETE FROM creator_space_restore_objects WHERE restore_id = ?1").bind(restoreId),
+    db
+      .prepare(
+        "DELETE FROM creator_space_restore_objects WHERE restore_id = ?1",
+      )
+      .bind(restoreId),
   );
   statements.push(
-    db.prepare("DELETE FROM creator_space_restore_manifest_chunks WHERE restore_id = ?1").bind(restoreId),
+    db
+      .prepare(
+        "DELETE FROM creator_space_restore_manifest_chunks WHERE restore_id = ?1",
+      )
+      .bind(restoreId),
   );
 
   if (!skipPreferences) {
