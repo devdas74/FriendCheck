@@ -175,17 +175,35 @@ The approved Accountless Creator Space and multi-device access implementation (`
 
 **Production boundary:** no production D1 migration for `0002_creator_spaces.sql`, Creator Space production rollout, or scheduled cleanup Worker deployment has been performed or approved. Cloudflare provisioning, billing, DNS, and nameserver changes remain outside this Development implementation.
 
-## 11. Creator Space corrective verification queue (2027-01-01)
+## 11. Creator Space corrective phases — implementation and verification state (2027-01-01)
 
-The following findings are open from the independent source review of Development `0e21b50`. They are not covered by the earlier 39/39 implementation-workspace test claim unless explicitly added and run in a later verification record.
+The original source audit was against Development `0e21b50`. The corrective implementation is now present through Phase 5 on the current Development head. The workflow evidence below is deliberately tied to the exact commit it tested.
 
-1. **Pairing/revocation race:** revoke a device after it approves a pairing but before completion; completion must fail. Cover revoke-one, revoke-others, revoke-all, approval racing with revocation, and completion racing with revoke-all.
-2. **Session expiry:** verify rolling 30-day inactivity expiry, stale-session rejection, accurate active/expired/revoked device status, active-session counts, and no cookie refresh after revocation.
-3. **Camera scanner:** verify Android Chrome camera permission, rear-camera selection, scan-to-inspect only, explicit approval, stop-stream cleanup, permission denial, unsupported-browser fallback, and manual code fallback.
-4. **Personal history:** verify opt-in defaults OFF, personal history stays separate from official participant results, import preview/consent, server validation, deduplication, pagination, retry-safe outbox behavior, and shared-browser warning.
-5. **Saved display name:** verify preference hydration and updates across linked devices, including conflict/stale-state behavior.
-6. **Import integrity:** test concurrent duplicate import, stale preference import, invalid nickname, malformed dates, oversized batches, and partial failure recovery.
-7. **Legacy compatibility:** verify Creator Space revocation does not silently mutate separate legacy per-quiz credentials; ensure UI/documentation accurately explains the boundary.
-8. **Frozen dependency install:** run `bun install --frozen-lockfile` against the exact final commit and confirm `bun.lock` remains unchanged.
+### Phase 1 verified
 
-Run focused tests after each correction phase. The existing manual Backend Verification workflow should be extended only where necessary; do not create a duplicate workflow. Trigger manual workflows only after the user explicitly approves. No production D1 migration or deployment is part of this queue.
+Backend Verification run [#53087208767](https://github.com/devdas74/FriendCheck/actions/runs/53087208767) completed successfully on commit [`952383e`](https://github.com/devdas74/FriendCheck/commit/952383ea95223089586ec2306786c1acb0af800e).
+
+The job passed frozen Bun install, TypeScript validation, production build/Pages output checks, local D1 migrations, runtime/security integration, and synthetic backup/export/restore verification. The reported test groups were 40 runtime/unit tests, 12 security/integration tests, and 3 backup tests: 55 total, zero failures. The run used isolated synthetic local D1 data and did not access production D1.
+
+### Phases 2–5 implemented, awaiting exact-head verification
+
+Current Development head at this documentation checkpoint: [`daa59fb`](https://github.com/devdas74/FriendCheck/commit/daa59fb6e7c850653d17ee5394ff4d6c6cf4748e). The source changes after `952383e` include:
+
+1. **Session lifecycle:** rolling 30-day inactivity expiry, five-minute D1 write throttling, accurate active/expired/revoked status and active-session counts, middleware cookie refresh only after server-side active-session validation, and regression tests for expiry/revocation.
+2. **Camera QR scanner:** same-origin, user-initiated native `BarcodeDetector` scanning, rear-camera preference, bounded scan rate, track cleanup, scan-to-inspect only, and manual fallback. A real Android Chrome camera test remains outstanding.
+3. **Personal attempt history:** additive migration `0004_creator_space_personal_history.sql`; default-OFF Space-wide opt-in; separate table/API; server-side validation; idempotent batches; stable auto-increment cursor pagination; local retry outbox; explicit preview/import of existing local history; and tests for isolation, opt-in, validation, deduplication and cursor paging.
+4. **Saved display name:** server preference hydration and synchronization across linked devices; generated guest names are not promoted to the shared preference.
+5. **Local import integrity:** atomic unique-ledger/revision-guarded preference updates, consistent nickname validation, and concurrent duplicate-import regression tests.
+
+**Do not claim these phases passed CI yet.** Run #53087208767 tested `952383e`, before the above changes. The existing manual Backend Verification workflow must be run against the exact current Development head after the user approves it.
+
+### Remaining acceptance gates
+
+- Exact-head Backend Verification: frozen install, TypeScript, production build, migrations through `0004`, all unit/runtime/security tests, and synthetic backup/restore.
+- Real Android Chrome test: camera permission, rear-camera selection, scan-to-inspect, explicit approval, stop-stream cleanup, permission-denied path, unsupported-browser/manual fallback.
+- Cross-device browser verification: display-name hydration/update, opt-in OFF behavior, explicit import, outbox retry, cursor continuation, revocation, and cross-Space isolation.
+- Legacy compatibility: verify Creator Space revocation does not silently mutate independent legacy per-quiz credentials.
+- Confirm frozen dependency install on the exact final head and confirm `bun.lock` remains unchanged.
+- Production migration/deployment for `0003` and `0004` remains separately approval-gated. No production D1 access or deployment is part of the Development verification workflow.
+
+No duplicate workflow was created. No production D1 migration, deployment, Cloudflare provisioning, billing, DNS or nameserver changes were made.
