@@ -136,7 +136,6 @@ export function saveSpaceDisplayNameSyncState(
   }
 }
 
-
 export function loadPersonalHistorySyncCursor(spaceId: string): number {
   try {
     const raw = localStorage.getItem(PERSONAL_HISTORY_CURSOR_KEY);
