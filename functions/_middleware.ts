@@ -48,7 +48,17 @@ export const onRequest: PagesFunction<Env> = async (context) => {
   try {
     const response = await context.next();
     const headers = new Headers(response.headers);
-    if (url.pathname.startsWith("/api/") && context.env.DB) {
+    const setCookieHeaders =
+      (headers as Headers & { getSetCookie?: () => string[] }).getSetCookie?.() ??
+      [headers.get("Set-Cookie") ?? ""];
+    const responseSetsSpaceSession = setCookieHeaders.some((cookie) =>
+      cookie.includes("fc_space_session="),
+    );
+    if (
+      url.pathname.startsWith("/api/") &&
+      context.env.DB &&
+      !responseSetsSpaceSession
+    ) {
       const sessionToken = readSpaceSessionCookie(context.request);
       if (sessionToken) {
         try {
