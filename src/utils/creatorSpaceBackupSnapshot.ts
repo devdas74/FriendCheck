@@ -643,7 +643,10 @@ export async function abortActiveCreatorSpaceBackupRestore(): Promise<void> {
       restoreId: active.restoreId,
     });
   } catch (error) {
-    if (error instanceof ApiError && (error.status === 404 || error.status === 410)) {
+    if (
+      error instanceof ApiError &&
+      (error.status === 404 || error.status === 410)
+    ) {
       clearActiveBackupRestore();
       return;
     }
