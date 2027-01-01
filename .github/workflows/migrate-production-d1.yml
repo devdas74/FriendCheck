@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       confirm_migrate:
-        description: 'Type MIGRATE to apply committed schema migrations to friendcheck-prod'
+        description: 'After creating and verifying an encrypted production backup stored outside GitHub, type MIGRATE_AFTER_BACKUP'
         required: true
         type: string
 
@@ -17,13 +17,23 @@ concurrency:
 
 jobs:
   migrate:
-    if: inputs.confirm_migrate == 'MIGRATE'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
     steps:
+      - name: Verify explicit migration and backup confirmation
+        shell: bash
+        env:
+          CONFIRM_MIGRATE: ${{ inputs.confirm_migrate }}
+        run: |
+          set -euo pipefail
+          if [ "$CONFIRM_MIGRATE" != "MIGRATE_AFTER_BACKUP" ]; then
+            echo "::error::Type MIGRATE_AFTER_BACKUP only after a current encrypted production backup has been created and verified outside GitHub. No migration will run."
+            exit 1
+          fi
+
       - name: Check out Development
         uses: actions/checkout@v4
         with:
@@ -40,11 +50,11 @@ jobs:
           bun-version: "1.4.5"
 
       - name: Verify Cloudflare credentials exist
+        shell: bash
         run: |
-          if [ -z "${CLOUDFLARE_API_TOKEN:-}" ] || [ -z "${CLOUDFLARE_ACCOUNT_ID:-}" ]; then
-            echo "ERROR: Missing CLOUDFLARE_API_TOKEN or CLOUDFLARE_ACCOUNT_ID repository secrets."
-            exit 1
-          fi
+          set -euo pipefail
+          test -n "${CLOUDFLARE_API_TOKEN:-}" || { echo "::error::Missing CLOUDFLARE_API_TOKEN"; exit 1; }
+          test -n "${CLOUDFLARE_ACCOUNT_ID:-}" || { echo "::error::Missing CLOUDFLARE_ACCOUNT_ID"; exit 1; }
 
       - name: Install dependencies (frozen lockfile)
         run: bun install --frozen-lockfile
@@ -52,7 +62,7 @@ jobs:
       - name: Show production migration state before applying
         run: npx wrangler d1 migrations list friendcheck-prod --remote --env production
 
-      - name: Apply production D1 migrations
+      - name: Apply pending production D1 migrations
         run: npm run db:migrate:prod
 
       - name: Verify production migration state after applying
