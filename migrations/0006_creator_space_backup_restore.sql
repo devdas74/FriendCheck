@@ -71,6 +71,9 @@ ALTER TABLE quizzes
 ALTER TABLE play_sessions
   ADD COLUMN restore_id TEXT REFERENCES creator_space_restore_jobs (id) ON DELETE SET NULL;
 
+ALTER TABLE creator_personal_attempts
+  ADD COLUMN restore_id TEXT REFERENCES creator_space_restore_jobs (id) ON DELETE SET NULL;
+
 CREATE INDEX IF NOT EXISTS quizzes_restore_pending_idx
   ON quizzes (restore_pending, restore_id);
 
