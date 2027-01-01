@@ -39,6 +39,12 @@ FriendCheck is an accountless, mobile-first friendship-quiz product. The Develop
 | Full Hindi UI localization                                        | Not approved as part of current default-language preference; current preference sets new quiz locale metadata only |
 | Pure result-share-link architecture                               | Preferred fallback direction discussed, not an approved replacement for current backend architecture               |
 
+## Monetization documentation checkpoint — 2027-01-01
+
+- Dedicated plan added in commit `331a8a76a71db4308908fc1f75480ab7dbc5ad12`; cross-document reconciliation completed through commit `99e9c806cfb311d9a6bf2a4c2e58876afdd292d2` on `Development`.
+- Compared with the pre-task documentation checkpoint `07edfd6acae3fe4cd164090464b122ffe6355eb1`: seven commits, six changed paths, all documentation only. No application source, migrations, workflows, or production resources changed.
+- No GitHub Actions workflow was run; no monetization account, billing, ad integration, payment system, or production configuration was activated.
+
 ## Monetization
 
 - The staged website and future product monetization strategy is documented in [MONETIZATION_PLAN.md](MONETIZATION_PLAN.md).
