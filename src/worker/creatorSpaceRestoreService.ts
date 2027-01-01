@@ -1236,7 +1236,10 @@ export async function completeCreatorSpaceRestore(
 ): Promise<{ completed: boolean; preferencesRestored: boolean }> {
   const job = await getRestoreJob(db, session, restoreId);
   if (job.status === "completed") {
-    return { completed: true, preferencesRestored: Number(job.preferences_restored) === 1 };
+    return {
+      completed: true,
+      preferencesRestored: Number(job.preferences_restored) === 1,
+    };
   }
   if (job.status !== "restoring" && job.status !== "preflighted") {
     throw new AppHttpError(409, "The restore is not ready to complete.");
