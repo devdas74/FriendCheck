@@ -1376,3 +1376,46 @@ export async function abortCreatorSpaceRestore(
   ]);
   return { aborted: true };
 }
+
+
+export async function getCreatorSpaceRestoreStatus(
+  db: D1Database,
+  session: AuthenticatedSpaceSession,
+  restoreId: string,
+): Promise<{
+  status: string;
+  mode: "same_space" | "clone";
+  expectedQuizCount: number;
+  expectedQuestionCount: number;
+  expectedAttemptCount: number;
+  expectedPersonalAttemptCount: number;
+  receivedManifestChunks: number;
+  totalObjects: number;
+  restoredObjects: number;
+  preferencesRestored: boolean;
+}> {
+  const job = await getRestoreJob(db, session, restoreId);
+  const [chunks, objects, restored] = await Promise.all([
+    db.prepare(
+      "SELECT COUNT(*) AS total FROM creator_space_restore_manifest_chunks WHERE restore_id = ?1",
+    ).bind(restoreId).first<{ total: number }>(),
+    db.prepare(
+      "SELECT COUNT(*) AS total FROM creator_space_restore_objects WHERE restore_id = ?1",
+    ).bind(restoreId).first<{ total: number }>(),
+    db.prepare(
+      "SELECT COUNT(*) AS total FROM creator_space_restore_objects WHERE restore_id = ?1 AND status = 'restored'",
+    ).bind(restoreId).first<{ total: number }>(),
+  ]);
+  return {
+    status: job.status,
+    mode: job.mode,
+    expectedQuizCount: Number(job.expected_quiz_count),
+    expectedQuestionCount: Number(job.expected_question_count),
+    expectedAttemptCount: Number(job.expected_attempt_count),
+    expectedPersonalAttemptCount: Number(job.expected_personal_attempt_count),
+    receivedManifestChunks: Number(chunks?.total ?? 0),
+    totalObjects: Number(objects?.total ?? 0),
+    restoredObjects: Number(restored?.total ?? 0),
+    preferencesRestored: Number(job.preferences_restored) === 1,
+  };
+}
