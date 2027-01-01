@@ -85,11 +85,13 @@ test("Creator Space backup rejects unsupported and malformed envelopes", async (
     /format is not supported/,
   );
   await assert.rejects(
-    decryptCreatorSpaceBackup({ ...encrypted, iv: "not-base64!" }, backupRecoveryCode),
+    decryptCreatorSpaceBackup(
+      { ...encrypted, iv: "not-base64!" },
+      backupRecoveryCode,
+    ),
     /format is not supported|backup file is invalid/,
   );
 });
-
 
 test("backup recovery code generation produces a valid independent code", () => {
   const code = generateBackupRecoveryCode();

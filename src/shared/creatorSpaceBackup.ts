@@ -26,12 +26,13 @@ export interface EncryptedCreatorSpaceBackup {
   ciphertext: string;
 }
 
-
-
 /** Generate a 150-bit, user-held backup recovery code. */
 export function generateBackupRecoveryCode(): string {
   const random = crypto.getRandomValues(new Uint8Array(30));
-  const characters = Array.from(random, (value) => RECOVERY_ALPHABET[value & 31]);
+  const characters = Array.from(
+    random,
+    (value) => RECOVERY_ALPHABET[value & 31],
+  );
   const groups = Array.from({ length: 6 }, (_, index) =>
     characters.slice(index * 5, index * 5 + 5).join(""),
   );
