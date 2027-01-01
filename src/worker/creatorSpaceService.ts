@@ -266,7 +266,23 @@ export async function refreshSpaceSession(
     .bind(row.device_id, nowMs)
     .run();
 
-  return new Date(Number(row.expires_at));
+  // Re-check after the writes so a concurrent revocation that committed
+  // during refresh prevents the middleware from reissuing the cookie.
+  const stillActive = await db
+    .prepare(
+      `SELECT s.expires_at
+       FROM creator_device_sessions s
+       INNER JOIN creator_devices d ON d.id = s.device_id AND d.space_id = s.space_id
+       INNER JOIN creator_spaces sp ON sp.id = s.space_id
+       WHERE s.token_hash = ?1 AND s.revoked_at IS NULL AND s.expires_at > ?2
+         AND d.status = 'active' AND d.revoked_at IS NULL
+         AND sp.status = 'active'
+       LIMIT 1`,
+    )
+    .bind(tokenHash, nowMs)
+    .first<{ expires_at: number }>();
+
+  return stillActive ? new Date(Number(stillActive.expires_at)) : null;
 }
 
 export async function requireSpaceSession(
