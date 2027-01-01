@@ -186,7 +186,10 @@ export function App() {
     for (const attempt of newAttempts) {
       knownAttemptIdsRef.current.add(attempt.id);
     }
-    if (newAttempts.length > 0 && creatorSpace.preferences.syncPersonalHistory) {
+    if (
+      newAttempts.length > 0 &&
+      creatorSpace.preferences.syncPersonalHistory
+    ) {
       enqueuePersonalAttempts(newAttempts);
       void syncPersonalHistory();
     }
