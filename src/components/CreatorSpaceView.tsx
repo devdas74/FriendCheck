@@ -1353,11 +1353,19 @@ export function CreatorSpaceView({
                               (Revoked)
                             </span>
                           )}
+                          {device.status === "expired" && (
+                            <span className="ml-1.5 text-xs font-semibold text-[var(--color-muted)]">
+                              (Session expired)
+                            </span>
+                          )}
                         </p>
                       )}
                       <p className="mt-0.5 text-xs text-[var(--color-muted)]">
                         {device.deviceSummary} · Last active{" "}
                         {formatRelativeDate(device.lastSeenAt)}
+                        {device.status === "active" && device.expiresAt && (
+                          <> · Session expires {formatRelativeDate(device.expiresAt)}</>
+                        )}
                       </p>
                     </div>
                   </div>
