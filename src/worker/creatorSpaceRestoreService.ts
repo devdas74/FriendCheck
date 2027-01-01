@@ -1,34 +1,36 @@
 import { z } from "zod";
-import {
-  creatorSpaceBackupQuizSchema,
-} from "../shared/creatorSpaceBackupSnapshot.ts";
-import {
-  generateSlug,
-  generateUuid,
-  hashToken,
-} from "./crypto.ts";
+import { creatorSpaceBackupQuizSchema } from "../shared/creatorSpaceBackupSnapshot.ts";
+import { generateSlug, generateUuid, hashToken } from "./crypto.ts";
 import { AppHttpError } from "./http.ts";
 import type { AuthenticatedSpaceSession } from "./creatorSpaceService.ts";
 
 const manifestItemSchema = z.discriminatedUnion("kind", [
-  z.object({
-    kind: z.literal("quiz"),
-    quiz: creatorSpaceBackupQuizSchema,
-    expectedParticipantCount: z.number().int().min(0).max(100000),
-  }).strict(),
-  z.object({
-    kind: z.literal("attempt"),
-    id: z.string().min(1).max(128),
-    sourceQuizId: z.string().min(1).max(128),
-  }).strict(),
-  z.object({
-    kind: z.literal("personal_attempt"),
-    id: z.string().min(1).max(128),
-    quizId: z.string().min(1).max(128).optional(),
-  }).strict(),
+  z
+    .object({
+      kind: z.literal("quiz"),
+      quiz: creatorSpaceBackupQuizSchema,
+      expectedParticipantCount: z.number().int().min(0).max(100000),
+    })
+    .strict(),
+  z
+    .object({
+      kind: z.literal("attempt"),
+      id: z.string().min(1).max(128),
+      sourceQuizId: z.string().min(1).max(128),
+    })
+    .strict(),
+  z
+    .object({
+      kind: z.literal("personal_attempt"),
+      id: z.string().min(1).max(128),
+      quizId: z.string().min(1).max(128).optional(),
+    })
+    .strict(),
 ]);
 
-export type CreatorSpaceRestoreManifestItem = z.infer<typeof manifestItemSchema>;
+export type CreatorSpaceRestoreManifestItem = z.infer<
+  typeof manifestItemSchema
+>;
 
 export interface BeginCreatorSpaceRestoreInput {
   sourceSpaceId: string;
@@ -60,7 +62,13 @@ async function getRestoreJob(
       space_id: string;
       source_space_id: string;
       mode: "same_space" | "clone";
-      status: "staging" | "preflighting" | "preflighted" | "restoring" | "completed" | "failed";
+      status:
+        | "staging"
+        | "preflighting"
+        | "preflighted"
+        | "restoring"
+        | "completed"
+        | "failed";
       expected_quiz_count: number;
       expected_question_count: number;
       expected_attempt_count: number;
@@ -74,10 +82,15 @@ async function getRestoreJob(
   if (!job) throw new AppHttpError(404, "Backup restore session not found.");
   if (Number(job.expires_at) <= Date.now()) {
     await db
-      .prepare("UPDATE creator_space_restore_jobs SET status = 'failed', updated_at = ?2 WHERE id = ?1 AND status != 'completed'")
+      .prepare(
+        "UPDATE creator_space_restore_jobs SET status = 'failed', updated_at = ?2 WHERE id = ?1 AND status != 'completed'",
+      )
       .bind(restoreId, Date.now())
       .run();
-    throw new AppHttpError(410, "This restore session expired. Start the restore again.");
+    throw new AppHttpError(
+      410,
+      "This restore session expired. Start the restore again.",
+    );
   }
   return job;
 }
@@ -86,7 +99,11 @@ export async function beginCreatorSpaceRestore(
   db: D1Database,
   session: AuthenticatedSpaceSession,
   input: BeginCreatorSpaceRestoreInput,
-): Promise<{ restoreId: string; mode: "same_space" | "clone"; expiresAt: string }> {
+): Promise<{
+  restoreId: string;
+  mode: "same_space" | "clone";
+  expiresAt: string;
+}> {
   const counts = [
     input.expectedQuizCount,
     input.expectedQuestionCount,
@@ -109,7 +126,9 @@ export async function beginCreatorSpaceRestore(
   }
 
   const space = await db
-    .prepare("SELECT revision FROM creator_spaces WHERE id = ?1 AND status = 'active' LIMIT 1")
+    .prepare(
+      "SELECT revision FROM creator_spaces WHERE id = ?1 AND status = 'active' LIMIT 1",
+    )
     .bind(session.spaceId)
     .first<{ revision: number }>();
   if (!space) throw new AppHttpError(404, "Creator Space not found.");
@@ -145,7 +164,10 @@ export async function beginCreatorSpaceRestore(
       )
       .run();
   } catch {
-    throw new AppHttpError(409, "A backup restore is already in progress for this Creator Space.");
+    throw new AppHttpError(
+      409,
+      "A backup restore is already in progress for this Creator Space.",
+    );
   }
 
   return { restoreId, mode, expiresAt: new Date(expiresAt).toISOString() };
@@ -160,7 +182,10 @@ export async function stageCreatorSpaceRestoreManifest(
 ): Promise<{ staged: number; alreadyStaged: boolean }> {
   const job = await getRestoreJob(db, session, restoreId);
   if (job.status !== "staging") {
-    throw new AppHttpError(409, "The restore manifest is no longer accepting chunks.");
+    throw new AppHttpError(
+      409,
+      "The restore manifest is no longer accepting chunks.",
+    );
   }
   if (
     !Number.isSafeInteger(chunkIndex) ||
@@ -171,7 +196,10 @@ export async function stageCreatorSpaceRestoreManifest(
   }
   const parsed = z.array(manifestItemSchema).max(25).safeParse(rawItems);
   if (!parsed.success) {
-    throw new AppHttpError(400, parsed.error.issues[0]?.message ?? "Invalid backup manifest chunk.");
+    throw new AppHttpError(
+      400,
+      parsed.error.issues[0]?.message ?? "Invalid backup manifest chunk.",
+    );
   }
 
   const items = parsed.data;
@@ -184,22 +212,30 @@ export async function stageCreatorSpaceRestoreManifest(
     .first<{ payload_hash: string }>();
   if (existingChunk) {
     if (existingChunk.payload_hash !== payloadHash) {
-      throw new AppHttpError(409, "This backup manifest chunk was already received with different contents.");
+      throw new AppHttpError(
+        409,
+        "This backup manifest chunk was already received with different contents.",
+      );
     }
     return { staged: items.length, alreadyStaged: true };
   }
 
   const now = Date.now();
   const statements: D1PreparedStatement[] = [
-    db.prepare(
-      "INSERT INTO creator_space_restore_manifest_chunks (restore_id, chunk_index, payload_hash, created_at) VALUES (?1, ?2, ?3, ?4)",
-    ).bind(restoreId, chunkIndex, payloadHash, now),
+    db
+      .prepare(
+        "INSERT INTO creator_space_restore_manifest_chunks (restore_id, chunk_index, payload_hash, created_at) VALUES (?1, ?2, ?3, ?4)",
+      )
+      .bind(restoreId, chunkIndex, payloadHash, now),
   ];
 
   for (const item of items) {
     if (item.kind === "quiz") {
       if (!item.quiz.slug) {
-        throw new AppHttpError(400, "A Creator Space quiz is missing its original share link.");
+        throw new AppHttpError(
+          400,
+          "A Creator Space quiz is missing its original share link.",
+        );
       }
       if (
         item.quiz.questions.some(
@@ -209,40 +245,62 @@ export async function stageCreatorSpaceRestoreManifest(
             (question.correctIndex ?? 99) >= question.options.length,
         )
       ) {
-        throw new AppHttpError(400, "A Creator Space quiz is missing a valid answer key.");
+        throw new AppHttpError(
+          400,
+          "A Creator Space quiz is missing a valid answer key.",
+        );
       }
       statements.push(
-        db.prepare(
-          `INSERT INTO creator_space_restore_objects (
+        db
+          .prepare(
+            `INSERT INTO creator_space_restore_objects (
             restore_id, kind, source_id, source_quiz_id, source_slug,
             payload_json, expected_participant_count, status
           ) VALUES (?1, 'quiz', ?2, ?2, ?3, ?4, ?5, 'staged')`,
-        ).bind(restoreId, item.quiz.id, item.quiz.slug, JSON.stringify(item.quiz), item.expectedParticipantCount),
+          )
+          .bind(
+            restoreId,
+            item.quiz.id,
+            item.quiz.slug,
+            JSON.stringify(item.quiz),
+            item.expectedParticipantCount,
+          ),
       );
       for (const question of item.quiz.questions) {
         statements.push(
-          db.prepare(
-            `INSERT INTO creator_space_restore_objects (
+          db
+            .prepare(
+              `INSERT INTO creator_space_restore_objects (
               restore_id, kind, source_id, source_quiz_id, payload_json, status
             ) VALUES (?1, 'question', ?2, ?3, ?4, 'staged')`,
-          ).bind(restoreId, question.id, item.quiz.id, JSON.stringify(question)),
+            )
+            .bind(
+              restoreId,
+              question.id,
+              item.quiz.id,
+              JSON.stringify(question),
+            ),
         );
       }
     } else if (item.kind === "attempt") {
       statements.push(
-        db.prepare(
-          `INSERT INTO creator_space_restore_objects (
+        db
+          .prepare(
+            `INSERT INTO creator_space_restore_objects (
             restore_id, kind, source_id, source_quiz_id, status
           ) VALUES (?1, 'attempt', ?2, ?3, 'staged')`,
-        ).bind(restoreId, item.id, item.sourceQuizId),
+          )
+          .bind(restoreId, item.id, item.sourceQuizId),
       );
     } else {
       statements.push(
-        db.prepare(
-          `INSERT INTO creator_space_restore_objects (
+        db
+          .prepare(
+            `INSERT INTO creator_space_restore_objects (
             restore_id, kind, source_id, source_quiz_id, status
           ) VALUES (?1, 'personal_attempt', ?2, ?3, 'staged')`,
-        ).bind(restoreId, item.id, item.quizId ?? null),
+          )
+          .bind(restoreId, item.id, item.quizId ?? null),
       );
     }
   }
@@ -250,7 +308,10 @@ export async function stageCreatorSpaceRestoreManifest(
   try {
     await db.batch(statements);
   } catch {
-    throw new AppHttpError(409, "The backup manifest contains duplicate or conflicting record IDs.");
+    throw new AppHttpError(
+      409,
+      "The backup manifest contains duplicate or conflicting record IDs.",
+    );
   }
 
   return { staged: items.length, alreadyStaged: false };
@@ -267,9 +328,15 @@ export async function preflightCreatorSpaceRestore(
   nextCursor: number;
 }> {
   let job = await getRestoreJob(db, session, restoreId);
-  if (job.status === "preflighted" || job.status === "restoring" || job.status === "completed") {
+  if (
+    job.status === "preflighted" ||
+    job.status === "restoring" ||
+    job.status === "completed"
+  ) {
     const total = await db
-      .prepare("SELECT COUNT(*) AS total FROM creator_space_restore_objects WHERE restore_id = ?1")
+      .prepare(
+        "SELECT COUNT(*) AS total FROM creator_space_restore_objects WHERE restore_id = ?1",
+      )
       .bind(restoreId)
       .first<{ total: number }>();
     return {
@@ -285,11 +352,16 @@ export async function preflightCreatorSpaceRestore(
         "SELECT COUNT(*) AS total, MIN(chunk_index) AS first_index, MAX(chunk_index) AS last_index FROM creator_space_restore_manifest_chunks WHERE restore_id = ?1",
       )
       .bind(restoreId)
-      .first<{ total: number; first_index: number | null; last_index: number | null }>();
+      .first<{
+        total: number;
+        first_index: number | null;
+        last_index: number | null;
+      }>();
     if (
       Number(chunks?.total ?? 0) !== Number(job.expected_manifest_chunks) ||
       Number(chunks?.first_index ?? -1) !== 0 ||
-      Number(chunks?.last_index ?? -1) !== Number(job.expected_manifest_chunks) - 1
+      Number(chunks?.last_index ?? -1) !==
+        Number(job.expected_manifest_chunks) - 1
     ) {
       throw new AppHttpError(409, "The backup manifest is incomplete.");
     }
@@ -300,7 +372,9 @@ export async function preflightCreatorSpaceRestore(
       )
       .bind(restoreId)
       .all<{ kind: string; total: number }>();
-    const byKind = new Map((counts.results ?? []).map((row) => [row.kind, Number(row.total)]));
+    const byKind = new Map(
+      (counts.results ?? []).map((row) => [row.kind, Number(row.total)]),
+    );
     const quizCount = byKind.get("quiz") ?? 0;
     const questionCount = byKind.get("question") ?? 0;
     const attemptCount = byKind.get("attempt") ?? 0;
@@ -311,7 +385,10 @@ export async function preflightCreatorSpaceRestore(
       attemptCount !== Number(job.expected_attempt_count) ||
       personalCount !== Number(job.expected_personal_attempt_count)
     ) {
-      throw new AppHttpError(409, "The backup manifest record counts do not match the snapshot.");
+      throw new AppHttpError(
+        409,
+        "The backup manifest record counts do not match the snapshot.",
+      );
     }
 
     const missingQuizReferences = await db
@@ -325,7 +402,10 @@ export async function preflightCreatorSpaceRestore(
       .bind(restoreId)
       .first<{ total: number }>();
     if (Number(missingQuizReferences?.total ?? 0) > 0) {
-      throw new AppHttpError(400, "The backup contains records for a quiz that is missing from the snapshot.");
+      throw new AppHttpError(
+        400,
+        "The backup contains records for a quiz that is missing from the snapshot.",
+      );
     }
 
     await db
@@ -338,7 +418,10 @@ export async function preflightCreatorSpaceRestore(
   }
 
   if (job.status !== "preflighting") {
-    throw new AppHttpError(409, "The backup restore is not ready for preflight.");
+    throw new AppHttpError(
+      409,
+      "The backup restore is not ready for preflight.",
+    );
   }
 
   const { results } = await db
@@ -399,7 +482,9 @@ export async function preflightCreatorSpaceRestore(
 
     if (conflict) {
       await db
-        .prepare("UPDATE creator_space_restore_jobs SET status = 'failed', updated_at = ?2 WHERE id = ?1")
+        .prepare(
+          "UPDATE creator_space_restore_jobs SET status = 'failed', updated_at = ?2 WHERE id = ?1",
+        )
         .bind(restoreId, Date.now())
         .run();
       throw new AppHttpError(
@@ -411,11 +496,13 @@ export async function preflightCreatorSpaceRestore(
     }
 
     updates.push(
-      db.prepare(
-        `UPDATE creator_space_restore_objects
+      db
+        .prepare(
+          `UPDATE creator_space_restore_objects
          SET target_id = ?4, target_slug = ?5, status = 'ready'
          WHERE restore_id = ?1 AND kind = ?2 AND source_id = ?3 AND status = 'staged'`,
-      ).bind(restoreId, row.kind, row.source_id, targetId, targetSlug),
+        )
+        .bind(restoreId, row.kind, row.source_id, targetId, targetSlug),
     );
   }
 
@@ -423,13 +510,20 @@ export async function preflightCreatorSpaceRestore(
     await db.batch(updates);
   }
 
-  const nextCursor = rows.length > 0 ? Number(rows[rows.length - 1]!.sequence) : Number(job.preflight_cursor);
+  const nextCursor =
+    rows.length > 0
+      ? Number(rows[rows.length - 1]!.sequence)
+      : Number(job.preflight_cursor);
   const totalRow = await db
-    .prepare("SELECT COUNT(*) AS total FROM creator_space_restore_objects WHERE restore_id = ?1")
+    .prepare(
+      "SELECT COUNT(*) AS total FROM creator_space_restore_objects WHERE restore_id = ?1",
+    )
     .bind(restoreId)
     .first<{ total: number }>();
   const readyRow = await db
-    .prepare("SELECT COUNT(*) AS total FROM creator_space_restore_objects WHERE restore_id = ?1 AND status = 'ready'")
+    .prepare(
+      "SELECT COUNT(*) AS total FROM creator_space_restore_objects WHERE restore_id = ?1 AND status = 'ready'",
+    )
     .bind(restoreId)
     .first<{ total: number }>();
   const total = Number(totalRow?.total ?? 0);
@@ -443,7 +537,12 @@ export async function preflightCreatorSpaceRestore(
            updated_at = ?4
        WHERE id = ?1`,
     )
-    .bind(restoreId, nextCursor, complete ? "preflighted" : "preflighting", Date.now())
+    .bind(
+      restoreId,
+      nextCursor,
+      complete ? "preflighted" : "preflighting",
+      Date.now(),
+    )
     .run();
 
   return {
