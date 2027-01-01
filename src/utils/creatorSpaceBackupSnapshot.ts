@@ -381,62 +381,90 @@ export async function restoreCreatorSpaceBackupSnapshot(
       );
     }
     restoreId = active.restoreId;
-    const status = await apiCreatorSpaceRestore<{
+    const existingStatus = await apiCreatorSpaceRestore<{
       status: string;
       mode: "same_space" | "clone";
+      snapshotHash: string;
       preferencesRestored: boolean;
     }>({ operation: "status", restoreId });
-    mode = status.mode;
-    if (status.status === "completed") {
+    if (existingStatus.snapshotHash !== fingerprint) {
+      throw new Error("This restore session belongs to a different backup. Cancel it before continuing.");
+    }
+    mode = existingStatus.mode;
+    if (existingStatus.status === "completed") {
       applyLocalRestore(localPlan);
       clearActiveBackupRestore();
       return {
         mode,
         restoredQuizzes: [],
-        preferencesRestored: status.preferencesRestored,
+        preferencesRestored: existingStatus.preferencesRestored,
         preservedPlayerName: localPlan.preservedPlayerName,
       };
     }
-    if (status.status === "failed") {
+    if (existingStatus.status === "failed") {
       throw new Error(
         "The restore preflight found a conflict. Cancel this restore before retrying.",
       );
     }
   } else {
-    const begun = await apiCreatorSpaceRestore<{
-      restoreId: string;
-      mode: "same_space" | "clone";
-    }>({
-      operation: "begin",
-      sourceSpaceId: snapshot.sourceSpaceId,
-      expectedQuizCount: snapshot.creatorSpaceData.quizzes.length,
-      expectedQuestionCount: snapshot.creatorSpaceData.quizzes.reduce(
-        (total, item) => total + item.quiz.questions.length,
-        0,
-      ),
-      expectedAttemptCount: snapshot.creatorSpaceData.quizzes.reduce(
-        (total, item) => total + item.participants.length,
-        0,
-      ),
-      expectedPersonalAttemptCount:
-        snapshot.creatorSpaceData.personalAttempts.length,
-      expectedManifestChunks: manifestChunks.length,
-      preferences: snapshot.preferences,
-    });
-    restoreId = begun.restoreId;
-    mode = begun.mode;
-    active = { restoreId, fingerprint };
-    if (!saveActiveBackupRestore(active)) {
-      await apiCreatorSpaceRestore({ operation: "abort", restoreId });
-      throw new Error(
-        "Could not save the restore session locally. No live records were changed.",
-      );
+    const activeResult = await apiCreatorSpaceRestore<{
+      active: {
+        restoreId: string;
+        status: string;
+        mode: "same_space" | "clone";
+        snapshotHash: string;
+      } | null;
+    }>({ operation: "active-status" });
+
+    if (activeResult.active) {
+      if (activeResult.active.snapshotHash !== fingerprint) {
+        throw new Error(
+          "Another backup restore is already in progress in this Creator Space. Cancel it before starting a different backup.",
+        );
+      }
+      restoreId = activeResult.active.restoreId;
+      mode = activeResult.active.mode;
+      if (!saveActiveBackupRestore({ restoreId, fingerprint })) {
+        throw new Error("Could not save the active restore reference on this device.");
+      }
+    } else {
+      const begun = await apiCreatorSpaceRestore<{
+        restoreId: string;
+        mode: "same_space" | "clone";
+      }>({
+        operation: "begin",
+        sourceSpaceId: snapshot.sourceSpaceId,
+        expectedQuizCount: snapshot.creatorSpaceData.quizzes.length,
+        expectedQuestionCount: snapshot.creatorSpaceData.quizzes.reduce(
+          (total, item) => total + item.quiz.questions.length,
+          0,
+        ),
+        expectedAttemptCount: snapshot.creatorSpaceData.quizzes.reduce(
+          (total, item) => total + item.participants.length,
+          0,
+        ),
+        expectedPersonalAttemptCount:
+          snapshot.creatorSpaceData.personalAttempts.length,
+        expectedManifestChunks: manifestChunks.length,
+        snapshotHash: fingerprint,
+        preferences: snapshot.preferences,
+      });
+      restoreId = begun.restoreId;
+      mode = begun.mode;
+      active = { restoreId, fingerprint };
+      if (!saveActiveBackupRestore(active)) {
+        await apiCreatorSpaceRestore({ operation: "abort", restoreId });
+        throw new Error(
+          "Could not save the restore session locally. No live records were changed.",
+        );
+      }
     }
   }
 
   let status = await apiCreatorSpaceRestore<{
     status: string;
     mode: "same_space" | "clone";
+    snapshotHash: string;
     receivedManifestChunks: number;
   }>({ operation: "status", restoreId });
   mode = status.mode;
