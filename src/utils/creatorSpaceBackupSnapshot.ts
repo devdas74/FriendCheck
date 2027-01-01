@@ -286,7 +286,7 @@ function splitManifestItems(
   const chunks: RestoreManifestItem[][] = [];
   let current: RestoreManifestItem[] = [];
   const placeholderId = "00000000-0000-4000-8000-000000000000";
-  for (const item of items as RestoreManifestItem[]) {
+  for (const item of items) {
     const candidate = [...current, item];
     const body = {
       operation: "manifest",
@@ -384,6 +384,7 @@ export async function restoreCreatorSpaceBackupSnapshot(
     const status = await apiCreatorSpaceRestore<{
       status: string;
       mode: "same_space" | "clone";
+      preferencesRestored: boolean;
     }>({ operation: "status", restoreId });
     mode = status.mode;
     if (status.status === "completed") {
@@ -391,7 +392,7 @@ export async function restoreCreatorSpaceBackupSnapshot(
       return {
         mode,
         restoredQuizzes: [],
-        preferencesRestored: true,
+        preferencesRestored: status.preferencesRestored,
         preservedPlayerName: localPlan.preservedPlayerName,
       };
     }
@@ -453,7 +454,11 @@ export async function restoreCreatorSpaceBackupSnapshot(
         total: manifestChunks.length,
       });
     }
-    status = await apiCreatorSpaceRestore({
+    status = await apiCreatorSpaceRestore<{
+      status: string;
+      mode: "same_space" | "clone";
+      receivedManifestChunks: number;
+    }>({
       operation: "status",
       restoreId,
     });
@@ -470,7 +475,11 @@ export async function restoreCreatorSpaceBackupSnapshot(
       completed: result.processed,
       total: result.total,
     });
-    status = await apiCreatorSpaceRestore({
+    status = await apiCreatorSpaceRestore<{
+      status: string;
+      mode: "same_space" | "clone";
+      receivedManifestChunks: number;
+    }>({
       operation: "status",
       restoreId,
     });
