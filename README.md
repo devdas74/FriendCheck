@@ -68,7 +68,7 @@ npm run dev
 - The latest reviewed source correction checkpoint before this documentation update is `96c6349338b7139e91d70bcf0be759daa430ce57` on `Development`.
 - Recent code corrections cover quiz revision invalidation on delete/restore, revision-guarded dashboard toggles, Creator Space default quiz language wiring, support report reference formatting, and the privacy disclosure.
 - These changes have not yet passed the manual Backend Verification and UI Verification workflows on the exact current source. Auto Format is not a substitute for either test suite.
-- No production migration or deployment of these changes has been performed. Production backup storage remains unresolved; the GitHub Artifact backup workflow is not approved and must not be run.
+- No production migration or deployment of these changes has been performed. Production backup storage remains unresolved; the GitHub Artifact backup workflow has been removed; no replacement destination is approved.
 
 ## Documentation
 

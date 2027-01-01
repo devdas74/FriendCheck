@@ -185,7 +185,7 @@ The exact-head Backend Verification and UI Verification workflows have not yet b
 ### Remaining blockers and decisions
 
 - Creator Space closure/deletion and personal-history erasure semantics remain a product decision; no destructive API is to be added until the user decides how owned quizzes, official participant submissions, linked devices and legacy per-quiz credentials are handled.
-- The production backup workflow uploads a GitHub Artifact, which the user rejected. Do not run it. Production migrations remain blocked until an external backup method is agreed and verified.
+- The GitHub Artifact backup workflow has been removed because its only persistent destination was rejected. Production migrations remain blocked until an external backup method is agreed and verified.
 - Confirm the Cloudflare Pages Git integration/automatic-deployment mode; the verified `production_branch=Development` setting alone does not prove automatic deployments are disabled.
 - Preview deployment remains blocked by the placeholder preview D1 database ID.
 - The cleanup Worker is configured but deployment/scheduling is unverified.

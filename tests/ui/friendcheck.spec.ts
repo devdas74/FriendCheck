@@ -461,17 +461,27 @@ test("Creator Space default quiz language is applied to new quizzes", async ({
   page,
 }) => {
   const appOrigin = "http://127.0.0.1:3000";
-  const createSpace = await page.request.post(
-    `${appOrigin}/api/creator-space`,
-    { data: { deviceLabel: "Language preference test" } },
-  );
-  expect(createSpace.status()).toBe(201);
+  await page.goto("/");
+  const createSpaceStatus = await page.evaluate(async () => {
+    const response = await fetch("/api/creator-space", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ deviceLabel: "Language preference test" }),
+    });
+    return response.status;
+  });
+  expect(createSpaceStatus).toBe(201);
 
-  const updatePreferences = await page.request.patch(
-    `${appOrigin}/api/creator-space/preferences`,
-    { data: { expectedRevision: 1, locale: "hi" } },
-  );
-  expect(updatePreferences.status()).toBe(200);
+  const updatePreferencesStatus = await page.evaluate(async () => {
+    const response = await fetch("/api/creator-space/preferences", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ expectedRevision: 1, locale: "hi" }),
+    });
+    return response.status;
+  });
+  expect(updatePreferencesStatus).toBe(200);
+  await page.reload();
 
   let submittedPayload: Record<string, unknown> | null = null;
   page.on("request", (request) => {
@@ -483,8 +493,7 @@ test("Creator Space default quiz language is applied to new quizzes", async ({
     }
   });
 
-  await page.goto("/");
-  await page.getByRole("button", { name: "Creator Space" }).click();
+  await page.getByRole("button", { name: /^(Creator Space|Space)$/ }).click();
   await expect(page.getByLabel("Default quiz language")).toHaveValue("hi");
 
   await page.getByRole("button", { name: "New Quiz" }).click();
