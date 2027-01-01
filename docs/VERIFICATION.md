@@ -238,5 +238,4 @@ The assistant attempted a local checkout to execute tests, but the execution env
 
 The GitHub Artifact backup workflow has been removed. Production migration remains blocked until an external backup path is agreed and verified.
 
-
 The UI Verification workflow no longer uploads screenshots or the Playwright HTML report as GitHub Actions artifacts. Test output remains in the job log; local screenshots/reports exist only on the ephemeral runner and are discarded after the job. The production backup artifact workflow has been removed. There are no active `actions/upload-artifact` steps in the current workflow tree.
