@@ -1,0 +1,101 @@
+name: Create Encrypted Production D1 Backup (Manual Gate)
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_backup:
+        description: 'Type CREATE_ENCRYPTED_BACKUP to export and encrypt the production D1 database'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: friendcheck-production-d1-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Verify explicit backup confirmation
+        shell: bash
+        env:
+          CONFIRM_BACKUP: ${{ inputs.confirm_backup }}
+        run: |
+          set -euo pipefail
+          if [ "$CONFIRM_BACKUP" != "CREATE_ENCRYPTED_BACKUP" ]; then
+            echo "::error::Type CREATE_ENCRYPTED_BACKUP exactly to authorize a production D1 export. No database access will occur."
+            exit 1
+          fi
+
+      - name: Check out Development
+        uses: actions/checkout@v4
+        with:
+          ref: Development
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.4.5"
+
+      - name: Verify backup credentials and passphrase
+        shell: bash
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          FRIENDCHECK_BACKUP_PASSPHRASE: ${{ secrets.FRIENDCHECK_BACKUP_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          test -n "${CLOUDFLARE_API_TOKEN:-}" || { echo "::error::Missing CLOUDFLARE_API_TOKEN"; exit 1; }
+          test -n "${CLOUDFLARE_ACCOUNT_ID:-}" || { echo "::error::Missing CLOUDFLARE_ACCOUNT_ID"; exit 1; }
+          if [ "${#FRIENDCHECK_BACKUP_PASSPHRASE}" -lt 20 ]; then
+            echo "::error::Set FRIENDCHECK_BACKUP_PASSPHRASE as a GitHub Actions secret with at least 20 characters."
+            exit 1
+          fi
+
+      - name: Install dependencies (frozen lockfile)
+        run: bun install --frozen-lockfile
+
+      - name: Export and encrypt production D1
+        shell: bash
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          FRIENDCHECK_BACKUP_PASSPHRASE: ${{ secrets.FRIENDCHECK_BACKUP_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          npm run db:backup:prod
+          backup="$(find . -maxdepth 1 -type f -name 'friendcheck-prod-*.sql.enc' -print -quit)"
+          test -n "$backup" || { echo "::error::Encrypted backup file was not created."; exit 1; }
+          test -s "$backup" || { echo "::error::Encrypted backup file is empty."; exit 1; }
+          magic="$(head -c 5 "$backup")"
+          test "$magic" = "FCDB1" || { echo "::error::Backup does not have the expected encrypted format."; exit 1; }
+          echo "Encrypted backup created and format marker verified: $(basename "$backup")"
+          echo "sha256=$(sha256sum "$backup" | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+          echo "backup_path=$backup" >> "$GITHUB_OUTPUT"
+        id: export
+
+      - name: Upload temporary encrypted backup artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: friendcheck-production-d1-encrypted-backup
+          path: ${{ steps.export.outputs.backup_path }}
+          if-no-files-found: error
+          retention-days: 1
+
+      - name: Record backup checksum
+        shell: bash
+        env:
+          BACKUP_SHA256: ${{ steps.export.outputs.sha256 }}
+        run: |
+          set -euo pipefail
+          echo "Encrypted backup SHA-256: $BACKUP_SHA256"
+          echo "Download the encrypted artifact to storage you control before its one-day expiry. The passphrase is not included in the artifact."
