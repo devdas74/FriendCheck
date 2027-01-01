@@ -636,10 +636,19 @@ export async function abortActiveCreatorSpaceBackupRestore(): Promise<void> {
     return;
   }
 
-  const status = await apiCreatorSpaceRestore<{ status: string }>({
-    operation: "status",
-    restoreId: active.restoreId,
-  });
+  let status: { status: string };
+  try {
+    status = await apiCreatorSpaceRestore<{ status: string }>({
+      operation: "status",
+      restoreId: active.restoreId,
+    });
+  } catch (error) {
+    if (error instanceof ApiError && (error.status === 404 || error.status === 410)) {
+      clearActiveBackupRestore();
+      return;
+    }
+    throw error;
+  }
   if (status.status === "completed") {
     throw new Error(
       "The server restore is already complete. Retry the same backup to finish saving local data.",
