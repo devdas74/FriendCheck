@@ -223,7 +223,11 @@ export async function decryptCreatorSpaceBackup(
     envelope.ciphertext,
     MAX_CREATOR_SPACE_BACKUP_PLAINTEXT_BYTES + 16,
   );
-  if (salt.byteLength !== 16 || iv.byteLength !== 12 || ciphertext.byteLength < 16) {
+  if (
+    salt.byteLength !== 16 ||
+    iv.byteLength !== 12 ||
+    ciphertext.byteLength < 16
+  ) {
     throw new Error("The backup file is invalid.");
   }
 

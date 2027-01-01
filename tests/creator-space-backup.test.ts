@@ -5,8 +5,7 @@ import {
   encryptCreatorSpaceBackup,
 } from "../src/shared/creatorSpaceBackup.ts";
 
-const recoveryKey =
-  "FCS-AAAA-BBBB-CCCC-DDDD-EEEE-FFFF-GGGG-HHHH-IIII";
+const recoveryKey = "FCS-AAAA-BBBB-CCCC-DDDD-EEEE-FFFF-GGGG-HHHH-IIII";
 
 test("Creator Space backup encrypts and decrypts a snapshot", async () => {
   const snapshot = {
@@ -24,7 +23,10 @@ test("Creator Space backup encrypts and decrypts a snapshot", async () => {
   assert.equal(encrypted.version, 1);
   assert.equal(JSON.stringify(encrypted).includes("private quiz title"), false);
   assert.equal(JSON.stringify(encrypted).includes(recoveryKey), false);
-  assert.deepEqual(await decryptCreatorSpaceBackup(encrypted, recoveryKey), snapshot);
+  assert.deepEqual(
+    await decryptCreatorSpaceBackup(encrypted, recoveryKey),
+    snapshot,
+  );
 });
 
 test("Creator Space backup rejects a wrong recovery key", async () => {
