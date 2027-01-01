@@ -89,7 +89,9 @@ export function QrScanner({ onScan, onClose }: QrScannerProps) {
         const scanFrame = async () => {
           if (cancelled || detected || !videoRef.current) return;
           try {
-            if (videoRef.current.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) {
+            if (
+              videoRef.current.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA
+            ) {
               const codes = await detector.detect(videoRef.current);
               const value = codes.find((code) => code.rawValue)?.rawValue;
               if (value) {
@@ -103,7 +105,9 @@ export function QrScanner({ onScan, onClose }: QrScannerProps) {
             // A transient frame decode failure should not terminate scanning.
           }
           if (!cancelled && !detected) {
-            frameRef.current = window.requestAnimationFrame(() => void scanFrame());
+            frameRef.current = window.requestAnimationFrame(
+              () => void scanFrame(),
+            );
           }
         };
         frameRef.current = window.requestAnimationFrame(() => void scanFrame());
