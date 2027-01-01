@@ -63,19 +63,21 @@ npm run dev
 - Backend and UI verification workflows are manual and never deploy. `.github/workflows/deploy-production.yml` defaults to `operation=validate`; preview deployment requires `operation=deploy-preview` with `confirm_deploy=DEPLOY_PREVIEW`; production deployment requires `operation=deploy-production` with `confirm_deploy=DEPLOY_PRODUCTION_AFTER_MIGRATIONS` and all committed migrations already applied.
 - Cloudflare Pages production branch is configured as `Development`. The FriendCheck custom hostname `https://friendcheck.devdas74.com` is already active. Existing apex/devdas74.com and LiveStagix DNS/nameservers must remain untouched.
 
-## Current Development status (2027-01-01)
+## Current project status
 
-- The latest reviewed source correction checkpoint before this documentation update is `96c6349338b7139e91d70bcf0be759daa430ce57` on `Development`.
-- Recent code corrections cover quiz revision invalidation on delete/restore, revision-guarded dashboard toggles, Creator Space default quiz language wiring, support report reference formatting, and the privacy disclosure.
-- These changes have not yet passed the manual Backend Verification and UI Verification workflows on the exact current source. Auto Format is not a substitute for either test suite.
-- No production migration or deployment of these changes has been performed. Production backup storage remains unresolved; the GitHub Artifact backup workflow has been removed; no replacement destination is approved.
-- GitHub Actions workflows do not upload artifacts. Playwright screenshots and HTML reports remain on the ephemeral runner only and are discarded when the job ends.
+See [docs/PROJECT_STATUS.md](docs/PROJECT_STATUS.md) for the authoritative current Development and production status. The latest Backend and UI Verification runs passed on source SHA `bf5738a954af2e6c782a8cf84703362ce9fb22e6`; see [docs/VERIFICATION.md](docs/VERIFICATION.md) for exact run links and scope. These results do not prove that current Development is deployed to production.
 
-## Documentation
+Production migration, deployment, backup, and recovery facts are maintained separately in [docs/OPERATIONS.md](docs/OPERATIONS.md). Do not infer that migrations 0002–0005 are applied or that current Development is live in production.
 
-- `docs/ACCOUNTLESS_CREATOR_SPACE.md` — Accountless Creator Space and multi-device access specification and rollout status.
-- `docs/ARCHITECTURE.md` — System design, KDF choice, D1 atomicity, SEO tradeoff, quota protection, and backups.
-- `docs/VERIFICATION.md` — Local and CI verification procedures.
-- `docs/SEO.md` — Canonical routes, sitemap, crawl rules, and IndexNow.
-- `IMPLEMENTATION_PLAN.md` — Approved roadmap and current execution status.
-- `PRODUCT_SPEC.md` — Authoritative product requirements.
+## Project documentation
+
+- `PRODUCT_SPEC.md` — approved product behaviour, user journeys, constraints, and open product decisions.
+- `docs/PROJECT_STATUS.md` — concise authoritative current status and next checkpoint.
+- `docs/DECISION_LOG.md` — durable product, architecture, privacy, security, and operational decisions.
+- `IMPLEMENTATION_PLAN.md` — current implementation priorities and acceptance approach.
+- `AI_INSTRUCTIONS.md` — mandatory AI reasoning, implementation, verification, and checkpoint rules.
+- `docs/ARCHITECTURE.md` and `docs/ACCOUNTLESS_CREATOR_SPACE.md` — system and Creator Space architecture.
+- `docs/OPERATIONS.md` — production deployment, migration, backup, and recovery evidence.
+- `docs/VERIFICATION.md` — exact test/workflow evidence and limitations.
+- `docs/SEO.md` — canonical routes, sitemap, crawl rules, and IndexNow.
+- `docs/CLOUDFLARE_GEMINI_IMPLEMENTATION.md` — historical implementation brief; archive only, not active instructions.
