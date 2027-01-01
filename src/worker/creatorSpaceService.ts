@@ -700,8 +700,7 @@ export async function listSpaceDevices(
           WHERE s.device_id = d.id AND s.space_id = d.space_id AND s.revoked_at IS NULL) AS expires_at
        FROM creator_devices d
        WHERE d.space_id = ?1
-       ORDER BY CASE effective_status WHEN 'active' THEN 0 WHEN 'expired' THEN 1 ELSE 2 END,
-                d.last_seen_at DESC, d.created_at DESC`,
+       ORDER BY effective_status ASC, d.last_seen_at DESC, d.created_at DESC`,
     )
     .bind(session.spaceId, Date.now())
     .all<{
