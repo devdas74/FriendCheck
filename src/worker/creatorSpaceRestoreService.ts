@@ -1,6 +1,15 @@
 import { z } from "zod";
-import { creatorSpaceBackupQuizSchema } from "../shared/creatorSpaceBackupSnapshot.ts";
-import { generateSlug, generateUuid, hashToken } from "./crypto.ts";
+import {
+  creatorSpaceBackupAttemptSchema,
+  creatorSpaceBackupQuizSchema,
+} from "../shared/creatorSpaceBackupSnapshot.ts";
+import {
+  generateRecoveryCode,
+  generateSlug,
+  generateUuid,
+  hashRecoveryCode,
+  hashToken,
+} from "./crypto.ts";
 import { AppHttpError } from "./http.ts";
 import type { AuthenticatedSpaceSession } from "./creatorSpaceService.ts";
 
