@@ -39,6 +39,7 @@ import {
   apiRevokeSpaceDevice,
   apiRotateSpaceRecoveryKey,
   apiStartDevicePairing,
+  apiSyncPersonalAttempts,
   apiUpdateSpacePreferences,
 } from "../utils/api";
 import { extractQuizSlug, formatRelativeDate } from "../utils/share";
@@ -164,6 +165,10 @@ export function CreatorSpaceView({
 
   // Local import state
   const [importPrefSelected, setImportPrefSelected] = useState(true);
+  const [importAttemptsSelected, setImportAttemptsSelected] = useState(false);
+  const [isImportingAttempts, setIsImportingAttempts] = useState(false);
+  const [personalHistoryImportResult, setPersonalHistoryImportResult] =
+    useState<{ inserted: number; skipped: number } | null>(null);
   const [isImporting, setIsImporting] = useState(false);
   const [importError, setImportError] = useState<string | null>(null);
   const [importResult, setImportResult] = useState<LocalImportSummary | null>(
@@ -174,6 +179,7 @@ export function CreatorSpaceView({
   const [prefName, setPrefName] = useState("");
   const [prefLocale, setPrefLocale] = useState<"en" | "hi">("en");
   const [prefPublic, setPrefPublic] = useState(false);
+  const [prefSyncPersonalHistory, setPrefSyncPersonalHistory] = useState(false);
   const [prefBusy, setPrefBusy] = useState(false);
   const [prefError, setPrefError] = useState<string | null>(null);
   const [prefConflictState, setPrefConflictState] =
@@ -193,6 +199,7 @@ export function CreatorSpaceView({
     setPrefName(space.preferences.defaultCreatorName ?? "");
     setPrefLocale(space.preferences.locale);
     setPrefPublic(space.preferences.defaultIsPublic);
+    setPrefSyncPersonalHistory(space.preferences.syncPersonalHistory);
   }, [space]);
 
   const loadSpaceDetails = useCallback(async () => {
@@ -596,6 +603,40 @@ export function CreatorSpaceView({
     }
   };
 
+  const handleImportPersonalHistory = async () => {
+    if (
+      !space?.preferences.syncPersonalHistory ||
+      !importAttemptsSelected ||
+      localSnapshot.localAttempts.length === 0
+    ) {
+      return;
+    }
+    setIsImportingAttempts(true);
+    setPersonalHistoryImportResult(null);
+    setImportError(null);
+    try {
+      let inserted = 0;
+      let skipped = 0;
+      const attempts = localSnapshot.localAttempts;
+      for (let index = 0; index < attempts.length; index += 50) {
+        const result = await apiSyncPersonalAttempts(attempts.slice(index, index + 50));
+        inserted += result.inserted;
+        skipped += result.skipped;
+      }
+      setPersonalHistoryImportResult({ inserted, skipped });
+      setImportAttemptsSelected(false);
+      onToast(`Personal history imported: ${inserted} added, ${skipped} already present.`);
+    } catch (err) {
+      setImportError(
+        err instanceof Error
+          ? err.message
+          : "Could not import personal attempt history. You can safely retry.",
+      );
+    } finally {
+      setIsImportingAttempts(false);
+    }
+  };
+
   const handleSavePreferences = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!space) return;
@@ -608,6 +649,7 @@ export function CreatorSpaceView({
         defaultCreatorName: prefName.trim() || null,
         locale: prefLocale,
         defaultIsPublic: prefPublic,
+        syncPersonalHistory: prefSyncPersonalHistory,
       });
       onSpaceChanged(updated);
       onToast("Creator Space preferences saved.");
@@ -1648,15 +1690,63 @@ export function CreatorSpaceView({
               </div>
             </label>
 
-            <div className="p-4 text-sm">
-              <p className="font-semibold text-[var(--color-ink)]">
-                Personal quiz attempt history (
-                {localSnapshot.localAttempts.length})
-              </p>
-              <p className="mt-0.5 text-xs text-[var(--color-muted)]">
-                Kept local to this browser only — never mixed into creator-side
-                participant submissions.
-              </p>
+            <div className="space-y-3 p-4 text-sm">
+              <label className="flex items-start gap-2.5">
+                <input
+                  type="checkbox"
+                  checked={importAttemptsSelected}
+                  disabled={
+                    !space.preferences.syncPersonalHistory ||
+                    localSnapshot.localAttempts.length === 0
+                  }
+                  onChange={(event) => setImportAttemptsSelected(event.target.checked)}
+                  className="mt-0.5 h-4 w-4 accent-[var(--color-cobalt)]"
+                />
+                <span>
+                  <span className="block font-semibold text-[var(--color-ink)]">
+                    Import personal attempt history ({localSnapshot.localAttempts.length})
+                  </span>
+                  <span className="mt-0.5 block text-xs text-[var(--color-muted)]">
+                    This browser may be shared. Import only if these attempts belong to you.
+                    These records remain separate from official participant submissions and leaderboards.
+                  </span>
+                </span>
+              </label>
+              {localSnapshot.localAttempts.length > 0 && (
+                <ul className="space-y-1 rounded-md bg-[var(--color-paper)] p-3 text-xs text-[var(--color-muted)]">
+                  {localSnapshot.localAttempts.slice(0, 3).map((attempt) => (
+                    <li key={attempt.id}>
+                      {attempt.quizTitle} · {attempt.playerName} · {formatRelativeDate(attempt.completedAt)}
+                    </li>
+                  ))}
+                  {localSnapshot.localAttempts.length > 3 && (
+                    <li>And {localSnapshot.localAttempts.length - 3} more attempts</li>
+                  )}
+                </ul>
+              )}
+              {!space.preferences.syncPersonalHistory && (
+                <p className="text-xs text-[var(--color-muted)]">
+                  Enable personal history sync in Settings before importing.
+                </p>
+              )}
+              <button
+                type="button"
+                disabled={
+                  isImportingAttempts ||
+                  !space.preferences.syncPersonalHistory ||
+                  !importAttemptsSelected ||
+                  localSnapshot.localAttempts.length === 0
+                }
+                onClick={() => void handleImportPersonalHistory()}
+                className="cursor-pointer rounded-lg border border-[var(--color-hairline)] bg-[var(--color-paper)] px-4 py-2 text-xs font-semibold text-[var(--color-ink)] hover:bg-[var(--color-surface-muted)] disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {isImportingAttempts ? "Importing history..." : "Import selected personal history"}
+              </button>
+              {personalHistoryImportResult && (
+                <p className="text-xs font-medium text-[var(--color-emerald-ink)]">
+                  Imported {personalHistoryImportResult.inserted}; skipped {personalHistoryImportResult.skipped} duplicates.
+                </p>
+              )}
             </div>
 
             <div className="p-4 text-sm">
@@ -1764,14 +1854,29 @@ export function CreatorSpaceView({
               </div>
             </div>
 
-            <label className="flex cursor-pointer items-center gap-2.5 text-sm text-[var(--color-ink)]">
+            <label className="flex cursor-pointer items-start gap-2.5 text-sm text-[var(--color-ink)]">
               <input
                 type="checkbox"
                 checked={prefPublic}
                 onChange={(e) => setPrefPublic(e.target.checked)}
-                className="h-4 w-4 accent-[var(--color-cobalt)]"
+                className="mt-0.5 h-4 w-4 accent-[var(--color-cobalt)]"
               />
               Default new quizzes to public on Discover
+            </label>
+
+            <label className="flex cursor-pointer items-start gap-2.5 text-sm text-[var(--color-ink)]">
+              <input
+                type="checkbox"
+                checked={prefSyncPersonalHistory}
+                onChange={(e) => setPrefSyncPersonalHistory(e.target.checked)}
+                className="mt-0.5 h-4 w-4 accent-[var(--color-cobalt)]"
+              />
+              <span>
+                <span className="block font-medium">Sync personal attempt history across linked devices</span>
+                <span className="mt-0.5 block text-xs text-[var(--color-muted)]">
+                  Off by default. When enabled, new attempts sync automatically. Existing browser history is uploaded only after you preview and explicitly import it.
+                </span>
+              </span>
             </label>
 
             {prefError && (
