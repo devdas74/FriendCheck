@@ -1,6 +1,6 @@
 # FriendCheck — Implementation Plan
 
-**Status:** Existing FriendCheck production site is live. Creator Space corrective phases 0–5 are implemented on Development; Phase 1 passed Backend Verification on commit `952383e`. Phases 2–5 are awaiting full verification on the current head (`0d65977`). No production Creator Space migration or deployment has been performed.  
+**Status:** Existing FriendCheck production site is live. Creator Space corrective phases 0–5 are implemented on Development; Phase 1 passed Backend Verification on commit `952383e`. Phases 2–5 are awaiting full verification on the current head (`aed3491`). No production Creator Space migration or deployment has been performed.  
 **Source branch:** Development  
 **Product authority:** PRODUCT_SPEC.md  
 **AI execution rules:** AI_INSTRUCTIONS.md  
@@ -164,7 +164,7 @@ Work on Development only. Avoid unnecessary Actions runs. Production deployment,
 
 The original Creator Space foundation is at `0e21b50`. The documentation/ownership handoff was committed at `75ea3b0`. Pairing integrity (Phase 1) is implemented on Development at `952383e` and passed Backend Verification run [#53087208767](https://github.com/devdas74/FriendCheck/actions/runs/53087208767): frozen install, TypeScript, build, D1 migration/runtime/security tests, and synthetic backup/restore checks succeeded (55 tests across the reported test groups, zero failures).
 
-The subsequent Phase 2–5 implementation is on corrective source checkpoint [`0d65977`](https://github.com/devdas74/FriendCheck/commit/0d65977ad8c48c2747f91c0649751b0a333edbcc), followed only by documentation updates. It includes rolling session expiry, camera QR scanning, opt-in personal-history synchronization, synchronized display-name hydration, and atomic/revision-safe local preference import. **These later changes have not yet passed the Backend Verification workflow on the exact current head.** The earlier run must not be represented as verification of the later commits.
+The subsequent Phase 2–5 implementation is on corrective source checkpoint [`aed3491`](https://github.com/devdas74/FriendCheck/commit/aed34913ca65dae3374678e13de555ccd1b947f9), followed only by documentation updates. It includes rolling session expiry, camera QR scanning, opt-in personal-history synchronization, synchronized display-name hydration, and atomic/revision-safe local preference import. **These later changes have not yet passed the Backend Verification workflow on the exact current head.** The earlier run must not be represented as verification of the later commits.
 
 Phase 6 remains: run the existing manual Backend Verification workflow on the exact current head after user approval, inspect the full diff/results, then complete a real Android Chrome camera-scan check. See `docs/ACCOUNTLESS_CREATOR_SPACE.md` section 21 and `docs/VERIFICATION.md` for the exact acceptance gates.
 
