@@ -322,7 +322,12 @@ export async function stageCreatorSpaceRestoreManifest(
             restore_id, kind, source_id, source_quiz_id, payload_json, status
           ) VALUES (?1, 'attempt', ?2, ?3, ?4, 'staged')`,
           )
-          .bind(restoreId, item.id, item.sourceQuizId, JSON.stringify(item.participant)),
+          .bind(
+            restoreId,
+            item.id,
+            item.sourceQuizId,
+            JSON.stringify(item.participant),
+          ),
       );
     } else {
       statements.push(
@@ -500,26 +505,44 @@ export async function preflightCreatorSpaceRestore(
   for (const row of rows) {
     if (row.kind === "attempt") {
       if (!row.payload_json || !row.source_quiz_id) {
-        throw new AppHttpError(400, "A participant result is missing its preflight data.");
+        throw new AppHttpError(
+          400,
+          "A participant result is missing its preflight data.",
+        );
       }
       let participantValue: unknown;
       try {
         participantValue = JSON.parse(row.payload_json);
       } catch {
-        throw new AppHttpError(400, "A participant result contains invalid data.");
+        throw new AppHttpError(
+          400,
+          "A participant result contains invalid data.",
+        );
       }
-      const participant = creatorSpaceBackupParticipantSchema.safeParse(participantValue);
-      if (!participant.success || participant.data.attemptId !== row.source_id) {
-        throw new AppHttpError(400, "A participant result failed backup validation.");
+      const participant =
+        creatorSpaceBackupParticipantSchema.safeParse(participantValue);
+      if (
+        !participant.success ||
+        participant.data.attemptId !== row.source_id
+      ) {
+        throw new AppHttpError(
+          400,
+          "A participant result failed backup validation.",
+        );
       }
       let quiz = quizCache.get(row.source_quiz_id);
       if (!quiz) {
         const quizRow = await db
-          .prepare("SELECT payload_json FROM creator_space_restore_objects WHERE restore_id = ?1 AND kind = 'quiz' AND source_id = ?2 LIMIT 1")
+          .prepare(
+            "SELECT payload_json FROM creator_space_restore_objects WHERE restore_id = ?1 AND kind = 'quiz' AND source_id = ?2 LIMIT 1",
+          )
           .bind(restoreId, row.source_quiz_id)
           .first<{ payload_json: string | null }>();
         if (!quizRow?.payload_json) {
-          throw new AppHttpError(400, "A participant result references a missing quiz.");
+          throw new AppHttpError(
+            400,
+            "A participant result references a missing quiz.",
+          );
         }
         quiz = parseStoredQuiz(quizRow.payload_json);
         quizCache.set(row.source_quiz_id, quiz);
@@ -527,13 +550,19 @@ export async function preflightCreatorSpaceRestore(
       validateParticipantAgainstQuiz(participant.data, quiz);
     } else if (row.kind === "personal_attempt") {
       if (!row.payload_json || !row.source_quiz_id) {
-        throw new AppHttpError(400, "A personal history record is missing its preflight data.");
+        throw new AppHttpError(
+          400,
+          "A personal history record is missing its preflight data.",
+        );
       }
       let attemptValue: unknown;
       try {
         attemptValue = JSON.parse(row.payload_json);
       } catch {
-        throw new AppHttpError(400, "A personal history record contains invalid data.");
+        throw new AppHttpError(
+          400,
+          "A personal history record contains invalid data.",
+        );
       }
       const attempt = creatorSpaceBackupAttemptSchema.safeParse(attemptValue);
       if (
@@ -542,9 +571,13 @@ export async function preflightCreatorSpaceRestore(
         attempt.data.quizId !== row.source_quiz_id ||
         attempt.data.answers.length !== attempt.data.totalQuestions ||
         attempt.data.score > attempt.data.totalQuestions ||
-        Math.round((attempt.data.score / attempt.data.totalQuestions) * 100) !== attempt.data.percentage
+        Math.round((attempt.data.score / attempt.data.totalQuestions) * 100) !==
+          attempt.data.percentage
       ) {
-        throw new AppHttpError(400, "A personal history record failed backup validation.");
+        throw new AppHttpError(
+          400,
+          "A personal history record failed backup validation.",
+        );
       }
     }
     const targetId = job.mode === "same_space" ? row.source_id : generateUuid();
@@ -708,9 +741,14 @@ function validateParticipantAgainstQuiz(
     participant.answers.length !== quiz.questions.length ||
     participant.score > participant.totalQuestions
   ) {
-    throw new AppHttpError(400, "A participant result does not match its quiz.");
+    throw new AppHttpError(
+      400,
+      "A participant result does not match its quiz.",
+    );
   }
-  const questions = new Map(quiz.questions.map((question) => [question.id, question]));
+  const questions = new Map(
+    quiz.questions.map((question) => [question.id, question]),
+  );
   const seen = new Set<string>();
   let score = 0;
   for (const answer of participant.answers) {
@@ -721,7 +759,10 @@ function validateParticipantAgainstQuiz(
       question.correctIndex === undefined ||
       answer.selectedOptionIndex >= question.options.length
     ) {
-      throw new AppHttpError(400, "A participant answer does not match its quiz.");
+      throw new AppHttpError(
+        400,
+        "A participant answer does not match its quiz.",
+      );
     }
     seen.add(answer.questionId);
     if (answer.selectedOptionIndex === question.correctIndex) score += 1;
@@ -729,9 +770,13 @@ function validateParticipantAgainstQuiz(
   if (
     seen.size !== quiz.questions.length ||
     score !== participant.score ||
-    Math.round((score / participant.totalQuestions) * 100) !== participant.percentage
+    Math.round((score / participant.totalQuestions) * 100) !==
+      participant.percentage
   ) {
-    throw new AppHttpError(400, "A participant score does not match its answer key.");
+    throw new AppHttpError(
+      400,
+      "A participant score does not match its answer key.",
+    );
   }
 }
 
