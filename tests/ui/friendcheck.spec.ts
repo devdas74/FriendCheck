@@ -455,3 +455,51 @@ test("creator and participant journeys work on desktop and mobile", async ({
   expect(consoleErrors).toEqual([]);
   expect(apiFailures).toEqual([]);
 });
+
+
+test("Creator Space default quiz language is applied to new quizzes", async ({
+  page,
+}) => {
+  const appOrigin = "http://127.0.0.1:3000";
+  const createSpace = await page.request.post(
+    `${appOrigin}/api/creator-space`,
+    { data: { deviceLabel: "Language preference test" } },
+  );
+  expect(createSpace.status()).toBe(201);
+
+  const updatePreferences = await page.request.patch(
+    `${appOrigin}/api/creator-space/preferences`,
+    { data: { expectedRevision: 1, locale: "hi" } },
+  );
+  expect(updatePreferences.status()).toBe(200);
+
+  let submittedPayload: Record<string, unknown> | null = null;
+  page.on("request", (request) => {
+    if (
+      request.url().startsWith(`${appOrigin}/api/quizzes`) &&
+      request.method() === "POST"
+    ) {
+      submittedPayload = request.postDataJSON() as Record<string, unknown>;
+    }
+  });
+
+  await page.goto("/");
+  await page.getByRole("button", { name: "Creator Space" }).click();
+  await expect(page.getByLabel("Default quiz language")).toHaveValue("hi");
+
+  await page.getByRole("button", { name: "New Quiz" }).click();
+  await page.getByLabel("Quiz title").fill("Hindi default language test");
+  await page.getByLabel("Your name").fill("Language Tester");
+  const prompts = page.getByPlaceholder("Write your question...");
+  const firstOptions = page.getByPlaceholder("Option 1");
+  const secondOptions = page.getByPlaceholder("Option 2");
+  for (let index = 0; index < 5; index += 1) {
+    await prompts.nth(index).fill(`Language question ${index + 1}?`);
+    await firstOptions.nth(index).fill(`First choice ${index + 1}`);
+    await secondOptions.nth(index).fill(`Second choice ${index + 1}`);
+  }
+
+  await page.getByRole("button", { name: "Preview Quiz" }).click();
+  await page.getByRole("button", { name: "Confirm & Publish" }).click();
+  await expect.poll(() => submittedPayload?.["locale"]).toBe("hi");
+});
