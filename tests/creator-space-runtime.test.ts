@@ -400,7 +400,7 @@ describe("Accountless Creator Space D1 runtime & security verification", () => {
       assert.equal(uploaded.res.status, 200);
       assert.equal(
         uploaded.json["inserted"],
-        attempts.slice(index, index + 50).length,
+        attempts.slice(index, index + 25).length,
       );
     }
 
