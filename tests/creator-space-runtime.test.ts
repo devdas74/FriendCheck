@@ -2299,7 +2299,7 @@ describe("Accountless Creator Space D1 runtime & security verification", () => {
   });
 });
 
-test("Creator Space restore stages a complete manifest and preflights clone IDs without live writes", async () => {
+test("Creator Space restore clones quizzes, restores results and history, then exposes the quiz", async () => {
   const { sqlite, call } = createHarness();
   const owner = new Jar();
   const created = await call(
@@ -2325,10 +2325,10 @@ test("Creator Space restore stages a complete manifest and preflights clone IDs 
         expectedQuizCount: 1,
         expectedQuestionCount: 1,
         expectedAttemptCount: 1,
-        expectedPersonalAttemptCount: 0,
+        expectedPersonalAttemptCount: 1,
         expectedManifestChunks: 2,
         preferences: {
-          defaultCreatorName: null,
+          defaultCreatorName: "Maya",
           locale: "en",
           defaultIsPublic: false,
           syncPersonalHistory: false,
@@ -2353,14 +2353,12 @@ test("Creator Space restore stages a complete manifest and preflights clone IDs 
       category: "Friendship",
       creatorName: "Maya",
       createdAt: "2027-01-01T10:00:00.000Z",
-      questions: [
-        {
-          id: "source-question-restore",
-          prompt: "Tea or coffee?",
-          options: ["Tea", "Coffee"],
-          correctIndex: 0,
-        },
-      ],
+      questions: [{
+        id: "source-question-restore",
+        prompt: "Tea or coffee?",
+        options: ["Tea", "Coffee"],
+        correctIndex: 0,
+      }],
       isPublic: true,
       isClosed: false,
       isLocked: true,
@@ -2415,6 +2413,11 @@ test("Creator Space restore stages a complete manifest and preflights clone IDs 
             id: "source-attempt-restore",
             sourceQuizId: "source-quiz-restore",
           },
+          {
+            kind: "personal_attempt",
+            id: "source-personal-attempt",
+            quizId: "source-quiz-restore",
+          },
         ],
       }),
     },
@@ -2435,25 +2438,174 @@ test("Creator Space restore stages a complete manifest and preflights clone IDs 
   );
   assert.equal(preflight.res.status, 200);
   assert.equal(preflight.json["status"], "preflighted");
-  assert.equal(preflight.json["processed"], 3);
+  assert.equal(preflight.json["processed"], 4);
 
   const mappedQuiz = sqlite
     .prepare(
       "SELECT source_id, target_id, source_slug, target_slug, status FROM creator_space_restore_objects WHERE restore_id = ? AND kind = 'quiz'",
     )
     .get(restoreId) as {
-    source_id: string;
-    target_id: string;
-    source_slug: string;
-    target_slug: string;
-    status: string;
-  };
+      source_id: string;
+      target_id: string;
+      source_slug: string;
+      target_slug: string;
+      status: string;
+    };
   assert.equal(mappedQuiz.status, "ready");
   assert.notEqual(mappedQuiz.target_id, mappedQuiz.source_id);
   assert.notEqual(mappedQuiz.target_slug, mappedQuiz.source_slug);
 
-  const liveQuizCount = sqlite
+  const liveQuizCountBeforeRestore = sqlite
     .prepare("SELECT COUNT(*) AS total FROM quizzes")
     .get() as { total: number };
-  assert.equal(Number(liveQuizCount.total), 0);
+  assert.equal(Number(liveQuizCountBeforeRestore.total), 0);
+
+  const createdQuiz = await call(
+    creatorSpaceRestorePost,
+    "/api/creator-space/restore",
+    {
+      method: "POST",
+      body: JSON.stringify({
+        operation: "restore-quiz",
+        restoreId,
+        sourceQuizId: "source-quiz-restore",
+      }),
+    },
+    {},
+    owner,
+  );
+  assert.equal(createdQuiz.res.status, 200);
+  const targetSlug = createdQuiz.json["slug"] as string;
+
+  const hiddenWhilePending = await call(
+    getQuizGet,
+    `/api/quizzes/${targetSlug}`,
+    {},
+    { slug: targetSlug },
+  );
+  assert.equal(hiddenWhilePending.res.status, 404);
+
+  const officialAttempt = {
+    id: "source-attempt-restore",
+    playerName: "Ravi",
+    score: 1,
+    totalQuestions: 1,
+    percentage: 100,
+    durationSeconds: 5,
+    completedAt: "2027-01-01T11:00:00.000Z",
+    answers: [{
+      questionId: "source-question-restore",
+      selectedOptionIndex: 0,
+    }],
+  };
+  const restoredAttempts = await call(
+    creatorSpaceRestorePost,
+    "/api/creator-space/restore",
+    {
+      method: "POST",
+      body: JSON.stringify({
+        operation: "restore-attempts",
+        restoreId,
+        sourceQuizId: "source-quiz-restore",
+        attempts: [officialAttempt],
+      }),
+    },
+    {},
+    owner,
+  );
+  assert.equal(restoredAttempts.res.status, 200);
+  assert.equal(restoredAttempts.json["restored"], 1);
+
+  const finalized = await call(
+    creatorSpaceRestorePost,
+    "/api/creator-space/restore",
+    {
+      method: "POST",
+      body: JSON.stringify({
+        operation: "finalize-quiz",
+        restoreId,
+        sourceQuizId: "source-quiz-restore",
+      }),
+    },
+    {},
+    owner,
+  );
+  assert.equal(finalized.res.status, 200);
+
+  const restoredPersonalHistory = await call(
+    creatorSpaceRestorePost,
+    "/api/creator-space/restore",
+    {
+      method: "POST",
+      body: JSON.stringify({
+        operation: "restore-personal-history",
+        restoreId,
+        attempts: [{
+          id: "source-personal-attempt",
+          quizId: "source-quiz-restore",
+          quizTitle: "Backup quiz",
+          playerName: "Maya",
+          score: 1,
+          totalQuestions: 1,
+          percentage: 100,
+          durationSeconds: 5,
+          answers: [0],
+          completedAt: "2027-01-01T11:00:00.000Z",
+        }],
+      }),
+    },
+    {},
+    owner,
+  );
+  assert.equal(restoredPersonalHistory.res.status, 200);
+  assert.equal(restoredPersonalHistory.json["restored"], 1);
+
+  const completed = await call(
+    creatorSpaceRestorePost,
+    "/api/creator-space/restore",
+    {
+      method: "POST",
+      body: JSON.stringify({ operation: "complete", restoreId }),
+    },
+    {},
+    owner,
+  );
+  assert.equal(completed.res.status, 200);
+  assert.equal(completed.json["preferencesRestored"], true);
+
+  const visibleAfterRestore = await call(
+    getQuizGet,
+    `/api/quizzes/${targetSlug}`,
+    {},
+    { slug: targetSlug },
+  );
+  assert.equal(visibleAfterRestore.res.status, 200);
+
+  const restoredQuiz = sqlite
+    .prepare("SELECT restore_pending, restore_id, is_public, submission_count, is_locked FROM quizzes WHERE id = ?")
+    .get(createdQuiz.json["quizId"]) as {
+      restore_pending: number;
+      restore_id: string | null;
+      is_public: number;
+      submission_count: number;
+      is_locked: number;
+    };
+  assert.equal(Number(restoredQuiz.restore_pending), 0);
+  assert.equal(restoredQuiz.restore_id, null);
+  assert.equal(Number(restoredQuiz.is_public), 1);
+  assert.equal(Number(restoredQuiz.submission_count), 1);
+  assert.equal(Number(restoredQuiz.is_locked), 1);
+
+  const answerCount = sqlite
+    .prepare("SELECT COUNT(*) AS total FROM attempt_answers")
+    .get() as { total: number };
+  assert.equal(Number(answerCount.total), 1);
+  const personalCount = sqlite
+    .prepare("SELECT COUNT(*) AS total FROM creator_personal_attempts")
+    .get() as { total: number };
+  assert.equal(Number(personalCount.total), 1);
+  const restoredPersonal = sqlite
+    .prepare("SELECT source_device_id FROM creator_personal_attempts LIMIT 1")
+    .get() as { source_device_id: string | null };
+  assert.equal(restoredPersonal.source_device_id, null);
 });
