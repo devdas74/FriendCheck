@@ -35,6 +35,7 @@ const restoreRequestSchema = z.discriminatedUnion("operation", [
       expectedAttemptCount: z.number().int().min(0).max(100000),
       expectedPersonalAttemptCount: z.number().int().min(0).max(100000),
       expectedManifestChunks: z.number().int().min(1).max(10000),
+      snapshotHash: z.string().regex(/^[a-f0-9]{64}$/i),
       preferences: z
         .object({
           defaultCreatorName: z.string().max(48).nullable(),
