@@ -231,6 +231,22 @@ function createHarness(includeSpaceMigration = true) {
       "utf8",
     );
     sqlite.exec(spaceMigrationSql);
+    const pairingMigrationSql = readFileSync(
+      path.resolve(
+        process.cwd(),
+        "migrations/0003_creator_space_pairing_integrity.sql",
+      ),
+      "utf8",
+    );
+    sqlite.exec(pairingMigrationSql);
+    const personalHistoryMigrationSql = readFileSync(
+      path.resolve(
+        process.cwd(),
+        "migrations/0004_creator_space_personal_history.sql",
+      ),
+      "utf8",
+    );
+    sqlite.exec(personalHistoryMigrationSql);
     const supportMigrationSql = readFileSync(
       path.resolve(process.cwd(), "migrations/0005_support_reports.sql"),
       "utf8",
