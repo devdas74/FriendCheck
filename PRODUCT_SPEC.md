@@ -178,7 +178,8 @@ These must be resolved through product/technical investigation rather than silen
 
 - Whether to add stronger identity or reporting-based abuse moderation beyond the MVP's baseline server-side language filter.
 - Exact backup retention and erasure schedule, which must be confirmed from hosting configuration before making stronger deletion claims.
-- Whether Hindi launches with English or follows after initial validation.
+- Whether full Hindi interface/question-bank localization launches with English or follows after initial validation; the current Creator Space language preference only sets new-quiz locale metadata.
+- Creator Space closure/deletion and personal-history erasure semantics, including effects on owned quizzes, official participant submissions, legacy per-quiz recovery credentials, linked devices, and already-synced personal history. Do not implement destructive Space deletion or history erasure until these semantics are approved.
 - Which ready-made question packs are included at launch and how their content is reviewed/licensed.
 - Whether any future monetization feature has enough demand to justify implementation.
 - Final hosting, database, authentication, and email choices.
@@ -248,6 +249,10 @@ D1 is the source of truth. Stale edits must not silently overwrite newer server 
 - When enabled, only the user's personal-history records from linked devices synchronize. Existing local records are imported only after preview and explicit consent; imports are validated, deduplicated, and never treated as authoritative quiz submissions.
 - The existing saved player/creator display-name preference is synchronized as a shared default across linked devices. Do not split it into separate participant and creator names without a separate product decision.
 
+### Default quiz language
+
+Creator Space stores a default quiz-language preference (`en` or `hi`) and new quizzes inherit that value as their locale metadata. This preference does not translate the application interface or automatically translate creator-written questions; the current interface and ready-made question content remain English. A full Hindi localization remains a separate product/release decision.
+
 ### Future entitlements
 
 Future Premium entitlements, if introduced, will belong to the Creator Space rather than an individual device or quiz. Payment processing, subscriptions, pricing, and billing are explicitly outside the current Creator Space project.
@@ -257,3 +262,7 @@ Future Premium entitlements, if introduced, will belong to the Creator Space rat
 The implementation must use the existing Cloudflare Free architecture and must not introduce paid identity, database, email/SMS, or synchronization services. Creator Space device revocation applies to Creator Space device sessions; separate legacy per-quiz credentials remain a compatibility path until a separately approved deprecation/revocation policy exists. Production deployment and production database migrations require separate explicit approval.
 
 The complete architecture, security requirements, migration plan, implementation sequence, and acceptance tests are in [docs/ACCOUNTLESS_CREATOR_SPACE.md](docs/ACCOUNTLESS_CREATOR_SPACE.md).
+
+## 13. Creator Space closure and personal-data erasure — open decision
+
+The current application has no self-service action to close/delete a Creator Space or erase already-synchronized personal attempt history. Turning history synchronization OFF only stops future transfers. Before implementing deletion, define whether owned quizzes and their official participant submissions are retained, transferred, or deleted; what happens to legacy per-quiz recovery credentials; how other linked devices are revoked; and how personal-history records are erased. Until the user approves these semantics, do not add a destructive deletion endpoint or imply that disabling synchronization erases existing data.

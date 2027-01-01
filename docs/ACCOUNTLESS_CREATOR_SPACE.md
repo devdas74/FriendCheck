@@ -1,6 +1,6 @@
 # FriendCheck — Accountless Creator Space and Multi-Device Architecture
 
-**Status:** Approved design; initial implementation is committed on Development (`0e21b50`). Independent verification and corrective phases remain in progress. Not production-deployed.  
+**Status (2027-01-01):** Approved design and corrective phases 0–5 are implemented on Development. Exact-head verification is pending for the latest source corrections. Not production-deployed; no production Creator Space migration has been run.  
 **Repository:** devdas74/FriendCheck  
 **Working branch:** Development  
 **Product authority:** PRODUCT_SPEC.md  
@@ -502,3 +502,20 @@ No production D1 migration for `0003` or `0004`, Creator Space production rollou
 6. **Production readiness remains separate:** before any production rollout, require an independently verified encrypted backup, explicit approval for D1 migrations `0003` and `0004`, a reviewed migration/deployment order, and a tested rollback/forward-repair plan. Do not run these operations as part of Development verification.
 
 Do not create a duplicate workflow. Use the existing Backend Verification workflow only. No production migration, deployment, Cloudflare provisioning, billing, DNS, or nameserver change is part of this queue.
+
+## 22. Latest source correction checkpoint (2027-01-01)
+
+The current Development source also addresses a cross-device quiz privacy edge case:
+
+- Soft deletion increments `quizzes.revision` while setting the quiz private and closed.
+- Recovery restoration increments the revision again while clearing `deleted_at` and preserving private/closed state.
+- Dashboard visibility and closure toggles send `expectedRevision`; stale dashboards receive the normal `409 REVISION_CONFLICT` instead of silently overwriting newer state.
+- `tests/d1-runtime.test.ts` asserts the revision advances once on delete and once on restore, a pre-delete editor cannot republish the restored quiz, and the quiz remains private and closed.
+
+Creator Space's saved default quiz language is now passed through to the new-quiz editor and included in the create payload. This stores the selected locale as quiz metadata; it does not translate the application UI or creator-written question content. A Playwright regression journey has been added, but it has not yet been run in GitHub Actions.
+
+The exact-head Backend and UI Verification workflows remain pending. The prior Phase 1 backend run does not verify these later changes. No production migration or deployment has been performed.
+
+### Creator Space deletion remains deliberately unresolved
+
+The current application has no self-service Creator Space closure/deletion or synced-personal-history erasure control. Disabling history sync stops future transfers but does not delete existing records. Section 4.7 already requires closure/deletion semantics to be defined separately. Do not implement destructive deletion until the user decides how owned quizzes, official participant submissions, linked devices, legacy recovery credentials, and personal history should be handled.

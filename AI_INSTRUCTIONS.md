@@ -3,9 +3,13 @@
 **Repository:** devdas74/FriendCheck  
 **Authoritative source branch:** Development  
 **Product requirements:** PRODUCT_SPEC.md  
-**Implementation plan:** docs/CLOUDFLARE_GEMINI_IMPLEMENTATION.md
+**Current execution plan:** IMPLEMENTATION_PLAN.md
+**Architecture specification:** docs/ACCOUNTLESS_CREATOR_SPACE.md
+**Historical brief (archive-only):** docs/CLOUDFLARE_GEMINI_IMPLEMENTATION.md
 
 ## 1. Source of truth and branch policy
+
+Documentation authority: `PRODUCT_SPEC.md` defines product behaviour; `IMPLEMENTATION_PLAN.md` defines current backlog/status; `docs/ARCHITECTURE.md` describes the implemented system; `docs/VERIFICATION.md` records test evidence; `docs/ACCOUNTLESS_CREATOR_SPACE.md` defines Creator Space architecture; this file defines agent and workflow rules. `docs/CLOUDFLARE_GEMINI_IMPLEMENTATION.md` is historical/archive-only and must not be followed as an active implementation assignment.
 
 - The GitHub Development branch is the single source of truth.
 - Perform implementation, testing, security fixes, maintenance and documentation updates directly on Development.

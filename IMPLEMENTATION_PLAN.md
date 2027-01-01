@@ -1,10 +1,11 @@
 # FriendCheck — Implementation Plan
 
-**Status:** Existing FriendCheck production site is live. Creator Space corrective phases 0–5 are implemented on Development; Phase 1 passed Backend Verification on commit `952383e`. Phases 2–5 are awaiting full verification on the current head (`4f760e2`). Backend Verification #18 exposed one stale test expectation (50 vs the 25-record batch limit); the expectation is corrected in this head and the workflow must be rerun. No production Creator Space migration or deployment has been performed.  
+**Status (2027-01-01):** The production custom domain is active and Cloudflare Pages production branch is `Development`. Creator Space phases 0–5 and Help & Support are implemented in Development source, but the earlier Phase 2–5 verification evidence predates the latest source. The current correction checkpoint `96c6349` adds quiz revision invalidation on delete/restore, dashboard revision guards, default quiz-language wiring, support-reference consistency, privacy-disclosure corrections, and regression coverage. Exact-head Backend and UI Verification are still pending. No Creator Space/support production migrations or deployment of this source have been performed.  
 **Source branch:** Development  
 **Product authority:** PRODUCT_SPEC.md  
 **AI execution rules:** AI_INSTRUCTIONS.md  
-**Detailed technical plan:** docs/CLOUDFLARE_GEMINI_IMPLEMENTATION.md
+**Architecture specification:** docs/ACCOUNTLESS_CREATOR_SPACE.md  
+**Historical brief (archive-only):** docs/CLOUDFLARE_GEMINI_IMPLEMENTATION.md
 
 ## 1. Approved direction
 
@@ -169,3 +170,25 @@ The subsequent Phase 2–5 implementation is on corrective source checkpoint [`4
 Phase 6 remains: run the existing manual Backend Verification workflow on the exact current head after user approval, inspect the full diff/results, then complete a real Android Chrome camera-scan check. See `docs/ACCOUNTLESS_CREATOR_SPACE.md` section 21 and `docs/VERIFICATION.md` for the exact acceptance gates.
 
 No production D1 migration for `0003` or `0004`, Creator Space production rollout, or scheduled cleanup Worker deployment has been performed or approved.
+
+## 9. Whole-site audit correction pass — current status (2027-01-01)
+
+The read-only whole-site audit and the first approved source correction pass are recorded in the external audit record and summarized here. Source changes on Development currently include:
+
+1. Quiz revision increments on deletion and restoration; dashboard Public/Private and Open/Closed toggles use optimistic concurrency. A D1 runtime regression test covers stale-editor republishing after restore.
+2. Creator Space default quiz language is wired into new quiz creation; a Playwright regression journey verifies the Hindi locale is sent.
+3. Support report reference formatting is consistent between the submitter receipt and admin inbox; a runtime assertion covers the reference.
+4. Privacy disclosure now covers Creator Space sessions/device/recovery data, opt-in personal-history sync and its retention behaviour, private-link leaderboard visibility, and the actual support table location.
+
+The exact-head Backend Verification and UI Verification workflows have not yet been triggered. Auto Format succeeded on source commit `96c6349`; it is not a substitute for TypeScript, build, backend or browser tests. The assistant's local checkout attempt was blocked by unavailable DNS resolution for GitHub, so no local tests are claimed.
+
+### Remaining blockers and decisions
+
+- Creator Space closure/deletion and personal-history erasure semantics remain a product decision; no destructive API is to be added until the user decides how owned quizzes, official participant submissions, linked devices and legacy per-quiz credentials are handled.
+- The production backup workflow uploads a GitHub Artifact, which the user rejected. Do not run it. Production migrations remain blocked until an external backup method is agreed and verified.
+- Confirm the Cloudflare Pages Git integration/automatic-deployment mode; the verified `production_branch=Development` setting alone does not prove automatic deployments are disabled.
+- Preview deployment remains blocked by the placeholder preview D1 database ID.
+- The cleanup Worker is configured but deployment/scheduling is unverified.
+- Free-tier limits constrain high daily attempt volume; capacity must be based on measured D1/Workers usage rather than total registered users.
+
+No production migration, deployment, Cloudflare provisioning, billing, DNS or nameserver change was performed.

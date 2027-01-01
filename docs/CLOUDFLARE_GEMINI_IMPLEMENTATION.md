@@ -1,10 +1,10 @@
-# FriendCheck — Cloudflare + Gemini Implementation Plan
+# Historical Archive — FriendCheck Cloudflare + Gemini Implementation Brief
 
-**Status:** User-approved implementation direction; implementation and deployment are not yet complete.  
+**Status:** Historical/archive-only. Superseded by `PRODUCT_SPEC.md`, `IMPLEMENTATION_PLAN.md`, `docs/ARCHITECTURE.md`, `docs/ACCOUNTLESS_CREATOR_SPACE.md`, `docs/VERIFICATION.md`, and `AI_INSTRUCTIONS.md`. Do not follow its Gemini ownership, rollout, or correction assignments as current instructions.  
 **Source branch:** Development  
 **Product requirements:** PRODUCT_SPEC.md  
 **AI execution rules:** AI_INSTRUCTIONS.md  
-**Purpose:** Give Gemini one complete, unambiguous implementation brief and give the independent reviewer a stable acceptance checklist.
+**Historical purpose:** This document preserves the original Gemini-era implementation brief and its review history. Current implementation ownership belongs to ChatGPT under the user's product authority.
 
 ## 1. Decision and operating model
 

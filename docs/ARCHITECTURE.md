@@ -26,7 +26,7 @@ The prior Express 5 + PostgreSQL (`drizzle-orm` / Cloud SQL) backend has been co
 - Cloudflare Workers Web Crypto enforces a maximum of **100,000 PBKDF2 iterations**.
 - FriendCheck hashes creator recovery codes with **PBKDF2-HMAC-SHA256** (`100,000` iterations, 16-byte random salt, 32-byte derived key, constant-time byte comparison), staying well inside Workers Free's 10 ms CPU budget.
 - Brute-force resistance is layered with:
-  1. 60-bit unbiased rejection-sampled recovery codes (`FC-XXXX-XXXX-XXXX`).
+  1. Approximately 59.44 bits of entropy from 12 unbiased characters selected from a 31-character alphabet (`FC-XXXX-XXXX-XXXX`); the implementation comment conservatively describes this as 59-bit.
   2. Persistent D1-backed lockout (5 consecutive failures lock the quiz for 15 minutes; even the valid code receives `429`).
   3. Persistent IP+slug rate limiting (`CF-Connecting-IP` only, never leftmost `X-Forwarded-For`).
   4. Cloudflare Turnstile verification (`action: "recovery_unlock"` / `"restore_quiz"`).
@@ -48,7 +48,7 @@ Because D1 `db.batch()` rolls back only when a statement throws (not on `changes
 - `public/_routes.json` routes only `["/api/*", "/sitemap.xml", "/quizzes/*"]` to Pages Functions. Homepage `/`, `/guides/*`, `/assets/*`, `robots.txt`, and verification files consume **0 Workers invocations**.
 - Public read APIs use bounded per-isolate rate limiting (`enforceReadRateLimit`) so casual browsing does not burn D1 Free's 100k/day row-write quota.
 - Write/auth endpoints use persistent fail-closed D1 rate limiting (`enforcePersistentRateLimit`), returning `503` + `Retry-After: 30` if D1 fails.
-- A separate scheduled Worker (`wrangler.cleanup.toml`) runs bounded expired-quiz and expired rate-limit cleanup every 15 minutes. It is intentionally not auto-deployed; its D1 binding remains a placeholder until production provisioning and deployment are separately approved. Pages middleware retains opportunistic cleanup as a fallback.
+- A separate scheduled Worker (`wrangler.cleanup.toml`) runs bounded expired-quiz and expired rate-limit cleanup every 15 minutes. `wrangler.cleanup.toml` now contains the production D1 database ID, but the separate Cron Worker deployment and schedule have not been verified. Pages middleware retains opportunistic cleanup as a fallback.
 
 ## 6. Legacy `/?quiz=` SEO Tradeoff
 
@@ -92,6 +92,8 @@ To protect the 100k/day Workers Free request quota, `/` is intentionally exclude
 - `friendcheck.devdas74.com` CNAME is added manually only after Cloudflare Pages project association and explicit user approval.
 
 ## 10. Accountless Creator Space — implemented Development baseline and remaining architecture
+
+**Current source status (2027-01-01):** The source-level correction checkpoint `96c6349` also increments quiz revisions during soft deletion/restoration and requires revision guards for dashboard visibility/closure toggles. This closes the stale-editor path that could otherwise republish a restored quiz. A dedicated regression assertion has been added to `tests/d1-runtime.test.ts`; exact-head backend verification is pending.
 
 **Status:** Creator Space foundation and corrective Phases 0–5 are implemented on Development. Phase 1 passed Backend Verification on `952383e`; Phases 2–5 are awaiting verification on the current head. No Creator Space production migration or rollout has occurred.
 
@@ -184,9 +186,19 @@ The exact current-head workflow, real Android Chrome scan, and final source/diff
 ### 10.11 Help & Support (Development implementation)
 
 - The footer opens a compact Help & Support page with basic FAQs and an anonymous report form. Reports require a category and a 10–3,000 character description; email is optional. No account, Creator Space ID, quiz ID, diagnostics, screenshot, or uploaded file is attached.
-- Migration `0005_support_reports.sql` stores reports separately from quiz and Creator Space data. The public endpoint validates the payload, applies a D1-backed IP rate limit, and verifies Turnstile with the exact `support_report` action in enforced environments.
+- Migration `0005_support_reports.sql` stores reports in a dedicated `support_reports` table within the same D1 database as quiz and Creator Space data. The public endpoint validates the payload, applies a D1-backed IP rate limit, and verifies Turnstile with the exact `support_report` action in enforced environments.
 - The private inbox uses the separate Cloudflare Pages secret `SUPPORT_ADMIN_KEY` (minimum 32 characters). It is never bundled into frontend assets. The administrator enters it into the page; the browser keeps it in component memory only and sends it in an Authorization header. Server-side authorization compares SHA-256 digests without logging the key. Admin API requests are also rate-limited.
 - The inbox lists the latest 100 reports and supports status updates and permanent deletion. It does not provide public tracking, email delivery, automatic replies, or diagnostics.
 - Configure `SUPPORT_ADMIN_KEY` separately for each Cloudflare Pages environment before using the inbox. For local Pages development, put it only in ignored `.dev.vars`. Never put the key in `.env`, `VITE_*` variables, source, or Git.
 - Reports are retained until the administrator deletes them. Optional email is stored with the report and is visible only in the protected inbox. This retention behaviour must be disclosed in the site's privacy notice.
 - Migration `0005` is additive. It must be applied to preview/production only through their separately approved migration process; Development source verification uses local D1 only.
+
+## 11. Current source and operational status (2027-01-01)
+
+The current Development source includes revision invalidation for quiz delete/restore, revision-guarded dashboard toggles, Creator Space default-language wiring, support-reference consistency, and an expanded privacy notice. Regression tests were added to the existing D1 runtime and Playwright suites. Exact-head backend and UI workflows have not yet run for these changes.
+
+The application has five migrations (`0001`–`0005`). Migration `0005` creates the `support_reports` table inside the existing D1 database, not a separate database. The current source privacy notice now describes this correctly.
+
+The separate cleanup Worker config contains the production D1 database ID and a 15-minute schedule, but deployment and live scheduling remain unverified. Cloudflare Pages production branch `Development` is verified; current Development source deployment is not. The custom hostname is active but does not prove the latest code is live.
+
+No production migration or deployment has occurred for Creator Space migrations `0002`–`0004` or support migration `0005`. GitHub Artifact backup storage is rejected and the backup workflow must not be run. No production migration may proceed until an external backup path is agreed and verified.

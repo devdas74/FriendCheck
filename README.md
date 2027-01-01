@@ -8,7 +8,7 @@ FriendCheck runs on **Cloudflare Pages Free + Cloudflare Pages Functions (Worker
 
 - **Static Frontend (`dist/`)**: React 19 + Vite + Tailwind CSS v4 + TypeScript. Static routes (including `/`, `/guides/*`, `/assets/*`, and verification files) bypass Pages Functions via `public/_routes.json` to preserve the Workers Free request quota.
 - **API & Dynamic SEO (`functions/`)**: Cloudflare Pages Functions handle `/api/*`, `/sitemap.xml`, and `/quizzes/:slug/` only.
-- **Database (`migrations/0001_initial.sql`, `migrations/0002_creator_spaces.sql`)**: Cloudflare D1 (SQLite) with epoch-millisecond timestamps, `CHECK` constraints, `json_valid(options)`, `ON DELETE CASCADE`, indexes, and triggers enforcing quiz locking, submission invariants, and additive Accountless Creator Space / multi-device access.
+- **Database (`migrations/0001_initial.sql`–`migrations/0005_support_reports.sql`)**: Cloudflare D1 (SQLite). Migration `0001` defines the initial quiz schema; `0002`–`0004` add Creator Space, pairing integrity, and opt-in personal history; `0005` adds the Help & Support reports table. All are additive migrations with constraints, indexes, and triggers.
 - **Bot Protection (`src/worker/turnstile.ts`, `src/components/TurnstileWidget.tsx`)**: Cloudflare Turnstile Free protects quiz creation, final attempt submission, creator recovery unlock, deleted-quiz restore, Creator Space creation, and Creator Space recovery. Fails closed whenever enforced (`TURNSTILE_REQUIRED=true`, `ENVIRONMENT` is `preview`/`production`, or `TURNSTILE_SECRET_KEY` is set) with mandatory non-wildcard `ALLOWED_TURNSTILE_HOSTNAMES` and exact raw `data.action === expectedAction` matching.
 
 ## Quick Start (Local Development)
@@ -30,7 +30,7 @@ npm run dev
 - `npm run dev:vite` — Run Vite frontend dev server only.
 - `npm run lint` — Type-check both client (`tsconfig.json`) and Worker (`tsconfig.worker.json`).
 - `npm run build` — Build frontend bundle and run `scripts/verify-pages-output.ts` (`_routes.json`, `_headers`, GSC & IndexNow verification files, SEO tags, 1200×630 PNG, client secret scan).
-- `npm run db:migrate:local` — Apply `migrations/0001_initial.sql` to local D1 (`friendcheck-local`).
+- `npm run db:migrate:local` — Apply all pending migrations from the configured `migrations/` directory to local D1 (`friendcheck-local`).
 - `npm run db:export:local` — Export local D1 SQL backup to `.wrangler/backup-local.sql`.
 - `npm test` — Run all unit, SEO, IndexNow, and real local D1 integration/security tests.
 - `npm run test:e2e` — Run Playwright desktop & mobile end-to-end tests.
@@ -45,12 +45,12 @@ npm run dev
 | `ENVIRONMENT`                                   | Worker var                     | `wrangler.toml`                                                                                                                                        | `"development"`, `"preview"`, or `"production"`.                                                                                                                                   |
 | `SITE_ORIGIN`                                   | Worker var / script env        | `wrangler.toml` (`http://localhost:5173` local dev; `https://friendcheck.devdas74.com` preview/prod & fallback)                                        | Canonical origin for sitemap, metadata, and IndexNow URL generation.                                                                                                               |
 | `TURNSTILE_REQUIRED`                            | Worker var                     | `wrangler.toml`                                                                                                                                        | `"false"` locally; `"true"` in preview/production.                                                                                                                                 |
-| `ALLOWED_TURNSTILE_HOSTNAMES`                   | Worker var                     | `wrangler.toml` (`[env.preview.vars]`: `development.friendcheck.pages.dev`; `[env.production.vars]`: `friendcheck.devdas74.com,friendcheck.pages.dev`) | Exact comma-separated allowlist (no wildcards) for Siteverify `hostname` validation. Required in every enforced environment; fails closed with `503` if missing or containing `*`. |
+| `ALLOWED_TURNSTILE_HOSTNAMES`                   | Worker var                     | `wrangler.toml` (`[env.preview.vars]`: `preview.friendcheck.pages.dev`; `[env.production.vars]`: `friendcheck.devdas74.com,friendcheck.pages.dev`) | Exact comma-separated allowlist (no wildcards) for Siteverify `hostname` validation. Required in every enforced environment; fails closed with `503` if missing or containing `*`. |
 | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | CI deploy secrets              | GitHub Actions repository secrets (manual deploy workflow only)                                                                                        | Direct upload authentication for `.github/workflows/deploy-production.yml`.                                                                                                        |
 
 ## Workspace Metadata Note
 
-- `metadata.json` is retained solely as active **AI Studio workspace manifest metadata** (`name`, `description`, `requestFramePermissions`, `majorCapabilities`). It is not imported by runtime frontend, Worker, or Cloudflare build code.
+- `metadata.json` is legacy AI Studio workspace metadata only. It is not imported by the runtime frontend, Worker, deployment workflow, or Cloudflare build; it is not an active implementation or deployment authority.
 - Legacy Firebase configuration (`firebase-applet-config.json`) has been removed because no active code, workflow, or tooling consumes it.
 - Search Console (`public/google41c4af822451fe97.html`) and IndexNow (`public/b0030138-e340-4767-8b5f-b266f9884207.txt`) verification files remain untouched.
 
@@ -60,8 +60,15 @@ npm run dev
 - Public quizzes never expose `correctOptionIndex`, private `note`s, or recovery code hashes.
 - Creator recovery codes are shown once and stored as salted **PBKDF2-HMAC-SHA256** hashes (100,000 iterations, Workers Web Crypto limit). See `docs/ARCHITECTURE.md` for full KDF rationale.
 - Soft-deleted quizzes can only be restored with the original recovery code within 30 days and always return **private and closed**.
-- Verification workflows (`.github/workflows/backend-verification.yml`, `.github/workflows/ui-verification.yml`) never deploy. Production deployment requires manual execution of `.github/workflows/deploy-production.yml` with `confirm_deploy=DEPLOY`.
-- DNS and nameservers remain untouched (`friendcheck.devdas74.com` CNAME is added only after explicit approval).
+- Backend and UI verification workflows are manual and never deploy. `.github/workflows/deploy-production.yml` defaults to `operation=validate`; preview deployment requires `operation=deploy-preview` with `confirm_deploy=DEPLOY_PREVIEW`; production deployment requires `operation=deploy-production` with `confirm_deploy=DEPLOY_PRODUCTION_AFTER_MIGRATIONS` and all committed migrations already applied.
+- Cloudflare Pages production branch is configured as `Development`. The FriendCheck custom hostname `https://friendcheck.devdas74.com` is already active. Existing apex/devdas74.com and LiveStagix DNS/nameservers must remain untouched.
+
+## Current Development status (2027-01-01)
+
+- The latest reviewed source correction checkpoint before this documentation update is `96c6349338b7139e91d70bcf0be759daa430ce57` on `Development`.
+- Recent code corrections cover quiz revision invalidation on delete/restore, revision-guarded dashboard toggles, Creator Space default quiz language wiring, support report reference formatting, and the privacy disclosure.
+- These changes have not yet passed the manual Backend Verification and UI Verification workflows on the exact current source. Auto Format is not a substitute for either test suite.
+- No production migration or deployment of these changes has been performed. Production backup storage remains unresolved; the GitHub Artifact backup workflow is not approved and must not be run.
 
 ## Documentation
 
