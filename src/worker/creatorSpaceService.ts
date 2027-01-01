@@ -2011,8 +2011,7 @@ export async function importLocalDataIntoSpace(
       const expectedRevision = Number(spaceRow.revision);
       const expectedName = validName ?? spaceRow.default_creator_name;
       const expectedLocale = validLocale ?? spaceRow.locale;
-      const expectedPublic =
-        validPublic ?? Number(spaceRow.default_is_public);
+      const expectedPublic = validPublic ?? Number(spaceRow.default_is_public);
       const updates: string[] = ["revision = revision + 1", "updated_at = ?1"];
       const params: unknown[] = [nowMs];
       let p = 2;
