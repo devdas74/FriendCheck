@@ -1,6 +1,6 @@
 # FriendCheck — Product Specification
 
-**Status:** Active product specification; Creator Space initial implementation is on Development, with corrective work in progress  
+**Status:** Active product specification; Creator Space and current core features are implemented on Development. Latest Backend and UI Verification passed on the recorded SHA; production rollout remains separately gated. See docs/PROJECT_STATUS.md and docs/VERIFICATION.md.  
 **Repository:** `devdas74/FriendCheck`  
 **Working branch:** `Development`
 
@@ -266,3 +266,13 @@ The complete architecture, security requirements, migration plan, implementation
 ## 13. Creator Space closure and personal-data erasure — open decision
 
 The current application has no self-service action to close/delete a Creator Space or erase already-synchronized personal attempt history. Turning history synchronization OFF only stops future transfers. Before implementing deletion, define whether owned quizzes and their official participant submissions are retained, transferred, or deleted; what happens to legacy per-quiz recovery credentials; how other linked devices are revoked; and how personal-history records are erased. Until the user approves these semantics, do not add a destructive deletion endpoint or imply that disabling synchronization erases existing data.
+
+
+## 14. Internal support administration
+
+- The public Help & Support experience remains the user-facing report submission surface.
+- A dedicated administrator inbox inside FriendCheck at `/admin/reports` is an approved product/operations direction.
+- The inbox should reuse the existing support report data model and protected admin APIs rather than creating a separate site, service, or database.
+- Administrators need to inspect report reference, category, description, submission date, and optional contact email; change status among New, Investigating, Resolved, and Closed; and permanently delete a report.
+- Admin authorization must be enforced server-side using `SUPPORT_ADMIN_KEY`. The key must never be bundled into frontend code, placed in browser storage, or exposed in a URL.
+- **Status:** approved direction; Development implementation pending. This does not approve production migrations or deployment.
