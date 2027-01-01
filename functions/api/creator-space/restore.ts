@@ -24,57 +24,75 @@ import {
 } from "../../../src/worker/rateLimit.ts";
 
 const restoreRequestSchema = z.discriminatedUnion("operation", [
-  z.object({
-    operation: z.literal("begin"),
-    sourceSpaceId: z.string().min(1).max(128),
-    expectedQuizCount: z.number().int().min(0).max(10000),
-    expectedQuestionCount: z.number().int().min(0).max(100000),
-    expectedAttemptCount: z.number().int().min(0).max(100000),
-    expectedPersonalAttemptCount: z.number().int().min(0).max(100000),
-    expectedManifestChunks: z.number().int().min(1).max(10000),
-    preferences: z.object({
-      defaultCreatorName: z.string().max(48).nullable(),
-      locale: z.enum(["en", "hi"]),
-      defaultIsPublic: z.boolean(),
-      syncPersonalHistory: z.boolean(),
-    }).strict(),
-  }).strict(),
-  z.object({
-    operation: z.literal("manifest"),
-    restoreId: z.string().uuid(),
-    chunkIndex: z.number().int().min(0).max(9999),
-    items: z.array(z.unknown()).max(25),
-  }).strict(),
-  z.object({
-    operation: z.literal("preflight"),
-    restoreId: z.string().uuid(),
-  }).strict(),
-  z.object({
-    operation: z.literal("restore-quiz"),
-    restoreId: z.string().uuid(),
-    sourceQuizId: z.string().min(1).max(128),
-  }).strict(),
-  z.object({
-    operation: z.literal("restore-attempts"),
-    restoreId: z.string().uuid(),
-    sourceQuizId: z.string().min(1).max(128),
-    attempts: z.array(z.unknown()).min(1).max(25),
-  }).strict(),
-  z.object({
-    operation: z.literal("restore-personal-history"),
-    restoreId: z.string().uuid(),
-    attempts: z.array(z.unknown()).min(1).max(25),
-  }).strict(),
-  z.object({
-    operation: z.literal("finalize-quiz"),
-    restoreId: z.string().uuid(),
-    sourceQuizId: z.string().min(1).max(128),
-  }).strict(),
-  z.object({
-    operation: z.literal("complete"),
-    restoreId: z.string().uuid(),
-    skipPreferences: z.boolean().optional(),
-  }).strict(),
+  z
+    .object({
+      operation: z.literal("begin"),
+      sourceSpaceId: z.string().min(1).max(128),
+      expectedQuizCount: z.number().int().min(0).max(10000),
+      expectedQuestionCount: z.number().int().min(0).max(100000),
+      expectedAttemptCount: z.number().int().min(0).max(100000),
+      expectedPersonalAttemptCount: z.number().int().min(0).max(100000),
+      expectedManifestChunks: z.number().int().min(1).max(10000),
+      preferences: z
+        .object({
+          defaultCreatorName: z.string().max(48).nullable(),
+          locale: z.enum(["en", "hi"]),
+          defaultIsPublic: z.boolean(),
+          syncPersonalHistory: z.boolean(),
+        })
+        .strict(),
+    })
+    .strict(),
+  z
+    .object({
+      operation: z.literal("manifest"),
+      restoreId: z.string().uuid(),
+      chunkIndex: z.number().int().min(0).max(9999),
+      items: z.array(z.unknown()).max(25),
+    })
+    .strict(),
+  z
+    .object({
+      operation: z.literal("preflight"),
+      restoreId: z.string().uuid(),
+    })
+    .strict(),
+  z
+    .object({
+      operation: z.literal("restore-quiz"),
+      restoreId: z.string().uuid(),
+      sourceQuizId: z.string().min(1).max(128),
+    })
+    .strict(),
+  z
+    .object({
+      operation: z.literal("restore-attempts"),
+      restoreId: z.string().uuid(),
+      sourceQuizId: z.string().min(1).max(128),
+      attempts: z.array(z.unknown()).min(1).max(25),
+    })
+    .strict(),
+  z
+    .object({
+      operation: z.literal("restore-personal-history"),
+      restoreId: z.string().uuid(),
+      attempts: z.array(z.unknown()).min(1).max(25),
+    })
+    .strict(),
+  z
+    .object({
+      operation: z.literal("finalize-quiz"),
+      restoreId: z.string().uuid(),
+      sourceQuizId: z.string().min(1).max(128),
+    })
+    .strict(),
+  z
+    .object({
+      operation: z.literal("complete"),
+      restoreId: z.string().uuid(),
+      skipPreferences: z.boolean().optional(),
+    })
+    .strict(),
 ]);
 
 export const onRequestPost: PagesFunction<Env> = async (context) => {
@@ -97,53 +115,83 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     const parsed = restoreRequestSchema.safeParse(body);
     if (!parsed.success) {
       return jsonResponse(
-        { error: parsed.error.issues[0]?.message || "Invalid backup restore request." },
+        {
+          error:
+            parsed.error.issues[0]?.message ||
+            "Invalid backup restore request.",
+        },
         400,
       );
     }
 
     if (parsed.data.operation === "begin") {
-      const result = await beginCreatorSpaceRestore(context.env.DB, session, parsed.data);
+      const result = await beginCreatorSpaceRestore(
+        context.env.DB,
+        session,
+        parsed.data,
+      );
       return jsonResponse(result, 201);
     }
     if (parsed.data.operation === "manifest") {
       const result = await stageCreatorSpaceRestoreManifest(
-        context.env.DB, session, parsed.data.restoreId, parsed.data.chunkIndex, parsed.data.items,
+        context.env.DB,
+        session,
+        parsed.data.restoreId,
+        parsed.data.chunkIndex,
+        parsed.data.items,
       );
       return jsonResponse(result);
     }
     if (parsed.data.operation === "preflight") {
       const result = await preflightCreatorSpaceRestore(
-        context.env.DB, session, parsed.data.restoreId,
+        context.env.DB,
+        session,
+        parsed.data.restoreId,
       );
       return jsonResponse(result);
     }
     if (parsed.data.operation === "restore-quiz") {
       const result = await restoreCreatorSpaceQuiz(
-        context.env.DB, session, parsed.data.restoreId, parsed.data.sourceQuizId,
+        context.env.DB,
+        session,
+        parsed.data.restoreId,
+        parsed.data.sourceQuizId,
       );
       return jsonResponse(result);
     }
     if (parsed.data.operation === "restore-attempts") {
       const result = await restoreCreatorSpaceAttempts(
-        context.env.DB, session, parsed.data.restoreId, parsed.data.sourceQuizId, parsed.data.attempts,
+        context.env.DB,
+        session,
+        parsed.data.restoreId,
+        parsed.data.sourceQuizId,
+        parsed.data.attempts,
       );
       return jsonResponse(result);
     }
     if (parsed.data.operation === "restore-personal-history") {
       const result = await restoreCreatorSpacePersonalAttempts(
-        context.env.DB, session, parsed.data.restoreId, parsed.data.attempts,
+        context.env.DB,
+        session,
+        parsed.data.restoreId,
+        parsed.data.attempts,
       );
       return jsonResponse(result);
     }
     if (parsed.data.operation === "finalize-quiz") {
       const result = await finalizeCreatorSpaceRestoreQuiz(
-        context.env.DB, session, parsed.data.restoreId, parsed.data.sourceQuizId,
+        context.env.DB,
+        session,
+        parsed.data.restoreId,
+        parsed.data.sourceQuizId,
       );
       return jsonResponse(result);
     }
     const result = await completeCreatorSpaceRestore(
-      context.env.DB, session, parsed.data.restoreId, parsed.data.skipPreferences ?? false,
+      context.env.DB,
+      session,
+      parsed.data.restoreId,
+      parsed.data.skipPreferences ?? false,
     );
     return jsonResponse(result);
   } catch (error) {
