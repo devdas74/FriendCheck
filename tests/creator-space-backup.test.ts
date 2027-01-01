@@ -3,9 +3,10 @@ import { test } from "node:test";
 import {
   decryptCreatorSpaceBackup,
   encryptCreatorSpaceBackup,
+  generateBackupRecoveryCode,
 } from "../src/shared/creatorSpaceBackup.ts";
 
-const recoveryKey = "FCS-AAAA-BBBB-CCCC-DDDD-EEEE-FFFF-GGGG-HHHH-IIII";
+const backupRecoveryCode = "FCB-AAAAA-BBBBB-CCCCC-DDDDD-EEEEE-FFFFF";
 
 test("Creator Space backup encrypts and decrypts a snapshot", async () => {
   const snapshot = {
@@ -15,16 +16,16 @@ test("Creator Space backup encrypts and decrypts a snapshot", async () => {
   };
   const encrypted = await encryptCreatorSpaceBackup(
     snapshot,
-    recoveryKey,
+    backupRecoveryCode,
     "2027-01-01T12:00:00.000Z",
   );
 
   assert.equal(encrypted.format, "friendcheck-creator-space-backup");
-  assert.equal(encrypted.version, 1);
+  assert.equal(encrypted.version, 2);
   assert.equal(JSON.stringify(encrypted).includes("private quiz title"), false);
-  assert.equal(JSON.stringify(encrypted).includes(recoveryKey), false);
+  assert.equal(JSON.stringify(encrypted).includes(backupRecoveryCode), false);
   assert.deepEqual(
-    await decryptCreatorSpaceBackup(encrypted, recoveryKey),
+    await decryptCreatorSpaceBackup(encrypted, backupRecoveryCode),
     snapshot,
   );
 });
@@ -32,12 +33,12 @@ test("Creator Space backup encrypts and decrypts a snapshot", async () => {
 test("Creator Space backup rejects a wrong recovery key", async () => {
   const encrypted = await encryptCreatorSpaceBackup(
     { schemaVersion: 1, quizzes: [] },
-    recoveryKey,
+    backupRecoveryCode,
   );
   await assert.rejects(
     decryptCreatorSpaceBackup(
       encrypted,
-      "FCS-BBBB-AAAA-CCCC-DDDD-EEEE-FFFF-GGGG-HHHH-IIII",
+      "FCB-BBBBB-AAAAA-CCCCC-DDDDD-EEEEE-FFFFF",
     ),
     /Could not decrypt this backup/,
   );
@@ -46,7 +47,7 @@ test("Creator Space backup rejects a wrong recovery key", async () => {
 test("Creator Space backup rejects authenticated ciphertext tampering", async () => {
   const encrypted = await encryptCreatorSpaceBackup(
     { schemaVersion: 1, quizzes: [] },
-    recoveryKey,
+    backupRecoveryCode,
   );
   const changed = {
     ...encrypted,
@@ -55,7 +56,7 @@ test("Creator Space backup rejects authenticated ciphertext tampering", async ()
       encrypted.ciphertext.slice(1),
   };
   await assert.rejects(
-    decryptCreatorSpaceBackup(changed, recoveryKey),
+    decryptCreatorSpaceBackup(changed, backupRecoveryCode),
     /Could not decrypt this backup/,
   );
 });
@@ -63,12 +64,12 @@ test("Creator Space backup rejects authenticated ciphertext tampering", async ()
 test("Creator Space backup authenticates envelope metadata", async () => {
   const encrypted = await encryptCreatorSpaceBackup(
     { schemaVersion: 1, quizzes: [] },
-    recoveryKey,
+    backupRecoveryCode,
   );
   await assert.rejects(
     decryptCreatorSpaceBackup(
       { ...encrypted, createdAt: "2027-01-02T12:00:00.000Z" },
-      recoveryKey,
+      backupRecoveryCode,
     ),
     /Could not decrypt this backup/,
   );
@@ -77,14 +78,22 @@ test("Creator Space backup authenticates envelope metadata", async () => {
 test("Creator Space backup rejects unsupported and malformed envelopes", async () => {
   const encrypted = await encryptCreatorSpaceBackup(
     { schemaVersion: 1, quizzes: [] },
-    recoveryKey,
+    backupRecoveryCode,
   );
   await assert.rejects(
-    decryptCreatorSpaceBackup({ ...encrypted, version: 2 }, recoveryKey),
+    decryptCreatorSpaceBackup({ ...encrypted, version: 2 }, backupRecoveryCode),
     /format is not supported/,
   );
   await assert.rejects(
-    decryptCreatorSpaceBackup({ ...encrypted, iv: "not-base64!" }, recoveryKey),
+    decryptCreatorSpaceBackup({ ...encrypted, iv: "not-base64!" }, backupRecoveryCode),
     /format is not supported|backup file is invalid/,
   );
+});
+
+
+test("backup recovery code generation produces a valid independent code", () => {
+  const code = generateBackupRecoveryCode();
+  assert.match(code, /^FCB-[A-HJ-NP-Z2-9]{5}(?:-[A-HJ-NP-Z2-9]{5}){5}$/);
+  assert.equal(code.replace(/-/g, "").length, 33);
+  assert.notEqual(code, backupRecoveryCode);
 });
