@@ -157,7 +157,7 @@ Repository branch-list check after the run returned `Development` and two backup
 
 No production deployment, remote D1 operation, cleanup Worker deployment, Cloudflare provisioning, billing, DNS or nameserver changes were made.
 
-## 10. Accountless Creator Space — Local Verification
+## 10. Accountless Creator Space — implementation report and verification status
 
 The approved Accountless Creator Space and multi-device access implementation (`migrations/0002_creator_spaces.sql`, `src/worker/creatorSpaceService.ts`, 17 `/api/creator-space/*` Pages Functions, updated quiz authorization/optimistic concurrency, offline client-side QR pairing, and `CreatorSpaceView`) has been verified locally in this workspace:
 
@@ -169,7 +169,23 @@ The approved Accountless Creator Space and multi-device access implementation (`
   - Verified and fixed two mobile layout defects: clipped `"Leaderboard"` nav link on `390px` (compact mobile nav labels `Quizzes` / `Space` / `Leaders`) and wrapped Creator Space tab bar (balanced `3×2` mobile grid with `Settings` label on `< sm`). Re-verified zero horizontal overflow (`scrollWidth: 390, innerWidth: 390, overflow: false`) and zero app console errors.
   - Note on local Turnstile: when a production `VITE_TURNSTILE_SITE_KEY` is present in the environment, Cloudflare Turnstile widget rejects `127.0.0.1` with code `110200` on local HTTP dev (expected domain restriction; production/preview Turnstile enforcement remains unchanged and fail-closed).
 
-Pending outside this workspace:
+**Repository sync correction (2027-01-01):** the implementation described above was subsequently pushed to GitHub `Development`. The current head is `0e21b5007e1e8414884c6461839bbd54fec0f0a5`; the implementation commit is `677725f1aacbea20edbf2c700b0e88d659124ee9`, followed by the formatting commit. The earlier statement that it had not been pushed is historical and no longer describes repository state.
 
-- This workspace has no `.git` directory, so changes have **not** been committed or pushed to GitHub `Development` and no GitHub Actions workflow was triggered.
-- Remote D1 migrations, production deployment, cleanup Worker deployment, Cloudflare provisioning, billing, and DNS/nameserver changes remain untouched pending explicit approval.
+**Verification boundary:** the 39/39 test, TypeScript, build, and Playwright results above are recorded as implementation-workspace results. They have not yet been independently reproduced against the pushed tree, and no GitHub Actions run has been confirmed for `0e21b50`. Do not present those local results as independently verified CI.
+
+**Production boundary:** no production D1 migration for `0002_creator_spaces.sql`, Creator Space production rollout, or scheduled cleanup Worker deployment has been performed or approved. Cloudflare provisioning, billing, DNS, and nameserver changes remain outside this Development implementation.
+
+## 11. Creator Space corrective verification queue (2027-01-01)
+
+The following findings are open from the independent source review of Development `0e21b50`. They are not covered by the earlier 39/39 implementation-workspace test claim unless explicitly added and run in a later verification record.
+
+1. **Pairing/revocation race:** revoke a device after it approves a pairing but before completion; completion must fail. Cover revoke-one, revoke-others, revoke-all, approval racing with revocation, and completion racing with revoke-all.
+2. **Session expiry:** verify rolling 30-day inactivity expiry, stale-session rejection, accurate active/expired/revoked device status, active-session counts, and no cookie refresh after revocation.
+3. **Camera scanner:** verify Android Chrome camera permission, rear-camera selection, scan-to-inspect only, explicit approval, stop-stream cleanup, permission denial, unsupported-browser fallback, and manual code fallback.
+4. **Personal history:** verify opt-in defaults OFF, personal history stays separate from official participant results, import preview/consent, server validation, deduplication, pagination, retry-safe outbox behavior, and shared-browser warning.
+5. **Saved display name:** verify preference hydration and updates across linked devices, including conflict/stale-state behavior.
+6. **Import integrity:** test concurrent duplicate import, stale preference import, invalid nickname, malformed dates, oversized batches, and partial failure recovery.
+7. **Legacy compatibility:** verify Creator Space revocation does not silently mutate separate legacy per-quiz credentials; ensure UI/documentation accurately explains the boundary.
+8. **Frozen dependency install:** run `bun install --frozen-lockfile` against the exact final commit and confirm `bun.lock` remains unchanged.
+
+Run focused tests after each correction phase. The existing manual Backend Verification workflow should be extended only where necessary; do not create a duplicate workflow. Trigger manual workflows only after the user explicitly approves. No production D1 migration or deployment is part of this queue.

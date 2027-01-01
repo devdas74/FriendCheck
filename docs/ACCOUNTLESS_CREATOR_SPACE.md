@@ -1,6 +1,6 @@
 # FriendCheck — Accountless Creator Space and Multi-Device Architecture
 
-**Status:** Approved product direction; implementation not yet started.  
+**Status:** Approved design; initial implementation is committed on Development (`0e21b50`). Independent verification and corrective phases remain in progress. Not production-deployed.  
 **Repository:** devdas74/FriendCheck  
 **Working branch:** Development  
 **Product authority:** PRODUCT_SPEC.md  
@@ -23,7 +23,7 @@ This is a complete identity, ownership, recovery, migration, and synchronization
 - Paid infrastructure or paid synchronization services.
 - Production deployment, production D1 migration, DNS changes, or Cloudflare account changes without separate explicit approval.
 
-The architecture must remain compatible with the existing Cloudflare Free target. If a required capability cannot be delivered reliably within that constraint, Gemini must report the blocker and alternatives rather than silently introducing a paid dependency.
+The architecture must remain compatible with the existing Cloudflare Free target. If a required capability cannot be delivered reliably within that constraint, ChatGPT must report the blocker and alternatives rather than silently introducing a paid dependency.
 
 ## 2. Approved product decisions
 
@@ -157,7 +157,7 @@ Requirements:
 - Recovery creates a new independently authenticated device and does not automatically erase other devices.
 - Let the user inspect and revoke devices after recovery.
 
-Gemini must select encoding, entropy, verifier parameters, lockout policy, and API design after inspecting existing cryptographic and rate-limit helpers. Reuse proven utilities where suitable; do not copy an unsuitable algorithm merely for consistency.
+ChatGPT must select encoding, entropy, verifier parameters, lockout policy, and API design after inspecting existing cryptographic and rate-limit helpers. Reuse proven utilities where suitable; do not copy an unsuitable algorithm merely for consistency.
 
 If the recovery key is lost and no linked device remains, there is no email/phone backdoor. State this limitation plainly.
 
@@ -218,7 +218,7 @@ Required invariants:
 - Existing per-quiz recovery remains available during the compatibility period.
 - Claiming must not invalidate old recovery codes as a side effect unless a separately approved migration rule requires it.
 
-Gemini should determine how the legacy recovery code is retained after a successful claim. The safe initial direction is to keep the legacy recovery path functional during migration while Creator Space authorization becomes the normal path. Deprecation requires a separate migration and communication plan.
+ChatGPT should determine how the legacy recovery code is retained after a successful claim. The safe initial direction is to keep the legacy recovery path functional during migration while Creator Space authorization becomes the normal path. Deprecation requires a separate migration and communication plan.
 
 ## 10. Browser-local data migration
 
@@ -248,7 +248,7 @@ Never merge personal attempt history with creator-owned participant records.
 
 ## 11. Proposed database model
 
-This is a logical schema, not a mandate to use exact names. Gemini must inspect the current migration and choose a minimal, normalized additive schema with suitable foreign keys, uniqueness, indexes, constraints, and transactional behavior.
+This is a logical schema, not a mandate to use exact names. ChatGPT must inspect the current migration and choose a minimal, normalized additive schema with suitable foreign keys, uniqueness, indexes, constraints, and transactional behavior.
 
 | Logical entity      | Purpose                                | Important properties                                                                                               |
 | ------------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
@@ -275,7 +275,7 @@ Migration rules:
 
 ## 12. Logical API capabilities
 
-Exact route names and request shapes are Gemini's implementation decisions. The API must provide equivalent server-enforced capabilities:
+Exact route names and request shapes are ChatGPT's implementation decisions. The API must provide equivalent server-enforced capabilities:
 
 | Capability          | Operation                                        | Authorization                                            |
 | ------------------- | ------------------------------------------------ | -------------------------------------------------------- |
@@ -298,7 +298,7 @@ Every endpoint must enforce authorization server-side, validate request bodies s
 
 ## 13. Security and privacy threat model
 
-Gemini must produce and test a threat model covering:
+ChatGPT must produce and test a threat model covering:
 
 - Pairing credential theft, replay, QR substitution, and wrong-device approval.
 - Pairing race conditions and duplicate completion.
@@ -334,24 +334,19 @@ Stay within the existing Cloudflare Pages, Pages Functions, D1, and Turnstile ar
 - Keep secrets in server-side bindings only.
 - No new Cloudflare resource provisioning or production configuration changes as part of documentation or Development implementation.
 
-## 15. Implementation sequence
+## 15. Remaining implementation sequence
 
-Gemini owns the major implementation and should follow this order, adjusting only where source inspection demonstrates a dependency:
+ChatGPT owns the remaining implementation on Development. The initial Creator Space foundation is committed; do not repeat completed work. Follow the corrective sequence below and adjust only where source inspection demonstrates a dependency:
 
-1. Documentation baseline: reconcile product specification, implementation plan, architecture, and AI instructions with this document.
-2. Source and migration audit: map creator sessions, quiz recovery, quiz ownership, localStorage keys, APIs, tests, and D1 constraints. Record compatibility assumptions.
-3. Identity foundation: additive schema, Creator Space creation, first-device registration, and secure per-device sessions.
-4. Device pairing: pending challenge, QR/manual code, approval, completion, expiry, replay, and race protections.
-5. Device management: list, rename, revoke one, revoke other devices; verify server-side revocation.
-6. Recovery: one-time display, verifier, recovery flow, rotation, rate limits, and device review after recovery.
-7. Creator data authorization and synchronization: move protected creator operations to Space ownership; add revisions/conflict behavior; preserve public/participant API boundaries.
-8. Legacy quiz claiming: explicit per-quiz proof and attachment; preserve existing recovery compatibility.
-9. Browser-local import: classify, preview, validate, deduplicate, import, and report.
-10. UI integration: add Creator Space, pairing, recovery, device management, claiming, and import to the existing FriendCheck experience.
-11. Hardening and end-to-end verification: security, migration, concurrency, synchronization, and mobile/desktop acceptance tests.
-12. Rollout preparation: migration order, backup/restore requirements, rollback/forward-repair plan, and production checklist. Production remains separately gated.
+1. **Phase 0 — documentation and ownership handoff:** reconcile the specification, implementation plan, architecture, verification record, and AI instructions with the pushed Development baseline.
+2. **Phase 1 — pairing integrity:** invalidate approved outstanding pairings when their approver is revoked; enforce active-approver checks atomically; add decision rate limits and revocation/race regression tests.
+3. **Phase 2 — session lifecycle:** implement rolling 30-day inactivity expiry, accurate active/expired/revoked status, valid-session device counts, and safe cookie refresh that cannot revive revoked credentials.
+4. **Phase 3 — camera QR scanning:** add explicit user-initiated camera scanning with rear-camera preference, reliable track cleanup, and manual fallback. Scanning only inspects; approval remains explicit.
+5. **Phase 4 — personal data synchronization:** keep personal attempts separate from creator participant records; add opt-in personal-history sync (default OFF), explicit preview/import, server validation, deduplication, pagination, and retry-safe outbox. Synchronize the saved display-name preference across linked devices.
+6. **Phase 5 — import integrity and UX:** make import ledger/preference writes race-safe and idempotent, reject malformed or stale values, and clarify legacy per-quiz access versus Creator Space device revocation.
+7. **Phase 6 — verification and readiness:** run focused/full local tests, frozen dependency install, desktop/mobile browser checks including real Android camera behavior, inspect the final diff, then request approval for the existing manual verification workflow if needed. Production D1 migration/deployment remains separately gated.
 
-Do not build the feature as a UI shell before the identity and ownership model is secure. Do not start payments or Premium implementation as a shortcut for Creator Space identity.
+Do not start payments or Premium implementation as a shortcut for Creator Space identity.
 
 ## 16. Required verification
 
@@ -459,9 +454,9 @@ The project is not complete merely because QR pairing works. It is complete when
 
 ## 19. Agent responsibilities and escalation
 
-Gemini is the primary implementation agent for this major project. It should inspect existing source and tests, follow this architecture, make ordinary technical decisions independently, implement in coherent phases, update documentation as decisions become verified, and provide exact test and commit evidence.
+ChatGPT is the primary implementation agent for this major project. It should inspect existing source and tests, follow this architecture, make ordinary technical decisions independently, implement in coherent phases, update documentation as decisions become verified, and provide exact test and commit evidence.
 
-Gemini should stop and report only for a genuine blocker:
+ChatGPT should stop and report only for a genuine blocker:
 
 - Conflict with an approved product decision.
 - Security or data-integrity issue requiring an architectural change.
@@ -471,17 +466,36 @@ Gemini should stop and report only for a genuine blocker:
 - Irreversible production-impacting operation.
 - Product decision that cannot safely be inferred from this specification.
 
-Routine technical choices—table names, endpoint names, component boundaries, validation details, and test organization—are delegated to Gemini when they preserve the stated invariants.
+Routine technical choices—table names, endpoint names, component boundaries, validation details, and test organization—are delegated to ChatGPT when they preserve the stated invariants.
 
-ChatGPT is the independent reviewer. It inspects Gemini's diffs and evidence, reports major defects with exact acceptance criteria, and avoids overlapping edits while Gemini owns a correction pass.
+ChatGPT is the independent reviewer. It inspects ChatGPT's diffs and evidence, reports major defects with exact acceptance criteria, and avoids overlapping edits while ChatGPT owns a correction pass.
 
-## 20. Local Implementation Status
+## 20. Development implementation baseline (2027-01-01)
 
-All specification phases are implemented in this workspace and verified locally:
+The initial Creator Space implementation is committed to GitHub `Development` at commit [0e21b50](https://github.com/devdas74/FriendCheck/commit/0e21b5007e1e8414884c6461839bbd54fec0f0a5). The preceding implementation commit is `677725f`; `0e21b50` is the subsequent formatting commit and current branch head at this baseline.
 
-- **Additive migration**: `migrations/0002_creator_spaces.sql` adds the 7 Creator Space tables, `quizzes.revision`, and 5 integrity/transition triggers while keeping `0001_initial.sql`, legacy `FC-*` codes, and `creator_sessions` untouched.
-- **Worker & API**: `src/worker/creatorSpaceService.ts`, updated `crypto.ts`/`http.ts`/`rateLimit.ts`/`turnstile.ts`/`quizService.ts`/`cleanup.ts`, `src/shared/validation.ts`, and all 17 `functions/api/creator-space/**` handlers (plus local dev routing in `scripts/dev-local.ts`).
-- **UI**: `src/components/CreatorSpaceView.tsx`, offline PNG QR renderer `src/components/QrCodeSvg.tsx`, and integrations across `Header.tsx`, `LibraryView.tsx`, `CreateQuizView.tsx`, and `App.tsx`.
-- **Verification**: `npm run lint` passed, `npm run build` + `scripts/verify-pages-output.ts` passed, 39/39 unit/runtime tests passed (`tests/creator-space-unit.test.ts`, `tests/creator-space-runtime.test.ts`, `tests/cleanup.test.ts`, plus existing suites), and Playwright desktop (`1440×900`) + mobile (`390×844`) checks passed with mobile nav/tab fixes applied.
-- **Rollback posture**: forward-repair / additive-only. Legacy creator access stays active throughout transition.
-- **Pending outside workspace**: no `.git` directory is present here, so GitHub `Development` commit/push, CI execution, remote D1 migration, cleanup Worker deployment, and production rollout have **not** been performed.
+Implemented source includes:
+
+- **Schema:** `migrations/0002_creator_spaces.sql` adds seven Creator Space-related tables, `quizzes.revision`, and five integrity/transition triggers. The initial migration and legacy creator-session/recovery structures remain present.
+- **Service/API:** `src/worker/creatorSpaceService.ts` and 17 `functions/api/creator-space/**` handlers cover Space creation/status, preferences, device management, pairing, recovery, quiz ownership, and local import.
+- **UI:** `CreatorSpaceView.tsx` and `QrCodeSvg.tsx` provide Creator Space screens and offline QR generation. The current UI does **not** provide a camera scanner; QR payload can be entered/pasted and manual confirmation is available.
+- **Compatibility:** explicit per-quiz legacy claims are implemented; existing per-quiz recovery and legacy creator sessions remain in the codebase. Device revocation currently governs Creator Space device sessions, not separate legacy per-quiz credentials.
+- **Local test claims:** the implementation report records TypeScript validation, production build, 39/39 unit/runtime tests, and desktop/mobile Playwright checks as passing in its implementation workspace. These results have not yet been independently reproduced against the pushed `0e21b50` tree or confirmed by a GitHub Actions run.
+- **Production boundary:** no production D1 migration, Creator Space production rollout, or scheduled cleanup Worker deployment is authorized by this Development implementation.
+
+## 21. Known gaps and approved corrective decisions
+
+These findings were identified during independent source review. They are open work, not completed fixes.
+
+1. **Pairing/revocation race:** revoking a device does not invalidate its already-approved, unconsumed pairings. Pair completion must prove that the approving device remains active at completion time. Approval and revocation must be race-safe at the database boundary.
+2. **Session lifecycle:** the current 30-day session expiry is fixed rather than rolling. Device status/counts are based on device rows and can misrepresent expired sessions. Implement rolling inactivity expiry and accurate status without reissuing revoked credentials.
+3. **Camera scanner:** QR generation exists, but the approved phone-scans-desktop flow lacks an in-app camera scanner. Keep manual entry as fallback and require explicit approval after inspection.
+4. **Personal attempt history:** current import rejects `participant_attempt`; personal history is not synchronized. Add a separate personal-history store/API and an opt-in setting defaulting to OFF because local browser history can include multiple people on a shared browser. Never mix this data into official quiz submissions, leaderboards, or creator participant records.
+5. **Saved display name:** preference import currently does not guarantee the participant default name is hydrated from server state on every linked device. Treat the existing shared saved name as a synchronized display-name default until a separate-name product decision is made.
+6. **Import integrity:** make the import ledger and preference update race-safe/idempotent under concurrent retries; apply the same nickname validation as normal preference updates and prevent stale imports from overwriting newer server values.
+7. **Legacy credential boundary:** Creator Space device revocation does not revoke independent legacy per-quiz credentials. Preserve compatibility for now; make the boundary clear in UI/docs rather than silently changing legacy access.
+8. **Lockfile:** verify `bun install --frozen-lockfile` on the exact current tree before relying on the broad lockfile update as accepted.
+
+Product decision: Creator Space-owned data synchronizes automatically; personal participant history remains local unless the user opts in. Existing local history import always requires preview and explicit consent. Personal records remain separate from official quiz submissions and creator-side participant results.
+
+No source, SQL migration, workflow, production configuration, or production data was changed during this documentation baseline update.

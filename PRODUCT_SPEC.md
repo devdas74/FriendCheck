@@ -1,10 +1,10 @@
 # FriendCheck — Product Specification
 
-**Status:** Planning baseline  
+**Status:** Active product specification; Creator Space initial implementation is on Development, with corrective work in progress  
 **Repository:** `devdas74/FriendCheck`  
 **Working branch:** `Development`
 
-This document records the current product decisions. It is the source of truth for product behaviour. Technical implementation choices are intentionally delegated to Google AI Studio unless they affect security, privacy, cost, or an agreed user experience.
+This document records the current product decisions. It is the source of truth for product behaviour. Technical implementation choices are delegated to ChatGPT within the approved architecture unless they affect security, privacy, cost, or an agreed user experience.
 
 ## 1. Product vision
 
@@ -116,6 +116,8 @@ Participants should not need to register or provide an email address.
 
 Collect the minimum data needed to operate the quiz. Do not require real names, phone numbers, or email addresses from participants.
 
+A private quiz is intentionally accessible to people who possess its share link. Those link-holders may see the participant names and scores/leaderboard made available by that quiz. They must not receive individual answer-review data, creator-only notes, or answer keys through public endpoints. The privacy notice and private-quiz UI must explain this link-holder visibility clearly.
+
 The implementation must:
 
 - Keep answer keys and creator credentials private.
@@ -196,7 +198,7 @@ The agreed user experience and product rules in this document should not be chan
 
 ## 12. Accountless Creator Space and multi-device access
 
-**Status:** Approved product direction for the next foundational project. This section does not mean the feature is already implemented.
+**Status:** Approved product direction; initial implementation is committed on Development. Corrective work and independent verification remain in progress. It is not yet a production release.
 
 ### Creator Space
 
@@ -231,7 +233,7 @@ A separate high-entropy recovery key is the fallback if all linked devices are l
 - Existing quizzes are not automatically merged because they share a browser cookie or creator session.
 - Users explicitly select and prove ownership of each legacy quiz before attaching it to a Creator Space.
 - A quiz can belong to at most one Creator Space.
-- Personal participant attempt history remains separate from creator-side participant submissions and dashboards.
+- Personal participant attempt history remains separate from creator-side participant submissions and dashboards. It is not automatically synchronized: the default is local-only until the user explicitly opts in to Creator Space personal-history sync. Existing local history import always requires preview and explicit consent.
 - Browser-local data import must be explicit, validated server-side, deduplicated, idempotent, and must not overwrite newer server data.
 
 ### Synchronized data
@@ -240,12 +242,18 @@ Creator Space synchronization includes quizzes, questions, creator-only answer k
 
 D1 is the source of truth. Stale edits must not silently overwrite newer server state. The implementation must define conflict handling and preserve existing question-locking and participant fairness rules.
 
+### Personal history and saved display name
+
+- Personal attempt history is private to the Creator Space owner and remains distinct from official participant submissions. Synchronization is opt-in and defaults to OFF because local browser history may contain attempts from multiple people.
+- When enabled, only the user's personal-history records from linked devices synchronize. Existing local records are imported only after preview and explicit consent; imports are validated, deduplicated, and never treated as authoritative quiz submissions.
+- The existing saved player/creator display-name preference is synchronized as a shared default across linked devices. Do not split it into separate participant and creator names without a separate product decision.
+
 ### Future entitlements
 
 Future Premium entitlements, if introduced, will belong to the Creator Space rather than an individual device or quiz. Payment processing, subscriptions, pricing, and billing are explicitly outside the current Creator Space project.
 
 ### Product boundaries
 
-The implementation must use the existing Cloudflare Free architecture and must not introduce paid identity, database, email/SMS, or synchronization services. Production deployment and production database migrations require separate explicit approval.
+The implementation must use the existing Cloudflare Free architecture and must not introduce paid identity, database, email/SMS, or synchronization services. Creator Space device revocation applies to Creator Space device sessions; separate legacy per-quiz credentials remain a compatibility path until a separately approved deprecation/revocation policy exists. Production deployment and production database migrations require separate explicit approval.
 
 The complete architecture, security requirements, migration plan, implementation sequence, and acceptance tests are in [docs/ACCOUNTLESS_CREATOR_SPACE.md](docs/ACCOUNTLESS_CREATOR_SPACE.md).

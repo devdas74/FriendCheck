@@ -91,9 +91,9 @@ To protect the 100k/day Workers Free request quota, `/` is intentionally exclude
 - `devdas74.com` and `livestagix.devdas74.com` remain untouched.
 - `friendcheck.devdas74.com` CNAME is added manually only after Cloudflare Pages project association and explicit user approval.
 
-## 10. Accountless Creator Space — approved future architecture
+## 10. Accountless Creator Space — implemented Development baseline and remaining architecture
 
-**Status:** Approved architectural direction; not yet implemented. The current runtime and schema remain the existing per-quiz creator-session model until Gemini completes the implementation on Development and it is independently reviewed.
+**Status:** Initial implementation is committed on Development (`0e21b50`). It has not been migrated to production. The initial implementation is present in source, but corrective findings remain open.
 
 The full specification is in [ACCOUNTLESS_CREATOR_SPACE.md](ACCOUNTLESS_CREATOR_SPACE.md).
 
@@ -112,7 +112,7 @@ A Creator Space identifier is not an authentication credential. Device sessions 
 
 Use a new numbered migration. Do not rewrite the initial migration or destructively replace existing tables.
 
-The logical schema needs to represent Creator Spaces, registered devices, independent device sessions, recovery-key verification, pending device-pairing challenges, Creator Space preferences, and quiz ownership. Gemini may choose exact table names and whether to extend existing structures or add normalized tables after inspecting the current schema.
+The logical schema needs to represent Creator Spaces, registered devices, independent device sessions, recovery-key verification, pending device-pairing challenges, Creator Space preferences, and quiz ownership. ChatGPT may choose exact table names and whether to extend existing structures or add normalized tables after inspecting the current schema.
 
 Preserve existing quiz recovery hashes, creator_sessions, quiz/participant records, and existing recovery behavior throughout migration. Legacy quizzes remain unclaimed until their owners explicitly prove ownership and attach them. Never infer ownership of multiple quizzes from a shared browser cookie.
 
@@ -152,7 +152,7 @@ Keep the project within the existing Cloudflare Free architecture. Use D1 for du
 
 ### 10.7 Implementation and release boundary
 
-Gemini owns the major implementation and should follow the phase sequence and acceptance criteria in ACCOUNTLESS_CREATOR_SPACE.md. Routine engineering choices are delegated to Gemini when they preserve the approved invariants. Stop only for genuine product, security, data-integrity, Free-tier, or production-safety blockers.
+ChatGPT owns the major implementation and should follow the phase sequence and acceptance criteria in ACCOUNTLESS_CREATOR_SPACE.md. Routine engineering choices are delegated to ChatGPT when they preserve the approved invariants. Stop only for genuine product, security, data-integrity, Free-tier, or production-safety blockers.
 
 Development implementation and verification do not authorize production deployment, production D1 migrations, Cloudflare provisioning, billing activation, or DNS changes. Those remain separately gated by explicit user approval.
 
@@ -164,3 +164,19 @@ Development implementation and verification do not authorize production deployme
 - **Endpoints (`functions/api/creator-space/**`)**: 17 Pages Functions covering Space status/create, preferences with `expectedRevision`, device list/rename/revoke/revoke-others/revoke-all, pairing start/status/inspect/decide/complete, recovery rotate/recover, Space quizzes, explicit single-quiz legacy claim, and idempotent local import (rejecting `participant_attempt` and unverified `legacy_quiz_claim_ref`).
 - **Concurrency & cleanup**: quiz metadata/question edits and Space preference edits check `expectedRevision` and return `409 REVISION_CONFLICT` with authoritative server state (`serverQuiz` / `serverState`). `src/worker/cleanup.ts` runs bounded deletes for `quizzes`, `rate_limits`, `device_pairings`, and `creator_device_sessions`.
 - **Rollback / forward repair**: `0002_creator_spaces.sql` is strictly additive and leaves `0001_initial.sql` tables, legacy `FC-*` recovery codes, and `creator_sessions` intact. Because SQLite cannot trivially drop a `CHECK`-constrained column in place without table rebuilds, rollback in production should disable the new routes/UI via forward-fix rather than dropping tables; never execute `0002_creator_spaces.sql` against production D1 without a verified encrypted backup and explicit user approval.
+
+
+### 10.9 Open corrective findings (2027-01-01)
+
+The initial source implementation is committed, but the following independent-review findings are not yet fixed:
+
+- **Pairing/revocation integrity:** approved, unconsumed pairings can outlive revocation of the approving device. Approval and completion need atomic active-approver checks and revocation-triggered invalidation.
+- **Session lifecycle:** current 30-day expiry is fixed, not rolling; device status and active counts need to reflect valid sessions, not only device-row status.
+- **QR camera scanning:** the UI generates QR codes but has no camera scanner. Camera access is currently disabled by the permissions policy. Add explicit user-initiated scanning with manual fallback and preserve explicit approval.
+- **Personal history:** local participant attempts are not yet synchronized; current import rejects this category. Add a separate, opt-in (default OFF) personal-data domain, explicit preview/import, validation, deduplication, pagination, and retry-safe synchronization.
+- **Display name:** ensure the server preference is hydrated as the participant default on every linked device.
+- **Import race safety:** ensure the import ledger and preference changes are atomic/idempotent, validate names consistently, and prevent stale local values from overwriting newer server values.
+- **Legacy credential boundary:** revoking a Creator Space device does not revoke independent legacy per-quiz credentials. Preserve compatibility for now and disclose the boundary; do not silently alter legacy behavior.
+- **Dependency reproducibility:** verify the committed dependency tree with `bun install --frozen-lockfile`.
+
+These are Development implementation requirements, not production changes. No migration or deployment is authorized by this documentation.

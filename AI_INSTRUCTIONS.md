@@ -14,26 +14,23 @@
 - Keep all meaningful implementation decisions and verification results documented in the repository.
 - Do not commit secrets, API tokens, recovery codes, session credentials, production data or database exports.
 
-## 2. Gemini is the primary implementation agent
+## 2. ChatGPT is the implementation lead
 
-The user has explicitly authorized Gemini to implement the complete FriendCheck rewrite.
+The user has transferred the remaining FriendCheck implementation from the prior ChatGPT-led phase to ChatGPT. The user remains product owner and final authority for material product and production decisions.
 
-- Gemini is authorized to inspect, create, edit, replace and remove application source, tests, migrations, workflows and documentation on Development as required by the approved implementation plan.
-- Gemini should deliver the complete end-to-end application in one coherent implementation pass, not stop at a visual shell or ask for approval for every routine technical choice.
-- A full rewrite is allowed. Do not preserve Express, PostgreSQL, Cloud SQL or Google AI Studio runtime assumptions merely to avoid migration work.
-- Read docs/CLOUDFLARE_GEMINI_IMPLEMENTATION.md before implementation and follow its architecture, security, no-billing and deployment constraints.
-- PRODUCT_SPEC.md remains authoritative for product behaviour. Do not silently change agreed product requirements.
-- If a requirement is ambiguous or impossible within the free/no-card constraints, explain the exact issue and ask rather than inventing a product decision.
-- Gemini must run the available checks, inspect the final diff, update all affected documentation and provide the required completion report.
+- ChatGPT is authorized to inspect, create, edit, replace and remove application source, tests, additive migrations and documentation on Development as required by the approved plan.
+- Work incrementally through the approved phases; do not repeat completed implementation.
+- ChatGPT should make routine technical choices within the approved architecture without stopping for repeated approvals.
+- Workflow changes may be made when required by the plan, but manual workflow runs require explicit user approval.
+- Never claim a fix is complete until the resulting source and relevant test evidence have been inspected.
 
-## 3. Independent review and correction ownership
+## 3. Implementation ownership and verification
 
-ChatGPT is the independent reviewer after Gemini's implementation.
+ChatGPT is responsible for implementation, focused testing, documentation, and independent inspection of its own changes on Development.
 
-- ChatGPT audits the implementation, security properties, tests, deployment configuration and documentation.
-- ChatGPT may directly correct small, isolated, low-risk defects on Development when the correction is clear and can be verified with focused tests.
-- Major rewrites, architectural defects, broad refactors or changes requiring coordinated edits must be reported to Gemini with reproducible evidence and precise acceptance criteria. Gemini owns those corrections.
-- Do not have Gemini and ChatGPT edit the same files concurrently. State clearly which agent owns each correction.
+- Do not delegate implementation back to ChatGPT or allow multiple agents to edit the same files concurrently.
+- The user approves material product changes, production actions, and manual workflow runs.
+- Routine engineering choices that preserve approved invariants are delegated to ChatGPT.
 - Never claim an issue is fixed until the resulting source and relevant test evidence have been inspected.
 
 ## 4. Approved infrastructure direction
@@ -95,11 +92,11 @@ At minimum:
 - Do not connect the FriendCheck custom domain until the user has reviewed the implementation and explicitly approved the deployment/domain step.
 - Do not change nameservers or existing Devdas74/LiveStagix DNS records.
 - Do not provision production resources, create paid services or activate billing without explicit user approval.
-- A passing build, test workflow or Gemini preview is not production approval.
+- A passing build, test workflow or ChatGPT preview is not production approval.
 
 ## 8. Required completion report
 
-After the one-pass implementation, Gemini must report:
+After the one-pass implementation, ChatGPT must report:
 
 - final architecture and service choices;
 - important files created, changed and removed;
@@ -114,11 +111,11 @@ After the one-pass implementation, Gemini must report:
 
 Do not mark the work complete based only on code generation or a successful frontend build.
 
-## 9. Required Gemini correction pass after independent audit
+## 9. Required ChatGPT correction pass after independent audit
 
-The initial Cloudflare rewrite has been pushed and independently reviewed. Before the implementation can be accepted, Gemini must complete the six-item correction pass in section 15 of `docs/CLOUDFLARE_GEMINI_IMPLEMENTATION.md`.
+The initial Cloudflare rewrite has been pushed and independently reviewed. Before the implementation can be accepted, ChatGPT must complete the six-item correction pass in section 15 of `docs/CLOUDFLARE_GEMINI_IMPLEMENTATION.md`.
 
-Gemini owns this pass. ChatGPT must not edit overlapping files while Gemini is working.
+ChatGPT owns this pass. ChatGPT must not edit overlapping files while ChatGPT is working.
 
 Required outcomes:
 
@@ -133,7 +130,7 @@ After the correction commit, provide a file-by-file report, regression tests and
 
 ## 10. Mandatory follow-up correction pass — three findings
 
-The latest independent source audit found three remaining issues documented in section 16 of `docs/CLOUDFLARE_GEMINI_IMPLEMENTATION.md`. Gemini owns all three; ChatGPT is the independent reviewer and must not edit the same files concurrently.
+The latest independent source audit found three remaining issues documented in section 16 of `docs/CLOUDFLARE_GEMINI_IMPLEMENTATION.md`. ChatGPT owns all three; ChatGPT is the independent reviewer and must not edit the same files concurrently.
 
 1. **Bun lockfile:** regenerate `bun.lock` from the current `package.json` using the pinned Bun version. Remove stale direct dependencies from the root lockfile declarations; do not reintroduce obsolete Express/PostgreSQL/Drizzle packages. Run `bun install --frozen-lockfile` on the exact final committed tree and report the actual result. The lockfile must remain unchanged by the frozen install.
 2. **Preview Turnstile hostname policy:** define the actual preview hostname(s), configure `ALLOWED_TURNSTILE_HOSTNAMES` appropriately, and make every environment where Turnstile is enforced fail closed if its required allowlist is absent. Add tests for missing allowlist, unexpected preview hostname, allowed preview hostname, and preserved production enforcement. Do not use an unjustified wildcard.
@@ -145,26 +142,26 @@ Do not trigger GitHub Actions, deploy, provision Cloudflare resources, activate 
 
 ## 11. Accountless Creator Space implementation assignment
 
-The user has approved the Creator Space product direction and has assigned Gemini as the primary implementation agent for this major project. The complete implementation specification is:
+The user has approved the Creator Space product direction and has assigned ChatGPT as the primary implementation agent for this major project. The complete implementation specification is:
 
 - PRODUCT_SPEC.md, section 12 — approved product behavior.
 - docs/ACCOUNTLESS_CREATOR_SPACE.md — complete architecture, implementation sequence, security requirements, migration plan, and acceptance criteria.
 - docs/ARCHITECTURE.md, section 10 — architecture summary.
 - IMPLEMENTATION_PLAN.md — project execution and checkpoints.
 
-**Gemini must follow these repository documents as the implementation plan.** Do not ask the user to restate the plan or provide a separate prompt. Do not stop for approval for routine technical choices that preserve the approved behavior.
+**ChatGPT must follow these repository documents as the implementation plan.** Do not ask the user to restate the plan or provide a separate prompt. Do not stop for approval for routine technical choices that preserve the approved behavior.
 
 ### 11.1 Scope and ownership
 
-Gemini owns the major Creator Space implementation on the existing Development branch. This includes source, tests, additive D1 migrations, API routes, UI integration, and affected documentation as required by the approved specification.
+ChatGPT owns the major Creator Space implementation on the existing Development branch. This includes source, tests, additive D1 migrations, API routes, UI integration, and affected documentation as required by the approved specification.
 
-Work incrementally through the documented phases. Inspect the current source, schema, APIs, and tests before choosing exact table names, route shapes, or component boundaries. The logical schema and API names in the architecture document are design guidance; Gemini may choose better exact names if the approved invariants are preserved.
+Work incrementally through the documented phases. Inspect the current source, schema, APIs, and tests before choosing exact table names, route shapes, or component boundaries. The logical schema and API names in the architecture document are design guidance; ChatGPT may choose better exact names if the approved invariants are preserved.
 
 Do not create another working branch. Do not modify Stable/main or archival branches.
 
 ### 11.2 Technical autonomy
 
-Gemini is expected to make ordinary engineering decisions independently, including:
+ChatGPT is expected to make ordinary engineering decisions independently, including:
 
 - Exact table/column names and normalized relationships.
 - API route names and request/response shapes.
@@ -198,7 +195,7 @@ Do not violate these decisions:
 
 ### 11.4 Escalation — stop only for genuine blockers
 
-Gemini should stop and report when it encounters:
+ChatGPT should stop and report when it encounters:
 
 - A contradiction with an approved product decision.
 - A security or data-integrity defect that requires changing the architecture.
@@ -212,7 +209,7 @@ The report must explain the exact issue, evidence, impact, and viable alternativ
 
 ### 11.5 Checkpoints and verification
 
-At each major phase, Gemini must:
+At each major phase, ChatGPT must:
 
 1. Implement the phase and its tests.
 2. Run focused tests and relevant existing regression tests.
@@ -224,10 +221,10 @@ Do not claim a phase complete because code was written. A phase is complete only
 
 Avoid unnecessary GitHub Actions runs to conserve the user's minutes. Do not trigger workflows without the user's approval. Use local checks where available, then request approval when a manual workflow is genuinely needed.
 
-### 11.6 Independent review and file ownership
+### 11.6 Implementation ownership and file discipline
 
-ChatGPT is the independent reviewer after Gemini pushes a checkpoint. Gemini owns major implementation defects and broad corrections. ChatGPT should return those findings with reproducible evidence and exact acceptance criteria rather than editing overlapping files concurrently. Small, isolated, low-risk defects may be corrected directly only when Gemini is not actively editing the same files.
+ChatGPT owns the implementation and must inspect each checkpoint against its acceptance criteria. Do not claim completion without reproducible evidence. The user remains the product owner and approves material product or production decisions.
 
-### 11.7 Production boundary
+## 11.7 Production boundary
 
 All implementation and testing occur on Development with isolated local/test data. Do not run Development migrations against production D1. Do not deploy, provision Cloudflare resources, change DNS/nameservers, activate billing, or modify production configuration without separate explicit user approval.

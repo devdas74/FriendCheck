@@ -1,6 +1,6 @@
 # FriendCheck — Implementation Plan
 
-**Status:** Existing FriendCheck production site is live; the user has confirmed the custom hostname is active, HTTPS works, and quiz creation/participant submission have been tested. Creator Space documentation is now being established on Development; Creator Space implementation has not started. Scheduled cleanup Worker deployment and an independently reproduced production backup/restore drill remain to be verified.  
+**Status:** Existing FriendCheck production site is live; the user has confirmed the custom hostname is active, HTTPS works, and quiz creation/participant submission have been tested. The initial Creator Space implementation is committed on Development (`0e21b50`). ChatGPT now owns the remaining implementation and corrective phases. Scheduled cleanup Worker deployment and an independently reproduced production backup/restore drill remain to be verified.  
 **Source branch:** Development  
 **Product authority:** PRODUCT_SPEC.md  
 **AI execution rules:** AI_INSTRUCTIONS.md  
@@ -15,7 +15,7 @@ The user has approved a complete rewrite of FriendCheck's technical implementati
 - **Database:** Cloudflare D1 (SQLite).
 - **Bot protection:** Cloudflare Turnstile Free.
 - **Source of truth:** GitHub Development branch.
-- **Primary implementation agent:** Gemini.
+- **Implementation lead:** ChatGPT (under the user's product authority).
 - **Independent reviewer:** ChatGPT.
 - **Deployment:** Separate, manually triggered GitHub Actions workflow using Wrangler.
 - **Domain:** friendcheck.devdas74.com, added only after explicit user approval.
@@ -24,24 +24,22 @@ Do not preserve the current Express/PostgreSQL/Cloud SQL architecture just to av
 
 The backend-free quiz/result share-link architecture remains a fallback only. It is not the primary implementation.
 
-## 2. One-pass implementation model
+## 2. Incremental implementation model
 
-Gemini is authorized to implement the complete application in one coherent pass. It should inspect the whole repository, then deliver the full frontend, backend API, D1 schema and migrations, security controls, privacy and retention behaviour, local development setup, tests, deployment configuration and updated documentation.
+The initial FriendCheck rewrite and Creator Space foundation have already been implemented and pushed. ChatGPT owns the remaining Creator Space corrective work on `Development`, following the phases and acceptance criteria in `docs/ACCOUNTLESS_CREATOR_SPACE.md`.
 
-Gemini should make routine technical choices within the approved architecture without stopping for repeated approvals. It must stop and ask only when a product requirement is genuinely ambiguous or a required capability conflicts with the no-payment/no-billing constraint.
+ChatGPT should make routine technical choices within the approved architecture without stopping for repeated approvals. It must stop and report only when a product requirement is genuinely ambiguous, a security/data-integrity issue requires an architectural decision, or a required capability conflicts with the no-payment/no-billing constraint.
 
-A one-pass implementation does not mean skipping verification or production approval.
+Work incrementally: inspect, implement one phase, run focused checks, inspect the diff, update documentation, and report the checkpoint. Implementation progress does not imply production approval.
 
-## 3. Review and correction model
+## 3. Implementation and verification model
 
-After Gemini reports completion:
-
-1. ChatGPT independently audits the diff against PRODUCT_SPEC.md and docs/CLOUDFLARE_GEMINI_IMPLEMENTATION.md.
-2. Run the manual verification workflows and inspect actual logs/results.
-3. ChatGPT may fix small, isolated and low-risk defects directly on Development, with tests.
-4. Major rewrites, architectural defects or broad refactors are returned to Gemini with reproducible evidence and exact acceptance criteria.
-5. Never let Gemini and ChatGPT edit the same files concurrently.
-6. Re-test every correction. Do not accept a fix based only on a claim.
+1. ChatGPT inspects the pushed Development baseline and documents findings before changing source.
+2. ChatGPT implements corrective phases directly on `Development`; no second working branch is created.
+3. Run focused tests after each phase and full local verification at the planned checkpoint.
+4. Inspect the final diff and update architecture, product, implementation, and verification documentation.
+5. Manual GitHub Actions workflows require the user's approval before triggering because they consume the user's limited Actions minutes.
+6. Never claim a fix is complete based only on code changes or an unverified local report.
 
 ## 4. Non-negotiable boundaries
 
@@ -61,13 +59,13 @@ After Gemini reports completion:
 | --------------------------------------------------------- | -------------------------------------------------------------------------------- |
 | Select free infrastructure direction                      | Approved                                                                         |
 | Confirm Devdas74 subdomain architecture                   | Approved; DNS untouched                                                          |
-| Document Cloudflare/Gemini implementation brief           | Complete                                                                         |
-| Update AI instructions to authorize Gemini implementation | Complete                                                                         |
-| Full Gemini implementation pass                           | Pushed to Development; initial audit completed                                   |
+| Document Cloudflare/ChatGPT implementation brief           | Complete                                                                         |
+| Update AI instructions to authorize ChatGPT implementation | Complete                                                                         |
+| Full ChatGPT implementation pass                           | Pushed to Development; initial audit completed                                   |
 | Independent source/security review                        | Section 16 follow-up corrections implemented locally; awaiting sync & re-audit   |
 | Automated backend and browser verification                | Local checks passed; manual GitHub workflows not yet run                         |
 | Cloudflare Free no-card account check                     | Pending (manual)                                                                 |
-| D1 export and restore verification                        | Gemini-reported local verification; reviewer has not independently reproduced it |
+| D1 export and restore verification                        | ChatGPT-reported local verification; reviewer has not independently reproduced it |
 | Production deployment approval                            | Initial production deployment completed; future releases remain approval-gated   |
 | FriendCheck DNS CNAME approval and setup                  | Completed; friendcheck.devdas74.com is active                                    |
 | Live-domain HTTPS and mobile verification                 | User-confirmed HTTPS and basic quiz journey tested                               |
@@ -78,7 +76,7 @@ See docs/CLOUDFLARE_GEMINI_IMPLEMENTATION.md for the complete architecture, quot
 
 The previous stage-by-stage Google AI Studio/Express/PostgreSQL plan has been superseded and removed from the codebase. Current source and `docs/ARCHITECTURE.md` reflect the Cloudflare Pages + Pages Functions + D1 + Turnstile architecture.
 
-## 7. First independent audit — Gemini correction pass
+## 7. First independent audit — ChatGPT correction pass
 
 The initial implementation at Development commit `8a7c5c70d973b202b7a35aec7341b359dd068e1d` was reviewed. Six issues require correction before acceptance:
 
@@ -91,9 +89,9 @@ The initial implementation at Development commit `8a7c5c70d973b202b7a35aec7341b3
 
 Detailed evidence and acceptance criteria are in `docs/CLOUDFLARE_GEMINI_IMPLEMENTATION.md`, section 15.
 
-**Ownership:** Gemini owns these corrections. ChatGPT must not edit the same files concurrently. After Gemini pushes, ChatGPT will inspect the new diff. Manual backend/UI verification workflows will be run only after user approval because they consume GitHub Actions minutes. Production deployment, Cloudflare resource provisioning, billing and DNS remain separately gated.
+**Ownership:** ChatGPT owns these corrections. ChatGPT must not edit the same files concurrently. After ChatGPT pushes, ChatGPT will inspect the new diff. Manual backend/UI verification workflows will be run only after user approval because they consume GitHub Actions minutes. Production deployment, Cloudflare resource provisioning, billing and DNS remain separately gated.
 
-## 8. Follow-up audit — Gemini owns all remaining corrections (2026-12-31)
+## 8. Follow-up audit — ChatGPT owns all remaining corrections (2026-12-31)
 
 A fresh inspection of the pushed Development source found three remaining issues after the six-item correction pass. They are documented with evidence and acceptance criteria in section 16 of `docs/CLOUDFLARE_GEMINI_IMPLEMENTATION.md`:
 
@@ -101,24 +99,24 @@ A fresh inspection of the pushed Development source found three remaining issues
 2. Define and enforce an explicit preview Turnstile hostname allowlist. Enforced preview must fail closed if the allowlist is missing and reject unexpected hostnames.
 3. Change Turnstile action validation to raw exact equality. Whitespace-padded values such as `" create_quiz "` must be rejected; add regression tests.
 
-**Ownership:** Gemini owns all three fixes, including the small action-validation change, because the user has now explicitly asked Gemini to fix all outstanding issues. ChatGPT will act as independent reviewer only after Gemini pushes. Do not edit overlapping source files concurrently.
+**Ownership:** ChatGPT owns all three fixes, including the small action-validation change, because the user has now explicitly asked ChatGPT to fix all outstanding issues. ChatGPT will act as independent reviewer only after ChatGPT pushes. Do not edit overlapping source files concurrently.
 
 **Restrictions:** Development branch only; no new working branch; no GitHub Actions runs without user approval; no production deployment, Cloudflare provisioning, billing activation, DNS or nameserver changes.
 
 ## 9. Accountless Creator Space — foundational project
 
-**Status:** Product direction approved; documentation baseline committed to Development; implementation not yet started.
+**Status:** Initial implementation committed to Development; remaining corrective work is active.
 
-The next major project is the accountless Creator Space and multi-device synchronization architecture. Gemini is the primary implementation agent. ChatGPT is the independent reviewer.
+The next major project is the accountless Creator Space and multi-device synchronization architecture. ChatGPT is the primary implementation agent. ChatGPT is the independent reviewer.
 
 ### 9.1 Source-of-truth documents
 
 - PRODUCT_SPEC.md, section 12: approved product behavior.
 - docs/ACCOUNTLESS_CREATOR_SPACE.md: complete architecture, security model, data model, pairing/recovery protocols, migration plan, implementation phases, and acceptance criteria.
 - docs/ARCHITECTURE.md, section 10: architecture summary.
-- AI_INSTRUCTIONS.md, section 11: Gemini ownership, technical autonomy, escalation rules, and verification requirements.
+- AI_INSTRUCTIONS.md, section 11: ChatGPT ownership, technical autonomy, escalation rules, and verification requirements.
 
-Gemini must follow these repository documents directly. A separate user-written implementation prompt is not required.
+ChatGPT must follow these repository documents directly. A separate user-written implementation prompt is not required.
 
 ### 9.2 Approved ownership and access model
 
@@ -154,16 +152,16 @@ Gemini must follow these repository documents directly. A separate user-written 
 10. Security, migration, concurrency, and end-to-end verification.
 11. Rollout, backup, rollback/forward-repair, and production-readiness documentation.
 
-The detailed phase requirements and tests are in docs/ACCOUNTLESS_CREATOR_SPACE.md. Gemini may choose routine technical details after source inspection, but must preserve the approved invariants.
+The detailed phase requirements and tests are in docs/ACCOUNTLESS_CREATOR_SPACE.md. ChatGPT may choose routine technical details after source inspection, but must preserve the approved invariants.
 
 ### 9.5 Review and approval boundaries
 
-Gemini owns major implementation and architectural corrections. It should stop only for genuine product, security, data-integrity, Free-tier, or irreversible-operation blockers. ChatGPT independently reviews completed checkpoints and returns major defects to Gemini with evidence.
+ChatGPT owns major implementation and architectural corrections. It should stop only for genuine product, security, data-integrity, Free-tier, or irreversible-operation blockers. ChatGPT independently reviews completed checkpoints and returns major defects to ChatGPT with evidence.
 
 Work on Development only. Avoid unnecessary Actions runs. Production deployment, production D1 migrations, Cloudflare provisioning, billing, DNS, and nameserver changes remain separately gated by explicit user approval.
 
-### 9.6 Local implementation status
+### 9.6 Development implementation status
 
-Checkpoints 1–11 are implemented locally in this workspace and verified against `npm run lint`, `npm run build` (including `scripts/verify-pages-output.ts`), 39/39 unit and isolated D1 runtime tests (`tests/creator-space-unit.test.ts`, `tests/creator-space-runtime.test.ts`, plus existing suites), and desktop/mobile Playwright checks on `http://127.0.0.1:3000`. `.github/workflows/backend-verification.yml` was updated to include the two new Creator Space test suites (not triggered).
+The initial Creator Space implementation is pushed to GitHub `Development` at `0e21b5007e1e8414884c6461839bbd54fec0f0a5`. The implementation report records local TypeScript/build checks, 39/39 unit/runtime tests, and desktop/mobile Playwright checks as passing in its workspace. These results have not yet been independently reproduced against the pushed tree, and no GitHub Actions run has been confirmed for this commit. The exact remaining gaps and corrective phases are tracked in `docs/ACCOUNTLESS_CREATOR_SPACE.md` section 21.
 
-Because this workspace contains no `.git` directory, syncing to GitHub `Development`, running CI, applying `0002_creator_spaces.sql` to any remote D1 database, deploying the scheduled cleanup Worker, and approving any production rollout remain pending outside this workspace.
+No production D1 migration, Creator Space production rollout, or scheduled cleanup Worker deployment has been performed or approved.
