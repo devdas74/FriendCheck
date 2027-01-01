@@ -1438,12 +1438,20 @@ export async function getActiveCreatorSpaceRestore(
   db: D1Database,
   session: AuthenticatedSpaceSession,
 ): Promise<{
-  restoreId: string;
-  status: string;
-  mode: "same_space" | "clone";
-  snapshotHash: string;
-} | null> {
-  const active = await db
+  active: {
+    restoreId: string;
+    status: string;
+    mode: "same_space" | "clone";
+    snapshotHash: string;
+  } | null;
+  recentCompleted: Array<{
+    restoreId: string;
+    mode: "same_space" | "clone";
+    snapshotHash: string;
+  }>;
+}> {
+  const now = Date.now();
+  const activeRow = await db
     .prepare(
       `SELECT id
        FROM creator_space_restore_jobs
@@ -1454,12 +1462,43 @@ export async function getActiveCreatorSpaceRestore(
     )
     .bind(session.spaceId)
     .first<{ id: string }>();
-  if (!active) return null;
-  const job = await getRestoreJob(db, session, active.id);
+  let active: {
+    restoreId: string;
+    status: string;
+    mode: "same_space" | "clone";
+    snapshotHash: string;
+  } | null = null;
+  if (activeRow) {
+    const job = await getRestoreJob(db, session, activeRow.id);
+    active = {
+      restoreId: job.id,
+      status: job.status,
+      mode: job.mode,
+      snapshotHash: job.snapshot_hash,
+    };
+  }
+
+  const completed = await db
+    .prepare(
+      `SELECT id, mode, snapshot_hash
+       FROM creator_space_restore_jobs
+       WHERE space_id = ?1 AND status = 'completed' AND created_at >= ?2
+       ORDER BY created_at DESC
+       LIMIT 10`,
+    )
+    .bind(session.spaceId, now - 30 * 24 * 60 * 60 * 1000)
+    .all<{
+      id: string;
+      mode: "same_space" | "clone";
+      snapshot_hash: string;
+    }>();
+
   return {
-    restoreId: job.id,
-    status: job.status,
-    mode: job.mode,
-    snapshotHash: job.snapshot_hash,
+    active,
+    recentCompleted: (completed.results ?? []).map((row) => ({
+      restoreId: row.id,
+      mode: row.mode,
+      snapshotHash: row.snapshot_hash,
+    })),
   };
 }
