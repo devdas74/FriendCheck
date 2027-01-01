@@ -608,7 +608,6 @@ export async function apiImportLocalData(payload: {
   });
 }
 
-
 export async function apiSyncPersonalAttempts(
   attempts: QuizAttempt[],
 ): Promise<{ inserted: number; skipped: number }> {
