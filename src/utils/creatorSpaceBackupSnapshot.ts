@@ -1,4 +1,5 @@
 import {
+  ApiError,
   apiCreatorSpaceRestore,
   apiGetCreatorDashboard,
   apiGetCreatorSpace,
