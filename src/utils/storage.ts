@@ -44,7 +44,13 @@ export function loadAttempts(): QuizAttempt[] {
 
 export function saveAttempts(attempts: QuizAttempt[]): boolean {
   try {
-    localStorage.setItem(ATTEMPTS_KEY, JSON.stringify(attempts));
+    const merged = new Map<string, QuizAttempt>();
+    for (const attempt of loadAttempts()) merged.set(attempt.id, attempt);
+    for (const attempt of attempts) merged.set(attempt.id, attempt);
+    const ordered = Array.from(merged.values()).sort(
+      (a, b) => Date.parse(b.completedAt) - Date.parse(a.completedAt),
+    );
+    localStorage.setItem(ATTEMPTS_KEY, JSON.stringify(ordered));
     return true;
   } catch {
     // Preserve the server cursor until local history can be stored safely.
