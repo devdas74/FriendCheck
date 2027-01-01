@@ -8,13 +8,14 @@ CREATE TABLE IF NOT EXISTS creator_space_restore_jobs (
   source_space_id TEXT NOT NULL,
   mode TEXT NOT NULL CHECK (mode IN ('same_space', 'clone')),
   status TEXT NOT NULL DEFAULT 'staging'
-    CHECK (status IN ('staging', 'preflighted', 'restoring', 'completed', 'failed')),
+    CHECK (status IN ('staging', 'preflighting', 'preflighted', 'restoring', 'completed', 'failed')),
   expected_quiz_count INTEGER NOT NULL CHECK (expected_quiz_count >= 0),
   expected_question_count INTEGER NOT NULL CHECK (expected_question_count >= 0),
   expected_attempt_count INTEGER NOT NULL CHECK (expected_attempt_count >= 0),
   expected_personal_attempt_count INTEGER NOT NULL CHECK (expected_personal_attempt_count >= 0),
   expected_manifest_chunks INTEGER NOT NULL CHECK (expected_manifest_chunks >= 1),
   target_space_revision INTEGER NOT NULL CHECK (target_space_revision >= 1),
+  preflight_cursor INTEGER NOT NULL DEFAULT 0 CHECK (preflight_cursor >= 0),
   created_at INTEGER NOT NULL,
   updated_at INTEGER NOT NULL,
   expires_at INTEGER NOT NULL
@@ -22,7 +23,7 @@ CREATE TABLE IF NOT EXISTS creator_space_restore_jobs (
 
 CREATE UNIQUE INDEX IF NOT EXISTS creator_space_restore_one_active_uidx
   ON creator_space_restore_jobs (space_id)
-  WHERE status IN ('staging', 'preflighted', 'restoring');
+  WHERE status IN ('staging', 'preflighting', 'preflighted', 'restoring');
 
 CREATE INDEX IF NOT EXISTS creator_space_restore_expiry_idx
   ON creator_space_restore_jobs (status, expires_at);
@@ -36,6 +37,7 @@ CREATE TABLE IF NOT EXISTS creator_space_restore_manifest_chunks (
 );
 
 CREATE TABLE IF NOT EXISTS creator_space_restore_objects (
+  sequence INTEGER PRIMARY KEY AUTOINCREMENT,
   restore_id TEXT NOT NULL REFERENCES creator_space_restore_jobs (id) ON DELETE CASCADE,
   kind TEXT NOT NULL CHECK (kind IN ('quiz', 'question', 'attempt', 'personal_attempt')),
   source_id TEXT NOT NULL,
@@ -46,7 +48,7 @@ CREATE TABLE IF NOT EXISTS creator_space_restore_objects (
   payload_json TEXT CHECK (payload_json IS NULL OR json_valid(payload_json)),
   expected_participant_count INTEGER NOT NULL DEFAULT 0 CHECK (expected_participant_count >= 0),
   status TEXT NOT NULL DEFAULT 'staged' CHECK (status IN ('staged', 'ready', 'restored')),
-  PRIMARY KEY (restore_id, kind, source_id),
+  UNIQUE (restore_id, kind, source_id),
   UNIQUE (restore_id, kind, target_id)
 );
 
