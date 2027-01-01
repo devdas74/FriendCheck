@@ -14,6 +14,7 @@ const MAX_QUESTIONS = 10;
 interface CreateQuizViewProps {
   defaultCreatorName: string;
   defaultIsPublic?: boolean;
+  defaultLocale?: "en" | "hi";
   editingQuiz: Quiz | null;
   isSaving: boolean;
   serverError: string | null;
@@ -63,6 +64,7 @@ function createInitialQuestions(editingQuiz: Quiz | null): QuizQuestion[] {
 export function CreateQuizView({
   defaultCreatorName,
   defaultIsPublic = false,
+  defaultLocale = "en",
   editingQuiz,
   isSaving,
   serverError,
@@ -252,7 +254,7 @@ export function CreateQuizView({
       category,
       creatorName: cleanCreator,
       coverKey: coverByCategory[category],
-      locale: "en",
+      locale: defaultLocale,
       isPublic,
       questions: cleanedQuestions,
     });
