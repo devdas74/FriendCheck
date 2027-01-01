@@ -7,11 +7,11 @@
 
 export const CREATOR_SPACE_BACKUP_FORMAT =
   "friendcheck-creator-space-backup" as const;
-export const CREATOR_SPACE_BACKUP_VERSION = 1 as const;
+export const CREATOR_SPACE_BACKUP_VERSION = 2 as const;
 export const MAX_CREATOR_SPACE_BACKUP_PLAINTEXT_BYTES = 12 * 1024 * 1024;
 
 const RECOVERY_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
-const BACKUP_KEY_CONTEXT = "FriendCheck Creator Space backup v1";
+const BACKUP_KEY_CONTEXT = "FriendCheck independent backup recovery v2";
 const encoder = new TextEncoder();
 const decoder = new TextDecoder("utf-8", { fatal: true });
 
@@ -26,19 +26,31 @@ export interface EncryptedCreatorSpaceBackup {
   ciphertext: string;
 }
 
-function normalizeRecoveryKey(input: string): string {
+
+
+/** Generate a 150-bit, user-held backup recovery code. */
+export function generateBackupRecoveryCode(): string {
+  const random = crypto.getRandomValues(new Uint8Array(30));
+  const characters = Array.from(random, (value) => RECOVERY_ALPHABET[value & 31]);
+  const groups = Array.from({ length: 6 }, (_, index) =>
+    characters.slice(index * 5, index * 5 + 5).join(""),
+  );
+  return `FCB-${groups.join("-")}`;
+}
+
+function normalizeBackupRecoveryCode(input: string): string {
   if (typeof input !== "string") {
-    throw new Error("Enter your Creator Space recovery key.");
+    throw new Error("Enter your backup recovery code.");
   }
   const cleaned = input.toUpperCase().replace(/[^A-Z0-9]/g, "");
   if (
-    cleaned.length !== 39 ||
-    !cleaned.startsWith("FCS") ||
+    cleaned.length !== 33 ||
+    !cleaned.startsWith("FCB") ||
     Array.from(cleaned.slice(3)).some(
       (character) => !RECOVERY_ALPHABET.includes(character),
     )
   ) {
-    throw new Error("Enter a valid Creator Space recovery key.");
+    throw new Error("Enter a valid backup recovery code.");
   }
   return cleaned;
 }
@@ -105,10 +117,10 @@ function createAuthenticatedHeader(
 }
 
 async function deriveBackupKey(
-  recoveryKey: string,
+  backupRecoveryCode: string,
   salt: Uint8Array,
 ): Promise<CryptoKey> {
-  const normalized = normalizeRecoveryKey(recoveryKey);
+  const normalized = normalizeBackupRecoveryCode(backupRecoveryCode);
   const keyMaterial = await crypto.subtle.importKey(
     "raw",
     encoder.encode(normalized),
@@ -136,7 +148,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 export async function encryptCreatorSpaceBackup(
   snapshot: unknown,
-  recoveryKey: string,
+  backupRecoveryCode: string,
   createdAt = new Date().toISOString(),
 ): Promise<EncryptedCreatorSpaceBackup> {
   if (!isRecord(snapshot)) {
@@ -165,7 +177,7 @@ export async function encryptCreatorSpaceBackup(
     iv: encodeBase64Url(iv),
     createdAt: new Date(createdAt).toISOString(),
   };
-  const key = await deriveBackupKey(recoveryKey, salt);
+  const key = await deriveBackupKey(backupRecoveryCode, salt);
   const ciphertext = await crypto.subtle.encrypt(
     {
       name: "AES-GCM",
@@ -185,7 +197,7 @@ export async function encryptCreatorSpaceBackup(
 
 export async function decryptCreatorSpaceBackup(
   input: unknown,
-  recoveryKey: string,
+  backupRecoveryCode: string,
 ): Promise<Record<string, unknown>> {
   if (!isRecord(input)) {
     throw new Error("The backup file is invalid.");
@@ -232,7 +244,7 @@ export async function decryptCreatorSpaceBackup(
   }
 
   try {
-    const key = await deriveBackupKey(recoveryKey, salt);
+    const key = await deriveBackupKey(backupRecoveryCode, salt);
     const plaintext = await crypto.subtle.decrypt(
       {
         name: "AES-GCM",
@@ -251,7 +263,7 @@ export async function decryptCreatorSpaceBackup(
   } catch {
     // Do not distinguish a wrong key from authenticated-ciphertext tampering.
     throw new Error(
-      "Could not decrypt this backup. Check the Creator Space recovery key and file integrity.",
+      "Could not decrypt this backup. Check the backup recovery code and file integrity.",
     );
   }
 }
