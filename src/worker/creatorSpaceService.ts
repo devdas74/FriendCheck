@@ -1666,6 +1666,7 @@ export async function listSpaceQuizzes(
        INNER JOIN quizzes q ON q.id = qso.quiz_id
        WHERE qso.space_id = ?1
          AND q.deleted_at IS NULL
+         AND q.restore_pending = 0
        ORDER BY q.updated_at DESC, q.created_at DESC`,
     )
     .bind(session.spaceId)
