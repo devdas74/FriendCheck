@@ -503,7 +503,7 @@ export async function preflightCreatorSpaceRestore(
     } else {
       const existing = await db
         .prepare(
-          "SELECT id FROM creator_personal_attempts WHERE space_id = ?1 AND source_attempt_id = ?2 LIMIT 1",
+          "SELECT id FROM creator_personal_attempts WHERE id = ?2 OR (space_id = ?1 AND source_attempt_id = ?2) LIMIT 1",
         )
         .bind(session.spaceId, targetId)
         .first<{ id: string }>();
@@ -1234,9 +1234,10 @@ export async function completeCreatorSpaceRestore(
   skipPreferences = false,
 ): Promise<{ completed: boolean; preferencesRestored: boolean }> {
   const job = await getRestoreJob(db, session, restoreId);
+  if (job.status === "completed") {
+    return { completed: true, preferencesRestored: !skipPreferences };
+  }
   if (job.status !== "restoring" && job.status !== "preflighted") {
-    if (job.status === "completed")
-      return { completed: true, preferencesRestored: !skipPreferences };
     throw new AppHttpError(409, "The restore is not ready to complete.");
   }
 
@@ -1247,14 +1248,9 @@ export async function completeCreatorSpaceRestore(
     .bind(restoreId)
     .first<{ total: number }>();
   if (Number(incomplete?.total ?? 0) > 0) {
-    throw new AppHttpError(
-      409,
-      "Some backup records have not been restored yet.",
-    );
+    throw new AppHttpError(409, "Some backup records have not been restored yet.");
   }
 
-  const now = Date.now();
-  const statements: D1PreparedStatement[] = [];
   if (!skipPreferences) {
     let preferences: unknown;
     try {
@@ -1262,24 +1258,18 @@ export async function completeCreatorSpaceRestore(
     } catch {
       throw new AppHttpError(500, "Stored restore preferences are invalid.");
     }
-    const parsed = z
-      .object({
-        defaultCreatorName: z.string().max(48).nullable(),
-        locale: z.enum(["en", "hi"]),
-        defaultIsPublic: z.boolean(),
-        syncPersonalHistory: z.boolean(),
-      })
-      .strict()
-      .safeParse(preferences);
-    if (!parsed.success)
-      throw new AppHttpError(
-        500,
-        "Stored restore preferences failed validation.",
-      );
-    statements.push(
-      db
-        .prepare(
-          `UPDATE creator_spaces
+    const parsed = z.object({
+      defaultCreatorName: z.string().max(48).nullable(),
+      locale: z.enum(["en", "hi"]),
+      defaultIsPublic: z.boolean(),
+      syncPersonalHistory: z.boolean(),
+    }).strict().safeParse(preferences);
+    if (!parsed.success) {
+      throw new AppHttpError(500, "Stored restore preferences failed validation.");
+    }
+    const updated = await db
+      .prepare(
+        `UPDATE creator_spaces
          SET default_creator_name = ?2,
              locale = ?3,
              default_is_public = ?4,
@@ -1287,52 +1277,37 @@ export async function completeCreatorSpaceRestore(
              revision = revision + 1,
              updated_at = ?6
          WHERE id = ?1 AND revision = ?7 AND status = 'active'`,
-        )
-        .bind(
-          session.spaceId,
-          parsed.data.defaultCreatorName,
-          parsed.data.locale,
-          parsed.data.defaultIsPublic ? 1 : 0,
-          parsed.data.syncPersonalHistory ? 1 : 0,
-          now,
-          Number(job.target_space_revision),
-        ),
-    );
-  }
-  statements.push(
-    db
-      .prepare(
-        "UPDATE creator_space_restore_jobs SET status = 'completed', updated_at = ?2 WHERE id = ?1 AND status IN ('preflighted', 'restoring')",
       )
-      .bind(restoreId, now),
-  );
-  statements.push(
-    db
-      .prepare(
-        "DELETE FROM creator_space_restore_objects WHERE restore_id = ?1",
+      .bind(
+        session.spaceId,
+        parsed.data.defaultCreatorName,
+        parsed.data.locale,
+        parsed.data.defaultIsPublic ? 1 : 0,
+        parsed.data.syncPersonalHistory ? 1 : 0,
+        Date.now(),
+        Number(job.target_space_revision),
       )
-      .bind(restoreId),
-  );
-  statements.push(
-    db
-      .prepare(
-        "DELETE FROM creator_space_restore_manifest_chunks WHERE restore_id = ?1",
-      )
-      .bind(restoreId),
-  );
-
-  if (!skipPreferences) {
-    try {
-      await db.batch(statements);
-    } catch {
+      .run();
+    if (Number(updated.meta.changes ?? 0) !== 1) {
       throw new AppHttpError(
         409,
         "Creator Space preferences changed during restoration. Retry and choose to keep the current preferences.",
       );
     }
-  } else {
-    await db.batch(statements.slice(1));
   }
+
+  const now = Date.now();
+  await db.batch([
+    db.prepare(
+      "UPDATE creator_space_restore_jobs SET status = 'completed', updated_at = ?2 WHERE id = ?1 AND status IN ('preflighted', 'restoring')",
+    ).bind(restoreId, now),
+    db.prepare(
+      "DELETE FROM creator_space_restore_objects WHERE restore_id = ?1",
+    ).bind(restoreId),
+    db.prepare(
+      "DELETE FROM creator_space_restore_manifest_chunks WHERE restore_id = ?1",
+    ).bind(restoreId),
+  ]);
 
   return { completed: true, preferencesRestored: !skipPreferences };
 }
