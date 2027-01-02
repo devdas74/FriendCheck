@@ -2,7 +2,7 @@
 
 **Last reconciled:** 2027-01-02  
 **Working branch:** `Development`  
-**Documentation revision:** reconciled in the Development documentation-only commit sequence ending immediately before this status update.  
+**Latest documentation checkpoint:** expanded administrator control-centre scope committed on Development at `cee114f94df75b095e8563c94835fcb9ce46ca68`.  
 **Product authority:** user  
 **Product specification:** [PRODUCT_SPEC.md](../PRODUCT_SPEC.md)
 
@@ -11,6 +11,10 @@
 ## Documentation revision checkpoint
 
 The documentation refresh adds the authoritative status, decision, and production operations records; replaces the AI instructions with product-first holistic reasoning and mandatory checkpoint discipline; reconciles the implementation roadmap and verification evidence; updates the README/product/architecture/Creator Space status pointers; and marks the old Cloudflare/Gemini brief archive-only. No application source, database migration, workflow definition, or production resource was changed by this documentation pass.
+
+## Administrator scope checkpoint — 2027-01-02
+
+The user approved expanding the support-only administrator direction into a private `/admin` control centre. The support inbox becomes `/admin/reports` as one module; the initial administrator scope also includes safe operational status/diagnostics and private testing of explicitly allowlisted gated features. Admin testing must be server-authorized and must not change public feature flags or bypass ownership, validation, rate limits, privacy controls, schema/migration guards, or production safety. A distinct site-admin credential/session is required; `SUPPORT_ADMIN_KEY` remains separate. One primary administrator is in scope; delegated roles are deferred. **This is an approved design only: no portal, credential, or gate bypass has been implemented or configured.** See PRODUCT_SPEC.md section 15, DECISION_LOG.md, IMPLEMENTATION_PLAN.md, and ARCHITECTURE.md section 10.12.
 
 ## Overall status
 
