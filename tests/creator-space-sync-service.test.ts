@@ -273,6 +273,13 @@ test("migration 0007 records and retains deletion tombstones after quiz purge", 
           1000, 2000, NULL, 1, 0, NULL)`,
       )
       .run();
+    sqlite
+      .prepare(
+        `INSERT INTO quiz_space_ownership (
+          quiz_id, space_id, claim_method, claimed_at
+        ) VALUES ('quiz-1', 'space-1', 'created', 10000)`,
+      )
+      .run();
     const cleared = sqlite
       .prepare(
         "SELECT COUNT(*) AS total FROM creator_space_sync_tombstones WHERE space_id = 'space-1' AND quiz_id = 'quiz-1'",
