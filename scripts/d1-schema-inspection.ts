@@ -8,10 +8,14 @@ export type D1SchemaObject = {
 export function isApplicationSchemaObject(
   object: Pick<D1SchemaObject, "name" | "tbl_name">,
 ): boolean {
-  const isInternalName = (name: string) =>
-    name.startsWith("sqlite_") ||
-    name.startsWith("_cf_") ||
-    name === "d1_migrations";
+  const isInternalName = (name: string) => {
+    const normalized = name.toLowerCase();
+    return (
+      normalized.startsWith("sqlite_") ||
+      normalized.startsWith("_cf_") ||
+      normalized === "d1_migrations"
+    );
+  };
 
   return (
     !isInternalName(object.name) &&
