@@ -379,10 +379,10 @@ Never convert a failure, cancellation, skipped step, or unexecuted check into a 
 - **Current Development HEAD:** `c183a350afc542b9abfac49ccc5df8c4dfb6faf6`.
 - **Still pending:** Backend Verification and UI Verification have not run on this exact HEAD. Auto Format is formatting only and does not prove type safety, build success, API behaviour or browser journeys.
 
-### Production migration workflow YAML correction — 2027-01-02
+### Production migration workflow repair — GitHub registration verified (2027-01-02)
 
-- Inspected `.github/workflows/migrate-production-d1.yml` on Development. Its manual `workflow_dispatch` input and recovery acknowledgement guard were present in source.
-- GitHub API identified the workflow display name as the file path, and run [#53287858038](https://github.com/devdas74/FriendCheck/actions/runs/53287858038) was a failed push-event run with zero jobs. No migration job executed.
-- Quoted the top-level `on` key in commit `c9feb13be566cb9c5d109687547bf11b07f33644` to avoid YAML 1.1 boolean coercion. Source read-back confirmed the edit.
-- **Not GitHub-verified:** immediate post-commit workflow API metadata still returned the old path-based name and timestamp. No manual dispatch was made; workflow registration/UI availability remains unverified. Do not treat this correction as proof that the workflow is fixed.
-- No production migration, database mutation, restore, or deployment was performed.
+- Root cause was invalid YAML: the `confirm_migrate` input description was enclosed in single quotes while containing the unescaped apostrophe in `Cloudflare's`.
+- Corrected the description to a double-quoted YAML scalar in commit `13ce83be4ee746be39a249a918629bc3c23ab7fb`. The earlier top-level `on` quoting was not the actual fix.
+- GitHub Actions workflow API read-back now returns the declared display name `Apply Production D1 Migrations (Manual Gate)` and state `active`, confirming the workflow is parsed and registered.
+- The earlier run [#53287858038](https://github.com/devdas74/FriendCheck/actions/runs/53287858038) was a failed push-event run with zero jobs; it did not execute a migration.
+- No manual dispatch was performed. No production migration, database mutation, restore, or deployment occurred. Actual migration-job execution remains untested and separately gated.
