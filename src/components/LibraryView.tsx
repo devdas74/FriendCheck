@@ -188,28 +188,30 @@ export function LibraryView({
             {creatorSpaceUnavailableReason}
           </p>
         </section>
-      ) : onOpenSpace && (
-        <section className="flex flex-col gap-3 rounded-xl border border-[var(--color-hairline)] bg-[var(--color-surface)] px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="min-w-0">
-            <p className="text-sm font-semibold text-[var(--color-ink)]">
-              {creatorSpaceActive
-                ? "Creator Space active on this device"
-                : "Use your quizzes across phone and desktop"}
-            </p>
-            <p className="mt-0.5 text-xs text-[var(--color-muted)]">
-              {creatorSpaceActive
-                ? "Manage linked devices, rotate your Space recovery key, or claim older quizzes."
-                : "Create an accountless Creator Space or link this browser with a QR or manual code — no email required."}
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={onOpenSpace}
-            className="shrink-0 cursor-pointer rounded-lg border border-[var(--color-hairline)] bg-[var(--color-paper)] px-3.5 py-2 text-xs font-semibold text-[var(--color-ink)] transition-colors hover:border-[var(--color-hover-border)] whitespace-nowrap"
-          >
-            {creatorSpaceActive ? "Manage Space" : "Open Creator Space"}
-          </button>
-        </section>
+      ) : (
+        onOpenSpace && (
+          <section className="flex flex-col gap-3 rounded-xl border border-[var(--color-hairline)] bg-[var(--color-surface)] px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-[var(--color-ink)]">
+                {creatorSpaceActive
+                  ? "Creator Space active on this device"
+                  : "Use your quizzes across phone and desktop"}
+              </p>
+              <p className="mt-0.5 text-xs text-[var(--color-muted)]">
+                {creatorSpaceActive
+                  ? "Manage linked devices, rotate your Space recovery key, or claim older quizzes."
+                  : "Create an accountless Creator Space or link this browser with a QR or manual code — no email required."}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={onOpenSpace}
+              className="shrink-0 cursor-pointer rounded-lg border border-[var(--color-hairline)] bg-[var(--color-paper)] px-3.5 py-2 text-xs font-semibold text-[var(--color-ink)] transition-colors hover:border-[var(--color-hover-border)] whitespace-nowrap"
+            >
+              {creatorSpaceActive ? "Manage Space" : "Open Creator Space"}
+            </button>
+          </section>
+        )
       )}
 
       {loadError && (

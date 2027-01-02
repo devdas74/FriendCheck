@@ -412,10 +412,7 @@ export function App() {
   }, [publicQuizzes, myQuizzes, activeQuiz]);
 
   const handleNavigate = (view: AppView) => {
-    if (
-      view === "space" &&
-      !FEATURE_AVAILABILITY.creatorSpace.enabled
-    ) {
+    if (view === "space" && !FEATURE_AVAILABILITY.creatorSpace.enabled) {
       showToast(FEATURE_AVAILABILITY.creatorSpace.reason);
       return;
     }
