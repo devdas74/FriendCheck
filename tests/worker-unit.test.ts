@@ -532,7 +532,6 @@ describe("Validation and pure utility helpers", () => {
   });
 });
 
-
 describe("Private administrator sessions", () => {
   const secret = "test-administrator-access-key-with-more-than-32-characters";
 
@@ -548,26 +547,45 @@ describe("Private administrator sessions", () => {
     const now = 1_800_000_000_000;
     const token = await createAdminSessionToken(secret, now);
     assert.ok(token);
-    const request = new Request("https://friendcheck.example/api/admin/session", {
-      headers: { Cookie: `${ADMIN_SESSION_COOKIE_NAME}=${token}` },
-    });
+    const request = new Request(
+      "https://friendcheck.example/api/admin/session",
+      {
+        headers: { Cookie: `${ADMIN_SESSION_COOKIE_NAME}=${token}` },
+      },
+    );
     assert.equal(await isAdminSessionAuthorized(request, secret, now), true);
-    assert.equal(await isAdminSessionAuthorized(request, "different-secret-key-which-is-long-enough", now), false);
+    assert.equal(
+      await isAdminSessionAuthorized(
+        request,
+        "different-secret-key-which-is-long-enough",
+        now,
+      ),
+      false,
+    );
 
     const tampered = token!.slice(0, -1) + (token!.endsWith("a") ? "b" : "a");
-    const tamperedRequest = new Request("https://friendcheck.example/api/admin/session", {
-      headers: { Cookie: `${ADMIN_SESSION_COOKIE_NAME}=${tampered}` },
-    });
-    assert.equal(await isAdminSessionAuthorized(tamperedRequest, secret, now), false);
+    const tamperedRequest = new Request(
+      "https://friendcheck.example/api/admin/session",
+      {
+        headers: { Cookie: `${ADMIN_SESSION_COOKIE_NAME}=${tampered}` },
+      },
+    );
+    assert.equal(
+      await isAdminSessionAuthorized(tamperedRequest, secret, now),
+      false,
+    );
   });
 
   test("rejects expired, malformed, and unconfigured administrator sessions", async () => {
     const issuedAt = 1_800_000_000_000;
     const token = await createAdminSessionToken(secret, issuedAt);
     assert.ok(token);
-    const request = new Request("https://friendcheck.example/api/admin/session", {
-      headers: { Cookie: `${ADMIN_SESSION_COOKIE_NAME}=${token}` },
-    });
+    const request = new Request(
+      "https://friendcheck.example/api/admin/session",
+      {
+        headers: { Cookie: `${ADMIN_SESSION_COOKIE_NAME}=${token}` },
+      },
+    );
     assert.equal(
       await isAdminSessionAuthorized(
         request,
@@ -577,9 +595,12 @@ describe("Private administrator sessions", () => {
       false,
     );
     assert.equal(await isAdminSessionAuthorized(request, undefined), false);
-    const malformed = new Request("https://friendcheck.example/api/admin/session", {
-      headers: { Cookie: `${ADMIN_SESSION_COOKIE_NAME}=not-a-valid-token` },
-    });
+    const malformed = new Request(
+      "https://friendcheck.example/api/admin/session",
+      {
+        headers: { Cookie: `${ADMIN_SESSION_COOKIE_NAME}=not-a-valid-token` },
+      },
+    );
     assert.equal(await isAdminSessionAuthorized(malformed, secret), false);
   });
 });
