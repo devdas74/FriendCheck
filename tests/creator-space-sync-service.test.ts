@@ -7,6 +7,7 @@ import {
   acknowledgeCreatorSpaceDriveTombstones,
   getCreatorSpaceSyncState,
 } from "../src/worker/creatorSpaceSyncService.ts";
+import { restoreCreatorSpaceTombstones } from "../src/worker/creatorSpaceTombstoneRestoreService.ts";
 import type { AuthenticatedSpaceSession } from "../src/worker/creatorSpaceService.ts";
 
 class SqliteStatement {
@@ -291,6 +292,100 @@ test("Drive tombstone acknowledgement is revision-bound and idempotent", async (
       )
       .get() as { drive_synced_at: number | null };
     assert.ok(row.drive_synced_at);
+  } finally {
+    sqlite.close();
+  }
+});
+
+
+test("Drive tombstone restoration soft-deletes only an older matching quiz", async () => {
+  const { sqlite, db } = createDatabase();
+  try {
+    seedSpace(sqlite);
+    const result = await restoreCreatorSpaceTombstones(db, session, [
+      {
+        quizId: "quiz-1",
+        slug: "slug-1",
+        revision: 5,
+        deletedAt: "2027-01-01T12:00:00.000Z",
+      },
+    ]);
+    assert.deepEqual(result, {
+      restored: 1,
+      alreadyPresent: 0,
+      ignoredNewer: 0,
+    });
+    const quiz = sqlite
+      .prepare(
+        "SELECT revision, deleted_at, is_public, is_closed FROM quizzes WHERE id = 'quiz-1'",
+      )
+      .get() as {
+      revision: number;
+      deleted_at: number | null;
+      is_public: number;
+      is_closed: number;
+    };
+    assert.equal(quiz.revision, 5);
+    assert.equal(quiz.deleted_at, Date.parse("2027-01-01T12:00:00.000Z"));
+    assert.equal(quiz.is_public, 0);
+    assert.equal(quiz.is_closed, 1);
+    const marker = sqlite
+      .prepare(
+        "SELECT revision, drive_synced_at FROM creator_space_sync_tombstones WHERE space_id = 'space-1' AND quiz_id = 'quiz-1'",
+      )
+      .get() as { revision: number; drive_synced_at: number | null };
+    assert.equal(marker.revision, 5);
+    assert.ok(marker.drive_synced_at);
+  } finally {
+    sqlite.close();
+  }
+});
+
+test("Drive tombstone restoration preserves a newer active quiz", async () => {
+  const { sqlite, db } = createDatabase();
+  try {
+    seedSpace(sqlite);
+    sqlite
+      .prepare("UPDATE quizzes SET revision = 8 WHERE id = 'quiz-1'")
+      .run();
+    const result = await restoreCreatorSpaceTombstones(db, session, [
+      {
+        quizId: "quiz-1",
+        slug: "slug-1",
+        revision: 7,
+        deletedAt: "2027-01-01T12:00:00.000Z",
+      },
+    ]);
+    assert.deepEqual(result, {
+      restored: 0,
+      alreadyPresent: 0,
+      ignoredNewer: 1,
+    });
+    const quiz = sqlite
+      .prepare("SELECT revision, deleted_at FROM quizzes WHERE id = 'quiz-1'")
+      .get() as { revision: number; deleted_at: number | null };
+    assert.equal(quiz.revision, 8);
+    assert.equal(quiz.deleted_at, null);
+  } finally {
+    sqlite.close();
+  }
+});
+
+test("Drive tombstone restoration rejects equal-revision active-state conflicts", async () => {
+  const { sqlite, db } = createDatabase();
+  try {
+    seedSpace(sqlite);
+    await assert.rejects(
+      restoreCreatorSpaceTombstones(db, session, [
+        {
+          quizId: "quiz-1",
+          slug: "slug-1",
+          revision: 4,
+          deletedAt: "2027-01-01T12:00:00.000Z",
+        },
+      ]),
+      /same revision but different state/i,
+    );
   } finally {
     sqlite.close();
   }
