@@ -41,6 +41,8 @@ import {
   apiImportLocalData,
   apiGetCreatorSpace,
   apiGetCreatorSpaceSyncState,
+  apiAcquireCreatorSpaceSyncLease,
+  apiReleaseCreatorSpaceSyncLease,
   apiInspectDevicePairing,
   apiListSpaceDevices,
   apiListSpaceQuizzes,
@@ -238,6 +240,7 @@ export function CreatorSpaceView({
   const [backupRecoveryCodeSaved, setBackupRecoveryCodeSaved] = useState(false);
   const [pendingBackupUpload, setPendingBackupUpload] = useState<{
     encrypted: Awaited<ReturnType<typeof encryptCreatorSpaceBackup>>;
+    snapshotFingerprint?: string;
   } | null>(null);
   const [restoreCode, setRestoreCode] = useState("");
   const [pendingRestoreSnapshot, setPendingRestoreSnapshot] =
@@ -786,7 +789,10 @@ export function CreatorSpaceView({
       const snapshot = await createCreatorSpaceBackupSnapshot();
       const recoveryCode = generateBackupRecoveryCode();
       const encrypted = await encryptCreatorSpaceBackup(snapshot, recoveryCode);
-      setPendingBackupUpload({ encrypted });
+      setPendingBackupUpload({
+        encrypted,
+        snapshotFingerprint: snapshot.syncMetadata.snapshotFingerprint,
+      });
       setBackupRecoveryCode(recoveryCode);
       setBackupRecoveryCodeSaved(false);
       setRestoreProgress(null);
@@ -809,12 +815,20 @@ export function CreatorSpaceView({
     setBackupBusy(true);
     setBackupError(null);
     setRestoreProgress("Connecting to Google Drive...");
+    const leaseId = crypto.randomUUID();
+    let leaseAcquired = false;
     try {
       const token = await requestGoogleDriveAccessToken();
+      await apiAcquireCreatorSpaceSyncLease(leaseId);
+      leaseAcquired = true;
       setRestoreProgress("Uploading encrypted backup...");
       const saved = await uploadCreatorSpaceBackupToDrive(
         token,
         pendingBackupUpload.encrypted,
+        {
+          expectedVersion: null,
+          snapshotFingerprint: pendingBackupUpload.snapshotFingerprint,
+        },
       );
       setLastBackupAt(saved.modifiedTime);
       saveLastBackupAt(saved.modifiedTime);
@@ -831,6 +845,9 @@ export function CreatorSpaceView({
       );
       setRestoreProgress(null);
     } finally {
+      if (leaseAcquired) {
+        await apiReleaseCreatorSpaceSyncLease(leaseId).catch(() => undefined);
+      }
       setBackupBusy(false);
     }
   };
