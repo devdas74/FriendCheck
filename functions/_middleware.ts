@@ -1,4 +1,5 @@
 import type { Env } from "../src/worker/env.ts";
+import { getTemporarilyUnavailableApiFeature } from "../src/shared/featureAvailability.ts";
 import {
   purgeExpiredDevicePairings,
   purgeExpiredOrRevokedSpaceSessions,
@@ -8,6 +9,7 @@ import {
   appendSpaceSessionCookie,
   applySecurityHeaders,
   handleRouteError,
+  jsonResponse,
   readSpaceSessionCookie,
 } from "../src/worker/http.ts";
 import { purgeExpiredDeletedQuizzes } from "../src/worker/quizService.ts";
@@ -34,6 +36,18 @@ async function runOpportunisticCleanup(db: D1Database): Promise<void> {
 
 export const onRequest: PagesFunction<Env> = async (context) => {
   const url = new URL(context.request.url);
+  const unavailableFeature = getTemporarilyUnavailableApiFeature(url.pathname);
+  if (unavailableFeature) {
+    return jsonResponse(
+      {
+        error: unavailableFeature.reason,
+        code: "FEATURE_TEMPORARILY_UNAVAILABLE",
+        feature: unavailableFeature.feature,
+      },
+      503,
+      { "Retry-After": "86400" },
+    );
+  }
   const now = Date.now();
 
   if (
