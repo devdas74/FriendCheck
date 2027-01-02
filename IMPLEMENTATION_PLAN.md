@@ -36,14 +36,24 @@ Implementation status does not by itself establish production migration, deploym
 
 ## 3. Current priority queue
 
-### P0 — Review production-pending migrations and recovery prerequisites
+### P0 — Resolve production schema compatibility and migration approval
 
-- **Status:** Production migration state was freshly inspected read-only by workflow [#53243071160](https://github.com/devdas74/FriendCheck/actions/runs/53243071160) on Development workflow-source SHA `11bbb72e37c9f4b52a495f961500b2d1dc9ba8f7`.
-- The workflow reported migrations `0002_creator_spaces.sql` through `0006_creator_space_backup_restore.sql` as pending in production; the earlier verified history records `0001_initial.sql` as applied.
-- Next inspect the exact SQL and dependencies/order for migrations 0002–0006 on Development. Identify compatibility, data backfill, constraints, triggers, and forward-repair/rollback implications.
-- Separately establish an external encrypted production backup destination and a tested isolated recovery procedure. A Time Travel bookmark is not a backup or restore test.
-- Record any further evidence in OPERATIONS.md and VERIFICATION.md.
-- **Do not apply migrations, export production data, restore, or deploy** as part of this review. Each production operation requires its own explicit approval.
+- **Latest inspection:** read-only workflow [#53284374525](https://github.com/devdas74/FriendCheck/actions/runs/53284374525) succeeded on Development workflow-source SHA `1c748b70d6adc67368acfa1ceb82bbccc42df05f`.
+- Production `friendcheck-prod` has 8 tables; only `0001_initial.sql` is recorded as applied. Migrations `0002`–`0009` are pending.
+- **Core compatibility blocker:** migration 0002 adds `quizzes.revision`; migration 0006 adds `quizzes.restore_pending` and `restore_id`. Current `src/worker/quizService.ts` uses these in ordinary quiz reads/updates, not only Creator Space. The current app cannot safely be deployed against production's 0001-only schema, even with optional features hidden.
+- Keep the deployment migration guard. Do not apply migrations or deploy without separate explicit approval.
+- The user rejected a separate production-wide D1 backup system and backup-dependent pre-migration gate. Do not reintroduce those systems. The recovery-risk trade-off remains unresolved and must be explicitly addressed before migration approval.
+- Record production evidence in `docs/OPERATIONS.md` and `docs/VERIFICATION.md`.
+
+### P0 — Full-site launch with temporary, reversible readiness gates
+
+- **Approved direction:** Deploy the complete FriendCheck website while keeping the core accountless quiz journey available and temporarily locking only features that are not production-ready. Show a short, truthful explanation at each disabled entry point.
+- **Decision record:** `docs/DECISION_LOG.md` entry “Launch the full website with reversible readiness gates” and external memory `PROJECTS/FriendCheck.md`.
+- **Implemented in Development source; exact-head verification pending:** central feature availability in `src/shared/featureAvailability.ts`; server-side API gates in `functions/_middleware.ts`; Creator Space navigation/library/route hints; support report and inbox UI gates; Google OAuth exchange gate; public and in-app privacy wording aligned to unavailable features.
+- **Current disabled features:** Creator Space and its device/personal-history/restore flows; Google Drive OAuth/backup/synchronization; support report submission and support inbox. The gate blocks direct Creator Space, Google OAuth exchange, and support API requests with HTTP 503 and a stable feature-unavailable code.
+- **Core quiz creation, sharing, participation, scoring, results and legacy per-quiz recovery are not intentionally gated.** However, production schema compatibility is a separate blocker: current quiz service requires columns from migrations 0002 and 0006.
+- **Re-enable rule:** remove each gate only after its production schema/API prerequisites are applied through separately approved operations, real external integrations are verified where applicable, and backend/UI tests pass. Do not treat this record as permanent removal or a date-based promise.
+- **Next:** run Backend Verification and UI Verification on the final Development SHA after the source checkpoint is complete; manual workflow dispatch requires explicit user approval because it consumes Actions minutes. Do not deploy until the production schema blocker is resolved.
 
 ### P1 — User-owned Google Drive backup and bidirectional sync
 
