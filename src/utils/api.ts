@@ -707,7 +707,9 @@ export async function apiGetAdminSession(): Promise<{
   authenticated: boolean;
   configured: boolean;
 }> {
-  return requestJson("/api/admin/session");
+  return requestJson<{ authenticated: boolean; configured: boolean }>(
+    "/api/admin/session",
+  );
 }
 
 export async function apiLoginAdmin(key: string): Promise<void> {
