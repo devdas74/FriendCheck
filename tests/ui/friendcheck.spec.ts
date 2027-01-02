@@ -503,14 +503,10 @@ test("Creator Space is temporarily paused while core quiz browsing remains avail
     };
   });
   expect(creatorSpaceStatus.status).toBe(503);
-  expect(creatorSpaceStatus.body.code).toBe(
-    "FEATURE_TEMPORARILY_UNAVAILABLE",
-  );
+  expect(creatorSpaceStatus.body.code).toBe("FEATURE_TEMPORARILY_UNAVAILABLE");
   expect(creatorSpaceStatus.body.error).toMatch(/production database setup/i);
 
-  await page
-    .getByRole("button", { name: /^(My Quizzes|Quizzes)$/ })
-    .click();
+  await page.getByRole("button", { name: /^(My Quizzes|Quizzes)$/ }).click();
   await expect(
     page.getByText("Creator Space is temporarily paused"),
   ).toBeVisible();
