@@ -352,3 +352,14 @@ Never convert a failure, cancellation, skipped step, or unexecuted check into a 
 - **Not yet verified:** Backend Verification and UI Verification have not run on this exact HEAD. Auto Format is formatting-only and does not prove TypeScript, build, tests or browser journeys. No real Google OAuth consent or Drive API call has been performed.
 - **Not configured/performed:** no Google Cloud client, client secret, Cloudflare environment variable/secret, production deployment, production D1 operation, or Stable/default-branch change.
 - **Next:** run Backend Verification and UI Verification on this exact Development HEAD; inspect all steps. Then, after the public privacy-policy URL/domain prerequisites are available, configure a local-only Google test client and run the controlled Drive round trip.
+
+
+## Temporary launch feature gates — implemented, verification pending (2027-01-02)
+
+- **Approved scope:** keep the core accountless quiz experience available; temporarily lock Creator Space, Google Drive backup/synchronization, and support report submission/inbox until production dependencies and readiness checks are complete. Show a short explanation and keep gates reversible.
+- **Implementation:** central flags and API path matcher in `src/shared/featureAvailability.ts`; middleware returns HTTP 503 with `FEATURE_TEMPORARILY_UNAVAILABLE` for gated Creator Space, Google OAuth exchange and support API routes. UI changes disable Creator Space navigation, show a reason in My Quizzes and on the guarded route, and replace support reporting/admin UI with an explanation. Public and in-app privacy disclosures were aligned.
+- **Regression coverage added:** `tests/feature-availability.test.ts` checks gated API paths and verifies core quiz API/public privacy paths are not matched by the feature gate.
+- **Development source checkpoint:** latest application/test change is commit `50d1793f800c959aff5cb50d3a78b3afb71993c7`; subsequent Development documentation/instruction commits followed, with branch HEAD `9e894c7985dae56d29da2c3084d5486675d0e7f9` at this record.
+- **Read-back:** changed source files and test file were fetched from Development and checked for the intended flags, middleware response, UI hints, and privacy copy.
+- **Not yet verified:** no TypeScript/lint/build/test or browser workflow has run on this gate implementation. Source read-back is not execution evidence. Backend and UI Verification require separate manual workflow dispatch approval.
+- **Production remains blocked:** latest read-only inspection #53284374525 found migrations 0002–0009 pending. Current quiz service needs `quizzes.revision` (0002) and `restore_pending`/`restore_id` (0006) in ordinary operations; optional-feature UI gates alone do not make the current app compatible with production schema 0001. No migration or deployment occurred.
