@@ -2,7 +2,6 @@ import { useEffect, useState, type FormEvent } from "react";
 import {
   ApiError,
   apiDeleteSupportReport,
-  apiGetAdminSession,
   apiListSupportReports,
   apiLoginAdmin,
   apiLogoutAdmin,
