@@ -418,3 +418,59 @@ test("Drive local-data merge rejects same-version private quiz conflicts", () =>
     }
   }
 });
+
+
+test("backup schema rejects a quiz that is both active and tombstoned", () => {
+  const snapshot = {
+    schemaVersion: 2,
+    createdAt: "2027-01-02T00:00:00.000Z",
+    sourceSpaceId: "space-1",
+    preferences: {
+      defaultCreatorName: null,
+      locale: "en",
+      defaultIsPublic: false,
+      syncPersonalHistory: false,
+    },
+    syncMetadata: { preferencesRevision: 1 },
+    localData: { quizzes: [], attempts: [], playerName: "" },
+    creatorSpaceData: {
+      quizzes: [
+        {
+          quiz: {
+            id: "quiz-1",
+            slug: "quiz-one",
+            title: "Quiz",
+            description: "",
+            category: "Friendship",
+            creatorName: "Creator",
+            createdAt: "2027-01-01T00:00:00.000Z",
+            updatedAt: "2027-01-01T00:00:00.000Z",
+            revision: 1,
+            questions: [
+              {
+                id: "question-1",
+                prompt: "Question?",
+                options: ["A", "B"],
+                correctIndex: 0,
+              },
+            ],
+          },
+          participants: [],
+        },
+      ],
+      personalAttempts: [],
+      deletedQuizzes: [
+        {
+          quizId: "quiz-1",
+          slug: "quiz-one",
+          revision: 2,
+          deletedAt: "2027-01-02T00:00:00.000Z",
+        },
+      ],
+    },
+  };
+  assert.throws(
+    () => validateCreatorSpaceBackupSnapshot(snapshot),
+    /both active and marked as deleted/i,
+  );
+});
