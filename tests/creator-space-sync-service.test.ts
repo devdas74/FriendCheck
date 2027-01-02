@@ -584,6 +584,36 @@ function incomingQuiz(overrides: Record<string, unknown> = {}) {
   };
 }
 
+test("sync lock state is monotonic and revision-checked", async () => {
+  const { sqlite, db } = createDatabase();
+  try {
+    seedSpace(sqlite);
+    const leaseId = "66666666-6666-4666-8666-666666666666";
+    await acquireCreatorSpaceSyncLease(db, session, { leaseId });
+    assert.deepEqual(
+      await lockCreatorSpaceSyncQuiz(db, session, "quiz-1", 1, leaseId),
+      { status: "locked" },
+    );
+    assert.deepEqual(
+      await lockCreatorSpaceSyncQuiz(db, session, "quiz-1", 1, leaseId),
+      { status: "already_locked" },
+    );
+    sqlite
+      .prepare("UPDATE quizzes SET revision = 2 WHERE id = 'quiz-1'")
+      .run();
+    await assert.rejects(
+      lockCreatorSpaceSyncQuiz(db, session, "quiz-1", 1, leaseId),
+      /revision changed/i,
+    );
+    const row = sqlite
+      .prepare("SELECT is_locked FROM quizzes WHERE id = 'quiz-1'")
+      .get() as { is_locked: number };
+    assert.equal(Number(row.is_locked), 1);
+  } finally {
+    sqlite.close();
+  }
+});
+
 test("sync quiz update applies only a newer revision to an owned quiz", async () => {
   const { sqlite, db } = createDatabase();
   try {
