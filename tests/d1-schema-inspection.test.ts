@@ -4,6 +4,7 @@ import {
   extractD1Rows,
   isApplicationSchemaObject,
   quoteSqliteIdentifier,
+  tableInfoStatement,
 } from "../scripts/d1-schema-inspection.ts";
 
 test("filters SQLite, Cloudflare internal, and migration bookkeeping objects", () => {
@@ -58,4 +59,10 @@ test("extracts rows from Wrangler D1 JSON output", () => {
 test("rejects unrecognized or empty Wrangler result envelopes", () => {
   assert.deepEqual(extractD1Rows({ success: true, meta: {} }), []);
   assert.deepEqual(extractD1Rows([{ success: true, results: [] }]), []);
+});
+
+test("uses direct PRAGMA table_info and never a table-valued PRAGMA function", () => {
+  const statement = tableInfoStatement('odd"name');
+  assert.equal(statement, 'PRAGMA table_info("odd""name")');
+  assert.equal(statement.includes("pragma_table_info("), false);
 });
