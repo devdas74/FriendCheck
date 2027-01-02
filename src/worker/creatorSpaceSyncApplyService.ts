@@ -6,9 +6,7 @@ import {
 } from "../shared/creatorSpaceBackupSnapshot.ts";
 import {
   generateOpaqueToken,
-  generateRecoveryCode,
   generateUuid,
-  hashRecoveryCode,
   hashToken,
 } from "./crypto.ts";
 import { AppHttpError } from "./http.ts";
