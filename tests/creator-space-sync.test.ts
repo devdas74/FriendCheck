@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  assertSameCreatorSpace,
   planCreatorSpaceSync,
   type SyncSideState,
   type VersionedSyncRecord,
@@ -285,5 +286,20 @@ test("a tombstone cannot target a different quiz that reused the same ID", () =>
   assert.equal(
     decision(decisions, "tombstone", "quiz").direction,
     "conflict",
+  );
+});
+
+
+test("ordinary Drive sync requires the same Creator Space identity", () => {
+  assert.doesNotThrow(() =>
+    assertSameCreatorSpace("space-1", "space-1"),
+  );
+  assert.throws(
+    () => assertSameCreatorSpace("space-1", "space-2"),
+    /belongs to a different Creator Space/i,
+  );
+  assert.throws(
+    () => assertSameCreatorSpace("", "space-2"),
+    /belongs to a different Creator Space/i,
   );
 });
