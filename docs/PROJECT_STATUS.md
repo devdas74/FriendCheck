@@ -93,12 +93,12 @@ Full evidence and limits: [OPERATIONS.md](OPERATIONS.md) and [VERIFICATION.md](V
 
 ## Key operational risks / launch gates
 
-1. Production schema is only at migration 0001; migrations 0002–0009 are pending.
-2. Current quiz code requires columns from migrations 0002 and 0006; the current app is not deployable against the inspected production schema.
+1. Production D1 schema was read-only verified against migrations 0001–0009: 75 expected and 75 observed application schema objects matched on workflow run #53293762756. This is schema evidence for the tested SHA, not deployment evidence.
+2. Production deployment of the current Development HEAD is still not proven; follow the separate migration/deployment approval process and inspect the latest production state before acting.
 3. No verified external production D1 backup or remote recovery drill exists. The user rejected a separate production-wide backup system and backup-dependent pre-migration gate; do not reintroduce them. Resolve the migration recovery-risk trade-off explicitly.
 4. Current Development HEAD is not proven deployed to the production hostname.
 5. Temporary feature gates are implemented in source but exact-head backend/UI verification is pending.
-6. Private administrator control centre is approved but not implemented; support reports remain temporarily gated. The admin-only test exception must not alter public gates or bypass production/schema safety.
+6. Private administrator control centre is implemented on Development. Backend Verification #41 failed on its initial source checkpoint; focused JSX and middleware-test corrections are committed, with exact-head verification pending. The admin-only test exception must not alter public gates or bypass production/schema safety.
 7. Creator Space deletion and synced personal-history erasure semantics remain unresolved.
 8. Real Android Chrome camera scanning needs device verification beyond browser automation.
 
@@ -245,7 +245,8 @@ Run Backend Verification and UI Verification on the final Development feature-ga
 - The existing support APIs authenticate only with `SUPPORT_ADMIN_KEY`; the global Pages middleware applies readiness gates before API routing. `FEATURE_AVAILABILITY` is currently static and the Creator Space UI independently hides the feature while disabled.
 - Therefore the approved administrator feature-testing mode requires coordinated work across direct `/admin` routing, a separate server-issued administrator session, middleware gate exceptions limited to that valid session, frontend admin-session hydration, and support API integration that preserves the legacy support key. A UI-only flag or hidden link would be insufficient.
 - **Next implementation sequence:** (1) add and test the separate admin credential/session endpoints and cookie verification; (2) scope middleware gate bypass to that verified session; (3) build `/admin` and `/admin/reports`, integrating support APIs; (4) add admin-session-aware feature preview controls and regression tests proving public visitors remain gated; (5) run focused local checks, inspect the final diff, and update verification docs. Do not dispatch manual GitHub Actions without user approval.
-- No application source, workflow, migration, secret, or production setting was changed in this audit checkpoint.
+- No application source, workflow, migration, secret, or production setting was changed in this historical audit checkpoint.
+- **Superseded:** the administrator implementation and its current status are recorded below and in the Backend Verification #41 follow-up near the top of this document.
 
 ## 2027-01-02 — Administrator control centre implementation checkpoint
 
@@ -254,5 +255,5 @@ Run Backend Verification and UI Verification on the final Development feature-ga
 - Implemented separate `ADMIN_ACCESS_KEY`-signed eight-hour HttpOnly session; login/logout endpoint; same-origin checks; persistent five-attempt/15-minute login rate limit; server-side feature-path allowlist; private admin overview, support reports and feature-testing UI; admin-only Creator Space/Drive UI access; removal of the public Help & Support admin form; and accessible visually hidden footer entry with no public Admin tab.
 - Regression tests were added for key verification, signed-session tampering/expiry, feature-path allowlist boundaries, and middleware gate behaviour. They have **not** been executed yet.
 - **GitHub verification:** Auto Format run [#53302196474](https://github.com/devdas74/FriendCheck/actions/runs/53302196474) completed successfully for the final source checkpoint. This is formatting verification only; it does not prove TypeScript, build, or test success.
-- **Not done:** no manual verification workflow was dispatched; no `ADMIN_ACCESS_KEY` secret was configured; no production setting, feature flag, migration, or deployment was changed.
-- **Next:** perform exact-head type/build/backend verification after approval for the existing verification workflow or a local test environment; then configure the administrator secret only in the chosen non-production environment for interactive testing. The operational diagnostics module remains pending.
+- At this implementation checkpoint, no manual verification workflow had been dispatched and no production setting, feature flag, migration, or deployment was changed. The user subsequently reported configuring `ADMIN_ACCESS_KEY` in the Development Cloudflare environment; that setting has not been independently inspected.
+- **Current next step:** exact-head type/build/backend verification remains pending after the focused corrections documented above. Another manual Actions run requires separate user approval. The operational diagnostics module remains pending.

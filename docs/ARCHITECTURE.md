@@ -231,7 +231,7 @@ The private administrator area is a first-party FriendCheck route at `/admin`. I
 - **No privilege escalation through testing:** The admin exception cannot bypass production migration/deployment guards, expose secret values, decrypt user Drive backups, impersonate users, or grant blanket access to private Creator Space content. Global public feature enablement and destructive data operations remain separately gated.
 - **Initial role model:** One primary administrator. Delegated users/roles are deferred.
 - **Planned modules:** Overview/health, support reports, gated-feature testing, and safe diagnostics. Additional modules require defined data and action boundaries before implementation.
-- **Status:** Approved direction; Development implementation pending. No administrator credential/session has been provisioned and no production setting has changed.
+- **Status:** Implemented on Development; exact-head verification remains pending. The user reports that `ADMIN_ACCESS_KEY` has been configured in Development, but this has not been independently inspected. No production setting has been changed.
 
 ### 10.13 Administrator control centre — Development implementation checkpoint
 
@@ -244,4 +244,4 @@ The first implementation is committed on Development. This section records the c
 - **Preserved controls:** Creator Space device/session ownership, per-Space isolation, validation, rate limits, Turnstile, origin checks, and schema requirements remain in force. The administrator exception does not enable global public feature flags, bypass production deployment/migration guards, or grant blanket access to private user data.
 - **Support module:** Support report administration now lives in the private control centre and uses the site-admin session. An optional `SUPPORT_ADMIN_KEY` bearer-key fallback remains temporarily for legacy API clients; it is not needed by the current admin UI and is pending removal. The public Help & Support page no longer contains the administrator key form.
 - **Feature testing:** An authenticated administrator receives Creator Space UI/API access while public visitors remain gated; Google Drive controls are exposed within the Creator Space backup area. The source-level feature flags remain unchanged.
-- **Remaining:** The operational diagnostics/health module is not yet implemented; the overview currently reports public readiness-gate states. Delegated administrator accounts are out of scope. Exact-head test/build verification and secret provisioning remain pending.
+- **Remaining:** The operational diagnostics/health module is not yet implemented; the overview currently reports public readiness-gate states. Delegated administrator accounts are out of scope. Exact-head test/build verification and interactive login testing remain pending. The user-reported Development secret configuration has not been independently verified.
