@@ -364,6 +364,64 @@ export async function applyCreatorSpaceSyncQuiz(
   return { status: "updated" };
 }
 
+export async function lockCreatorSpaceSyncQuiz(
+  db: D1Database,
+  session: AuthenticatedSpaceSession,
+  rawQuizId: unknown,
+  rawExpectedRevision: unknown,
+  leaseId: string,
+): Promise<{ status: "locked" | "already_locked" }> {
+  await requireActiveCreatorSpaceSyncLease(db, session, leaseId);
+  const quizId = z.string().min(1).max(128).parse(rawQuizId);
+  const expectedRevision = z.number().int().positive().parse(rawExpectedRevision);
+  const quiz = await db
+    .prepare(
+      `SELECT q.revision, q.is_locked, q.deleted_at
+       FROM quizzes q
+       INNER JOIN quiz_space_ownership ownership ON ownership.quiz_id = q.id
+       WHERE q.id = ?1 AND ownership.space_id = ?2 LIMIT 1`,
+    )
+    .bind(quizId, session.spaceId)
+    .first<{
+      revision: number;
+      is_locked: number;
+      deleted_at: number | null;
+    }>();
+  if (!quiz) {
+    throw new AppHttpError(404, "The quiz was not found in this Creator Space.");
+  }
+  if (quiz.deleted_at !== null) {
+    throw new AppHttpError(409, "A deleted quiz cannot be locked by sync.");
+  }
+  if (Number(quiz.revision) !== expectedRevision) {
+    throw new AppHttpError(
+      409,
+      "The quiz revision changed before its lock state could be synchronized.",
+    );
+  }
+  if (Number(quiz.is_locked) === 1) return { status: "already_locked" };
+
+  const updated = await db
+    .prepare(
+      `UPDATE quizzes SET is_locked = 1
+       WHERE id = ?1 AND revision = ?2 AND is_locked = 0
+         AND deleted_at IS NULL
+         AND EXISTS (
+           SELECT 1 FROM quiz_space_ownership
+           WHERE quiz_id = ?1 AND space_id = ?3
+         )`,
+    )
+    .bind(quizId, expectedRevision, session.spaceId)
+    .run();
+  if (Number(updated.meta.changes ?? 0) !== 1) {
+    throw new AppHttpError(
+      409,
+      "The quiz changed while its lock state was being synchronized.",
+    );
+  }
+  return { status: "locked" };
+}
+
 export async function applyCreatorSpaceSyncParticipants(
   db: D1Database,
   session: AuthenticatedSpaceSession,
