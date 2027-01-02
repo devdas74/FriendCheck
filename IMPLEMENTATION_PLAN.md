@@ -177,5 +177,4 @@ Detailed Creator Space invariants and test scenarios remain in docs/ACCOUNTLESS_
 - Regression tests cover same-Space acceptance and different/missing ID rejection.
 - **Pending:** Auto Format, exact-head Backend Verification, UI Verification, and real OAuth/Drive round-trip testing. Manual GitHub workflow dispatch requires explicit user approval.
 
-
 - Auto Format #634 passed. Formatter left the new sync test unchanged and made documentation-only whitespace cleanup. Current Development HEAD: `c84a4a2e87b2ec6022060833bcf4d69b6a7880be`. Exact-head Backend Verification and UI Verification are pending.
