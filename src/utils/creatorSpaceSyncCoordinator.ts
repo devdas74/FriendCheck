@@ -527,19 +527,6 @@ async function restoreMissingQuizzes(
           decision.direction === "drive_to_production",
       ),
   );
-  if (missing.length === 0) {
-    return {
-      restoredIds: new Set(),
-      mode: null,
-      personalAttemptsRestored: false,
-    };
-  }
-
-  if (!options.confirmRestore) {
-    throw new Error(
-      "Restoring missing quizzes requires an explicit confirmation step.",
-    );
-  }
   const allowedPersonalIds = new Set(
     decisions
       .filter(
@@ -550,6 +537,28 @@ async function restoreMissingQuizzes(
       )
       .map((decision) => decision.id),
   );
+  const personalAttemptsToRestore = effectiveSyncPersonalHistory
+    ? driveSnapshot.creatorSpaceData.personalAttempts.filter((attempt) =>
+        allowedPersonalIds.has(attempt.id),
+      )
+    : [];
+  const cloneMode =
+    driveSnapshot.sourceSpaceId !== productionState.sourceSpaceId;
+  const needsPersonalOnlyClone =
+    cloneMode && missing.length === 0 && personalAttemptsToRestore.length > 0;
+  if (missing.length === 0 && !needsPersonalOnlyClone) {
+    return {
+      restoredIds: new Set(),
+      mode: null,
+      personalAttemptsRestored: false,
+    };
+  }
+
+  if (!options.confirmRestore) {
+    throw new Error(
+      "Restoring missing Creator Space records requires an explicit confirmation step.",
+    );
+  }
   const filteredSnapshot = validateCreatorSpaceBackupSnapshot({
     ...driveSnapshot,
     preferences: {
@@ -559,11 +568,7 @@ async function restoreMissingQuizzes(
     localData: { quizzes: [], attempts: [], playerName: "" },
     creatorSpaceData: {
       quizzes: missing,
-      personalAttempts: effectiveSyncPersonalHistory
-        ? driveSnapshot.creatorSpaceData.personalAttempts.filter((attempt) =>
-            allowedPersonalIds.has(attempt.id),
-          )
-        : [],
+      personalAttempts: personalAttemptsToRestore,
       deletedQuizzes: [],
     },
   });
