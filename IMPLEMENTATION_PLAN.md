@@ -162,3 +162,11 @@ Detailed Creator Space invariants and test scenarios remain in docs/ACCOUNTLESS_
 - **Finding:** one runtime restore test attempted to import personal history even though the backup's effective `syncPersonalHistory` preference was OFF. The server correctly returned 409; this is an approved privacy guard, not an application defect.
 - **Implemented:** positive restore fixture now enables the opt-in; a separate regression test asserts that opt-out restore is rejected. Commit: `4ca1d7e9db1695b6594d6c64811755130401aa0e`.
 - **Status:** Implemented; exact-head test and Backend Verification are pending. Do not weaken the server-side opt-in guard.
+
+
+## Backend Verification #37 — completed successfully
+
+- **Status:** Backend Verification passed on Development SHA `7e848f136bbb3f25b6550d1aa5034977db0dea5e`, run [#53257103199](https://github.com/devdas74/FriendCheck/actions/runs/53257103199).
+- TypeScript, production build/Pages output, local migrations, Workers/Creator Space/SEO/IndexNow tests, security/D1 integration, encrypted backup guards, and local D1 export/isolated restore all passed.
+- The corrected personal-history restore fixture and opt-out rejection regression test are included. Main Workers/Creator Space suite reported 96 passing tests.
+- Scope remains Development/local test infrastructure; production migration/deployment, real Google Drive OAuth/Drive API round trip, and physical Android verification remain separate gates.
