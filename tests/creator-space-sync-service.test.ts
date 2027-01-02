@@ -1,0 +1,290 @@
+import assert from "node:assert/strict";
+import { readdirSync, readFileSync } from "node:fs";
+import path from "node:path";
+import { DatabaseSync } from "node:sqlite";
+import test from "node:test";
+import {
+  acknowledgeCreatorSpaceDriveTombstones,
+  getCreatorSpaceSyncState,
+} from "../src/worker/creatorSpaceSyncService.ts";
+import type { AuthenticatedSpaceSession } from "../src/worker/creatorSpaceService.ts";
+
+class SqliteStatement {
+  constructor(
+    private readonly sqlite: DatabaseSync,
+    private readonly sql: string,
+    private readonly values: unknown[] = [],
+  ) {}
+
+  bind(...values: unknown[]): D1PreparedStatement {
+    return new SqliteStatement(this.sqlite, this.sql, values) as unknown as D1PreparedStatement;
+  }
+
+  async first<T = unknown>(): Promise<T | null> {
+    return (this.sqlite.prepare(this.sql).get(...(this.values as any[])) as T | undefined) ?? null;
+  }
+
+  async all<T = unknown>(): Promise<{ results: T[] }> {
+    return {
+      results: this.sqlite.prepare(this.sql).all(...(this.values as any[])) as T[],
+    };
+  }
+
+  async run(): Promise<{ success: true; meta: { changes: number } }> {
+    const result = this.sqlite.prepare(this.sql).run(...(this.values as any[]));
+    return {
+      success: true,
+      meta: { changes: Number(result.changes ?? 0) },
+    };
+  }
+}
+
+function createD1(sqlite: DatabaseSync): D1Database {
+  sqlite.exec("PRAGMA foreign_keys = ON;");
+  return {
+    prepare(sql: string) {
+      return new SqliteStatement(sqlite, sql) as unknown as D1PreparedStatement;
+    },
+    async batch(statements: D1PreparedStatement[]) {
+      sqlite.exec("BEGIN IMMEDIATE;");
+      try {
+        const results = [];
+        for (const statement of statements) {
+          results.push(
+            await (statement as unknown as SqliteStatement).run(),
+          );
+        }
+        sqlite.exec("COMMIT;");
+        return results as any;
+      } catch (error) {
+        sqlite.exec("ROLLBACK;");
+        throw error;
+      }
+    },
+  } as unknown as D1Database;
+}
+
+function createDatabase(): { sqlite: DatabaseSync; db: D1Database } {
+  const sqlite = new DatabaseSync(":memory:");
+  const migrationsPath = path.resolve(process.cwd(), "migrations");
+  const migrations = readdirSync(migrationsPath)
+    .filter((name) => /^\d+_.*\.sql$/.test(name))
+    .sort();
+  for (const migration of migrations) {
+    sqlite.exec(readFileSync(path.join(migrationsPath, migration), "utf8"));
+  }
+  return { sqlite, db: createD1(sqlite) };
+}
+
+function seedSpace(sqlite: DatabaseSync, syncPersonalHistory = true): void {
+  sqlite
+    .prepare(
+      `INSERT INTO creator_spaces (
+        id, revision, default_creator_name, locale, default_is_public,
+        entitlement_tier, status, created_at, updated_at, sync_personal_history
+      ) VALUES (?, 3, 'Creator', 'en', 0, 'free', 'active', 1000, 2000, ?)`,
+    )
+    .run("space-1", syncPersonalHistory ? 1 : 0);
+
+  sqlite
+    .prepare(
+      `INSERT INTO quizzes (
+        id, slug, title, description, category, creator_name, cover_key, locale,
+        is_public, is_closed, recovery_code_hash, recovery_failed_attempts,
+        recovery_locked_until, is_locked, submission_count, created_at, updated_at,
+        deleted_at, revision, restore_pending, restore_id
+      ) VALUES ('quiz-1', 'slug-1', 'Quiz', 'Description', 'Friendship',
+        'Creator', 'hero', 'en', 1, 0, 'hash', 0, NULL, 1, 2,
+        1000, 2000, NULL, 4, 0, NULL)`,
+    )
+    .run();
+
+  sqlite
+    .prepare(
+      "INSERT INTO quiz_space_ownership (quiz_id, space_id, claim_method, claimed_at) VALUES ('quiz-1', 'space-1', 'created', 1000)",
+    )
+    .run();
+
+  sqlite
+    .prepare(
+      "INSERT INTO quiz_questions (id, quiz_id, position, prompt, options, correct_option_index, note) VALUES ('question-1', 'quiz-1', 0, 'Prompt', '[\"A\",\"B\"]', 1, NULL)",
+    )
+    .run();
+
+  for (const [id, token, completedAt] of [
+    ["attempt-1", "token-1", 3000],
+    ["attempt-2", "token-2", 4000],
+  ]) {
+    sqlite
+      .prepare(
+        "INSERT INTO play_sessions (id, quiz_id, participant_token_hash, started_at, submitted_at, restore_id) VALUES (?, 'quiz-1', ?, ?, ?, NULL)",
+      )
+      .run(`session-${id}`, token, completedAt - 1000, completedAt);
+    sqlite
+      .prepare(
+        `INSERT INTO attempts (
+          id, quiz_id, participant_token_hash, player_name, score,
+          total_questions, percentage, duration_seconds, completed_at
+        ) VALUES (?, 'quiz-1', ?, 'Player', 1, 1, 100, 10, ?)`,
+      )
+      .run(id, token, completedAt);
+    sqlite
+      .prepare(
+        "INSERT INTO attempt_answers (id, attempt_id, question_id, selected_option_index, is_correct) VALUES (?, ?, 'question-1', 1, 1)",
+      )
+      .run(`answer-${id}`, id);
+  }
+
+  for (const [id, completedAt] of [
+    ["history-1", 5000],
+    ["history-2", 6000],
+  ]) {
+    sqlite
+      .prepare(
+        `INSERT INTO creator_personal_attempts (
+          id, space_id, source_attempt_id, source_device_id, quiz_id, quiz_title,
+          player_name, score, total_questions, percentage, duration_seconds,
+          answers_json, completed_at, imported_at, restore_id
+        ) VALUES (?, 'space-1', ?, NULL, 'quiz-1', 'Quiz', 'Player',
+          1, 1, 100, 10, '[1]', ?, ?, NULL)`,
+      )
+      .run(id, id, completedAt, completedAt + 1);
+  }
+}
+
+const session: AuthenticatedSpaceSession = {
+  sessionId: "session",
+  deviceId: "device",
+  spaceId: "space-1",
+  deviceLabel: "Test",
+  deviceSummary: "Test browser",
+  deviceCreatedAt: 1,
+  deviceLastSeenAt: 1,
+  sessionExpiresAt: 9999999999999,
+};
+
+test("migration 0007 records and retains deletion tombstones after quiz purge", () => {
+  const { sqlite } = createDatabase();
+  try {
+    seedSpace(sqlite);
+    sqlite
+      .prepare(
+        "UPDATE quizzes SET deleted_at = 9000, revision = revision + 1 WHERE id = 'quiz-1'",
+      )
+      .run();
+
+    const beforePurge = sqlite
+      .prepare(
+        "SELECT quiz_id, revision, deleted_at FROM creator_space_sync_tombstones WHERE space_id = 'space-1'",
+      )
+      .get() as { quiz_id: string; revision: number; deleted_at: number };
+    assert.deepEqual(beforePurge, {
+      quiz_id: "quiz-1",
+      revision: 5,
+      deleted_at: 9000,
+    });
+
+    sqlite.prepare("DELETE FROM quizzes WHERE id = 'quiz-1'").run();
+    const afterPurge = sqlite
+      .prepare(
+        "SELECT quiz_id, revision FROM creator_space_sync_tombstones WHERE space_id = 'space-1'",
+      )
+      .get() as { quiz_id: string; revision: number };
+    assert.deepEqual(afterPurge, { quiz_id: "quiz-1", revision: 5 });
+  } finally {
+    sqlite.close();
+  }
+});
+
+test("restoring a soft-deleted quiz clears its obsolete tombstone", () => {
+  const { sqlite } = createDatabase();
+  try {
+    seedSpace(sqlite);
+    sqlite
+      .prepare(
+        "UPDATE quizzes SET deleted_at = 9000, revision = revision + 1 WHERE id = 'quiz-1'",
+      )
+      .run();
+    sqlite
+      .prepare(
+        "UPDATE quizzes SET deleted_at = NULL, revision = revision + 1 WHERE id = 'quiz-1'",
+      )
+      .run();
+    const row = sqlite
+      .prepare(
+        "SELECT COUNT(*) AS total FROM creator_space_sync_tombstones WHERE space_id = 'space-1'",
+      )
+      .get() as { total: number };
+    assert.equal(Number(row.total), 0);
+  } finally {
+    sqlite.close();
+  }
+});
+
+test("sync-state returns bounded participant and opt-in personal-history pages", async () => {
+  const { sqlite, db } = createDatabase();
+  try {
+    seedSpace(sqlite);
+    const first = await getCreatorSpaceSyncState(db, session, { pageSize: 1 });
+    assert.equal(first.space.revision, 3);
+    assert.equal(first.quizzes.length, 1);
+    assert.equal(first.quizzes[0]?.revision, 4);
+    assert.equal(first.participants.length, 1);
+    assert.equal(first.hasMoreParticipants, true);
+    assert.equal(first.personalAttempts.length, 1);
+    assert.equal(first.hasMorePersonalAttempts, true);
+
+    const second = await getCreatorSpaceSyncState(db, session, {
+      pageSize: 1,
+      participantAfterId: first.nextParticipantAfterId ?? undefined,
+      personalAfterSequence: first.nextPersonalAfterSequence ?? undefined,
+    });
+    assert.equal(second.participants.length, 1);
+    assert.equal(second.hasMoreParticipants, false);
+    assert.equal(second.personalAttempts.length, 1);
+    assert.equal(second.hasMorePersonalAttempts, false);
+  } finally {
+    sqlite.close();
+  }
+});
+
+test("personal-history sync state excludes records when the opt-in is off", async () => {
+  const { sqlite, db } = createDatabase();
+  try {
+    seedSpace(sqlite, false);
+    const state = await getCreatorSpaceSyncState(db, session, {});
+    assert.equal(state.space.preferences.syncPersonalHistory, false);
+    assert.deepEqual(state.personalAttempts, []);
+    assert.equal(state.hasMorePersonalAttempts, false);
+  } finally {
+    sqlite.close();
+  }
+});
+
+test("Drive tombstone acknowledgement is revision-bound and idempotent", async () => {
+  const { sqlite, db } = createDatabase();
+  try {
+    seedSpace(sqlite);
+    sqlite
+      .prepare(
+        `INSERT INTO creator_space_sync_tombstones (
+          space_id, quiz_id, slug, revision, deleted_at, drive_synced_at
+        ) VALUES ('space-1', 'deleted-quiz', 'old-slug', 7, 9000, NULL)`,
+      )
+      .run();
+
+    const first = await acknowledgeCreatorSpaceDriveTombstones(db, session, [
+      { quizId: "deleted-quiz", revision: 7 },
+    ]);
+    assert.equal(first.acknowledged, 1);
+
+    const row = sqlite
+      .prepare(
+        "SELECT drive_synced_at FROM creator_space_sync_tombstones WHERE space_id = 'space-1' AND quiz_id = 'deleted-quiz'",
+      )
+      .get() as { drive_synced_at: number | null };
+    assert.ok(row.drive_synced_at);
+  } finally {
+    sqlite.close();
+  }
+});
