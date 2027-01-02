@@ -125,7 +125,7 @@ function seedSpace(sqlite: DatabaseSync, syncPersonalHistory = true): void {
         recovery_locked_until, is_locked, submission_count, created_at, updated_at,
         deleted_at, revision, restore_pending, restore_id
       ) VALUES ('quiz-1', 'slug-1', 'Quiz', 'Description', 'Friendship',
-        'Creator', 'hero', 'en', 1, 0, 'hash', 0, NULL, 1, 2,
+        'Creator', 'hero', 'en', 1, 0, 'hash', 0, NULL, 0, 0,
         1000, 2000, NULL, 4, 0, NULL)`,
     )
     .run();
@@ -166,6 +166,10 @@ function seedSpace(sqlite: DatabaseSync, syncPersonalHistory = true): void {
       .run(`answer-${id}`, id);
   }
 
+  sqlite
+    .prepare("UPDATE quizzes SET is_locked = 1, submission_count = 2 WHERE id = 'quiz-1'")
+    .run();
+
   for (const [id, completedAt] of [
     ["history-1", 5000],
     ["history-2", 6000],
@@ -200,7 +204,7 @@ test("migration 0007 backfills deletion markers that existed before the migratio
     sqlite.exec("PRAGMA foreign_keys = ON;");
     const migrationsPath = path.resolve(process.cwd(), "migrations");
     const migrations = readdirSync(migrationsPath)
-      .filter((name) => /^\\d+_.*\\.sql$/.test(name))
+      .filter((name) => /^\d+_.*\.sql$/.test(name))
       .sort();
     for (const migration of migrations) {
       if (Number(migration.slice(0, 4)) > 6) continue;
