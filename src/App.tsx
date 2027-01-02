@@ -87,9 +87,10 @@ export function App() {
     loadSavedPlayerName(),
   );
   const [activeView, setActiveView] = useState<AppView>("discover");
-  const [isAdminRoute, setIsAdminRoute] = useState(() =>
-    window.location.pathname === "/admin" ||
-    window.location.pathname.startsWith("/admin/"),
+  const [isAdminRoute, setIsAdminRoute] = useState(
+    () =>
+      window.location.pathname === "/admin" ||
+      window.location.pathname.startsWith("/admin/"),
   );
   const [isAdminAuthenticated, setIsAdminAuthenticated] = useState(false);
   const [isCheckingAdminSession, setIsCheckingAdminSession] = useState(true);
@@ -354,7 +355,12 @@ export function App() {
     if (creatorSpaceEnabled) {
       void refreshCreatorSpace();
     }
-  }, [refreshPublicQuizzes, refreshMyQuizzes, refreshCreatorSpace, creatorSpaceEnabled]);
+  }, [
+    refreshPublicQuizzes,
+    refreshMyQuizzes,
+    refreshCreatorSpace,
+    creatorSpaceEnabled,
+  ]);
 
   useEffect(() => {
     if (!creatorSpaceEnabled) return;
