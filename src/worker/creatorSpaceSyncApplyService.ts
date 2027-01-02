@@ -866,7 +866,7 @@ export async function applyCreatorSpaceSyncPersonalAttempts(
   for (const attempt of parsed.data) {
     const existing = await db
       .prepare(
-        `SELECT id, source_attempt_id, quiz_id, quiz_title, player_name, score,
+        `SELECT id, space_id, source_attempt_id, quiz_id, quiz_title, player_name, score,
            total_questions, percentage, duration_seconds, answers_json, completed_at
          FROM creator_personal_attempts
          WHERE id = ?1 OR (space_id = ?2 AND source_attempt_id = ?3)
