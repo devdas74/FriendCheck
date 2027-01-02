@@ -7,6 +7,7 @@ import {
   type CreatorSpaceBackupSnapshot,
 } from "../shared/creatorSpaceBackupSnapshot.ts";
 import {
+  assertSameCreatorSpace,
   planCreatorSpaceSync,
   type SyncDecision,
   type SyncSideState,
@@ -648,6 +649,13 @@ export async function synchronizeCreatorSpaceWithDrive(
 
     options.onProgress?.({ phase: "Reading production Creator Space" });
     const productionSnapshot = await createCreatorSpaceBackupSnapshot();
+    // Ordinary sync is strictly scoped to the Space that created this backup.
+    // Cross-Space recovery must use the separate, explicitly confirmed restore flow.
+    assertSameCreatorSpace(
+      driveSnapshot.sourceSpaceId,
+      productionSnapshot.sourceSpaceId,
+    );
+
     // Preflight and apply private/local data before any production changes.
     const preflightSnapshot = await withMergedLocalData(
       driveSnapshot,
