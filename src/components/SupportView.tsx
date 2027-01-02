@@ -1,9 +1,6 @@
 import { useState, type FormEvent } from "react";
 import {
-  apiDeleteSupportReport,
-  apiListSupportReports,
   apiSubmitSupportReport,
-  apiUpdateSupportReport,
   type SupportReportRecord,
 } from "../utils/api";
 import { TurnstileWidget } from "./TurnstileWidget";
@@ -18,13 +15,6 @@ const CATEGORIES = [
   ["other", "Other"],
 ] as const;
 
-const STATUS_LABELS: Record<SupportReportRecord["status"], string> = {
-  new: "New",
-  investigating: "Investigating",
-  resolved: "Resolved",
-  closed: "Closed",
-};
-
 export function SupportView() {
   const [category, setCategory] =
     useState<SupportReportRecord["category"]>("bug");
@@ -35,12 +25,6 @@ export function SupportView() {
   const [submitting, setSubmitting] = useState(false);
   const [reference, setReference] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-
-  const [adminKey, setAdminKey] = useState("");
-  const [reports, setReports] = useState<SupportReportRecord[]>([]);
-  const [adminError, setAdminError] = useState<string | null>(null);
-  const [adminBusy, setAdminBusy] = useState(false);
-  const [adminOpen, setAdminOpen] = useState(false);
 
   async function submitReport(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -68,64 +52,6 @@ export function SupportView() {
       setTurnstileReset((value) => value + 1);
     } finally {
       setSubmitting(false);
-    }
-  }
-
-  async function loadReports(key = adminKey) {
-    setAdminBusy(true);
-    setAdminError(null);
-    try {
-      const next = await apiListSupportReports(key);
-      setReports(next);
-      setAdminKey(key);
-      setAdminOpen(true);
-    } catch (cause) {
-      setAdminError(
-        cause instanceof Error
-          ? cause.message
-          : "Could not open the support inbox.",
-      );
-      setReports([]);
-    } finally {
-      setAdminBusy(false);
-    }
-  }
-
-  async function changeStatus(
-    report: SupportReportRecord,
-    status: SupportReportRecord["status"],
-  ) {
-    setAdminBusy(true);
-    setAdminError(null);
-    try {
-      await apiUpdateSupportReport(adminKey, report.id, status);
-      setReports((current) =>
-        current.map((item) =>
-          item.id === report.id ? { ...item, status } : item,
-        ),
-      );
-    } catch (cause) {
-      setAdminError(
-        cause instanceof Error ? cause.message : "Could not update the report.",
-      );
-    } finally {
-      setAdminBusy(false);
-    }
-  }
-
-  async function deleteReport(report: SupportReportRecord) {
-    if (!window.confirm("Permanently delete this support report?")) return;
-    setAdminBusy(true);
-    setAdminError(null);
-    try {
-      await apiDeleteSupportReport(adminKey, report.id);
-      setReports((current) => current.filter((item) => item.id !== report.id));
-    } catch (cause) {
-      setAdminError(
-        cause instanceof Error ? cause.message : "Could not delete the report.",
-      );
-    } finally {
-      setAdminBusy(false);
     }
   }
 
@@ -296,119 +222,7 @@ export function SupportView() {
         )}
       </div>
 
-      {FEATURE_AVAILABILITY.supportReports.enabled && (
-        <details className="mt-8 rounded-xl border border-[var(--color-hairline)] px-4 py-3">
-          <summary className="cursor-pointer text-xs font-medium text-[var(--color-muted)]">
-            Support administrator
-          </summary>
-          <div className="mt-4 space-y-3">
-            <label className="block space-y-1.5">
-              <span className="text-sm font-medium">Administrator key</span>
-              <input
-                type="password"
-                autoComplete="off"
-                value={adminKey}
-                onChange={(event) => setAdminKey(event.target.value)}
-                className="w-full rounded-lg border border-[var(--color-hairline)] bg-[var(--color-paper)] px-3 py-2.5 text-sm"
-              />
-            </label>
-            <button
-              type="button"
-              disabled={adminBusy || adminKey.length < 32}
-              onClick={() => void loadReports()}
-              className="rounded-lg border border-[var(--color-hairline)] px-4 py-2 text-sm font-semibold disabled:opacity-50"
-            >
-              {adminBusy ? "Opening..." : "Open inbox"}
-            </button>
-            {adminError && (
-              <p
-                role="alert"
-                className="text-sm text-[var(--color-crimson-ink)]"
-              >
-                {adminError}
-              </p>
-            )}
-            {adminOpen && (
-              <div className="space-y-3 border-t border-[var(--color-hairline)] pt-4">
-                <div className="flex items-center justify-between gap-3">
-                  <h3 className="font-semibold">Reports ({reports.length})</h3>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setAdminOpen(false);
-                      setAdminKey("");
-                      setReports([]);
-                    }}
-                    className="text-xs font-semibold text-[var(--color-cobalt)] underline"
-                  >
-                    Lock inbox
-                  </button>
-                </div>
-                {reports.length === 0 && (
-                  <p className="text-sm text-[var(--color-muted)]">
-                    No reports found.
-                  </p>
-                )}
-                {reports.map((report) => (
-                  <article
-                    key={report.id}
-                    className="rounded-xl border border-[var(--color-hairline)] bg-[var(--color-paper)] p-4"
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-xs font-semibold uppercase tracking-wide text-[var(--color-muted)]">
-                        {CATEGORIES.find(
-                          ([value]) => value === report.category,
-                        )?.[1] ?? report.category}{" "}
-                        · Ref{" "}
-                        {report.id.replace(/-/g, "").slice(0, 12).toUpperCase()}
-                      </span>
-                      <span className="text-xs text-[var(--color-muted)]">
-                        {new Date(report.createdAt).toLocaleString()}
-                      </span>
-                    </div>
-                    <p className="mt-3 whitespace-pre-wrap text-sm leading-6">
-                      {report.description}
-                    </p>
-                    {report.email && (
-                      <p className="mt-2 break-all text-xs text-[var(--color-muted)]">
-                        Reply email: {report.email}
-                      </p>
-                    )}
-                    <div className="mt-4 flex flex-wrap items-center gap-2">
-                      <select
-                        aria-label="Report status"
-                        value={report.status}
-                        disabled={adminBusy}
-                        onChange={(event) =>
-                          void changeStatus(
-                            report,
-                            event.target.value as SupportReportRecord["status"],
-                          )
-                        }
-                        className="rounded-lg border border-[var(--color-hairline)] bg-[var(--color-surface)] px-2 py-1.5 text-xs"
-                      >
-                        {Object.entries(STATUS_LABELS).map(([value, label]) => (
-                          <option key={value} value={value}>
-                            {label}
-                          </option>
-                        ))}
-                      </select>
-                      <button
-                        type="button"
-                        disabled={adminBusy}
-                        onClick={() => void deleteReport(report)}
-                        className="text-xs font-semibold text-[var(--color-crimson-ink)] underline disabled:opacity-50"
-                      >
-                        Delete
-                      </button>
-                    </div>
-                  </article>
-                ))}
-              </div>
-            )}
-          </div>
-        </details>
-      )}
+}
     </section>
   );
 }
