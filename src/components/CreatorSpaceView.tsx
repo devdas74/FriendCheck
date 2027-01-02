@@ -2370,297 +2370,304 @@ export function CreatorSpaceView({
           {googleDriveAvailable ? (
             <>
               <section className="space-y-4 rounded-xl border border-[var(--color-hairline)] bg-[var(--color-surface)] p-6 sm:p-8">
-            <div className="flex items-start gap-3">
-              <KeyRound
-                className="mt-0.5 h-5 w-5 shrink-0 text-[var(--color-muted)]"
-                aria-hidden="true"
-              />
-              <div>
-                <h2 className="font-display text-lg font-bold text-[var(--color-ink)]">
-                  Recovery key (version {space.recoveryKeyVersion})
-                </h2>
-                <p className="mt-1 text-sm text-[var(--color-muted)]">
-                  Rotating generates a new one-time recovery key and immediately
-                  invalidates the previous key. Existing linked devices stay
-                  signed in.
-                </p>
-              </div>
-            </div>
-
-            {!confirmRotateKey ? (
-              <button
-                type="button"
-                onClick={() => setConfirmRotateKey(true)}
-                className="cursor-pointer rounded-lg border border-[var(--color-hairline)] bg-[var(--color-paper)] px-4 py-2 text-xs font-semibold text-[var(--color-ink)] hover:border-[var(--color-hover-border)]"
-              >
-                Rotate Recovery Key
-              </button>
-            ) : (
-              <div className="flex flex-wrap items-center gap-3 rounded-lg border border-[var(--color-crimson-ink)]/30 bg-[var(--color-crimson-soft)] p-3.5 text-xs">
-                <span className="font-medium text-[var(--color-crimson-ink)]">
-                  Invalidate the old key and issue a new one?
-                </span>
-                <button
-                  type="button"
-                  disabled={isRotatingKey}
-                  onClick={() => void handleRotateKey()}
-                  className="cursor-pointer rounded bg-[var(--color-crimson-ink)] px-3 py-1.5 font-semibold text-[var(--color-on-crimson)] disabled:opacity-60"
-                >
-                  {isRotatingKey ? "Rotating..." : "Confirm Rotation"}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setConfirmRotateKey(false)}
-                  className="cursor-pointer px-2 py-1.5 font-medium text-[var(--color-ink)]"
-                >
-                  Cancel
-                </button>
-              </div>
-            )}
-          </section>
-
-          <section className="space-y-4 rounded-xl border border-[var(--color-hairline)] bg-[var(--color-surface)] p-6 sm:p-8">
-            <div className="flex items-start gap-3">
-              <Cloud
-                className="mt-0.5 h-5 w-5 shrink-0 text-[var(--color-muted)]"
-                aria-hidden="true"
-              />
-              <div>
-                <h2 className="font-display text-lg font-bold text-[var(--color-ink)]">
-                  Optional Google Drive backup
-                </h2>
-                <p className="mt-1 text-sm text-[var(--color-muted)]">
-                  FriendCheck encrypts the backup in this browser before
-                  uploading it to your Google Drive. Sync checks production
-                  automatically when this page opens; syncing Drive data
-                  requires your recovery code and an explicit action.
-                </p>
-                <p className="mt-2 text-xs text-[var(--color-muted)]">
-                  Create the first backup here. To update an existing backup,
-                  use Sync with Drive so changes from both sides are merged
-                  instead of replacing the Drive file.
-                </p>
-                <p className="mt-2 text-xs text-[var(--color-muted)]">
-                  Last successful backup on this device:{" "}
-                  <span className="font-medium text-[var(--color-ink)]">
-                    {lastBackupAt
-                      ? new Date(lastBackupAt).toLocaleString()
-                      : "No backup recorded yet"}
-                  </span>
-                </p>
-              </div>
-            </div>
-
-            {!googleDriveConfigured && (
-              <div className="rounded-lg border border-[var(--color-crimson-ink)]/30 bg-[var(--color-crimson-soft)] p-3 text-xs text-[var(--color-crimson-ink)]">
-                Google Drive is not configured for this build yet. The public
-                Google OAuth client ID must be added as VITE_GOOGLE_CLIENT_ID.
-              </div>
-            )}
-
-            <button
-              type="button"
-              disabled={
-                !googleDriveConfigured ||
-                backupBusy ||
-                Boolean(pendingBackupUpload)
-              }
-              onClick={() => void handleBackupNow()}
-              className="cursor-pointer rounded-lg bg-[var(--color-cobalt)] px-5 py-2.5 text-sm font-semibold text-[var(--color-on-cobalt)] hover:bg-[var(--color-cobalt-hover)] disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {backupBusy && !restoreProgress?.startsWith("Restoring")
-                ? "Preparing backup..."
-                : "Create first backup"}
-            </button>
-
-            <div className="space-y-2 border-t border-[var(--color-hairline)] pt-4">
-              <label
-                htmlFor="backup-recovery-code"
-                className="block text-sm font-semibold text-[var(--color-ink)]"
-              >
-                Backup recovery code (for sync or restore)
-              </label>
-              <input
-                id="backup-recovery-code"
-                type="text"
-                autoComplete="off"
-                spellCheck={false}
-                value={restoreCode}
-                onChange={(event) => setRestoreCode(event.target.value)}
-                placeholder="FCB-XXXXX-XXXXX-XXXXX-XXXXX-XXXXX-XXXXX"
-                className="w-full rounded-lg border border-[var(--color-hairline)] bg-[var(--color-paper)] px-3.5 py-2.5 font-mono text-sm text-[var(--color-ink)] focus:border-[var(--color-cobalt)] focus:outline-none"
-              />
-              <div className="flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  disabled={
-                    !googleDriveConfigured || backupBusy || !restoreCode.trim()
-                  }
-                  onClick={() => void handleSyncWithDrive()}
-                  className="cursor-pointer rounded-lg bg-[var(--color-cobalt)] px-5 py-2.5 text-sm font-semibold text-[var(--color-on-cobalt)] hover:bg-[var(--color-cobalt-hover)] disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  {backupBusy ? "Synchronizing..." : "Sync with Drive"}
-                </button>
-                <button
-                  type="button"
-                  disabled={
-                    !googleDriveConfigured || backupBusy || !restoreCode.trim()
-                  }
-                  onClick={() => void handleRestoreFromDrive()}
-                  className="cursor-pointer rounded-lg border border-[var(--color-hairline)] bg-[var(--color-paper)] px-5 py-2.5 text-sm font-semibold text-[var(--color-ink)] hover:border-[var(--color-hover-border)] disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  {backupBusy ? "Restoring..." : "Restore backup"}
-                </button>
-              </div>
-              <p className="text-xs text-[var(--color-muted)]">
-                Production state:{" "}
-                {syncCheckBusy
-                  ? "Checking..."
-                  : syncCheck?.error
-                    ? syncCheck.error
-                    : syncCheck
-                      ? `checked ${new Date(syncCheck.checkedAt).toLocaleTimeString()} · revision ${syncCheck.revision}`
-                      : "Not checked yet"}
-              </p>
-            </div>
-
-            {restoreProgress && (
-              <p
-                className="text-xs text-[var(--color-muted)]"
-                aria-live="polite"
-              >
-                {restoreProgress}
-              </p>
-            )}
-
-            {backupError && (
-              <p
-                role="alert"
-                className="rounded-lg border border-[var(--color-crimson-ink)]/30 bg-[var(--color-crimson-soft)] p-3 text-sm text-[var(--color-crimson-ink)]"
-              >
-                {backupError}
-              </p>
-            )}
-
-            {backupRecoveryCode && (
-              <div className="space-y-3 rounded-lg border border-[var(--color-emerald-ink)]/30 bg-[var(--color-paper)] p-4">
-                <p className="text-sm font-semibold text-[var(--color-ink)]">
-                  Save your backup recovery code before uploading
-                </p>
-                <p className="text-xs text-[var(--color-muted)]">
-                  The existing Drive backup will not be replaced until you
-                  confirm that you saved this code. Keep it separately from
-                  Google Drive. If upload fails, this same code remains
-                  available for retry.
-                </p>
-                <code className="block break-all rounded-md bg-[var(--color-surface)] p-3 text-center font-mono text-sm font-bold tracking-wide text-[var(--color-ink)]">
-                  {backupRecoveryCode}
-                </code>
-                <div className="flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    onClick={() => void handleCopyBackupRecoveryCode()}
-                    className="cursor-pointer rounded-lg border border-[var(--color-hairline)] px-3 py-2 text-xs font-semibold text-[var(--color-ink)]"
-                  >
-                    Copy recovery code
-                  </button>
-                  <button
-                    type="button"
-                    disabled={backupBusy || !pendingBackupUpload}
-                    onClick={() => void handleSaveAndUploadBackup()}
-                    className="cursor-pointer rounded-lg bg-[var(--color-cobalt)] px-3 py-2 text-xs font-semibold text-[var(--color-on-cobalt)] disabled:cursor-not-allowed disabled:opacity-50"
-                  >
-                    {backupBusy
-                      ? "Uploading..."
-                      : backupRecoveryCodeSaved
-                        ? "Retry upload"
-                        : "I saved this code — upload backup"}
-                  </button>
-                  <button
-                    type="button"
-                    disabled={backupBusy}
-                    onClick={handleDiscardPendingBackup}
-                    className="cursor-pointer rounded-lg border border-[var(--color-hairline)] px-3 py-2 text-xs font-semibold text-[var(--color-ink)] disabled:opacity-50"
-                  >
-                    Discard pending backup
-                  </button>
+                <div className="flex items-start gap-3">
+                  <KeyRound
+                    className="mt-0.5 h-5 w-5 shrink-0 text-[var(--color-muted)]"
+                    aria-hidden="true"
+                  />
+                  <div>
+                    <h2 className="font-display text-lg font-bold text-[var(--color-ink)]">
+                      Recovery key (version {space.recoveryKeyVersion})
+                    </h2>
+                    <p className="mt-1 text-sm text-[var(--color-muted)]">
+                      Rotating generates a new one-time recovery key and
+                      immediately invalidates the previous key. Existing linked
+                      devices stay signed in.
+                    </p>
+                  </div>
                 </div>
-              </div>
-            )}
 
-            {hasActiveRestore && (
-              <div className="space-y-2 rounded-lg border border-[var(--color-crimson-ink)]/30 bg-[var(--color-crimson-soft)] p-3 text-xs text-[var(--color-crimson-ink)]">
-                <p>
-                  An interrupted restore is saved on this device. Choose the
-                  same Drive backup and enter the same recovery code to resume
-                  it.
-                </p>
-                <button
-                  type="button"
-                  disabled={backupBusy}
-                  onClick={() => void handleCancelBackupRestore()}
-                  className="cursor-pointer rounded-lg border border-[var(--color-crimson-ink)]/40 px-3 py-1.5 font-semibold disabled:opacity-50"
-                >
-                  Cancel interrupted restore
-                </button>
-              </div>
-            )}
-
-            {restorePreferencesConflict && pendingRestoreSnapshot && (
-              <div className="space-y-2 rounded-lg border border-[var(--color-crimson-ink)]/30 bg-[var(--color-crimson-soft)] p-3 text-xs text-[var(--color-crimson-ink)]">
-                <p>
-                  Creator Space preferences changed while the restore was
-                  running. You can keep the current preferences and finish
-                  restoring the backup data.
-                </p>
-                <button
-                  type="button"
-                  disabled={backupBusy}
-                  onClick={() => void handleFinishRestoreKeepingPreferences()}
-                  className="cursor-pointer rounded-lg bg-[var(--color-crimson-ink)] px-3 py-1.5 font-semibold text-[var(--color-on-crimson)] disabled:opacity-50"
-                >
-                  Finish and keep current preferences
-                </button>
-              </div>
-            )}
-
-            {restoreLinks && restoreLinks.length > 0 && (
-              <div className="space-y-2 rounded-lg border border-[var(--color-hairline)] bg-[var(--color-paper)] p-4">
-                <p className="text-sm font-semibold text-[var(--color-ink)]">
-                  New quiz links
-                </p>
-                <p className="text-xs text-[var(--color-muted)]">
-                  These quizzes were cloned into this Creator Space. Their old
-                  share links still point to the original records.
-                </p>
-                {restoreLinks.map((item) => (
-                  <div
-                    key={item.url}
-                    className="flex flex-wrap items-center justify-between gap-2 text-xs"
+                {!confirmRotateKey ? (
+                  <button
+                    type="button"
+                    onClick={() => setConfirmRotateKey(true)}
+                    className="cursor-pointer rounded-lg border border-[var(--color-hairline)] bg-[var(--color-paper)] px-4 py-2 text-xs font-semibold text-[var(--color-ink)] hover:border-[var(--color-hover-border)]"
                   >
-                    <a
-                      href={item.url}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="break-all text-[var(--color-cobalt)] underline"
-                    >
-                      {item.title}
-                    </a>
+                    Rotate Recovery Key
+                  </button>
+                ) : (
+                  <div className="flex flex-wrap items-center gap-3 rounded-lg border border-[var(--color-crimson-ink)]/30 bg-[var(--color-crimson-soft)] p-3.5 text-xs">
+                    <span className="font-medium text-[var(--color-crimson-ink)]">
+                      Invalidate the old key and issue a new one?
+                    </span>
                     <button
                       type="button"
-                      onClick={() =>
-                        void navigator.clipboard
-                          .writeText(item.url)
-                          .then(() => onToast("New quiz link copied."))
-                      }
-                      className="cursor-pointer rounded border border-[var(--color-hairline)] px-2 py-1 font-semibold text-[var(--color-ink)]"
+                      disabled={isRotatingKey}
+                      onClick={() => void handleRotateKey()}
+                      className="cursor-pointer rounded bg-[var(--color-crimson-ink)] px-3 py-1.5 font-semibold text-[var(--color-on-crimson)] disabled:opacity-60"
                     >
-                      Copy link
+                      {isRotatingKey ? "Rotating..." : "Confirm Rotation"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmRotateKey(false)}
+                      className="cursor-pointer px-2 py-1.5 font-medium text-[var(--color-ink)]"
+                    >
+                      Cancel
                     </button>
                   </div>
-                ))}
-              </div>
-            )}
+                )}
+              </section>
+
+              <section className="space-y-4 rounded-xl border border-[var(--color-hairline)] bg-[var(--color-surface)] p-6 sm:p-8">
+                <div className="flex items-start gap-3">
+                  <Cloud
+                    className="mt-0.5 h-5 w-5 shrink-0 text-[var(--color-muted)]"
+                    aria-hidden="true"
+                  />
+                  <div>
+                    <h2 className="font-display text-lg font-bold text-[var(--color-ink)]">
+                      Optional Google Drive backup
+                    </h2>
+                    <p className="mt-1 text-sm text-[var(--color-muted)]">
+                      FriendCheck encrypts the backup in this browser before
+                      uploading it to your Google Drive. Sync checks production
+                      automatically when this page opens; syncing Drive data
+                      requires your recovery code and an explicit action.
+                    </p>
+                    <p className="mt-2 text-xs text-[var(--color-muted)]">
+                      Create the first backup here. To update an existing
+                      backup, use Sync with Drive so changes from both sides are
+                      merged instead of replacing the Drive file.
+                    </p>
+                    <p className="mt-2 text-xs text-[var(--color-muted)]">
+                      Last successful backup on this device:{" "}
+                      <span className="font-medium text-[var(--color-ink)]">
+                        {lastBackupAt
+                          ? new Date(lastBackupAt).toLocaleString()
+                          : "No backup recorded yet"}
+                      </span>
+                    </p>
+                  </div>
+                </div>
+
+                {!googleDriveConfigured && (
+                  <div className="rounded-lg border border-[var(--color-crimson-ink)]/30 bg-[var(--color-crimson-soft)] p-3 text-xs text-[var(--color-crimson-ink)]">
+                    Google Drive is not configured for this build yet. The
+                    public Google OAuth client ID must be added as
+                    VITE_GOOGLE_CLIENT_ID.
+                  </div>
+                )}
+
+                <button
+                  type="button"
+                  disabled={
+                    !googleDriveConfigured ||
+                    backupBusy ||
+                    Boolean(pendingBackupUpload)
+                  }
+                  onClick={() => void handleBackupNow()}
+                  className="cursor-pointer rounded-lg bg-[var(--color-cobalt)] px-5 py-2.5 text-sm font-semibold text-[var(--color-on-cobalt)] hover:bg-[var(--color-cobalt-hover)] disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {backupBusy && !restoreProgress?.startsWith("Restoring")
+                    ? "Preparing backup..."
+                    : "Create first backup"}
+                </button>
+
+                <div className="space-y-2 border-t border-[var(--color-hairline)] pt-4">
+                  <label
+                    htmlFor="backup-recovery-code"
+                    className="block text-sm font-semibold text-[var(--color-ink)]"
+                  >
+                    Backup recovery code (for sync or restore)
+                  </label>
+                  <input
+                    id="backup-recovery-code"
+                    type="text"
+                    autoComplete="off"
+                    spellCheck={false}
+                    value={restoreCode}
+                    onChange={(event) => setRestoreCode(event.target.value)}
+                    placeholder="FCB-XXXXX-XXXXX-XXXXX-XXXXX-XXXXX-XXXXX"
+                    className="w-full rounded-lg border border-[var(--color-hairline)] bg-[var(--color-paper)] px-3.5 py-2.5 font-mono text-sm text-[var(--color-ink)] focus:border-[var(--color-cobalt)] focus:outline-none"
+                  />
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      disabled={
+                        !googleDriveConfigured ||
+                        backupBusy ||
+                        !restoreCode.trim()
+                      }
+                      onClick={() => void handleSyncWithDrive()}
+                      className="cursor-pointer rounded-lg bg-[var(--color-cobalt)] px-5 py-2.5 text-sm font-semibold text-[var(--color-on-cobalt)] hover:bg-[var(--color-cobalt-hover)] disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      {backupBusy ? "Synchronizing..." : "Sync with Drive"}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={
+                        !googleDriveConfigured ||
+                        backupBusy ||
+                        !restoreCode.trim()
+                      }
+                      onClick={() => void handleRestoreFromDrive()}
+                      className="cursor-pointer rounded-lg border border-[var(--color-hairline)] bg-[var(--color-paper)] px-5 py-2.5 text-sm font-semibold text-[var(--color-ink)] hover:border-[var(--color-hover-border)] disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      {backupBusy ? "Restoring..." : "Restore backup"}
+                    </button>
+                  </div>
+                  <p className="text-xs text-[var(--color-muted)]">
+                    Production state:{" "}
+                    {syncCheckBusy
+                      ? "Checking..."
+                      : syncCheck?.error
+                        ? syncCheck.error
+                        : syncCheck
+                          ? `checked ${new Date(syncCheck.checkedAt).toLocaleTimeString()} · revision ${syncCheck.revision}`
+                          : "Not checked yet"}
+                  </p>
+                </div>
+
+                {restoreProgress && (
+                  <p
+                    className="text-xs text-[var(--color-muted)]"
+                    aria-live="polite"
+                  >
+                    {restoreProgress}
+                  </p>
+                )}
+
+                {backupError && (
+                  <p
+                    role="alert"
+                    className="rounded-lg border border-[var(--color-crimson-ink)]/30 bg-[var(--color-crimson-soft)] p-3 text-sm text-[var(--color-crimson-ink)]"
+                  >
+                    {backupError}
+                  </p>
+                )}
+
+                {backupRecoveryCode && (
+                  <div className="space-y-3 rounded-lg border border-[var(--color-emerald-ink)]/30 bg-[var(--color-paper)] p-4">
+                    <p className="text-sm font-semibold text-[var(--color-ink)]">
+                      Save your backup recovery code before uploading
+                    </p>
+                    <p className="text-xs text-[var(--color-muted)]">
+                      The existing Drive backup will not be replaced until you
+                      confirm that you saved this code. Keep it separately from
+                      Google Drive. If upload fails, this same code remains
+                      available for retry.
+                    </p>
+                    <code className="block break-all rounded-md bg-[var(--color-surface)] p-3 text-center font-mono text-sm font-bold tracking-wide text-[var(--color-ink)]">
+                      {backupRecoveryCode}
+                    </code>
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        onClick={() => void handleCopyBackupRecoveryCode()}
+                        className="cursor-pointer rounded-lg border border-[var(--color-hairline)] px-3 py-2 text-xs font-semibold text-[var(--color-ink)]"
+                      >
+                        Copy recovery code
+                      </button>
+                      <button
+                        type="button"
+                        disabled={backupBusy || !pendingBackupUpload}
+                        onClick={() => void handleSaveAndUploadBackup()}
+                        className="cursor-pointer rounded-lg bg-[var(--color-cobalt)] px-3 py-2 text-xs font-semibold text-[var(--color-on-cobalt)] disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        {backupBusy
+                          ? "Uploading..."
+                          : backupRecoveryCodeSaved
+                            ? "Retry upload"
+                            : "I saved this code — upload backup"}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={backupBusy}
+                        onClick={handleDiscardPendingBackup}
+                        className="cursor-pointer rounded-lg border border-[var(--color-hairline)] px-3 py-2 text-xs font-semibold text-[var(--color-ink)] disabled:opacity-50"
+                      >
+                        Discard pending backup
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {hasActiveRestore && (
+                  <div className="space-y-2 rounded-lg border border-[var(--color-crimson-ink)]/30 bg-[var(--color-crimson-soft)] p-3 text-xs text-[var(--color-crimson-ink)]">
+                    <p>
+                      An interrupted restore is saved on this device. Choose the
+                      same Drive backup and enter the same recovery code to
+                      resume it.
+                    </p>
+                    <button
+                      type="button"
+                      disabled={backupBusy}
+                      onClick={() => void handleCancelBackupRestore()}
+                      className="cursor-pointer rounded-lg border border-[var(--color-crimson-ink)]/40 px-3 py-1.5 font-semibold disabled:opacity-50"
+                    >
+                      Cancel interrupted restore
+                    </button>
+                  </div>
+                )}
+
+                {restorePreferencesConflict && pendingRestoreSnapshot && (
+                  <div className="space-y-2 rounded-lg border border-[var(--color-crimson-ink)]/30 bg-[var(--color-crimson-soft)] p-3 text-xs text-[var(--color-crimson-ink)]">
+                    <p>
+                      Creator Space preferences changed while the restore was
+                      running. You can keep the current preferences and finish
+                      restoring the backup data.
+                    </p>
+                    <button
+                      type="button"
+                      disabled={backupBusy}
+                      onClick={() =>
+                        void handleFinishRestoreKeepingPreferences()
+                      }
+                      className="cursor-pointer rounded-lg bg-[var(--color-crimson-ink)] px-3 py-1.5 font-semibold text-[var(--color-on-crimson)] disabled:opacity-50"
+                    >
+                      Finish and keep current preferences
+                    </button>
+                  </div>
+                )}
+
+                {restoreLinks && restoreLinks.length > 0 && (
+                  <div className="space-y-2 rounded-lg border border-[var(--color-hairline)] bg-[var(--color-paper)] p-4">
+                    <p className="text-sm font-semibold text-[var(--color-ink)]">
+                      New quiz links
+                    </p>
+                    <p className="text-xs text-[var(--color-muted)]">
+                      These quizzes were cloned into this Creator Space. Their
+                      old share links still point to the original records.
+                    </p>
+                    {restoreLinks.map((item) => (
+                      <div
+                        key={item.url}
+                        className="flex flex-wrap items-center justify-between gap-2 text-xs"
+                      >
+                        <a
+                          href={item.url}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="break-all text-[var(--color-cobalt)] underline"
+                        >
+                          {item.title}
+                        </a>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            void navigator.clipboard
+                              .writeText(item.url)
+                              .then(() => onToast("New quiz link copied."))
+                          }
+                          className="cursor-pointer rounded border border-[var(--color-hairline)] px-2 py-1 font-semibold text-[var(--color-ink)]"
+                        >
+                          Copy link
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </section>
             </>
           ) : (
