@@ -214,15 +214,17 @@ export function planCreatorSpaceSync(
     ),
   );
 
-  const driveQuizzes = new Map(drive.quizzes.map((record) => [record.id, record]));
-  const productionQuizzes = new Map(
-    production.quizzes.map((record) => [record.id, record]),
+  const driveQuizzes = new Map<string, VersionedSyncRecord>(
+    drive.quizzes.map((record) => [record.id, record] as const),
   );
-  const driveTombstones = new Map(
-    drive.tombstones.map((record) => [record.id, record]),
+  const productionQuizzes = new Map<string, VersionedSyncRecord>(
+    production.quizzes.map((record) => [record.id, record] as const),
   );
-  const productionTombstones = new Map(
-    production.tombstones.map((record) => [record.id, record]),
+  const driveTombstones = new Map<string, TombstoneSyncRecord>(
+    drive.tombstones.map((record) => [record.id, record] as const),
+  );
+  const productionTombstones = new Map<string, TombstoneSyncRecord>(
+    production.tombstones.map((record) => [record.id, record] as const),
   );
   const quizIds = new Set([
     ...driveQuizzes.keys(),
@@ -237,7 +239,10 @@ export function planCreatorSpaceSync(
     const driveTombstone = driveTombstones.get(id);
     const productionTombstone = productionTombstones.get(id);
 
-    if ((driveTombstone && driveQuiz) || (productionTombstone && productionQuiz)) {
+    if (
+      (driveTombstone && driveQuiz) ||
+      (productionTombstone && productionQuiz)
+    ) {
       decisions.push(conflict(id));
       continue;
     }
@@ -260,25 +265,21 @@ export function planCreatorSpaceSync(
       continue;
     }
     if (driveTombstone) {
-      decisions.push(
-        compareMutable("tombstone", id, driveTombstone, null),
-      );
+      decisions.push(compareMutable("tombstone", id, driveTombstone, null));
       continue;
     }
     if (productionTombstone) {
-      decisions.push(
-        compareMutable("tombstone", id, null, productionTombstone),
-      );
+      decisions.push(compareMutable("tombstone", id, null, productionTombstone));
       continue;
     }
     decisions.push(compareMutable("quiz", id, driveQuiz, productionQuiz));
   }
 
-  const driveParticipants = new Map(
-    drive.participants.map((record) => [record.id, record]),
+  const driveParticipants = new Map<string, VersionedSyncRecord>(
+    drive.participants.map((record) => [record.id, record] as const),
   );
-  const productionParticipants = new Map(
-    production.participants.map((record) => [record.id, record]),
+  const productionParticipants = new Map<string, VersionedSyncRecord>(
+    production.participants.map((record) => [record.id, record] as const),
   );
   for (const id of new Set([
     ...driveParticipants.keys(),
@@ -293,13 +294,16 @@ export function planCreatorSpaceSync(
     );
   }
 
-  const drivePersonal = new Map(
-    drive.personalAttempts.map((record) => [record.id, record]),
+  const drivePersonal = new Map<string, VersionedSyncRecord>(
+    drive.personalAttempts.map((record) => [record.id, record] as const),
   );
-  const productionPersonal = new Map(
-    production.personalAttempts.map((record) => [record.id, record]),
+  const productionPersonal = new Map<string, VersionedSyncRecord>(
+    production.personalAttempts.map((record) => [record.id, record] as const),
   );
-  for (const id of new Set([...drivePersonal.keys(), ...productionPersonal.keys()])) {
+  for (const id of new Set([
+    ...drivePersonal.keys(),
+    ...productionPersonal.keys(),
+  ])) {
     decisions.push(
       compareAppendOnly(
         "personal_attempt",
