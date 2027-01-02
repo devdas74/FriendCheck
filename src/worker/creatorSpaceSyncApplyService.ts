@@ -373,7 +373,11 @@ export async function lockCreatorSpaceSyncQuiz(
 ): Promise<{ status: "locked" | "already_locked" }> {
   await requireActiveCreatorSpaceSyncLease(db, session, leaseId);
   const quizId = z.string().min(1).max(128).parse(rawQuizId);
-  const expectedRevision = z.number().int().positive().parse(rawExpectedRevision);
+  const expectedRevision = z
+    .number()
+    .int()
+    .positive()
+    .parse(rawExpectedRevision);
   const quiz = await db
     .prepare(
       `SELECT q.revision, q.is_locked, q.deleted_at
@@ -388,7 +392,10 @@ export async function lockCreatorSpaceSyncQuiz(
       deleted_at: number | null;
     }>();
   if (!quiz) {
-    throw new AppHttpError(404, "The quiz was not found in this Creator Space.");
+    throw new AppHttpError(
+      404,
+      "The quiz was not found in this Creator Space.",
+    );
   }
   if (quiz.deleted_at !== null) {
     throw new AppHttpError(409, "A deleted quiz cannot be locked by sync.");
