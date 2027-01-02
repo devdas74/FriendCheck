@@ -269,6 +269,16 @@ async function snapshotToSyncState(
   const personalAttempts: VersionedSyncRecord[] = [];
   if (snapshot.preferences.syncPersonalHistory) {
     for (const attempt of snapshot.creatorSpaceData.personalAttempts) {
+      if (
+        attempt.answers.length !== attempt.totalQuestions ||
+        attempt.score > attempt.totalQuestions ||
+        Math.round((attempt.score / attempt.totalQuestions) * 100) !==
+          attempt.percentage
+      ) {
+        throw new Error(
+          "A personal-history record contains inconsistent score or answer data.",
+        );
+      }
       personalAttempts.push(
         asRecord(
           attempt.id,
