@@ -141,3 +141,12 @@ Review the exact SQL, dependencies, and ordering of production-pending migration
 - This run executes the corrected restore fixture and the new opt-out regression test. The personal-history opt-in guard remains intact.
 - Scope: GitHub Actions verification against Development with local/test D1. This is not a production migration, deployment, live Google Drive OAuth/Drive API round trip, or physical Android verification.
 - No production D1, deployment, Cloudflare resource, DNS, billing, or Stable/default-branch operation was performed.
+
+
+## 2027-01-02 — Drive sync source-audit correction
+
+- Source audit found that the sync planner carried `sourceSpaceId` but the coordinator did not enforce equality with the authenticated active Space. In an edge case with no missing quiz records, this could allow preferences or tombstones from a different Space to be applied to the current Space without the dedicated restore confirmation.
+- Corrected on Development: ordinary Sync with Drive now rejects a mismatched or missing source Space ID immediately after reading snapshots, before local-data writes or production mutations. Cross-Space recovery remains on the separate Restore backup flow with its existing preflight/confirmation.
+- Added regression tests for matching and mismatching identity values.
+- Commits: `9a543afd6bdf2c4d95d72d16f3c3250d4efa6513`, `18f98228c99de7d0e0be0c13fe02ec233bcbae80`, `879d2c48a08b5e3e46238302317d069a9790f81c`.
+- Verification: source/test read-back succeeded. Auto Format and exact-head Backend/UI verification are pending. No manual verification workflow was dispatched.
