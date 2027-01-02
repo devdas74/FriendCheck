@@ -40,20 +40,30 @@ jobs:
         run: bun install --frozen-lockfile
 
       - name: TypeScript validation (client and Worker)
+        id: lint
+        continue-on-error: true
         run: npm run lint
 
       - name: Production frontend build and Pages output verification
+        id: build
+        continue-on-error: true
         run: npm run build
 
       - name: Apply D1 schema migrations locally
+        id: migrations
+        continue-on-error: true
         run: |
           rm -rf .wrangler/state
           npm run db:migrate:local
 
       - name: Run Workers unit, SEO, IndexNow, and isolated D1 runtime tests
+        id: worker_tests
+        continue-on-error: true
         run: node --import tsx --test tests/worker-unit.test.ts tests/seo.test.ts tests/indexnow.test.ts tests/d1-runtime.test.ts tests/cleanup.test.ts tests/creator-space-unit.test.ts tests/creator-space-runtime.test.ts tests/creator-space-backup.test.ts
 
       - name: Start Cloudflare Pages dev server with local D1
+        id: start_server
+        continue-on-error: true
         run: |
           npx wrangler pages dev dist --ip 127.0.0.1 --port 3000 --persist-to .wrangler/state --binding SITE_ORIGIN="${SITE_ORIGIN}" > /tmp/friendcheck-server.log 2>&1 &
           echo $! > /tmp/friendcheck-server.pid
@@ -68,29 +78,56 @@ jobs:
           exit 1
 
       - name: Run security and D1 integration tests
+        id: security_tests
+        if: ${{ steps.start_server.outcome == 'success' }}
+        continue-on-error: true
         run: node --import tsx --test tests/security.test.ts
 
       - name: Verify encrypted backup format and recovery target guard
+        id: backup_format
+        continue-on-error: true
         run: node --import tsx --test tests/backup.test.ts
 
       - name: Verify local D1 SQL backup export and isolated restore
+        id: d1_restore
+        continue-on-error: true
         run: |
           set -euo pipefail
-          EXPORT_FILE=.wrangler/backup-local.sql
+          EXPORT_SCHEMA=.wrangler/backup-local-schema.sql
+          EXPORT_DATA=.wrangler/backup-local-data.sql
           RESTORE_STATE=/tmp/friendcheck-d1-restore-state
           rm -rf "$RESTORE_STATE"
+          mkdir -p .wrangler
           npx wrangler d1 execute friendcheck-local --local --persist-to .wrangler/state --command "CREATE TABLE backup_restore_probe (id INTEGER PRIMARY KEY, value TEXT NOT NULL); INSERT INTO backup_restore_probe(value) VALUES ('synthetic-backup-check');"
-          npm run db:export:local
-          test -s "$EXPORT_FILE"
-          npx wrangler d1 execute friendcheck-local --local --persist-to "$RESTORE_STATE" --file "$EXPORT_FILE"
-          RESTORE_CHECK=$(npx wrangler d1 execute friendcheck-local --local --persist-to "$RESTORE_STATE" --command "SELECT value FROM backup_restore_probe; PRAGMA foreign_key_check; SELECT name FROM sqlite_master WHERE type='table' ORDER BY name;")
+          npx wrangler d1 export friendcheck-local --local --no-data --output "$EXPORT_SCHEMA"
+          npx wrangler d1 export friendcheck-local --local --no-schema --output "$EXPORT_DATA"
+          test -s "$EXPORT_SCHEMA"
+          test -s "$EXPORT_DATA"
+          # Create every table before importing rows. D1 exports preserve table
+          # creation order, which can place a child table before a later-added FK parent.
+          npx wrangler d1 execute friendcheck-local --local --persist-to "$RESTORE_STATE" --file "$EXPORT_SCHEMA"
+          npx wrangler d1 execute friendcheck-local --local --persist-to "$RESTORE_STATE" --file "$EXPORT_DATA"
+          RESTORE_CHECK=$(npx wrangler d1 execute friendcheck-local --local --persist-to "$RESTORE_STATE" --command "SELECT value FROM backup_restore_probe; SELECT COUNT(*) AS foreign_key_violations FROM pragma_foreign_key_check; SELECT name FROM sqlite_master WHERE type='table' ORDER BY name;")
           echo "$RESTORE_CHECK"
           echo "$RESTORE_CHECK" | grep -q "synthetic-backup-check"
+          echo "$RESTORE_CHECK" | grep -q '"foreign_key_violations": 0'
           npx wrangler d1 execute friendcheck-local --local --persist-to .wrangler/state --command "DROP TABLE backup_restore_probe;"
-          rm -rf "$RESTORE_STATE" "$EXPORT_FILE"
+          rm -rf "$RESTORE_STATE" "$EXPORT_SCHEMA" "$EXPORT_DATA"
 
-      - name: Print server log on failure
-        if: failure()
+      - name: Inspect D1 export files after restore failure
+        if: ${{ always() && steps.d1_restore.outcome == 'failure' }}
+        run: |
+          for file in .wrangler/backup-local-schema.sql .wrangler/backup-local-data.sql; do
+            if [ -s "$file" ]; then
+              echo "===== $file: schema/data statement order ====="
+              grep -nE 'PRAGMA defer_foreign_keys|CREATE TABLE|INSERT INTO' "$file" | head -n 120 || true
+            else
+              echo "Not generated: $file"
+            fi
+          done
+
+      - name: Print server log when server or integration checks fail
+        if: ${{ always() && (steps.start_server.outcome == 'failure' || steps.security_tests.outcome == 'failure') }}
         run: |
           if [ -f /tmp/friendcheck-server.log ]; then
             cat /tmp/friendcheck-server.log
@@ -104,3 +141,42 @@ jobs:
           if [ -f /tmp/friendcheck-server.pid ]; then
             kill "$(cat /tmp/friendcheck-server.pid)" 2>/dev/null || true
           fi
+
+      - name: Summarize verification and fail if any check failed
+        if: always()
+        env:
+          LINT_OUTCOME: ${{ steps.lint.outcome }}
+          BUILD_OUTCOME: ${{ steps.build.outcome }}
+          MIGRATIONS_OUTCOME: ${{ steps.migrations.outcome }}
+          WORKER_TESTS_OUTCOME: ${{ steps.worker_tests.outcome }}
+          SERVER_OUTCOME: ${{ steps.start_server.outcome }}
+          SECURITY_TESTS_OUTCOME: ${{ steps.security_tests.outcome }}
+          BACKUP_FORMAT_OUTCOME: ${{ steps.backup_format.outcome }}
+          D1_RESTORE_OUTCOME: ${{ steps.d1_restore.outcome }}
+        run: |
+          failed=0
+          report_check() {
+            name="$1"
+            outcome="$2"
+            if [ "$outcome" = "success" ]; then
+              echo "PASS: $name"
+            elif [ "$outcome" = "failure" ]; then
+              echo "FAIL: $name"
+              failed=1
+            else
+              echo "NOT RUN: $name ($outcome)"
+            fi
+          }
+          report_check "TypeScript validation" "$LINT_OUTCOME"
+          report_check "Production build and Pages output" "$BUILD_OUTCOME"
+          report_check "Local D1 migrations" "$MIGRATIONS_OUTCOME"
+          report_check "Workers, SEO, IndexNow and runtime tests" "$WORKER_TESTS_OUTCOME"
+          report_check "Pages dev server startup" "$SERVER_OUTCOME"
+          report_check "Security and D1 integration tests" "$SECURITY_TESTS_OUTCOME"
+          report_check "Encrypted backup format and recovery target" "$BACKUP_FORMAT_OUTCOME"
+          report_check "Local D1 SQL export and isolated restore" "$D1_RESTORE_OUTCOME"
+          if [ "$failed" -ne 0 ]; then
+            echo "One or more verification checks failed. All independent checks were allowed to finish."
+            exit 1
+          fi
+          echo "All executed verification checks passed."
