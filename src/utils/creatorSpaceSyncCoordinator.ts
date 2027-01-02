@@ -150,7 +150,6 @@ async function snapshotToSyncState(
       locale: quiz.locale ?? "en",
       isPublic: Boolean(quiz.isPublic),
       isClosed: Boolean(quiz.isClosed),
-      isLocked: Boolean(quiz.isLocked),
       revision: quiz.revision,
       createdAt: new Date(timestamp(quiz.createdAt)).toISOString(),
       updatedAt: new Date(
