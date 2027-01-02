@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       confirm_migrate:
-        description: 'After creating and verifying an encrypted production backup stored outside GitHub, type MIGRATE_AFTER_BACKUP'
+        description: 'I accept proceeding without an external production backup, using Cloudflare's existing recovery facilities; type MIGRATE_WITH_CLOUDFLARE_RECOVERY'
         required: true
         type: string
 
@@ -26,8 +26,8 @@ jobs:
           CONFIRM_MIGRATE: ${{ inputs.confirm_migrate }}
         run: |
           set -euo pipefail
-          if [ "$CONFIRM_MIGRATE" != "MIGRATE_AFTER_BACKUP" ]; then
-            echo "::error::Type MIGRATE_AFTER_BACKUP only after a current encrypted production backup has been created and verified outside GitHub. No migration will run."
+          if [ "$CONFIRM_MIGRATE" != "MIGRATE_WITH_CLOUDFLARE_RECOVERY" ]; then
+            echo "::error::Type MIGRATE_AFTER_BACKUP to acknowledge the approved Cloudflare-recovery-only approach without an external production backup. No migration will run."
             exit 1
           fi
 
