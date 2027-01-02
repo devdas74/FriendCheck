@@ -13,6 +13,7 @@ import {
   applyCreatorSpaceSyncPersonalAttempts,
   applyCreatorSpaceSyncPreferences,
   applyCreatorSpaceSyncQuiz,
+  lockCreatorSpaceSyncQuiz,
 } from "../src/worker/creatorSpaceSyncApplyService.ts";
 import {
   acquireCreatorSpaceSyncLease,
