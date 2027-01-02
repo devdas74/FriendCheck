@@ -123,3 +123,12 @@ Review the exact SQL, dependencies, and ordering of production-pending migration
 - Nine remaining failing test cases were identified: restore test expectations did not reflect the implemented safe preservation of available original quiz IDs/slugs; migration and sync-service assertions compared Node SQLite null-prototype rows directly to plain objects; the expired-lease fixture violated `expires_at > acquired_at`; personal-history sync selected no `space_id` even though the conflict check depended on it; and the reused-ID tombstone test attempted to change immutable quiz ownership.
 - Follow-up repair is committed on Development. It adds `space_id` to the personal-history lookup, fixes the lease expiry fixture while respecting the schema CHECK, normalizes SQLite rows only in tests, makes clone-restore assertions match the safe identity-preservation implementation, and recreates a globally reused quiz ID after deleting the original row rather than violating the ownership invariant.
 - No ownership trigger or production data constraint was weakened. No production operation was performed. Exact-head Backend Verification remains pending.
+
+
+## Backend Verification #36 — isolated restore opt-in fixture correction (2027-01-02)
+
+- Run [#53256341197](https://github.com/devdas74/FriendCheck/actions/runs/53256341197) failed on Development SHA `1e9748f779cbec9be460de0a80583ec3cbcd9ab6`.
+- 94/95 Workers, Creator Space, SEO, IndexNow, and runtime tests passed. TypeScript, production build, local migrations, Pages server startup, security/D1 integration, encrypted-backup checks, and isolated D1 export/restore passed.
+- The sole failure was a restore-runtime test expecting personal-history import while its backup preferences explicitly set `syncPersonalHistory: false`. The application correctly rejected that import with HTTP 409 under the approved personal-history opt-in rule.
+- Development test correction committed as `4ca1d7e9db1695b6594d6c64811755130401aa0e`: the positive restore fixture now enables the opt-in, and a focused regression test verifies that opt-out backups cannot import personal history.
+- This is a test-fixture correction plus explicit guard coverage; no application source, migration, ownership rule, or production data changed. Exact-head Backend Verification is pending.
