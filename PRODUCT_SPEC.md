@@ -259,16 +259,21 @@ The implementation must use the existing Cloudflare Free architecture and must n
 
 The complete architecture, security requirements, migration plan, implementation sequence, and acceptance tests are in [docs/ACCOUNTLESS_CREATOR_SPACE.md](docs/ACCOUNTLESS_CREATOR_SPACE.md).
 
-### Optional Google Drive backup
+### Optional Google Drive backup and bidirectional sync
 
-- Creator Space owners may optionally connect a Google account and store an encrypted backup in their own Google Drive. Google authorization is not mandatory for creating or using FriendCheck.
-- Use a visible FriendCheck backup folder and the narrow Google Drive `drive.file` permission. Do not request broad access to the user's Drive.
-- Encrypt the snapshot on the user's device before upload. The Creator Space recovery key is used to derive the backup encryption key; it is never sent to Google Drive or FriendCheck's backup endpoint.
-- Back up Creator Space preferences, owned quizzes/questions/answer keys, and official participant submissions. Include synchronized personal participant history only when its existing opt-in setting is ON. Do not silently back up local-only participant history.
-- Never include device sessions, pairing credentials, recovery verifiers, OAuth tokens, or subscription entitlements in the backup.
-- Google authorization finds and stores the file; it does not replace Creator Space authorization or prove a paid entitlement. The recovery key remains necessary to decrypt the backup.
-- Automatic backups are best-effort while the web app is active. Do not promise background execution while the browser is closed.
-- **Status:** approved direction; Development implementation pending. See [GOOGLE_DRIVE_BACKUP.md](docs/GOOGLE_DRIVE_BACKUP.md).
+- Creator Space owners may optionally connect Google Drive and store their own encrypted backup. Google authorization is not mandatory for creating or using FriendCheck.
+- Use a visible FriendCheck backup folder and the narrow Google Drive drive.file permission. Do not request broad access to the user's Drive.
+- Encrypt the snapshot on the user's device with a separate, locally generated backup recovery code using HKDF-SHA-256 and AES-256-GCM. This code is independent of the Creator Space recovery key and is never sent to Google Drive or FriendCheck.
+- The browser checks production state when the Creator Space view opens. Full Drive reconciliation is user-triggered and requires Drive authorization plus the backup recovery code. No background sync is promised while the browser is closed.
+- Production D1 remains the server-side authority. The browser is only the user's client; it is not a server, host, recovery server, or service for other users.
+- Reconcile each quiz by its server-issued revision and preferences by the Space revision. Merge missing official participant submissions and opted-in personal-history records by stable ID. Higher valid revisions win; append-only records are never overwritten. Equal-revision/different-content and identity conflicts stop sync without guessing.
+- Include private/local quizzes, local attempts and saved player name in the encrypted Drive snapshot, but keep them exclusively in local browser storage and the user's Drive. Never send private/local data to production.
+- Include synchronized personal history only when the effective newer preference has Sync personal history ON. Turning it OFF stops future transfer; it does not silently erase existing server-side history.
+- Propagate minimal deletion tombstones so an older backup cannot resurrect a deleted quiz. Tombstones contain no quiz content and remain after acknowledgement. Quiz content and participant rows continue to follow the existing 30-day recovery/purge policy.
+- If the original Creator Space is lost, the user can create a new Space and restore into it. Preserve original quiz/share identities where available; generate replacement identities on collisions rather than overwrite other records. Restored quizzes remain private and closed.
+- The initial backup action creates a first Drive file only. Updating an existing file requires bidirectional sync; a device-local snapshot must not blindly replace a newer Drive file.
+- Do not implement a separate production-wide backup service, R2 backup store, server-side Drive uploader, or OAuth refresh-token storage.
+- **Status:** implementation added to Development; Backend Verification, UI Verification and real Google OAuth/Drive round-trip verification are pending. See [GOOGLE_DRIVE_BACKUP.md](docs/GOOGLE_DRIVE_BACKUP.md).
 
 ### Future optional Google recovery for entitlements
 
