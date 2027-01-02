@@ -28,18 +28,18 @@ FriendCheck is an accountless, mobile-first friendship-quiz product. The Develop
 
 ## Product and implementation state
 
-| Area                                                              | Current state                                                                                                                                              |
-| ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Accountless quiz creation and participation                       | Implemented in Development; regression coverage exists                                                                                                     |
-| Creator Space                                                     | Approved and implemented in Development; current verification evidence is recorded in VERIFICATION.md                                                      |
-| Multi-device pairing, independent device revocation, recovery key | Approved and implemented in Development; exact production rollout not approved                                                                             |
-| Personal-history sync                                             | Implemented with opt-in default OFF; destructive erasure semantics remain an open product decision                                                         |
-| Help & Support submission                                         | Implemented in Development                                                                                                                                 |
+| Area                                                              | Current state                                                                                                                                                                                   |
+| ----------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Accountless quiz creation and participation                       | Implemented in Development; regression coverage exists                                                                                                                                          |
+| Creator Space                                                     | Approved and implemented in Development; current verification evidence is recorded in VERIFICATION.md                                                                                           |
+| Multi-device pairing, independent device revocation, recovery key | Approved and implemented in Development; exact production rollout not approved                                                                                                                  |
+| Personal-history sync                                             | Implemented with opt-in default OFF; destructive erasure semantics remain an open product decision                                                                                              |
+| Help & Support submission                                         | Implemented in Development                                                                                                                                                                      |
 | Optional Google Drive backup                                      | OAuth code flow, privacy policy, first-upload fix, media read-back and local route implemented; Backend #39 passed, UI rerun after test-only correction pending; real Google round trip pending |
-| Dedicated support admin inbox at `/admin/reports`                 | Approved direction; implementation pending                                                                                                                 |
-| Creator Space deletion / synced personal-history erasure          | Open product decision; do not implement destructive behaviour yet                                                                                          |
-| Full Hindi UI localization                                        | Not approved as part of current default-language preference; current preference sets new quiz locale metadata only                                         |
-| Pure result-share-link architecture                               | Preferred fallback direction discussed, not an approved replacement for current backend architecture                                                       |
+| Dedicated support admin inbox at `/admin/reports`                 | Approved direction; implementation pending                                                                                                                                                      |
+| Creator Space deletion / synced personal-history erasure          | Open product decision; do not implement destructive behaviour yet                                                                                                                               |
+| Full Hindi UI localization                                        | Not approved as part of current default-language preference; current preference sets new quiz locale metadata only                                                                              |
+| Pure result-share-link architecture                               | Preferred fallback direction discussed, not an approved replacement for current backend architecture                                                                                            |
 
 ## Monetization documentation checkpoint — 2027-01-01
 
