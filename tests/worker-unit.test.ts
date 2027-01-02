@@ -606,7 +606,6 @@ describe("Private administrator sessions", () => {
   });
 });
 
-
 describe("Administrator feature-test allowlist", () => {
   test("allows only the explicitly approved feature API paths", () => {
     assert.equal(
