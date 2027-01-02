@@ -6,6 +6,7 @@ import {
   verifySameOrigin,
 } from "../../../../../src/worker/http.ts";
 import type { Env, PagesContext } from "../../../../../src/worker/env.ts";
+import { isAdminSessionAuthorized } from "../../../../../src/worker/adminAuth.ts";
 import {
   RATE_LIMIT_RULES,
   enforcePersistentRateLimit,
@@ -39,14 +40,24 @@ async function requireAdmin(context: PagesContext): Promise<Response | null> {
     RATE_LIMIT_RULES.supportAdmin,
   );
   if (limited) return limited;
-  if (!(await isAuthorized(context.request, context.env.SUPPORT_ADMIN_KEY))) {
+  const siteAdmin = await isAdminSessionAuthorized(
+    context.request,
+    context.env.ADMIN_ACCESS_KEY,
+  );
+  if (
+    !siteAdmin &&
+    !(await isAuthorized(context.request, context.env.SUPPORT_ADMIN_KEY))
+  ) {
+    const configured = Boolean(
+      context.env.ADMIN_ACCESS_KEY || context.env.SUPPORT_ADMIN_KEY,
+    );
     return jsonResponse(
       {
-        error: context.env.SUPPORT_ADMIN_KEY
+        error: configured
           ? "Administrator authentication failed."
           : "Support inbox is not configured.",
       },
-      context.env.SUPPORT_ADMIN_KEY ? 401 : 503,
+      configured ? 401 : 503,
     );
   }
   return null;
