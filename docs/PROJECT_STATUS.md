@@ -142,7 +142,6 @@ Review the exact SQL, dependencies, and ordering of production-pending migration
 - Scope: GitHub Actions verification against Development with local/test D1. This is not a production migration, deployment, live Google Drive OAuth/Drive API round trip, or physical Android verification.
 - No production D1, deployment, Cloudflare resource, DNS, billing, or Stable/default-branch operation was performed.
 
-
 ## 2027-01-02 — Drive sync source-audit correction
 
 - Source audit found that the sync planner carried `sourceSpaceId` but the coordinator did not enforce equality with the authenticated active Space. In an edge case with no missing quiz records, this could allow preferences or tombstones from a different Space to be applied to the current Space without the dedicated restore confirmation.

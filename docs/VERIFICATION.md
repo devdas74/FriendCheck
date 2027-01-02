@@ -297,7 +297,6 @@ Never convert a failure, cancellation, skipped step, or unexecuted check into a 
 - Verification status: **Backend Verification passed** for the exact Development SHA above. This does not verify production deployment/migrations, a real Google OAuth/Drive API round trip, or physical Android behaviour.
 - No production database mutation, migration, deployment, DNS/billing change, or Stable/default-branch modification occurred.
 
-
 ## Bidirectional Drive sync — source-audit identity guard added (2027-01-02)
 
 - **Finding:** `sourceSpaceId` was present in both sync-side models but was not enforced by the sync coordinator. A Drive backup from a different Space could, in an edge case without missing quiz records, reach preference/tombstone reconciliation against the currently active Space without the dedicated restore confirmation.

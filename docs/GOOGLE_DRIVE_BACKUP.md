@@ -100,7 +100,6 @@ The existing manual backup action is for creating the first file only. It must n
 
 No production migration, production D1 write, production deployment, Cloudflare resource change, billing action, or Stable/default-branch edit is included in Development implementation or verification.
 
-
 ## Source-audit correction — Creator Space identity boundary (2027-01-02)
 
 - Ordinary **Sync with Drive** now requires the backup's `sourceSpaceId` to equal the authenticated production snapshot's Creator Space ID.
