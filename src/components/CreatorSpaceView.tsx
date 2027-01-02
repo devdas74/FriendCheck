@@ -322,7 +322,7 @@ export function CreatorSpaceView({
       .catch((error: unknown) => {
         if (cancelled) return;
         setSyncCheck({
-          revision: space.revision,
+          revision: space?.revision ?? 0,
           checkedAt: new Date().toISOString(),
           error:
             error instanceof Error
@@ -336,7 +336,7 @@ export function CreatorSpaceView({
     return () => {
       cancelled = true;
     };
-  }, [space, oneTimeKey]);
+  }, [space?.id, space?.revision, oneTimeKey]);
 
   // Countdown tick while pairing is active
   useEffect(() => {
