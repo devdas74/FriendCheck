@@ -15,9 +15,7 @@ export interface TombstoneSyncRecord extends VersionedSyncRecord {
 }
 
 export interface SyncSideState {
-  preferences:
-    | (VersionedSyncRecord & { syncPersonalHistory?: boolean })
-    | null;
+  preferences: (VersionedSyncRecord & { syncPersonalHistory?: boolean }) | null;
   quizzes: VersionedSyncRecord[];
   tombstones: TombstoneSyncRecord[];
   participants: VersionedSyncRecord[];
@@ -217,7 +215,7 @@ export function planCreatorSpaceSync(
           : drive.preferences.fingerprint === production.preferences.fingerprint
             ? drive.preferences
             : null
-      : drive.preferences ?? production.preferences;
+      : (drive.preferences ?? production.preferences);
   const personalHistoryEnabled =
     effectivePreferences?.syncPersonalHistory !== false &&
     preferencesDecision.direction !== "conflict";
