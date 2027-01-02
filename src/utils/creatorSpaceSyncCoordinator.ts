@@ -625,8 +625,12 @@ export async function synchronizeCreatorSpaceWithDrive(
 
     options.onProgress?.({ phase: "Reading production Creator Space" });
     const productionSnapshot = await createCreatorSpaceBackupSnapshot();
-    // Detect private/local conflicts before making any production changes.
-    await mergeLocalData(driveSnapshot.localData, productionSnapshot.localData);
+    // Preflight and apply private/local data before any production changes.
+    const preflightSnapshot = await withMergedLocalData(
+      driveSnapshot,
+      productionSnapshot,
+    );
+    applyCreatorSpaceBackupLocalData(preflightSnapshot);
     const [driveState, productionState] = await Promise.all([
       snapshotToSyncState(driveSnapshot),
       snapshotToSyncState(productionSnapshot),
