@@ -1,97 +1,100 @@
-# FriendCheck — Optional Google Drive Backup
+# FriendCheck — User-Owned Google Drive Backup and Bidirectional Sync
 
-**Implementation status:** Implemented in Development; verification is in progress. Do not treat the feature as production-ready until the exact Development commit passes Backend Verification and the browser workflow is tested with a configured Google OAuth client.
+**Implementation status:** Bidirectional synchronization code has been added to Development. Verification is pending. Do not treat this as production-ready until the exact Development SHA passes Backend Verification and UI Verification, and the real Google OAuth/Drive round trip is tested.
+**Working branch:** Development  
+**Core API:** /api/creator-space/sync-state and /api/creator-space/restore  
+**Migrations:** 0006 (restore base), 0007 (deletion tombstones), 0008 (per-Space sync leases), 0009 (clear matching tombstone on quiz recreation)
 
-**Working branch:** `Development`  
-**API:** `POST /api/creator-space/restore` (authenticated, same-origin)  
-**Migration:** `0006_creator_space_backup_restore.sql`
+## Architecture and trust boundary
 
-## Product behaviour
+- Google Drive stores only the user's own encrypted backup. It is not a FriendCheck server, shared database, hosting node, recovery server, or service provider for other users.
+- The browser is a client. It downloads and decrypts the user's Drive file, compares it with authenticated production data, submits permitted changes through the normal production API, and uploads the resulting encrypted snapshot.
+- Production D1 remains the server-side authority for Creator Space data. Drive is the user's independent recovery/synchronization copy.
+- No production-wide backup system, R2 backup store, server-side Drive uploader, OAuth refresh-token storage, or production backup workflow is part of this design.
+- Google authorization is optional. FriendCheck remains usable without connecting Google Drive.
+- No synchronization runs while the browser is closed. The page checks production state when the Creator Space view opens; a full Drive reconciliation requires an explicit user action, a Drive authorization token, and the independent backup recovery code.
 
-- Backup is optional and manually initiated. FriendCheck does not promise scheduled backups while the app is closed.
-- The browser exports the snapshot, encrypts it locally and communicates directly with Google Drive.
-- Google Identity Services uses the `drive.file` scope. No OAuth client secret, refresh token or backup plaintext is sent to FriendCheck.
-- Drive contains one visible app-managed file in the `FriendCheck Backups` folder. A successful new upload replaces the previous app-managed backup file.
-- Before a replacement upload, the UI displays a newly generated independent recovery code. The user must confirm saving it before upload begins. If upload fails, the same encrypted payload and recovery code remain available for retry; the previous Drive backup is not deliberately replaced before that confirmation.
-- The last successful backup timestamp is stored on the current device only.
+## Backup creation and synchronization flow
 
-## Backup contents
+1. The user creates the first encrypted backup and saves its independent recovery code. The initial-create action refuses to overwrite an existing Drive file.
+2. For subsequent updates, the user enters the existing recovery code and chooses Sync with Drive.
+3. The client acquires an authenticated, device-bound, short-lived D1 sync lease for the Creator Space.
+4. It downloads the visible FriendCheck backup file, reads its Google Drive File.version, decrypts and validates the snapshot, and creates a current production snapshot.
+5. It reconciles each record independently. No writes occur if the planner finds equal-revision/different-content or identity conflicts. Private local-data conflicts are also checked before production writes.
+6. Drive-newer records are applied through authenticated, lease-checked APIs. Production-newer records are included in the next Drive snapshot. Changes to different records on both sides are merged.
+7. The client merges private/local data locally, encrypts the final snapshot, uploads it with the expected Drive file version, reads the file back, and verifies the uploaded ciphertext fingerprint.
+8. Only after successful Drive verification does the client acknowledge the included production deletion markers. The lease is released in a finally path and also expires automatically if the browser closes.
 
-Included:
+The existing manual backup action is for creating the first file only. It must not replace an existing backup with a device-local snapshot. Existing backups are updated through reconciliation.
 
-- Local quizzes, local completed attempts and saved player name.
-- Creator Space preferences.
-- Active Creator Space-owned quizzes, questions and answer keys.
-- Official participant submissions and selected answers.
-- Already-synchronized personal participant history, including when future personal-history sync is OFF.
+## Reconciliation rules
 
-Excluded:
+- **Creator Space quiz content and metadata:** compare the server-issued per-quiz revision. The higher valid revision wins. Question changes are rejected when the quiz has submissions or is locked.
+- **Creator Space preferences:** compare the Space preferences revision.
+- **Official participant submissions:** append-only by stable submission ID. Existing identical records are no-ops. A reused ID with different content, answers, score, or quiz identity is a conflict; records are never overwritten.
+- **Synchronized personal history:** append-only by stable record ID and immutable-content fingerprint.
+- **Deletion:** a newer deletion tombstone wins over an older active quiz and prevents stale backups from resurrecting it. A newer active quiz revision may supersede an older deletion marker. Same-ID/different-slug identities are conflicts.
+- **Different records:** if Drive is newer for one record and production is newer for another, apply the Drive-newer record(s), then build the final backup from the resulting production state.
+- **Equal revision, different content:** stop without overwriting either side. The user must resolve the conflict; the system does not guess.
+- **Retries:** writes are revision-checked, append-only operations are idempotent, and interrupted syncs can be retried. A partial server-side application is safe to retry; the next production snapshot is reconciled again before upload.
 
-- Device sessions, session cookies, pairing challenges/secrets and recovery-key verifiers.
-- Google OAuth access tokens, outbox state, sync cursors and rate-limit state.
-- Support reports and subscription/entitlement data.
-- Soft-deleted quizzes.
+## Private/local data boundary
 
-Personal-history export is a read-only owner-authenticated operation. It does not enable or change the sync preference; the existing POST sync route remains gated by that preference.
+- Private/local quizzes, local attempts, and the saved player name remain client-side data. They are merged in the browser and stored only in the user's encrypted Drive backup and local browser storage.
+- Private/local data is never included in production restore payloads or sent to D1.
+- If the same local quiz ID has different content at the same local record version, or a private attempt ID has different content, sync stops rather than overwriting.
+- If two devices have different non-empty saved player names, sync stops and asks for manual resolution rather than silently choosing one.
+
+## Personal-history opt-in
+
+- Synchronized personal participant history is included in snapshots and reconciled only when the effective newer Creator Space preference has Sync personal history = ON.
+- If the newer preference is OFF, personal-history records are not uploaded to Drive or production as part of synchronization. Existing server-side personal-history rows are not silently erased by turning the preference OFF.
+- This supersedes the older backup note that included already-synchronized personal history even when future sync was OFF.
+
+## Deletion tombstones and retention
+
+- Migration 0007 creates minimal per-Space deletion markers and backfills already soft-deleted quizzes.
+- A marker records the quiz ID, slug, deletion revision, deletion time, and Drive acknowledgement time. It contains no quiz text, questions, answers, or participant data.
+- Markers remain after acknowledgement so an older or separately retained backup cannot resurrect a quiz after the current Drive file has synchronized the deletion.
+- The marker is cleared if the same quiz identity is restored. Migration 0009 also clears it when a purged quiz is recreated with the same ID and slug.
+- Quiz content and participant rows continue to follow the existing 30-day recovery/purge policy. The minimal marker is separate metadata needed for synchronization correctness.
+
+## Complete Creator Space loss
+
+- If the original Creator Space no longer exists, the user can create a new Space and restore/synchronize the Drive backup into it through the normal authenticated production API.
+- Clone restoration preserves original quiz IDs, share slugs, question IDs and submission IDs when those identities are available in the target.
+- If an identity collides, the existing clone-identity logic generates a replacement identity rather than overwriting another user's record. The resulting production snapshot becomes the new Drive synchronization baseline.
+- Restored quizzes follow the existing safety policy: private and closed. A same-Space missing quiz is restored safely and assigned a newer revision so that the safety state is reflected back into Drive.
+
+## Google Drive concurrency and verification
+
+- The client uses Google Drive API v3 File.version, not modifiedTime alone.
+- Drive appProperties store a ciphertext fingerprint, snapshot fingerprint, format version and the version observed before upload. These values are metadata only; the backup content remains encrypted.
+- A read-before-write version check rejects stale uploads. A read-back check confirms that the file version advanced and that the stored ciphertext fingerprint matches the upload.
+- Migration 0008 adds a 15-minute lease per Creator Space, bound to the authenticated device. The browser renews it during long syncs. Sync write and acknowledgement APIs require the active lease.
+- The lease serializes cooperating current FriendCheck clients. It is not a Google Drive atomic compare-and-swap; the expected-version check and D1 lease are used together to prevent stale cooperating devices from overwriting each other.
 
 ## Encryption and size limits
 
-- Recovery code: locally generated, independent of the Creator Space recovery key.
-- Key derivation: HKDF-SHA-256 from the high-entropy recovery code.
+- Backup recovery code: locally generated, independent of the Creator Space recovery key. It never leaves the browser.
+- Key derivation: HKDF-SHA-256.
 - Encryption: AES-256-GCM with authenticated envelope metadata.
-- Envelope version: 3; compressed with gzip before encryption.
+- Envelope version: 3; gzip compression before encryption.
 - Maximum uncompressed JSON snapshot: 64 MiB.
 - Maximum compressed payload before encryption: 16 MiB.
-- The snapshot schema bounds individual collections; these limits are safety ceilings, not a promise that every combination of maximum collection counts fits. If a snapshot exceeds either byte ceiling, export stops before Drive upload and leaves the existing backup untouched.
-- Participant answer snapshots store only question IDs and selected option indexes; quiz prompts, options and answer keys are stored once with the quiz rather than repeated for every participant.
-
-The recovery code is the only way to decrypt the file. It must be stored separately from Google Drive. FriendCheck cannot recover a lost code.
-
-## Restore safety and semantics
-
-1. The browser downloads and decrypts the file, then validates the complete versioned snapshot locally.
-2. It starts an authenticated restore session and uploads bounded manifest chunks.
-3. The server checks record counts, references, IDs, quiz slugs, ownership collisions, every official participant answer against the quiz answer key, and personal-history record consistency during preflight.
-4. The UI asks for confirmation only after preflight succeeds. A conflict fails before any restored quiz or attempt becomes live.
-5. Restore is resumable and idempotent. Pending quizzes remain hidden until finalization. Each bounded database batch is atomic; this is not one global transaction spanning all HTTP requests.
-6. Same-Space restore preserves original IDs/share links when available and fails rather than overwriting existing records. A restore into a different Space clones quizzes with new IDs/slugs; the old links continue to refer to the original records and must be reshared.
-7. Official participant submissions receive new server-side participant-token hashes. The previous browser-level duplicate-prevention identity is not included in the backup and cannot be restored. The confirmation explains this.
-8. If the user cancels after preflight, the pending restore session is aborted before live records are created.
-
-The restore endpoint accepts small bounded requests; the global JSON request-size limit is unchanged. Manifest chunks contain at most 50 items and are byte-bounded below the existing 32 KiB parser limit. Participant and personal-history restore writes use batches of at most 25 records.
-
-## Request protection and retry
-
-- Restore requests use a persistent per-client-IP ceiling of 35,000 requests per 24 hours. This accommodates the multi-request manifest, preflight and restore process for large snapshots while retaining a daily abuse limit.
-- Personal-history export remains under the existing public-read limiter.
-- The browser retries backup export and restore requests when the API returns a short `Retry-After` value. Long retry windows are surfaced so the user can resume later rather than leaving the page waiting for many minutes.
-
-## Configuration
-
-Set the public build-time variable `VITE_GOOGLE_CLIENT_ID` to a Google OAuth Web client ID. It is documented in `.env.example`.
-
-In Google Cloud:
-
-- Enable Google Drive API.
-- Configure an OAuth Web client with the FriendCheck origin in authorized JavaScript origins.
-- Configure the consent screen and any Google branding/verification requirements for the intended public release.
-- Do not create or store a client secret for this browser token flow.
-
-The Google OAuth client ID and consent configuration are external setup requirements. Source code presence alone does not mean Drive backup is enabled in a deployed build.
+- The snapshot schema also bounds collection sizes. If a byte ceiling is exceeded, export stops before upload.
+- Drive receives ciphertext only. FriendCheck APIs receive only the Creator Space data required for the authenticated restore/sync operation; private local data is excluded.
 
 ## Verification checklist
 
-- [ ] `npm run lint` (client and Worker TypeScript).
-- [ ] `npm run build` and Pages output validation.
-- [ ] Full focused unit, security and D1 runtime test set.
-- [ ] Migration 0006 applies in isolated local D1.
-- [ ] Full clone restore and same-Space conflict tests.
-- [ ] Invalid official participant answers fail during preflight, before any quiz is created.
-- [ ] Cross-device interrupted restore resumes using the same backup fingerprint.
-- [ ] Backup recovery code is shown and acknowledged before an existing Drive file can be replaced.
-- [ ] Failed upload preserves the pending encrypted payload and recovery code for retry.
-- [ ] Gzip envelope round-trip, wrong-key and tamper tests.
-- [ ] Real Google Drive create, replace and download flow with a configured test OAuth client.
-- [ ] UI verification on desktop and mobile.
+- [ ] TypeScript validation, lint, production build and Pages output validation.
+- [ ] Local D1 migration sequence through 0009.
+- [ ] Backend unit/runtime/security tests, including migration backfill, tombstone retention/recreation, lease contention/expiry, quiz revision checks, question-lock protection, append-only submissions, personal-history opt-in, and retry idempotency.
+- [ ] Reconciliation tests: Drive newer, production newer, mixed-record changes, equal-revision/different-content conflict, tombstone-vs-quiz precedence, same-ID/different-slug conflict, local-only conflicts, and personal-history opt-in precedence.
+- [ ] UI Verification on desktop and mobile, including first-backup-only behaviour, production state check, explicit sync, conflict display, cancellation and interruption/retry.
+- [ ] Real Google OAuth and Drive API create/download/version-check/upload/read-back flow with a configured test OAuth client.
+- [ ] Full-Space recovery into a new Space, including identity preservation and collision fallback.
+- [ ] Verify private local data never appears in production API requests or D1.
+- [ ] Run Backend Verification and UI Verification against the exact final Development SHA and record their run IDs and tested SHAs.
 
-Do not apply migration 0006 to remote D1, change the Cloudflare Pages production branch, deploy, or modify a production resource as part of Development verification.
+No production migration, production D1 write, production deployment, Cloudflare resource change, billing action, or Stable/default-branch edit is included in Development implementation or verification.
