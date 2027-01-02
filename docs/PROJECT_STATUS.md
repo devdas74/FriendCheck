@@ -203,3 +203,11 @@ Run Backend Verification and UI Verification on the final Development feature-ga
 - Failure-diagnostics correction committed on Development as `bf8198e8c2a37321be1b46632de7049c566b57b4`: on nonzero Wrangler exit, the script now prints captured stdout, stderr, exit status and signal (without printing environment secrets), and distinguishes failure to start Wrangler.
 - No schema comparison result was produced. No production SQL writes, migrations, exports, restores, deployments, or Cloudflare configuration changes occurred.
 - Next: inspect the corrected script and obtain a new explicit approval before manually rerunning the read-only inspection workflow; the rerun is needed to expose Wrangler's actual diagnostic output. Do not claim production schema compatibility until a complete run passes.
+
+
+## Read-only production schema verifier correction — 2027-01-02
+
+- The two failed runs (#53291066911 and #53291418344) did not establish a production schema mismatch. The second exposed D1 SQLITE_AUTH / error 7500.
+- The verifier was corrected to avoid table-valued PRAGMA functions and to exclude Cloudflare _cf_ internal objects before table introspection. It now uses sqlite_master inventory plus direct PRAGMA table_info per application table.
+- Added focused helper tests. The corrected code is committed on Development; no local test command or new manual workflow has yet been run. Production schema compatibility remains unverified.
+- Next: inspect exact source diff, run focused tests/type checks, then request/obtain explicit approval before dispatching the existing read-only production inspection workflow.
