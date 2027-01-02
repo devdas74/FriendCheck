@@ -4,7 +4,7 @@ name: Apply Production D1 Migrations (Manual Gate)
   workflow_dispatch:
     inputs:
       confirm_migrate:
-        description: 'I accept proceeding without an external production backup, using Cloudflare's existing recovery facilities; type MIGRATE_WITH_CLOUDFLARE_RECOVERY'
+        description: "I accept proceeding without an external production backup, using Cloudflare's existing recovery facilities; type MIGRATE_WITH_CLOUDFLARE_RECOVERY"
         required: true
         type: string
 
