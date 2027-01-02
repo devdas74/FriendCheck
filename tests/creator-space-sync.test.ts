@@ -198,3 +198,65 @@ test("invalid version metadata is rejected", () => {
     /invalid version metadata/i,
   );
 });
+
+
+test("a winning deletion prevents old participant results from being re-imported", () => {
+  const decisions = planCreatorSpaceSync(
+    state({
+      tombstones: [tombstone("quiz", 8)],
+      participants: [record("old-attempt", 1, A)],
+    }),
+    state({ quizzes: [record("quiz", 7)] }),
+  );
+
+  assert.equal(
+    decisions.some((item) => item.kind === "participant"),
+    false,
+  );
+});
+
+test("the newer personal-history opt-out suppresses history synchronization", () => {
+  const decisions = planCreatorSpaceSync(
+    state({
+      preferences: {
+        ...record("preferences", 2),
+        syncPersonalHistory: false,
+      },
+    }),
+    state({
+      preferences: {
+        ...record("preferences", 1),
+        syncPersonalHistory: true,
+      },
+      personalAttempts: [record("history-1")],
+    }),
+  );
+
+  assert.equal(
+    decisions.some((item) => item.kind === "personal_attempt"),
+    false,
+  );
+});
+
+test("the newer personal-history opt-in allows append-only history synchronization", () => {
+  const decisions = planCreatorSpaceSync(
+    state({
+      preferences: {
+        ...record("preferences", 1),
+        syncPersonalHistory: false,
+      },
+    }),
+    state({
+      preferences: {
+        ...record("preferences", 2),
+        syncPersonalHistory: true,
+      },
+      personalAttempts: [record("history-1")],
+    }),
+  );
+
+  assert.equal(
+    decision(decisions, "personal_attempt", "history-1").direction,
+    "production_to_drive",
+  );
+});
