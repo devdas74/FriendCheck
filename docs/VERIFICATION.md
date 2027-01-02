@@ -371,3 +371,14 @@ Never convert a failure, cancellation, skipped step, or unexecuted check into a 
 - Google Drive now has its own UI/API gate: the backup panel is replaced with an explanation while unavailable, its automatic production sync-state check is skipped, and the OAuth exchange remains blocked unless both Creator Space and Google Drive are enabled.
 - This prevents enabling Creator Space alone from exposing an unverified Drive panel or initiating Drive-related API checks. The Drive gate can be removed separately after real OAuth/Drive verification and the required schema migrations are safely available.
 - Latest source change: `28943174f250faf8d0cf5f2193f50f44c66f5ead` on Development. Exact-head TypeScript/build/backend/browser verification remains pending.
+
+
+### Browser and backend regression coverage follow-up — 2027-01-02
+
+- Added browser coverage replacing the previous tests that expected Creator Space and Google Drive to be active. The new desktop/mobile journeys assert the disabled Creator Space navigation and Library explanation, verify `GET /api/quizzes` remains available, and verify Creator Space, Google OAuth and support-report APIs return HTTP 503 with `FEATURE_TEMPORARILY_UNAVAILABLE`.
+- The support UI test confirms the report/inbox explanation is visible and the administrator panel is not rendered.
+- Added `tests/feature-availability.test.ts` to the explicit test list in Backend Verification.
+- Auto Format [#53286228036](https://github.com/devdas74/FriendCheck/actions/runs/53286228036) passed on source/test commit `d32595d5e5149427871a52b9c4dafc3ba6618a93`; it produced a formatting-only commit `c183a350afc542b9abfac49ccc5df8c4dfb6faf6`.
+- **Current Development HEAD:** `c183a350afc542b9abfac49ccc5df8c4dfb6faf6`.
+- **Still pending:** Backend Verification and UI Verification have not run on this exact HEAD. Auto Format is formatting only and does not prove type safety, build success, API behaviour or browser journeys.
+
