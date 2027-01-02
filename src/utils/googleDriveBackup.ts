@@ -1,8 +1,6 @@
 const DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.file";
 const BACKUP_FOLDER_NAME = "FriendCheck Backups";
 const BACKUP_FILE_NAME = "FriendCheck-backup.fcb";
-const RESUMABLE_UPLOAD_THRESHOLD = 5 * 1024 * 1024;
-
 interface GoogleTokenResponse {
   access_token?: string;
   error?: string;
@@ -14,6 +12,8 @@ interface GoogleDriveFile {
   name: string;
   modifiedTime?: string;
   size?: string;
+  version?: string;
+  appProperties?: Record<string, string>;
 }
 
 function getGoogleClientId(): string {
@@ -123,7 +123,7 @@ async function findBackupFile(
   ].join(" and ");
   const result = await driveRequest<{ files: GoogleDriveFile[] }>(
     token,
-    `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(query)}&pageSize=1&orderBy=modifiedTime desc&fields=files(id,name,modifiedTime,size)`,
+    `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(query)}&pageSize=1&orderBy=modifiedTime desc&fields=files(id,name,modifiedTime,size,version,appProperties)`,
   );
   return result.files[0] ?? null;
 }
@@ -135,7 +135,7 @@ async function uploadResumable(
   content: Blob,
 ): Promise<GoogleDriveFile> {
   const endpoint = fileId
-    ? `https://www.googleapis.com/upload/drive/v3/files/${encodeURIComponent(fileId)}?uploadType=resumable&fields=id,name,modifiedTime,size`
+    ? `https://www.googleapis.com/upload/drive/v3/files/${encodeURIComponent(fileId)}?uploadType=resumable&fields=id,name,modifiedTime,size,version,appProperties`
     : "https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id,name,modifiedTime,size";
   const init = await fetch(endpoint, {
     method: fileId ? "PATCH" : "POST",
@@ -170,67 +170,116 @@ async function uploadResumable(
   return uploaded.json() as Promise<GoogleDriveFile>;
 }
 
+async function sha256Hex(value: string): Promise<string> {
+  const digest = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(value),
+  );
+  return Array.from(new Uint8Array(digest), (byte) =>
+    byte.toString(16).padStart(2, "0"),
+  ).join("");
+}
+
 export async function uploadCreatorSpaceBackupToDrive(
   token: string,
   encryptedBackup: unknown,
-): Promise<{ modifiedTime: string; fileName: string }> {
+  options: {
+    expectedVersion?: string;
+    snapshotFingerprint?: string;
+  } = {},
+): Promise<{ modifiedTime: string; fileName: string; fileVersion: string }> {
   const folderId = await getOrCreateBackupFolder(token);
   const existing = await findBackupFile(token, folderId);
-  const content = new Blob([JSON.stringify(encryptedBackup)], {
-    type: "application/json",
-  });
+  if (
+    options.expectedVersion !== undefined &&
+    existing?.version !== options.expectedVersion
+  ) {
+    throw new Error(
+      "The Google Drive backup changed on another device. Download it again and reconcile before uploading.",
+    );
+  }
+  if (existing && !existing.version) {
+    throw new Error(
+      "Google Drive did not return a file version. The backup was not overwritten.",
+    );
+  }
+  if (!existing && options.expectedVersion !== undefined) {
+    throw new Error(
+      "The Google Drive backup was removed or replaced. Refresh before uploading.",
+    );
+  }
+
+  const serialized = JSON.stringify(encryptedBackup);
+  const ciphertextFingerprint = await sha256Hex(serialized);
+  const appProperties: Record<string, string> = {
+    friendcheckFormatVersion: "3",
+    friendcheckCiphertextFingerprint: ciphertextFingerprint,
+    ...(options.snapshotFingerprint
+      ? { friendcheckSnapshotFingerprint: options.snapshotFingerprint }
+      : {}),
+    ...(existing?.version
+      ? { friendcheckBaseVersion: existing.version }
+      : {}),
+  };
+  const content = new Blob([serialized], { type: "application/json" });
   const metadata = existing
-    ? { name: BACKUP_FILE_NAME }
+    ? { name: BACKUP_FILE_NAME, appProperties }
     : {
         name: BACKUP_FILE_NAME,
         mimeType: "application/json",
         parents: [folderId],
+        appProperties,
       };
 
-  let saved: GoogleDriveFile;
-  if (content.size > RESUMABLE_UPLOAD_THRESHOLD) {
-    saved = await uploadResumable(
-      token,
-      existing?.id ?? null,
-      metadata,
-      content,
+  // Use one metadata+media upload so the private fingerprint metadata and
+  // encrypted content are committed as the same Drive file revision.
+  const saved = await uploadResumable(
+    token,
+    existing?.id ?? null,
+    metadata,
+    content,
+  );
+  if (!saved.id) {
+    throw new Error("Google Drive did not identify the uploaded backup file.");
+  }
+
+  const verified = await driveRequest<GoogleDriveFile>(
+    token,
+    `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(saved.id)}?fields=id,name,modifiedTime,size,version,appProperties`,
+  );
+  if (
+    !verified.version ||
+    verified.appProperties?.friendcheckCiphertextFingerprint !==
+      ciphertextFingerprint
+  ) {
+    throw new Error(
+      "Google Drive read-back verification did not match the uploaded backup. The backup was not acknowledged as synchronized.",
     );
-  } else if (existing?.id) {
-    saved = await driveRequest<GoogleDriveFile>(
-      token,
-      `https://www.googleapis.com/upload/drive/v3/files/${encodeURIComponent(existing.id)}?uploadType=media&fields=id,name,modifiedTime,size`,
-      {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: content,
-      },
-    );
-  } else {
-    const boundary = `friendcheck_${crypto.randomUUID().replaceAll("-", "")}`;
-    const multipart =
-      `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n` +
-      `${JSON.stringify(metadata)}\r\n--${boundary}\r\nContent-Type: application/json\r\n\r\n` +
-      `${await content.text()}\r\n--${boundary}--`;
-    saved = await driveRequest<GoogleDriveFile>(
-      token,
-      "https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,modifiedTime,size",
-      {
-        method: "POST",
-        headers: { "Content-Type": `multipart/related; boundary=${boundary}` },
-        body: multipart,
-      },
+  }
+  if (
+    existing?.version &&
+    Number(verified.version) <= Number(existing.version)
+  ) {
+    throw new Error(
+      "Google Drive did not advance the backup file version. The backup was not acknowledged as synchronized.",
     );
   }
 
   return {
-    modifiedTime: saved.modifiedTime ?? new Date().toISOString(),
-    fileName: saved.name || BACKUP_FILE_NAME,
+    modifiedTime: verified.modifiedTime ?? new Date().toISOString(),
+    fileName: verified.name || BACKUP_FILE_NAME,
+    fileVersion: verified.version,
   };
 }
 
 export async function downloadCreatorSpaceBackupFromDrive(
   token: string,
-): Promise<{ backup: unknown; modifiedTime: string }> {
+): Promise<{
+  backup: unknown;
+  modifiedTime: string;
+  fileVersion: string;
+  appProperties: Record<string, string>;
+}> {
   const folderId = await getOrCreateBackupFolder(token);
   const file = await findBackupFile(token, folderId);
   if (!file)
@@ -251,5 +300,7 @@ export async function downloadCreatorSpaceBackupFromDrive(
   return {
     backup,
     modifiedTime: file.modifiedTime ?? new Date().toISOString(),
+    fileVersion: file.version ?? "",
+    appProperties: file.appProperties ?? {},
   };
 }
