@@ -179,7 +179,6 @@ Detailed Creator Space invariants and test scenarios remain in docs/ACCOUNTLESS_
 
 - Auto Format #634 passed. Backend Verification #38 and UI Verification #26 subsequently passed; see [docs/VERIFICATION.md](docs/VERIFICATION.md).
 
-
 ### Next action — real Google OAuth and Drive integration verification
 
 - First inspect the existing OAuth implementation, redirect/callback handling, token lifetime/storage, requested scopes, and Drive API calls. Derive the exact Google Cloud test-project and Web OAuth client configuration from the source; do not guess at redirect URIs or origins.
