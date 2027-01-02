@@ -1,11 +1,8 @@
 const DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.file";
 const BACKUP_FOLDER_NAME = "FriendCheck Backups";
 const BACKUP_FILE_NAME = "FriendCheck-backup.fcb";
-interface GoogleTokenResponse {
-  access_token?: string;
-  error?: string;
-  error_description?: string;
-}
+interface GoogleCodeResponse { code?: string; error?: string; error_description?: string; }
+interface GoogleAccessTokenResponse { access_token?: string; expires_in?: number; error?: string; }
 
 interface GoogleDriveFile {
   id: string;
@@ -26,42 +23,47 @@ function getGoogleClientId(): string {
   return clientId;
 }
 
-/** Must be called directly from a user action; GIS tokens are intentionally not persisted. */
+/** User-gesture-only code flow; the resulting access token remains in memory. */
 export function requestGoogleDriveAccessToken(): Promise<string> {
-  getGoogleClientId();
+  const clientId = getGoogleClientId();
   const oauth = window.google?.accounts?.oauth2;
-  if (!oauth) {
-    throw new Error(
-      "Google Identity Services did not load. Check your connection and retry.",
-    );
-  }
-
+  if (!oauth) throw new Error("Google Identity Services did not load. Check your connection and retry.");
   return new Promise((resolve, reject) => {
-    const client = oauth.initTokenClient({
-      client_id: getGoogleClientId(),
+    const client = oauth.initCodeClient({
+      client_id: clientId,
       scope: DRIVE_SCOPE,
-      callback: (response: GoogleTokenResponse) => {
-        if (response.error || !response.access_token) {
-          reject(
-            new Error(
-              response.error_description ||
-                response.error ||
-                "Google authorization was not completed.",
-            ),
-          );
+      ux_mode: "popup",
+      redirect_uri: window.location.origin,
+      callback: (response: GoogleCodeResponse) => {
+        if (response.error || !response.code) {
+          reject(new Error(response.error_description || response.error || "Google authorization was not completed."));
           return;
         }
-        resolve(response.access_token);
+        void (async () => {
+          try {
+            const exchange = await fetch("/api/google/oauth-code", {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8",
+                "X-Requested-With": "XmlHttpRequest",
+              },
+              body: new URLSearchParams({ code: response.code! }),
+            });
+            const payload = (await exchange.json().catch(() => ({}))) as GoogleAccessTokenResponse;
+            if (!exchange.ok || !payload.access_token) {
+              throw new Error(payload.error || "FriendCheck could not complete Google authorization. Please retry.");
+            }
+            resolve(payload.access_token);
+          } catch (error) {
+            reject(error instanceof Error ? error : new Error("Google authorization failed. Please retry."));
+          }
+        })();
       },
       error_callback: (error: { type?: string; message?: string }) => {
-        reject(
-          new Error(
-            error.message || error.type || "Google authorization failed.",
-          ),
-        );
+        reject(new Error(error.message || error.type || "Google authorization failed."));
       },
     });
-    client.requestAccessToken();
+    client.requestCode();
   });
 }
 
@@ -194,6 +196,15 @@ export async function getCreatorSpaceBackupFileVersion(
   return file.version;
 }
 
+export function assertDriveBackupVersion(existing: { version?: string } | null, expectedVersion?: string | null): void {
+  if (expectedVersion !== undefined) {
+    const matches = expectedVersion === null ? existing === null : existing?.version === expectedVersion;
+    if (!matches) throw new Error("The Google Drive backup changed on another device. Download it again and reconcile before uploading.");
+  } else if (existing) {
+    throw new Error("A Google Drive backup already exists. Use Sync with Drive instead of replacing it with a device-local snapshot.");
+  }
+}
+
 export async function uploadCreatorSpaceBackupToDrive(
   token: string,
   encryptedBackup: unknown,
@@ -204,30 +215,9 @@ export async function uploadCreatorSpaceBackupToDrive(
 ): Promise<{ modifiedTime: string; fileName: string; fileVersion: string }> {
   const folderId = await getOrCreateBackupFolder(token);
   const existing = await findBackupFile(token, folderId);
-  if (options.expectedVersion !== undefined) {
-    const matches =
-      options.expectedVersion === null
-        ? existing === null
-        : existing?.version === options.expectedVersion;
-    if (!matches) {
-      throw new Error(
-        "The Google Drive backup changed on another device. Download it again and reconcile before uploading.",
-      );
-    }
-  } else if (existing) {
-    throw new Error(
-      "A Google Drive backup already exists. Use Sync with Drive instead of replacing it with a device-local snapshot.",
-    );
-  }
+  assertDriveBackupVersion(existing, options.expectedVersion);
   if (existing && !existing.version) {
-    throw new Error(
-      "Google Drive did not return a file version. The backup was not overwritten.",
-    );
-  }
-  if (!existing && options.expectedVersion !== undefined) {
-    throw new Error(
-      "The Google Drive backup was removed or replaced. Refresh before uploading.",
-    );
+    throw new Error("Google Drive did not return a file version. The backup was not overwritten.");
   }
 
   const serialized = JSON.stringify(encryptedBackup);
@@ -282,6 +272,15 @@ export async function uploadCreatorSpaceBackupToDrive(
     throw new Error(
       "Google Drive did not advance the backup file version. The backup was not acknowledged as synchronized.",
     );
+  }
+  const mediaResponse = await fetch(
+    `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(saved.id)}?alt=media`,
+    { headers: { Authorization: `Bearer ${token}` } },
+  );
+  if (!mediaResponse.ok) throw new Error(`Google Drive metadata was saved, but the uploaded backup could not be read back (${mediaResponse.status}). Retry synchronization.`);
+  const storedCiphertext = await mediaResponse.text();
+  if ((await sha256Hex(storedCiphertext)) !== ciphertextFingerprint) {
+    throw new Error("Google Drive stored content did not match the uploaded encrypted backup. The backup was not acknowledged as synchronized.");
   }
 
   return {

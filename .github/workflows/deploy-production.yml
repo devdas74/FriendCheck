@@ -31,6 +31,7 @@ jobs:
     timeout-minutes: 20
     env:
       VITE_TURNSTILE_SITE_KEY: ${{ vars.VITE_TURNSTILE_SITE_KEY }}
+      VITE_GOOGLE_CLIENT_ID: ${{ vars.VITE_GOOGLE_CLIENT_ID }}
     steps:
       - name: Check out Development
         uses: actions/checkout@v4

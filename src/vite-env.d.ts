@@ -8,18 +8,14 @@ interface Window {
   google?: {
     accounts?: {
       oauth2?: {
-        initTokenClient(options: {
+        initCodeClient(options: {
           client_id: string;
           scope: string;
-          callback: (response: {
-            access_token?: string;
-            error?: string;
-            error_description?: string;
-          }) => void;
+          ux_mode: "popup";
+          redirect_uri: string;
+          callback: (response: { code?: string; error?: string; error_description?: string }) => void;
           error_callback?: (error: { type?: string; message?: string }) => void;
-        }): {
-          requestAccessToken(): void;
-        };
+        }): { requestCode(): void };
       };
     };
   };

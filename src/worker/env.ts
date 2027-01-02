@@ -3,6 +3,8 @@ export interface Env {
   ASSETS: Fetcher;
   ENVIRONMENT?: string;
   SITE_ORIGIN?: string;
+  GOOGLE_OAUTH_CLIENT_ID?: string;
+  GOOGLE_OAUTH_CLIENT_SECRET?: string;
   TURNSTILE_SECRET_KEY?: string;
   TURNSTILE_REQUIRED?: string;
   ALLOWED_TURNSTILE_HOSTNAMES?: string;

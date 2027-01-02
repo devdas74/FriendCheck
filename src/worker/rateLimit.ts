@@ -240,6 +240,11 @@ export const RATE_LIMIT_RULES = {
     windowMs: 15 * 60 * 1000,
     maxRequests: 3,
   },
+  googleOAuthCode: {
+    name: "google_oauth_code",
+    windowMs: 15 * 60 * 1000,
+    maxRequests: 20,
+  },
   spacePersonalHistorySync: {
     name: "space_personal_history_sync",
     windowMs: 10 * 60 * 1000,
