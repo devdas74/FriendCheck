@@ -51,6 +51,7 @@ import { DiscoverView } from "./components/DiscoverView";
 import { CreateQuizView } from "./components/CreateQuizView";
 import { PlayQuizView } from "./components/PlayQuizView";
 import { LibraryView } from "./components/LibraryView";
+import { CreatorSpaceView } from "./components/CreatorSpaceView";
 import { CreatorDashboardView } from "./components/CreatorDashboardView";
 import { LeaderboardView } from "./components/LeaderboardView";
 import { RecoveryCodePanel } from "./components/RecoveryCodePanel";
@@ -72,6 +73,7 @@ export function App() {
   const [creatorSpace, setCreatorSpace] = useState<CreatorSpaceSummary | null>(
     null,
   );
+  const [isLoadingSpace, setIsLoadingSpace] = useState(false);
   const [conflictQuiz, setConflictQuiz] = useState<Quiz | null>(null);
 
   const [attempts, setAttempts] = useState<QuizAttempt[]>(() => loadAttempts());
@@ -289,22 +291,28 @@ export function App() {
   }, []);
 
   const refreshCreatorSpace = useCallback(async () => {
+    setIsLoadingSpace(true);
     try {
       const res = await apiGetCreatorSpace();
       setCreatorSpace(res.authenticated ? res.space : null);
     } catch {
-      // The temporary launch gate keeps Creator Space inactive.
+      // Keep the non-Space quiz journey usable if Creator Space is unavailable.
       setCreatorSpace(null);
+    } finally {
+      setIsLoadingSpace(false);
     }
   }, []);
 
   useEffect(() => {
     void refreshPublicQuizzes();
     void refreshMyQuizzes();
-    void refreshCreatorSpace();
+    if (FEATURE_AVAILABILITY.creatorSpace.enabled) {
+      void refreshCreatorSpace();
+    }
   }, [refreshPublicQuizzes, refreshMyQuizzes, refreshCreatorSpace]);
 
   useEffect(() => {
+    if (!FEATURE_AVAILABILITY.creatorSpace.enabled) return;
     const refreshSpaceWhenActive = () => {
       if (document.visibilityState === "visible") {
         void refreshCreatorSpace();
@@ -423,9 +431,11 @@ export function App() {
     }
     if (view === "library") {
       void refreshMyQuizzes();
-      void refreshCreatorSpace();
+      if (FEATURE_AVAILABILITY.creatorSpace.enabled) {
+        void refreshCreatorSpace();
+      }
     }
-    if (view === "space") {
+    if (view === "space" && FEATURE_AVAILABILITY.creatorSpace.enabled) {
       void refreshCreatorSpace();
     }
     if (view === "discover") {
@@ -938,6 +948,7 @@ export function App() {
             onRestoreDeleted={handleRestoreDeletedQuiz}
             onSignOutAll={() => void handleSignOutAll()}
             onCopyLink={handleCopyLink}
+            onOpenSpace={() => handleNavigate("space")}
             creatorSpaceUnavailableReason={
               FEATURE_AVAILABILITY.creatorSpace.enabled
                 ? undefined
@@ -947,24 +958,40 @@ export function App() {
         )}
 
         {!isLoadingQuiz && !createdReceipt && activeView === "space" && (
-          <section
-            role="status"
-            className="mx-auto my-10 max-w-2xl rounded-2xl border border-[var(--color-hairline)] bg-[var(--color-surface)] p-6"
-          >
-            <h1 className="font-display text-2xl font-bold">
-              Creator Space is temporarily paused
-            </h1>
-            <p className="mt-2 text-sm leading-6 text-[var(--color-muted)]">
-              {FEATURE_AVAILABILITY.creatorSpace.reason}
-            </p>
-            <button
-              type="button"
-              onClick={() => handleNavigate("discover")}
-              className="mt-5 rounded-lg bg-[var(--color-cobalt)] px-4 py-2 text-sm font-semibold text-[var(--color-on-cobalt)]"
+          FEATURE_AVAILABILITY.creatorSpace.enabled ? (
+            <CreatorSpaceView
+              space={creatorSpace}
+              isLoading={isLoadingSpace}
+              onSpaceChanged={setCreatorSpace}
+              onRefreshQuizzes={refreshMyQuizzes}
+              onManageQuiz={(q) => void handleOpenDashboard(q)}
+              onPlayQuiz={(q) => void handlePlayQuiz(q)}
+              onCopyLink={handleCopyLink}
+              onCreateQuiz={handleStartCreate}
+              onToast={showToast}
+              googleDriveAvailable={FEATURE_AVAILABILITY.googleDrive.enabled}
+              googleDriveUnavailableReason={FEATURE_AVAILABILITY.googleDrive.reason}
+            />
+          ) : (
+            <section
+              role="status"
+              className="mx-auto my-10 max-w-2xl rounded-2xl border border-[var(--color-hairline)] bg-[var(--color-surface)] p-6"
             >
-              Back to quizzes
-            </button>
-          </section>
+              <h1 className="font-display text-2xl font-bold">
+                Creator Space is temporarily paused
+              </h1>
+              <p className="mt-2 text-sm leading-6 text-[var(--color-muted)]">
+                {FEATURE_AVAILABILITY.creatorSpace.reason}
+              </p>
+              <button
+                type="button"
+                onClick={() => handleNavigate("discover")}
+                className="mt-5 rounded-lg bg-[var(--color-cobalt)] px-4 py-2 text-sm font-semibold text-[var(--color-on-cobalt)]"
+              >
+                Back to quizzes
+              </button>
+            </section>
+          )
         )}
 
         {!isLoadingQuiz &&
