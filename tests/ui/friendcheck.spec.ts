@@ -538,3 +538,33 @@ test("Creator Space default quiz language is applied to new quizzes", async ({
   await page.getByRole("button", { name: "Confirm & Publish" }).click();
   await expect.poll(() => submittedPayload?.["locale"]).toBe("hi");
 });
+
+
+test("Creator Space checks production state and exposes explicit Drive sync", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const createSpaceStatus = await page.evaluate(async () => {
+    const response = await fetch("/api/creator-space", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ deviceLabel: "Drive sync UI test" }),
+    });
+    return response.status;
+  });
+  expect(createSpaceStatus).toBe(201);
+
+  await page.reload();
+  await expect(
+    page.getByRole("heading", { name: "Optional Google Drive backup" }),
+  ).toBeVisible();
+  await expect(
+    page.getByLabel("Backup recovery code (for sync or restore)"),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Sync with Drive" }),
+  ).toBeVisible();
+  await expect(page.getByText(/Production state:/)).toContainText("revision", {
+    timeout: 10_000,
+  });
+});
