@@ -172,3 +172,23 @@ Never convert a failure, cancellation, skipped step, or unexecuted check into a 
 - Verification status of this correction: **Pending**. No new manual workflow has been dispatched. The manual run requires explicit user approval.
 - No application trigger, migration, or production database was changed. No production migration/deployment, remote backup/restore, Google OAuth setup, or real Drive flow was performed.
 - Next: inspect the updated workflow at the current Development HEAD, then request approval for one manual Backend Verification run.
+
+
+### Backend Verification #33 — full success (2027-01-02)
+
+- Run: [#53240556275](https://github.com/devdas74/FriendCheck/actions/runs/53240556275)
+- Branch / exact tested SHA: `Development` / `dc1c2a1174ebb0fe576e236948140769c12e5e37`.
+- Trigger: manual `workflow_dispatch`.
+- Result: **success**. The single backend job completed successfully; all eight verification checks passed:
+  1. TypeScript validation.
+  2. Production frontend build and Pages output.
+  3. Local D1 schema migrations.
+  4. Workers, SEO, IndexNow, and runtime tests.
+  5. Pages dev server startup.
+  6. Security and D1 integration tests.
+  7. Encrypted backup format and recovery-target guard.
+  8. Local D1 SQL export and isolated restore.
+- D1 restore evidence: the synthetic marker `synthetic-backup-check` was present; `foreign_key_check_passed` and `restore_trigger_check_passed` were both returned and asserted. The final aggregate summary reported PASS for all eight checks and `All executed verification checks passed.`
+- This verifies the workflow correction that creates tables/indexes, imports rows, then reinstalls the unchanged application triggers. The previous two D1 restore failures (#31 and #32) are resolved for this tested Development SHA.
+- Scope limit: this is local isolated D1 export/restore verification, not a production/remote D1 restore or proof of a real Google Drive OAuth/API round trip. No production migration or deployment was performed.
+- Next: proceed with the separate UI Verification workflow when ready; keep backend and UI verification evidence distinct.
