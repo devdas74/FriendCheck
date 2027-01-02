@@ -288,123 +288,126 @@ export function SupportView() {
           <p className="mt-5 border-t border-[var(--color-hairline)] pt-4 text-xs leading-5 text-[var(--color-muted)]">
             Reports are stored privately for support. Email is optional and is
             used only if a reply is needed. The administrator can access and
-            delete submitted reports. We do not attach your Creator Space or quiz
-            identity to a report. For abuse prevention, Cloudflare edge IP
-            information is processed in separate rate-limit records, not attached
-            to the report.
+            delete submitted reports. We do not attach your Creator Space or
+            quiz identity to a report. For abuse prevention, Cloudflare edge IP
+            information is processed in separate rate-limit records, not
+            attached to the report.
           </p>
         )}
       </div>
 
       {FEATURE_AVAILABILITY.supportReports.enabled && (
-      <details className="mt-8 rounded-xl border border-[var(--color-hairline)] px-4 py-3">
-        <summary className="cursor-pointer text-xs font-medium text-[var(--color-muted)]">
-          Support administrator
-        </summary>
-        <div className="mt-4 space-y-3">
-          <label className="block space-y-1.5">
-            <span className="text-sm font-medium">Administrator key</span>
-            <input
-              type="password"
-              autoComplete="off"
-              value={adminKey}
-              onChange={(event) => setAdminKey(event.target.value)}
-              className="w-full rounded-lg border border-[var(--color-hairline)] bg-[var(--color-paper)] px-3 py-2.5 text-sm"
-            />
-          </label>
-          <button
-            type="button"
-            disabled={adminBusy || adminKey.length < 32}
-            onClick={() => void loadReports()}
-            className="rounded-lg border border-[var(--color-hairline)] px-4 py-2 text-sm font-semibold disabled:opacity-50"
-          >
-            {adminBusy ? "Opening..." : "Open inbox"}
-          </button>
-          {adminError && (
-            <p role="alert" className="text-sm text-[var(--color-crimson-ink)]">
-              {adminError}
-            </p>
-          )}
-          {adminOpen && (
-            <div className="space-y-3 border-t border-[var(--color-hairline)] pt-4">
-              <div className="flex items-center justify-between gap-3">
-                <h3 className="font-semibold">Reports ({reports.length})</h3>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setAdminOpen(false);
-                    setAdminKey("");
-                    setReports([]);
-                  }}
-                  className="text-xs font-semibold text-[var(--color-cobalt)] underline"
-                >
-                  Lock inbox
-                </button>
-              </div>
-              {reports.length === 0 && (
-                <p className="text-sm text-[var(--color-muted)]">
-                  No reports found.
-                </p>
-              )}
-              {reports.map((report) => (
-                <article
-                  key={report.id}
-                  className="rounded-xl border border-[var(--color-hairline)] bg-[var(--color-paper)] p-4"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-xs font-semibold uppercase tracking-wide text-[var(--color-muted)]">
-                      {CATEGORIES.find(
-                        ([value]) => value === report.category,
-                      )?.[1] ?? report.category}{" "}
-                      · Ref{" "}
-                      {report.id.replace(/-/g, "").slice(0, 12).toUpperCase()}
-                    </span>
-                    <span className="text-xs text-[var(--color-muted)]">
-                      {new Date(report.createdAt).toLocaleString()}
-                    </span>
-                  </div>
-                  <p className="mt-3 whitespace-pre-wrap text-sm leading-6">
-                    {report.description}
+        <details className="mt-8 rounded-xl border border-[var(--color-hairline)] px-4 py-3">
+          <summary className="cursor-pointer text-xs font-medium text-[var(--color-muted)]">
+            Support administrator
+          </summary>
+          <div className="mt-4 space-y-3">
+            <label className="block space-y-1.5">
+              <span className="text-sm font-medium">Administrator key</span>
+              <input
+                type="password"
+                autoComplete="off"
+                value={adminKey}
+                onChange={(event) => setAdminKey(event.target.value)}
+                className="w-full rounded-lg border border-[var(--color-hairline)] bg-[var(--color-paper)] px-3 py-2.5 text-sm"
+              />
+            </label>
+            <button
+              type="button"
+              disabled={adminBusy || adminKey.length < 32}
+              onClick={() => void loadReports()}
+              className="rounded-lg border border-[var(--color-hairline)] px-4 py-2 text-sm font-semibold disabled:opacity-50"
+            >
+              {adminBusy ? "Opening..." : "Open inbox"}
+            </button>
+            {adminError && (
+              <p
+                role="alert"
+                className="text-sm text-[var(--color-crimson-ink)]"
+              >
+                {adminError}
+              </p>
+            )}
+            {adminOpen && (
+              <div className="space-y-3 border-t border-[var(--color-hairline)] pt-4">
+                <div className="flex items-center justify-between gap-3">
+                  <h3 className="font-semibold">Reports ({reports.length})</h3>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAdminOpen(false);
+                      setAdminKey("");
+                      setReports([]);
+                    }}
+                    className="text-xs font-semibold text-[var(--color-cobalt)] underline"
+                  >
+                    Lock inbox
+                  </button>
+                </div>
+                {reports.length === 0 && (
+                  <p className="text-sm text-[var(--color-muted)]">
+                    No reports found.
                   </p>
-                  {report.email && (
-                    <p className="mt-2 break-all text-xs text-[var(--color-muted)]">
-                      Reply email: {report.email}
+                )}
+                {reports.map((report) => (
+                  <article
+                    key={report.id}
+                    className="rounded-xl border border-[var(--color-hairline)] bg-[var(--color-paper)] p-4"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-xs font-semibold uppercase tracking-wide text-[var(--color-muted)]">
+                        {CATEGORIES.find(
+                          ([value]) => value === report.category,
+                        )?.[1] ?? report.category}{" "}
+                        · Ref{" "}
+                        {report.id.replace(/-/g, "").slice(0, 12).toUpperCase()}
+                      </span>
+                      <span className="text-xs text-[var(--color-muted)]">
+                        {new Date(report.createdAt).toLocaleString()}
+                      </span>
+                    </div>
+                    <p className="mt-3 whitespace-pre-wrap text-sm leading-6">
+                      {report.description}
                     </p>
-                  )}
-                  <div className="mt-4 flex flex-wrap items-center gap-2">
-                    <select
-                      aria-label="Report status"
-                      value={report.status}
-                      disabled={adminBusy}
-                      onChange={(event) =>
-                        void changeStatus(
-                          report,
-                          event.target.value as SupportReportRecord["status"],
-                        )
-                      }
-                      className="rounded-lg border border-[var(--color-hairline)] bg-[var(--color-surface)] px-2 py-1.5 text-xs"
-                    >
-                      {Object.entries(STATUS_LABELS).map(([value, label]) => (
-                        <option key={value} value={value}>
-                          {label}
-                        </option>
-                      ))}
-                    </select>
-                    <button
-                      type="button"
-                      disabled={adminBusy}
-                      onClick={() => void deleteReport(report)}
-                      className="text-xs font-semibold text-[var(--color-crimson-ink)] underline disabled:opacity-50"
-                    >
-                      Delete
-                    </button>
-                  </div>
-                </article>
-              ))}
-            </div>
-          )}
-        </div>
-      </details>
+                    {report.email && (
+                      <p className="mt-2 break-all text-xs text-[var(--color-muted)]">
+                        Reply email: {report.email}
+                      </p>
+                    )}
+                    <div className="mt-4 flex flex-wrap items-center gap-2">
+                      <select
+                        aria-label="Report status"
+                        value={report.status}
+                        disabled={adminBusy}
+                        onChange={(event) =>
+                          void changeStatus(
+                            report,
+                            event.target.value as SupportReportRecord["status"],
+                          )
+                        }
+                        className="rounded-lg border border-[var(--color-hairline)] bg-[var(--color-surface)] px-2 py-1.5 text-xs"
+                      >
+                        {Object.entries(STATUS_LABELS).map(([value, label]) => (
+                          <option key={value} value={value}>
+                            {label}
+                          </option>
+                        ))}
+                      </select>
+                      <button
+                        type="button"
+                        disabled={adminBusy}
+                        onClick={() => void deleteReport(report)}
+                        className="text-xs font-semibold text-[var(--color-crimson-ink)] underline disabled:opacity-50"
+                      >
+                        Delete
+                      </button>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            )}
+          </div>
+        </details>
       )}
     </section>
   );
