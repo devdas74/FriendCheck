@@ -143,3 +143,18 @@ Never convert a failure, cancellation, skipped step, or unexecuted check into a 
 - Corrective change: commit `e885c295fc8ebe3e80d755e8dffbde0e7ace9952` increases the deterministic repetitive fixture to 14,000 records, giving a margin above the threshold while retaining the compression assertion. This change is committed but not yet workflow-verified.
 - Limitation: no claim that the complete backup/restore suite passes; no production migration, deployment, Drive OAuth setup, or real Drive flow was performed.
 - Next: inspect the new commit and focused test evidence; obtain explicit approval before dispatching another manual Backend Verification run because it consumes Actions minutes.
+
+
+### Backend Verification — failed during local D1 SQL export/restore (2027-01-02)
+
+- Run: [#53238499451](https://github.com/devdas74/FriendCheck/actions/runs/53238499451)
+- Branch / tested SHA: `Development` / `b017b69c2f1ce6f4317527d044b1b801ad69ee51`.
+- Result: failed only at the final local SQL export/restore check. TypeScript, production build/Pages output, local migrations, Workers/SEO/IndexNow/runtime tests, security/D1 integration tests, and encrypted backup-format/recovery-target tests passed.
+- Exact failure: importing the full Wrangler export into a fresh local D1 database failed with `no such table: main.creator_space_restore_jobs`.
+- Root cause established from migration history and Cloudflare D1 export behaviour: migration 0001 creates `quizzes`; migration 0006 later creates `creator_space_restore_jobs` and adds `quizzes.restore_id` as a foreign key to that later-created table. The export's interleaved schema/data order attempts to insert into the earlier-created `quizzes` table before the later referenced table exists. This is an export/import ordering limitation, not a failed application migration. Cloudflare documents the same forward-reference import failure.
+- Corrective workflow changes committed after this run:
+  - `171a71d6b273cb200ed62098e4bf11f001a9957f`: allow independent verification steps to finish after a check fails; record each step outcome; add a final aggregate failure gate; split D1 schema and data exports/imports; print export diagnostics if restore fails.
+  - `25cea586197980d5d3261f09c37b23477c0ecbc9`: assert the restored database's foreign-key check result explicitly.
+- Verification status of these workflow changes: **Pending**. No subsequent Backend Verification run has been dispatched. The manual workflow requires explicit user approval.
+- Scope boundary: no application schema constraint was removed or weakened; no production migration, deployment, remote backup, restore, or Google OAuth setup was performed.
+- Next: obtain approval for one Backend Verification run on the updated Development workflow and inspect every check outcome, including any additional failures exposed by continued execution.
