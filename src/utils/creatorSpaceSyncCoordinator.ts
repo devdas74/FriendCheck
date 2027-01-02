@@ -114,9 +114,13 @@ async function snapshotToSyncState(
 
   for (const item of snapshot.creatorSpaceData.quizzes) {
     const quiz = item.quiz;
-    if (!quiz.slug || !quiz.revision) {
+    if (
+      !quiz.slug ||
+      !quiz.revision ||
+      quiz.questions.some((question) => question.correctIndex === undefined)
+    ) {
       throw new Error(
-        "A Creator Space quiz is missing its stable slug or revision metadata.",
+        "A Creator Space quiz is missing its stable slug, revision, or answer-key metadata.",
       );
     }
     const quizFingerprint = await fingerprint({
@@ -467,6 +471,7 @@ export async function synchronizeCreatorSpaceWithDrive(
     const driveToProduction = decisions.filter(
       (decision) => decision.direction === "drive_to_production",
     );
+    let restoredQuizCount = 0;
     if (driveToProduction.length > 0) {
       options.onProgress?.({ phase: "Applying newer Drive records" });
       await apiRenewCreatorSpaceSyncLease(leaseId);
@@ -477,6 +482,7 @@ export async function synchronizeCreatorSpaceWithDrive(
         decisions,
         options,
       );
+      restoredQuizCount = missingRestore.restoredIds.size;
 
       const preferencesDecision = driveToProduction.find(
         (decision) => decision.kind === "preferences",
@@ -575,6 +581,9 @@ export async function synchronizeCreatorSpaceWithDrive(
     const coreChanged =
       legacySchema ||
       driveSnapshot.sourceSpaceId !== mergedSnapshot.sourceSpaceId ||
+      driveSnapshot.syncMetadata.preferencesRevision !==
+        mergedSnapshot.syncMetadata.preferencesRevision ||
+      !driveSnapshot.syncMetadata.snapshotFingerprint ||
       stableStringify(driveSnapshot.preferences) !==
         stableStringify(mergedSnapshot.preferences) ||
       stableStringify(driveSnapshot.localData) !==
@@ -619,9 +628,7 @@ export async function synchronizeCreatorSpaceWithDrive(
       uploaded,
       fileVersion,
       modifiedTime,
-      restoredQuizCount: driveToProduction.filter(
-        (decision) => decision.kind === "quiz",
-      ).length,
+      restoredQuizCount,
     };
   } finally {
     if (heartbeat !== undefined) clearInterval(heartbeat);
