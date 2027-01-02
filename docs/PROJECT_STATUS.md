@@ -131,3 +131,14 @@ Review the exact SQL, dependencies, and ordering of production-pending migration
 - The sole failure was a restore-runtime test expecting personal-history import while its backup preferences explicitly set `syncPersonalHistory: false`. The application correctly rejected that import with HTTP 409 under the approved personal-history opt-in rule.
 - Development test correction committed as `4ca1d7e9db1695b6594d6c64811755130401aa0e`: the positive restore fixture now enables the opt-in, and a focused regression test verifies that opt-out backups cannot import personal history.
 - This is a test-fixture correction plus explicit guard coverage; no application source, migration, ownership rule, or production data changed. Exact-head Backend Verification is pending.
+
+
+## Backend Verification #37 — passed on corrected Development source (2027-01-02)
+
+- Run [#53257103199](https://github.com/devdas74/FriendCheck/actions/runs/53257103199) completed successfully.
+- Branch / exact checked-out SHA: `Development` / `7e848f136bbb3f25b6550d1aa5034977db0dea5e` (confirmed from the checkout log's `git log -1 --format=%H`).
+- All job steps passed, including TypeScript validation, production frontend build and Pages output verification, local D1 migrations, Workers/Creator Space/SEO/IndexNow/isolated D1 tests, Pages dev-server startup, security/D1 integration, encrypted backup/recovery guard, and local D1 SQL backup export plus isolated restore.
+- Test output includes 96 passing tests in the main Workers/Creator Space suite; the other test commands also completed successfully. Two failure-diagnostic steps were correctly skipped because no failures occurred.
+- This run executes the corrected restore fixture and the new opt-out regression test. The personal-history opt-in guard remains intact.
+- Scope: GitHub Actions verification against Development with local/test D1. This is not a production migration, deployment, live Google Drive OAuth/Drive API round trip, or physical Android verification.
+- No production D1, deployment, Cloudflare resource, DNS, billing, or Stable/default-branch operation was performed.
