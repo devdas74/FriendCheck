@@ -142,7 +142,6 @@ Detailed Creator Space invariants and test scenarios remain in docs/ACCOUNTLESS_
 - These workflow changes have not yet been exercised by a subsequent manual run. Obtain explicit user approval before dispatching Backend Verification.
 - Production migration/deployment, Google Cloud OAuth configuration, and real Drive flow remain outside this Development implementation checkpoint.
 
-
 ## 4. Current UI verification follow-up
 
 - **Status:** CSP correction implemented on Development; verification pending.
