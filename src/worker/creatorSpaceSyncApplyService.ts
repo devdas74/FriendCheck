@@ -250,7 +250,16 @@ export async function applyCreatorSpaceSyncQuiz(
       }
     }
     statements.push(
-      db.prepare("DELETE FROM quiz_questions WHERE quiz_id = ?1").bind(quiz.id),
+      db
+        .prepare(
+          `DELETE FROM quiz_questions
+           WHERE quiz_id = ?1
+             AND EXISTS (
+               SELECT 1 FROM quizzes
+               WHERE id = ?1 AND revision = ?2 AND deleted_at IS ?3
+             )`,
+        )
+        .bind(quiz.id, Number(existing.revision), existing.deleted_at),
     );
     for (let index = 0; index < quiz.questions.length; index += 1) {
       const question = quiz.questions[index]!;
@@ -259,7 +268,12 @@ export async function applyCreatorSpaceSyncQuiz(
           .prepare(
             `INSERT INTO quiz_questions (
               id, quiz_id, position, prompt, options, correct_option_index, note
-            ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)`,
+            )
+            SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7
+            WHERE EXISTS (
+              SELECT 1 FROM quizzes
+              WHERE id = ?2 AND revision = ?8 AND deleted_at IS ?9
+            )`,
           )
           .bind(
             question.id,
@@ -269,6 +283,8 @@ export async function applyCreatorSpaceSyncQuiz(
             JSON.stringify(question.options),
             question.correctIndex,
             question.note ?? null,
+            Number(existing.revision),
+            existing.deleted_at,
           ),
       );
     }
@@ -312,12 +328,19 @@ export async function applyCreatorSpaceSyncQuiz(
       ),
   );
 
+  let results: D1Result[];
   try {
-    await db.batch(statements);
+    results = await db.batch(statements);
   } catch {
     throw new AppHttpError(
       409,
       "The quiz changed during synchronization or its updated questions conflict with existing data.",
+    );
+  }
+  if (Number(results.at(-1)?.meta?.changes ?? 0) !== 1) {
+    throw new AppHttpError(
+      409,
+      "The quiz revision changed during synchronization. Retry with fresh production state.",
     );
   }
   return { status: "updated" };
