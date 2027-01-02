@@ -169,3 +169,11 @@ Detailed Creator Space invariants and test scenarios remain in docs/ACCOUNTLESS_
 - TypeScript, production build/Pages output, local migrations, Workers/Creator Space/SEO/IndexNow tests, security/D1 integration, encrypted backup guards, and local D1 export/isolated restore all passed.
 - The corrected personal-history restore fixture and opt-out rejection regression test are included. Main Workers/Creator Space suite reported 96 passing tests.
 - Scope remains Development/local test infrastructure; production migration/deployment, real Google Drive OAuth/Drive API round trip, and physical Android verification remain separate gates.
+
+
+### P1 — Google Drive sync source-audit correction
+
+- **Implemented on Development:** normal Sync with Drive now enforces that the encrypted backup's `sourceSpaceId` matches the authenticated active Creator Space before applying local data or writing production state.
+- A different/missing source Space ID is rejected. Use the separate Restore backup flow for cross-Space recovery; it retains explicit preflight/confirmation.
+- Regression tests cover same-Space acceptance and different/missing ID rejection.
+- **Pending:** Auto Format, exact-head Backend Verification, UI Verification, and real OAuth/Drive round-trip testing. Manual GitHub workflow dispatch requires explicit user approval.
