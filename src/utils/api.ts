@@ -703,6 +703,26 @@ export interface SupportReportRecord {
   updatedAt: number;
 }
 
+export async function apiGetAdminSession(): Promise<{
+  authenticated: boolean;
+  configured: boolean;
+}> {
+  return requestJson("/api/admin/session");
+}
+
+export async function apiLoginAdmin(key: string): Promise<void> {
+  await requestJson<{ authenticated: boolean }>("/api/admin/session", {
+    method: "POST",
+    body: JSON.stringify({ key }),
+  });
+}
+
+export async function apiLogoutAdmin(): Promise<void> {
+  await requestJson<{ authenticated: boolean }>("/api/admin/session", {
+    method: "DELETE",
+  });
+}
+
 export async function apiSubmitSupportReport(
   payload: SupportReportInput,
 ): Promise<{ reference: string }> {
@@ -713,12 +733,12 @@ export async function apiSubmitSupportReport(
 }
 
 export async function apiListSupportReports(
-  adminKey: string,
+  adminKey = "",
 ): Promise<SupportReportRecord[]> {
   const data = await requestJson<{ reports: SupportReportRecord[] }>(
     "/api/support/admin/reports",
     {
-      headers: { Authorization: `Bearer ${adminKey}` },
+      ...(adminKey ? { headers: { Authorization: `Bearer ${adminKey}` } } : {}),
     },
   );
   return data.reports;
@@ -731,7 +751,7 @@ export async function apiUpdateSupportReport(
 ): Promise<void> {
   await requestJson(`/api/support/admin/reports/${encodeURIComponent(id)}`, {
     method: "PATCH",
-    headers: { Authorization: `Bearer ${adminKey}` },
+    ...(adminKey ? { headers: { Authorization: `Bearer ${adminKey}` } } : {}),
     body: JSON.stringify({ status }),
   });
 }
