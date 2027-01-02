@@ -24,6 +24,10 @@ export function quoteSqliteIdentifier(identifier: string): string {
   return `"${identifier.replace(/"/g, '""')}"`;
 }
 
+export function tableInfoStatement(tableName: string): string {
+  return `PRAGMA table_info(${quoteSqliteIdentifier(tableName)})`;
+}
+
 export function extractD1Rows(value: unknown): Record<string, unknown>[] {
   if (Array.isArray(value)) {
     for (const item of value) {
