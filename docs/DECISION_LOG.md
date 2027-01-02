@@ -96,7 +96,6 @@ This file records durable product, architecture, security, privacy, cost, and op
 - **History limitation:** Restored official submissions require new play-session/token hashes because the export must not contain participant identity hashes. Visible results are preserved; old browser-level duplicate-prevention identity is not.
 - **Approval boundary:** User approved this architecture and the different-Space clone trade-off. Development implementation is authorized. Stable, production migrations/deployments and external Google Cloud configuration remain separately gated.
 
-
 ## 2027-01-02 — Bidirectional user-owned Google Drive synchronization
 
 - **Decision:** Google Drive stores only each user's own encrypted backup. The browser is a client that downloads/decrypts that user's file and submits permitted changes through the normal authenticated production API. It is never a server, host, recovery server, or service for other users. Production D1 remains the server-side authority for Creator Space data.
