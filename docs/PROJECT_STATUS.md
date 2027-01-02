@@ -40,7 +40,7 @@ FriendCheck is an accountless, mobile-first friendship-quiz product. The Develop
 | Personal-history sync                                             | Temporarily gated; opt-in remains OFF by design and destructive erasure semantics remain an open product decision                |
 | Help & Support submission                                         | Temporarily gated because production migration 0005 is pending; FAQ remains available                                            |
 | Optional Google Drive backup                                      | Implemented in Development but temporarily gated; real Google OAuth/Drive round trip remains unverified                          |
-| Dedicated support admin inbox at `/admin/reports`                 | Approved direction; implementation pending                                                                                       |
+| Private administrator control centre at `/admin`                 | Approved broader scope; Development implementation pending. Support inbox is one module; private gated-feature testing and safe diagnostics are included in the approved direction.                                                                                       |
 | Creator Space deletion / synced personal-history erasure          | Open product decision; do not implement destructive behaviour yet                                                                |
 | Full Hindi UI localization                                        | Not approved as part of current default-language preference; current preference sets new quiz locale metadata only               |
 | Pure result-share-link architecture                               | Preferred fallback direction discussed, not an approved replacement for current backend architecture                             |
@@ -87,7 +87,7 @@ Full evidence and limits: [OPERATIONS.md](OPERATIONS.md) and [VERIFICATION.md](V
 3. No verified external production D1 backup or remote recovery drill exists. The user rejected a separate production-wide backup system and backup-dependent pre-migration gate; do not reintroduce them. Resolve the migration recovery-risk trade-off explicitly.
 4. Current Development HEAD is not proven deployed to the production hostname.
 5. Temporary feature gates are implemented in source but exact-head backend/UI verification is pending.
-6. Dedicated support admin inbox remains pending; support reports are temporarily gated.
+6. Private administrator control centre is approved but not implemented; support reports remain temporarily gated. The admin-only test exception must not alter public gates or bypass production/schema safety.
 7. Creator Space deletion and synced personal-history erasure semantics remain unresolved.
 8. Real Android Chrome camera scanning needs device verification beyond browser automation.
 
