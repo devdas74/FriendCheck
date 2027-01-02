@@ -211,3 +211,12 @@ Run Backend Verification and UI Verification on the final Development feature-ga
 - The verifier was corrected to avoid table-valued PRAGMA functions and to exclude Cloudflare _cf_ internal objects before table introspection. It now uses sqlite_master inventory plus direct PRAGMA table_info per application table.
 - Added focused helper tests. The corrected code is committed on Development; no local test command or new manual workflow has yet been run. Production schema compatibility remains unverified.
 - Next: inspect exact source diff, run focused tests/type checks, then request/obtain explicit approval before dispatching the existing read-only production inspection workflow.
+
+
+### Follow-up — focused verification wired into the existing inspection workflow (2027-01-02)
+
+- Added the focused regression-test command `node --import tsx --test tests/d1-schema-inspection.test.ts` immediately before the remote schema comparison in the existing read-only inspection workflow. No duplicate workflow was created.
+- The tests cover case-insensitive reserved-name filtering, indexes/triggers attached to internal objects, application-object retention, identifier escaping, Wrangler JSON result extraction, and direct PRAGMA generation.
+- Auto Format #741 [run 53293176461](https://github.com/devdas74/FriendCheck/actions/runs/53293176461) passed after formatting the updated workflow. This is formatting verification only; it did not execute the focused tests or query production.
+- **Current Development HEAD:** `8b20dcabae8f8297d11290bc5b55e0d6c141f74e`.
+- **Pending:** focused tests and the existing read-only production inspection still need an actual manual dispatch. No production schema result is claimed.
