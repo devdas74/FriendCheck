@@ -879,3 +879,54 @@ test("restoring a reused quiz ID does not clear another Space's tombstone", () =
     sqlite.close();
   }
 });
+
+
+test("a tombstone for a reused quiz ID cannot delete another Space's quiz", async () => {
+  const { sqlite, db } = createDatabase();
+  try {
+    seedSpace(sqlite);
+    sqlite
+      .prepare(
+        `INSERT INTO creator_spaces (
+          id, revision, default_creator_name, locale, default_is_public,
+          entitlement_tier, status, created_at, updated_at, sync_personal_history
+        ) VALUES ('space-2', 1, 'Other', 'en', 0, 'free', 'active', 1000, 1000, 0)`,
+      )
+      .run();
+    sqlite
+      .prepare(
+        "UPDATE quiz_space_ownership SET space_id = 'space-2' WHERE quiz_id = 'quiz-1'",
+      )
+      .run();
+
+    const result = await restoreCreatorSpaceTombstones(db, session, [
+      {
+        quizId: "quiz-1",
+        slug: "slug-1",
+        revision: 5,
+        deletedAt: "1970-01-01T00:00:09.000Z",
+      },
+    ]);
+    assert.equal(result.restored, 1);
+
+    const quiz = sqlite
+      .prepare(
+        `SELECT q.deleted_at, ownership.space_id
+         FROM quizzes q
+         INNER JOIN quiz_space_ownership ownership ON ownership.quiz_id = q.id
+         WHERE q.id = 'quiz-1'`,
+      )
+      .get() as { deleted_at: number | null; space_id: string };
+    assert.equal(quiz.deleted_at, null);
+    assert.equal(quiz.space_id, "space-2");
+
+    const marker = sqlite
+      .prepare(
+        "SELECT revision FROM creator_space_sync_tombstones WHERE space_id = 'space-1' AND quiz_id = 'quiz-1'",
+      )
+      .get() as { revision: number };
+    assert.equal(marker.revision, 5);
+  } finally {
+    sqlite.close();
+  }
+});
