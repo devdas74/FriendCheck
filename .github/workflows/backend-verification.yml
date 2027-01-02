@@ -94,6 +94,8 @@ jobs:
         run: |
           set -euo pipefail
           EXPORT_SCHEMA=.wrangler/backup-local-schema.sql
+          EXPORT_SCHEMA_TABLES=.wrangler/backup-local-schema-tables.sql
+          EXPORT_TRIGGERS=.wrangler/backup-local-triggers.sql
           EXPORT_DATA=.wrangler/backup-local-data.sql
           RESTORE_STATE=/tmp/friendcheck-d1-restore-state
           rm -rf "$RESTORE_STATE"
@@ -103,16 +105,37 @@ jobs:
           npx wrangler d1 export friendcheck-local --local --no-schema --output "$EXPORT_DATA"
           test -s "$EXPORT_SCHEMA"
           test -s "$EXPORT_DATA"
+          # Restore tables and indexes before rows, but defer application triggers
+          # until all rows exist. Some triggers intentionally enforce cross-row
+          # invariants (e.g. restored attempts require their restored play session).
+          awk -v triggers="$EXPORT_TRIGGERS" '
+            tolower($0) ~ /^[[:space:]]*create[[:space:]]+trigger([[:space:]]|$)/ {
+              in_trigger = 1
+              print > triggers
+              next
+            }
+            in_trigger {
+              print > triggers
+              if (toupper($0) ~ /^[[:space:]]*END;[[:space:]]*$/) in_trigger = 0
+              next
+            }
+            { print }
+          ' "$EXPORT_SCHEMA" > "$EXPORT_SCHEMA_TABLES"
+          test -s "$EXPORT_SCHEMA_TABLES"
+          test -s "$EXPORT_TRIGGERS"
           # Create every table before importing rows. D1 exports preserve table
           # creation order, which can place a child table before a later-added FK parent.
-          npx wrangler d1 execute friendcheck-local --local --persist-to "$RESTORE_STATE" --file "$EXPORT_SCHEMA"
+          npx wrangler d1 execute friendcheck-local --local --persist-to "$RESTORE_STATE" --file "$EXPORT_SCHEMA_TABLES"
           npx wrangler d1 execute friendcheck-local --local --persist-to "$RESTORE_STATE" --file "$EXPORT_DATA"
-          RESTORE_CHECK=$(npx wrangler d1 execute friendcheck-local --local --persist-to "$RESTORE_STATE" --command "SELECT value FROM backup_restore_probe; SELECT CASE WHEN COUNT(*) = 0 THEN 'foreign_key_check_passed' ELSE 'foreign_key_check_failed' END AS foreign_key_check FROM pragma_foreign_key_check; SELECT name FROM sqlite_master WHERE type='table' ORDER BY name;")
+          # Reinstall the unchanged production triggers after data restoration.
+          npx wrangler d1 execute friendcheck-local --local --persist-to "$RESTORE_STATE" --file "$EXPORT_TRIGGERS"
+          RESTORE_CHECK=$(npx wrangler d1 execute friendcheck-local --local --persist-to "$RESTORE_STATE" --command "SELECT value FROM backup_restore_probe; SELECT CASE WHEN COUNT(*) = 0 THEN 'foreign_key_check_passed' ELSE 'foreign_key_check_failed' END AS foreign_key_check FROM pragma_foreign_key_check; SELECT CASE WHEN COUNT(*) > 0 THEN 'restore_trigger_check_passed' ELSE 'restore_trigger_check_failed' END AS restore_trigger_check FROM sqlite_master WHERE type='trigger' AND name='attempts_require_open_quiz'; SELECT name FROM sqlite_master WHERE type='table' ORDER BY name;")
           echo "$RESTORE_CHECK"
           echo "$RESTORE_CHECK" | grep -q "synthetic-backup-check"
           echo "$RESTORE_CHECK" | grep -q "foreign_key_check_passed"
+          echo "$RESTORE_CHECK" | grep -q "restore_trigger_check_passed"
           npx wrangler d1 execute friendcheck-local --local --persist-to .wrangler/state --command "DROP TABLE backup_restore_probe;"
-          rm -rf "$RESTORE_STATE" "$EXPORT_SCHEMA" "$EXPORT_DATA"
+          rm -rf "$RESTORE_STATE" "$EXPORT_SCHEMA" "$EXPORT_SCHEMA_TABLES" "$EXPORT_TRIGGERS" "$EXPORT_DATA"
 
       - name: Inspect D1 export files after restore failure
         if: ${{ always() && steps.d1_restore.outcome == 'failure' }}
