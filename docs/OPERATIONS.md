@@ -168,3 +168,12 @@ Add new dated entries here after each production operation or inspection. Includ
 - **Migration status:** not yet run. Last verified production state remains `0001_initial.sql` applied and `0002`–`0009` pending, based on read-only run #53284374525.
 - **Recovery limitation accepted:** no external production D1 backup or tested remote restore is available. Cloudflare Time Travel metadata retrieval is not an external backup or proof of a successful restore.
 - **Deployment:** not approved by this migration approval and not performed.
+
+### 2027-01-02 — Production migration workflow registration repair (Development only)
+
+- **Action:** inspected and edited the workflow definition on `Development`; no production operation.
+- **Starting Development HEAD:** `24a7933940d86c6ee6ba23212d4209f4d57a21a9`.
+- **Commit:** `c9feb13be566cb9c5d109687547bf11b07f33644` — quote the top-level YAML `on` key to prevent YAML 1.1 boolean coercion in parsers/tooling.
+- **Observed defect:** GitHub Actions API reported workflow `name` as the file path `.github/workflows/migrate-production-d1.yml` despite a declared display name. Earlier run [#53287858038](https://github.com/devdas74/FriendCheck/actions/runs/53287858038) was a push event, failed, and exposed zero jobs. This run did not apply migrations.
+- **Verification limit:** the immediate GitHub API read after the fix still returned the old workflow metadata timestamp/name. The corrected workflow registration and manual-dispatch UI are therefore not yet confirmed. No manual workflow dispatch was performed.
+- **Production state:** unchanged by this work; no migration, SQL, export, restore, or deployment was run. Last observed production migration state remains based on read-only run [#53284374525](https://github.com/devdas74/FriendCheck/actions/runs/53284374525): 0001 applied, 0002–0009 pending.
