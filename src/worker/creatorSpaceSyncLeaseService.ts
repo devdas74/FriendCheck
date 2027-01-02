@@ -104,3 +104,29 @@ export async function releaseCreatorSpaceSyncLease(
     .run();
   return { released: Number(result.meta?.changes ?? 0) === 1 };
 }
+
+
+export async function requireActiveCreatorSpaceSyncLease(
+  db: D1Database,
+  session: AuthenticatedSpaceSession,
+  leaseId: string,
+): Promise<void> {
+  const current = await db
+    .prepare(
+      `SELECT lease_id, device_id, expires_at
+       FROM creator_space_sync_leases WHERE space_id = ?1 LIMIT 1`,
+    )
+    .bind(session.spaceId)
+    .first<{ lease_id: string; device_id: string; expires_at: number }>();
+  if (
+    !current ||
+    current.lease_id !== leaseId ||
+    current.device_id !== session.deviceId ||
+    Number(current.expires_at) <= Date.now()
+  ) {
+    throw new AppHttpError(
+      409,
+      "The Creator Space sync lease is missing or expired. Refresh sync state and retry.",
+    );
+  }
+}
