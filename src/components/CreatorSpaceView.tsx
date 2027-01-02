@@ -40,6 +40,7 @@ import {
   apiDecideDevicePairing,
   apiImportLocalData,
   apiGetCreatorSpace,
+  apiGetCreatorSpaceSyncState,
   apiInspectDevicePairing,
   apiListSpaceDevices,
   apiListSpaceQuizzes,
@@ -77,6 +78,7 @@ import {
   requestGoogleDriveAccessToken,
   uploadCreatorSpaceBackupToDrive,
 } from "../utils/googleDriveBackup";
+import { synchronizeCreatorSpaceWithDrive } from "../utils/creatorSpaceSyncCoordinator";
 import { QrCodeSvg } from "./QrCodeSvg";
 import { QrScanner } from "./QrScanner";
 import { TurnstileWidget, isTurnstileConfigured } from "./TurnstileWidget";
@@ -224,6 +226,12 @@ export function CreatorSpaceView({
   const [lastBackupAt, setLastBackupAt] = useState<string | null>(() =>
     loadLastBackupAt(),
   );
+  const [syncCheck, setSyncCheck] = useState<{
+    revision: number;
+    checkedAt: string;
+    error: string | null;
+  } | null>(null);
+  const [syncCheckBusy, setSyncCheckBusy] = useState(false);
   const [backupRecoveryCode, setBackupRecoveryCode] = useState<string | null>(
     null,
   );
@@ -292,6 +300,38 @@ export function CreatorSpaceView({
       void loadSpaceDetails();
     }
   }, [space, oneTimeKey, loadSpaceDetails]);
+
+  useEffect(() => {
+    if (!space || oneTimeKey) return;
+    let cancelled = false;
+    setSyncCheckBusy(true);
+    void apiGetCreatorSpaceSyncState({ pageSize: 1 })
+      .then((state) => {
+        if (cancelled) return;
+        setSyncCheck({
+          revision: state.space.revision,
+          checkedAt: new Date().toISOString(),
+          error: null,
+        });
+      })
+      .catch((error: unknown) => {
+        if (cancelled) return;
+        setSyncCheck({
+          revision: space.revision,
+          checkedAt: new Date().toISOString(),
+          error:
+            error instanceof Error
+              ? error.message
+              : "Could not check production sync state.",
+        });
+      })
+      .finally(() => {
+        if (!cancelled) setSyncCheckBusy(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [space?.id, oneTimeKey]);
 
   // Countdown tick while pairing is active
   useEffect(() => {
@@ -926,6 +966,76 @@ export function CreatorSpaceView({
       );
       setRestoreProgress(null);
       setHasActiveRestore(Boolean(loadActiveBackupRestore()));
+      setBackupBusy(false);
+    }
+  };
+
+  const handleSyncWithDrive = async () => {
+    if (!restoreCode.trim()) {
+      setBackupError("Enter the Google Drive backup recovery code first.");
+      return;
+    }
+    setBackupBusy(true);
+    setBackupError(null);
+    setRestoreProgress("Connecting to Google Drive...");
+    try {
+      const token = await requestGoogleDriveAccessToken();
+      const result = await synchronizeCreatorSpaceWithDrive(
+        token,
+        restoreCode.trim(),
+        {
+          onProgress: (progress) => {
+            setRestoreProgress(
+              progress.completed !== undefined && progress.total !== undefined
+                ? `${progress.phase}: ${progress.completed}/${progress.total}`
+                : progress.phase,
+            );
+          },
+          confirmRestore: (preview) => {
+            const destination =
+              preview.mode === "same_space"
+                ? "this Creator Space"
+                : "this Creator Space as a recovery clone";
+            return window.confirm(
+              `Drive contains ${preview.quizCount} quiz records that are missing from production. Restore them into ${destination}?`,
+            );
+          },
+        },
+      );
+      if (result.status === "conflict") {
+        const details = result.conflicts
+          .slice(0, 5)
+          .map((item) => `${item.kind}: ${item.id} (${item.reason})`)
+          .join("; ");
+        setBackupError(
+          `Sync stopped because records conflict. Neither side was overwritten. ${details}`,
+        );
+        return;
+      }
+      setLastBackupAt(result.modifiedTime);
+      saveLastBackupAt(result.modifiedTime);
+      const refreshed = await apiGetCreatorSpace();
+      if (refreshed.space) onSpaceChanged(refreshed.space);
+      await Promise.all([loadSpaceDetails(), onRefreshQuizzes()]);
+      setSyncCheck({
+        revision: refreshed.space?.revision ?? space?.revision ?? 0,
+        checkedAt: new Date().toISOString(),
+        error: null,
+      });
+      onToast(
+        result.status === "already_synchronized"
+          ? "Google Drive and production are already synchronized."
+          : "Google Drive and production synchronization completed.",
+      );
+    } catch (error) {
+      setBackupError(
+        error instanceof Error
+          ? error.message
+          : "Synchronization was interrupted. Retry safely after checking both sides.",
+      );
+    } finally {
+      setRestoreProgress(null);
+      setRestoreCode("");
       setBackupBusy(false);
     }
   };
@@ -2331,7 +2441,7 @@ export function CreatorSpaceView({
                 htmlFor="backup-recovery-code"
                 className="block text-sm font-semibold text-[var(--color-ink)]"
               >
-                Restore from Google Drive
+                Backup recovery code (for sync or restore)
               </label>
               <input
                 id="backup-recovery-code"
@@ -2343,16 +2453,38 @@ export function CreatorSpaceView({
                 placeholder="FCB-XXXXX-XXXXX-XXXXX-XXXXX-XXXXX-XXXXX"
                 className="w-full rounded-lg border border-[var(--color-hairline)] bg-[var(--color-paper)] px-3.5 py-2.5 font-mono text-sm text-[var(--color-ink)] focus:border-[var(--color-cobalt)] focus:outline-none"
               />
-              <button
-                type="button"
-                disabled={
-                  !googleDriveConfigured || backupBusy || !restoreCode.trim()
-                }
-                onClick={() => void handleRestoreFromDrive()}
-                className="cursor-pointer rounded-lg border border-[var(--color-hairline)] bg-[var(--color-paper)] px-5 py-2.5 text-sm font-semibold text-[var(--color-ink)] hover:border-[var(--color-hover-border)] disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                {backupBusy ? "Restoring..." : "Restore backup"}
-              </button>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  disabled={
+                    !googleDriveConfigured || backupBusy || !restoreCode.trim()
+                  }
+                  onClick={() => void handleSyncWithDrive()}
+                  className="cursor-pointer rounded-lg bg-[var(--color-cobalt)] px-5 py-2.5 text-sm font-semibold text-[var(--color-on-cobalt)] hover:bg-[var(--color-cobalt-hover)] disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {backupBusy ? "Synchronizing..." : "Sync with Drive"}
+                </button>
+                <button
+                  type="button"
+                  disabled={
+                    !googleDriveConfigured || backupBusy || !restoreCode.trim()
+                  }
+                  onClick={() => void handleRestoreFromDrive()}
+                  className="cursor-pointer rounded-lg border border-[var(--color-hairline)] bg-[var(--color-paper)] px-5 py-2.5 text-sm font-semibold text-[var(--color-ink)] hover:border-[var(--color-hover-border)] disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {backupBusy ? "Restoring..." : "Restore backup"}
+                </button>
+              </div>
+              <p className="text-xs text-[var(--color-muted)]">
+                Production state:{" "}
+                {syncCheckBusy
+                  ? "Checking..."
+                  : syncCheck?.error
+                    ? syncCheck.error
+                    : syncCheck
+                      ? `checked ${new Date(syncCheck.checkedAt).toLocaleTimeString()} · revision ${syncCheck.revision}`
+                      : "Not checked yet"}
+              </p>
             </div>
 
             {restoreProgress && (
