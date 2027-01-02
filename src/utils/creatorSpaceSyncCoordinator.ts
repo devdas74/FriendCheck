@@ -670,6 +670,11 @@ export async function synchronizeCreatorSpaceWithDrive(
         );
       }
 
+      const postRestoreState =
+        missingRestore.mode === "same_space" &&
+        missingRestore.restoredIds.size > 0
+          ? await apiGetCreatorSpaceSyncState({ pageSize: 1 })
+          : null;
       for (const decision of driveToProduction) {
         if (decision.kind !== "quiz") continue;
         const item = driveSnapshot.creatorSpaceData.quizzes.find(
@@ -678,6 +683,17 @@ export async function synchronizeCreatorSpaceWithDrive(
         if (!item) continue;
         if (missingRestore.restoredIds.has(decision.id)) {
           if (missingRestore.mode === "clone") continue;
+          const currentRestoredQuiz = postRestoreState?.quizzes.find(
+            (quiz) => quiz.id === decision.id,
+          );
+          if (!currentRestoredQuiz) {
+            throw new Error(
+              "A restored quiz is missing from the refreshed production state.",
+            );
+          }
+          if (currentRestoredQuiz.revision > (item.quiz.revision ?? 1)) {
+            continue;
+          }
           const safeRestoredQuiz = {
             ...normalizeQuizForApply(item.quiz),
             revision: (item.quiz.revision ?? 1) + 1,
