@@ -9,6 +9,7 @@ export interface VersionedSyncRecord {
   revision: number;
   fingerprint: string;
   quizId?: string;
+  slug?: string;
 }
 
 export interface TombstoneSyncRecord extends VersionedSyncRecord {
@@ -149,6 +150,9 @@ function compareTombstoneToQuiz(
 ): SyncDecision {
   validateRecord(tombstone);
   validateRecord(quiz);
+  if (tombstone.slug && quiz.slug && tombstone.slug !== quiz.slug) {
+    return conflict(tombstone.id);
+  }
   if (tombstone.revision > quiz.revision) {
     return {
       kind: "tombstone",
@@ -256,6 +260,15 @@ export function planCreatorSpaceSync(
       continue;
     }
     if (driveTombstone && productionTombstone) {
+      if (
+        driveTombstone.slug &&
+        productionTombstone.slug &&
+        driveTombstone.slug !== productionTombstone.slug
+      ) {
+        decisions.push(conflict(id));
+        deletedQuizIds.add(id);
+        continue;
+      }
       const decision = compareMutable(
         "tombstone",
         id,
