@@ -690,10 +690,12 @@ export async function applyCreatorSpaceSyncParticipants(
   if (inserted === 0) {
     const latest = await db
       .prepare(
-        `SELECT revision, deleted_at, restore_pending
-         FROM quizzes WHERE id = ?1 LIMIT 1`,
+        `SELECT q.revision, q.deleted_at, q.restore_pending
+         FROM quizzes q
+         INNER JOIN quiz_space_ownership ownership ON ownership.quiz_id = q.id
+         WHERE q.id = ?1 AND ownership.space_id = ?2 LIMIT 1`,
       )
-      .bind(quizId)
+      .bind(quizId, session.spaceId)
       .first<{
         revision: number;
         deleted_at: number | null;
