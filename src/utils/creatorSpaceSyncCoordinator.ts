@@ -485,7 +485,7 @@ export async function synchronizeCreatorSpaceWithDrive(
         await apiApplyCreatorSpaceSyncPreferences({
           revision: driveSnapshot.syncMetadata.preferencesRevision,
           ...driveSnapshot.preferences,
-        });
+        }, leaseId);
       }
 
       for (const decision of driveToProduction) {
@@ -504,10 +504,10 @@ export async function synchronizeCreatorSpaceWithDrive(
             isLocked: Boolean(item.quiz.isLocked),
             updatedAt: new Date().toISOString(),
           };
-          await apiApplyCreatorSpaceSyncQuiz(safeRestoredQuiz);
+          await apiApplyCreatorSpaceSyncQuiz(safeRestoredQuiz, leaseId);
           continue;
         }
-        const result = await apiApplyCreatorSpaceSyncQuiz(item.quiz);
+        const result = await apiApplyCreatorSpaceSyncQuiz(item.quiz, leaseId);
         if (result.status === "missing") {
           throw new Error(
             "A quiz changed while synchronization was running. Refresh and retry.",
@@ -526,6 +526,7 @@ export async function synchronizeCreatorSpaceWithDrive(
       for (let offset = 0; offset < tombstones.length; offset += 25) {
         await apiRestoreCreatorSpaceTombstones(
           tombstones.slice(offset, offset + 25),
+          leaseId,
         );
       }
 
@@ -540,6 +541,7 @@ export async function synchronizeCreatorSpaceWithDrive(
           await apiApplyCreatorSpaceSyncParticipants(
             quizId,
             participants.slice(offset, offset + 25),
+            leaseId,
           );
         }
       }
@@ -556,6 +558,7 @@ export async function synchronizeCreatorSpaceWithDrive(
       for (let offset = 0; offset < personalAttempts.length; offset += 25) {
         await apiApplyCreatorSpaceSyncPersonalAttempts(
           personalAttempts.slice(offset, offset + 25),
+          leaseId,
         );
       }
     }
@@ -605,6 +608,7 @@ export async function synchronizeCreatorSpaceWithDrive(
     for (let offset = 0; offset < tombstoneAcks.length; offset += 100) {
       await apiAcknowledgeDriveTombstones(
         tombstoneAcks.slice(offset, offset + 100),
+        leaseId,
       );
     }
 
