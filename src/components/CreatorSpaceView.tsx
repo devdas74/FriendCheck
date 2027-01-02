@@ -97,6 +97,8 @@ interface CreatorSpaceViewProps {
   onCopyLink: (quiz: Quiz) => void;
   onCreateQuiz: () => void;
   onToast: (message: string) => void;
+  googleDriveAvailable: boolean;
+  googleDriveUnavailableReason: string;
 }
 
 type UnauthTab = "create" | "link" | "recover";
@@ -124,6 +126,8 @@ export function CreatorSpaceView({
   onCopyLink,
   onCreateQuiz,
   onToast,
+  googleDriveAvailable,
+  googleDriveUnavailableReason,
 }: CreatorSpaceViewProps) {
   const turnstileEnabled = isTurnstileConfigured();
 
@@ -2363,6 +2367,7 @@ export function CreatorSpaceView({
             </button>
           </form>
 
+          {googleDriveAvailable ? (
           <section className="space-y-4 rounded-xl border border-[var(--color-hairline)] bg-[var(--color-surface)] p-6 sm:p-8">
             <div className="flex items-start gap-3">
               <KeyRound
@@ -2656,6 +2661,19 @@ export function CreatorSpaceView({
               </div>
             )}
           </section>
+          ) : (
+            <section
+              role="status"
+              className="rounded-xl border border-[var(--color-hairline)] bg-[var(--color-surface)] p-6"
+            >
+              <h2 className="font-display text-lg font-bold text-[var(--color-ink)]">
+                Google Drive backup is temporarily paused
+              </h2>
+              <p className="mt-2 text-sm leading-6 text-[var(--color-muted)]">
+                {googleDriveUnavailableReason}
+              </p>
+            </section>
+          )}
         </div>
       )}
     </div>
