@@ -15,7 +15,9 @@ export interface TombstoneSyncRecord extends VersionedSyncRecord {
 }
 
 export interface SyncSideState {
-  preferences: VersionedSyncRecord | null;
+  preferences:
+    | (VersionedSyncRecord & { syncPersonalHistory?: boolean })
+    | null;
   quizzes: VersionedSyncRecord[];
   tombstones: TombstoneSyncRecord[];
   participants: VersionedSyncRecord[];
@@ -198,14 +200,27 @@ export function planCreatorSpaceSync(
 ): SyncDecision[] {
   const decisions: SyncDecision[] = [];
 
-  decisions.push(
-    compareMutable(
-      "preferences",
-      drive.preferences?.id ?? production.preferences?.id ?? "preferences",
-      drive.preferences,
-      production.preferences,
-    ),
+  const preferencesDecision = compareMutable(
+    "preferences",
+    drive.preferences?.id ?? production.preferences?.id ?? "preferences",
+    drive.preferences,
+    production.preferences,
   );
+  decisions.push(preferencesDecision);
+
+  const effectivePreferences =
+    drive.preferences && production.preferences
+      ? drive.preferences.revision > production.preferences.revision
+        ? drive.preferences
+        : production.preferences.revision > drive.preferences.revision
+          ? production.preferences
+          : drive.preferences.fingerprint === production.preferences.fingerprint
+            ? drive.preferences
+            : null
+      : drive.preferences ?? production.preferences;
+  const personalHistoryEnabled =
+    effectivePreferences?.syncPersonalHistory !== false &&
+    preferencesDecision.direction !== "conflict";
 
   const driveQuizzes = new Map<string, VersionedSyncRecord>(
     drive.quizzes.map((record) => [record.id, record] as const),
@@ -289,23 +304,25 @@ export function planCreatorSpaceSync(
     );
   }
 
-  const drivePersonal = new Map<string, VersionedSyncRecord>(
-    drive.personalAttempts.map((record) => [record.id, record] as const),
-  );
-  const productionPersonal = new Map<string, VersionedSyncRecord>(
-    production.personalAttempts.map((record) => [record.id, record] as const),
-  );
-  for (const id of new Set([
-    ...drivePersonal.keys(),
-    ...productionPersonal.keys(),
-  ])) {
-    decisions.push(
-      compareAppendOnly(
-        "personal_attempt",
-        drivePersonal.get(id),
-        productionPersonal.get(id),
-      ),
+  if (personalHistoryEnabled) {
+    const drivePersonal = new Map<string, VersionedSyncRecord>(
+      drive.personalAttempts.map((record) => [record.id, record] as const),
     );
+    const productionPersonal = new Map<string, VersionedSyncRecord>(
+      production.personalAttempts.map((record) => [record.id, record] as const),
+    );
+    for (const id of new Set([
+      ...drivePersonal.keys(),
+      ...productionPersonal.keys(),
+    ])) {
+      decisions.push(
+        compareAppendOnly(
+          "personal_attempt",
+          drivePersonal.get(id),
+          productionPersonal.get(id),
+        ),
+      );
+    }
   }
 
   return decisions;
