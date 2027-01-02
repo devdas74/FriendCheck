@@ -1,6 +1,6 @@
 # FriendCheck — Product Specification
 
-**Status:** Active product specification; Creator Space and current core features are implemented on Development. Latest Backend and UI Verification passed on the recorded SHA; production rollout remains separately gated. See docs/PROJECT_STATUS.md and docs/VERIFICATION.md.  
+**Status:** Active product specification; Creator Space and current core features are implemented on Development. Backend Verification #33 passed on its recorded SHA. UI Verification #22 failed on a later Development SHA due to a static Pages CSP mismatch; the correction and follow-up verification are tracked in docs/VERIFICATION.md. Production rollout remains separately gated. See docs/PROJECT_STATUS.md and docs/VERIFICATION.md.  
 **Repository:** `devdas74/FriendCheck`  
 **Working branch:** `Development`
 
