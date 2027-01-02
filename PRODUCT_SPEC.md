@@ -1,6 +1,6 @@
 # FriendCheck — Product Specification
 
-**Status:** Active product specification; Creator Space and current core features are implemented on Development. Backend Verification #33 passed on its recorded SHA. UI Verification #22 failed on a later Development SHA due to a static Pages CSP mismatch; the correction and follow-up verification are tracked in docs/VERIFICATION.md. Production rollout remains separately gated. See docs/PROJECT_STATUS.md and docs/VERIFICATION.md.  
+**Status:** Active product specification. Backend Verification #42 passed on Development SHA `125677d1fbcabfbf0c5cebfdbf987ce9d54d3137`. UI Verification #30 failed on that SHA due to three Playwright test expectation/locator issues involving intentionally gated support and Creator Space UI. Test-only corrections are committed on Development at `01fd9bd82609351cf0e19fcc587a70b1f8c2c14d`; exact-head UI verification is pending. Production rollout remains separately gated. See docs/PROJECT_STATUS.md and docs/VERIFICATION.md.  
 **Repository:** `devdas74/FriendCheck`  
 **Working branch:** `Development`
 
