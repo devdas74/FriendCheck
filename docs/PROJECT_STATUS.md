@@ -88,7 +88,6 @@ Full evidence and limits: [OPERATIONS.md](OPERATIONS.md).
 
 Obtain user approval to run the existing manual, read-only [production D1 recovery inspection workflow](https://github.com/devdas74/FriendCheck/actions/workflows/inspect-production-d1-recovery.yml). Inspect the applied migration list and update OPERATIONS.md / PROJECT_STATUS.md with the exact run URL, timestamp, and result. Do not apply migrations or deploy as part of that inspection.
 
-
 ## UI Verification checkpoint — CSP correction in progress (2027-01-02)
 
 - UI Verification #22 [failed](https://github.com/devdas74/FriendCheck/actions/runs/53240982978) on `Development` SHA `c0677b8c8820eba98f15364ab94e9d254938fd79`.
