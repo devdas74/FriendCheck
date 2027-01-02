@@ -245,3 +245,14 @@ Never convert a failure, cancellation, skipped step, or unexecuted check into a 
 - **Production boundary:** No production SQL, migration, export, restore, D1 write, deployment, Cloudflare resource change, billing action, DNS change, or Stable/default-branch modification was performed.
 - **Next:** source audit, then Backend Verification and UI Verification against the exact final Development SHA. A manual workflow dispatch requires explicit approval. Real Drive OAuth testing follows workflow verification and requires a configured test OAuth client.
 - **Evidence rule:** Until the exact tested SHA and run IDs are recorded here, this implementation is not verified and must not be described as production-ready.
+
+
+### Backend Verification #34 — failed; source causes identified (2027-01-02)
+
+- Run: [#53254059978](https://github.com/devdas74/FriendCheck/actions/runs/53254059978)
+- Branch / tested SHA: `Development` / `ff8e3ced1810651c77edee9d82d818b044dfb287`.
+- Result: failed. TypeScript validation reported `productionState.sourceSpaceId` missing from `SyncSideState`; the Creator Space sync test step reported 21 failures.
+- Other checks that passed: production build, local D1 migrations, security/integration tests, encrypted backup verification, local D1 export/isolated restore, and Pages dev-server startup.
+- Source causes identified: `sourceSpaceId` was not propagated into the sync-side model; the service-test fixture inserted quiz questions after seeding a locked/submitted quiz; a migration test used an over-escaped filename regex; and the restore runtime harness omitted migration 0007, which creates the tombstone table queried during preflight.
+- Repair scope: add the source identity to the required sync-side state and adapter; seed the quiz unlocked with zero submissions and set its final state only after child/participant insertion; correct the migration regex; apply migration 0007 in the runtime harness.
+- No database trigger is weakened, no production behaviour is changed for the fixture-only issues, and no production operation was performed. Corrected-source verification is pending.
