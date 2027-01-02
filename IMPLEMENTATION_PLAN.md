@@ -74,16 +74,27 @@ Implementation status does not by itself establish production migration, deploym
 - Initial backup creates the first Drive file only. Existing backups must be updated through reconciliation, not blind device-local replacement.
 - Verify TypeScript/lint/build, local migrations through 0009, the focused OAuth and Drive upload tests, Backend Verification, and UI Verification on the exact final Development SHA. Then configure a local test OAuth client and complete the real Google Drive round trip. Production secrets and deployment remain separate approval gates.
 
-### P1 — Dedicated support reports inbox
+### P1 — Private administrator control centre
 
-Approved direction: implement a dedicated in-product admin inbox at `/admin/reports`.
+**Approved direction:** Build a private administrator area inside FriendCheck. The support inbox is one module, not the entire administrator role.
 
-- Reuse the existing `support_reports` D1 table and protected `/api/support/admin/reports` APIs.
-- Keep the public Help & Support page as the submission surface.
-- Authenticate on the server using `SUPPORT_ADMIN_KEY`; never embed the key in frontend code, URLs, or browser storage.
-- Support listing report reference/category/description/date/optional contact email, status transitions (New, Investigating, Resolved, Closed), and permanent report deletion.
-- Use existing project UI patterns and accessibility conventions.
-- Implement and verify on Development only. Production migration/deployment is a separate approval gate.
+Initial scope:
+- Create a dedicated `/admin` control-centre entry with a clear overview and separate modules.
+- Move support-report administration into `/admin/reports`, reusing the existing `support_reports` table and protected APIs. Keep public Help & Support as the submission surface.
+- Add an administrator-only testing mode for explicitly permitted gated features (initially Creator Space and Google Drive). Public visitors must continue to see the existing readiness gates.
+- Add a basic operational overview and diagnostics view using safe, non-sensitive operational signals. Do not expose secrets, raw session credentials, recovery keys, or private user content.
+- Keep a distinct administrator authorization/session boundary. Do not repurpose `SUPPORT_ADMIN_KEY`; retain compatibility with the existing support API until a deliberate migration is implemented.
+- The initial model is one primary administrator. Delegated roles and additional testers are deferred.
+
+Security and acceptance criteria:
+- All administrator access and gate bypass decisions are verified server-side; hiding controls in the UI is not authorization.
+- The admin testing exception is scoped to the authenticated admin session/request and never changes global public feature flags.
+- Preserve Creator Space ownership/isolation, user consent, data validation, rate limits, Turnstile where applicable, CSRF/origin checks, and no-store protections.
+- Admin access must not bypass schema/deployment guards, migration safety, production controls, or destructive-data safeguards.
+- No blanket access to private Creator Space data, user impersonation, backup decryption, or unrestricted database mutation.
+- Credentials must never appear in frontend bundles, URLs, persistent browser storage, logs, or analytics.
+- Add regression tests proving unauthenticated users remain gated and authenticated administrators can reach only the explicitly permitted test paths.
+- Implement and verify on Development only. Production secrets/configuration, migrations, and deployment require separate explicit approval.
 
 ### P1 — Exact real-device camera journey
 
