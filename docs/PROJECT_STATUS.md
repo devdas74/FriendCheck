@@ -24,6 +24,16 @@
 - **Production:** no production migration/deployment or data operation performed as part of this checkpoint. Production operation remains separately gated.
 - **Next action:** implement creator authorization consolidation and a pairing-triggered sync coordinator on Development, preserving server-side ownership, revision guards, tombstones, conflict safety, and resumability.
 
+## 2027-01-02 — Symmetric post-pairing server-data refresh implemented
+
+- **Branch / source:** `Development`; source change commit `715025974792f6c9990b35d3de37c590e9f12caf` (parent `af41360811d6adbca2758c038e0db288b830dbc3`).
+- **Changed files:** `src/App.tsx`, `src/components/CreatorSpaceView.tsx`.
+- **Behaviour:** after an existing device approves a pairing request, it refreshes both its Creator Space quiz inventory and My Quizzes from D1. The newly paired device already completes pairing, receives its own session cookie, refreshes My Quizzes, and loads the Space inventory. Both sides therefore fetch the same server-owned public and private quizzes; scanner/responder role does not establish priority. When a linked app returns online or becomes visible, it refreshes the Space session and owned-quiz list.
+- **Authority:** D1 remains the shared authoritative store. Newer edits are already guarded by server quiz revisions; dashboard opening fetches current quiz details. This is server-state refresh, not a peer-to-peer localStorage merge.
+- **Limit:** legacy browser-local quiz objects are not yet automatically uploaded/merged by this change. Their ownership/import transition remains a separate part of the migration. Personal attempt history remains opt-in/default-OFF.
+- **Verification:** source diff inspected on exact commit `715025974792f6c9990b35d3de37c590e9f12caf`. No tests or GitHub Actions workflows were run for this commit. No production action and no Stable/default branch change.
+- **Next:** implement Creator Space-only creator authorization and remove recovery-code issuance/authentication, then add focused symmetric pairing/sync regression coverage.
+
 ## Historical checkpoints (retained for audit; not current status)
 
 ## Monetization documentation checkpoint — 2027-01-01

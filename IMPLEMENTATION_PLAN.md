@@ -57,7 +57,7 @@ The user superseded the earlier recovery-key and Google Drive architecture. The 
 
 ### P0 — Pairing-triggered symmetric bidirectional synchronization
 
-- Pairing automatically inventories eligible local Space-owned data and server data.
+- Pairing now refreshes the server-owned Space quiz inventory on both the approving device and the newly paired device. The app also refreshes the inventory when a linked device returns online or becomes visible. This is the first server-state synchronization step; it does not yet merge legacy browser-local quiz objects.
 - Missing public/private quizzes and related owned records are added to the side that lacks them.
 - Higher valid revisions update lower revisions, regardless of which device initiated pairing.
 - Merge append-only participant submissions by stable ID.
