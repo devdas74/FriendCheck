@@ -80,7 +80,7 @@ function checkHeadersFile(): void {
   }
 
   const cspLine = raw
-    .split(/\\r?\\n/)
+    .split(/\r?\n/)
     .find((line) => line.trimStart().startsWith("Content-Security-Policy:"));
   if (!cspLine) {
     fail("dist/_headers is missing its Content-Security-Policy value.");
@@ -93,7 +93,7 @@ function checkHeadersFile(): void {
       .map((part) => part.trim())
       .filter(Boolean)
       .map((part) => {
-        const [name, ...sources] = part.split(/\\s+/);
+        const [name, ...sources] = part.split(/\s+/);
         return [name, sources];
       }),
   );
