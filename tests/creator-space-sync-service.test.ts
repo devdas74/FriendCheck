@@ -17,16 +17,25 @@ class SqliteStatement {
   ) {}
 
   bind(...values: unknown[]): D1PreparedStatement {
-    return new SqliteStatement(this.sqlite, this.sql, values) as unknown as D1PreparedStatement;
+    return new SqliteStatement(
+      this.sqlite,
+      this.sql,
+      values,
+    ) as unknown as D1PreparedStatement;
   }
 
   async first<T = unknown>(): Promise<T | null> {
-    return (this.sqlite.prepare(this.sql).get(...(this.values as any[])) as T | undefined) ?? null;
+    return (
+      (this.sqlite.prepare(this.sql).get(...(this.values as any[])) as
+        T | undefined) ?? null
+    );
   }
 
   async all<T = unknown>(): Promise<{ results: T[] }> {
     return {
-      results: this.sqlite.prepare(this.sql).all(...(this.values as any[])) as T[],
+      results: this.sqlite
+        .prepare(this.sql)
+        .all(...(this.values as any[])) as T[],
     };
   }
 
@@ -50,9 +59,7 @@ function createD1(sqlite: DatabaseSync): D1Database {
       try {
         const results = [];
         for (const statement of statements) {
-          results.push(
-            await (statement as unknown as SqliteStatement).run(),
-          );
+          results.push(await (statement as unknown as SqliteStatement).run());
         }
         sqlite.exec("COMMIT;");
         return results as any;

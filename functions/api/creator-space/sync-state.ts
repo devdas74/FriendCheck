@@ -78,12 +78,11 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     const items = parsed.data.tombstones;
     if (items.length > 0) {
       const placeholders = items.map(() => "?").join(",");
-      const current = await context.env.DB
-        .prepare(
-          `SELECT quiz_id, revision
+      const current = await context.env.DB.prepare(
+        `SELECT quiz_id, revision
            FROM creator_space_sync_tombstones
            WHERE space_id = ?1 AND quiz_id IN (${placeholders})`,
-        )
+      )
         .bind(session.spaceId, ...items.map((item) => item.quizId))
         .all<{ quiz_id: string; revision: number }>();
       const revisions = new Map(
@@ -92,9 +91,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
           Number(row.revision),
         ]),
       );
-      if (
-        items.some((item) => revisions.get(item.quizId) !== item.revision)
-      ) {
+      if (items.some((item) => revisions.get(item.quizId) !== item.revision)) {
         return jsonResponse(
           {
             error:
