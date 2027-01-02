@@ -151,7 +151,10 @@ export async function applyCreatorSpaceSyncQuiz(
       "The synchronized quiz is not owned by this Creator Space.",
     );
   }
-  if (existing.slug !== quiz.slug) {
+  if (
+    existing.slug !== quiz.slug ||
+    Number(existing.created_at) !== parseDate(quiz.createdAt, "quiz creation")
+  ) {
     throw new AppHttpError(409, "The synchronized quiz identity conflicts.");
   }
   const restoringDeleted = existing.deleted_at !== null;
