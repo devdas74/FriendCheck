@@ -150,10 +150,7 @@ export function apiReleaseCreatorSpaceSyncLease(
   });
 }
 
-
-export function apiApplyCreatorSpaceSyncQuiz(
-  quiz: unknown,
-): Promise<{
+export function apiApplyCreatorSpaceSyncQuiz(quiz: unknown): Promise<{
   status: "updated" | "already_present" | "production_newer" | "missing";
 }> {
   return syncRequest({
