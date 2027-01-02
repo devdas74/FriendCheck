@@ -44,6 +44,8 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           set -euo pipefail
+          echo "Run focused D1 schema-inspection regression tests"
+          node --import tsx --test tests/d1-schema-inspection.test.ts
           echo "Read-only query: compare production tables, columns, indexes, and triggers"
           bun scripts/verify-production-d1-schema.ts
 
