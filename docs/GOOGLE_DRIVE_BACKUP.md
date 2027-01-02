@@ -31,6 +31,7 @@ The existing manual backup action is for creating the first file only. It must n
 
 - **Creator Space quiz content and metadata:** compare the server-issued per-quiz revision. The higher valid revision wins. Question changes are rejected when the quiz has submissions or is locked.
 - **Creator Space preferences:** compare the Space preferences revision.
+- **Quiz lock state:** monotonic safety metadata, not part of the quiz content revision. A lock on either side is retained; synchronization never silently unlocks a quiz.
 - **Official participant submissions:** append-only by stable submission ID. Existing identical records are no-ops. A reused ID with different content, answers, score, or quiz identity is a conflict; records are never overwritten.
 - **Synchronized personal history:** append-only by stable record ID and immutable-content fingerprint.
 - **Deletion:** a newer deletion tombstone wins over an older active quiz and prevents stale backups from resurrecting it. A newer active quiz revision may supersede an older deletion marker. Same-ID/different-slug identities are conflicts.
