@@ -1,6 +1,6 @@
 # FriendCheck — Google Drive OAuth setup
 
-**Status:** Source implementation is being hardened on Development. This guide describes the configuration required after the OAuth code and verification changes have passed. Creating the Google Cloud client, setting secrets, and connecting a real account are separate operational steps.
+**Status:** OAuth/Drive hardening is implemented on Development. Focused tests are included in Backend Verification but exact-head verification and a real Google Drive round trip are pending. Creating the Google Cloud client, setting secrets, and connecting a real account are separate operational steps.
 
 ## Architecture
 

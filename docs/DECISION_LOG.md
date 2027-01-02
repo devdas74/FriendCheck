@@ -109,3 +109,13 @@ This file records durable product, architecture, security, privacy, cost, and op
 - **Concurrency:** Use Google Drive File.version and appProperties plus a device-bound D1 sync lease and read-back ciphertext verification. The Drive version check is not an atomic compare-and-swap; the lease serializes cooperating current FriendCheck clients.
 - **Status:** Approved architecture and Development implementation in progress. Migrations 0007–0009 are source-only until separately applied; no production migration, D1 write, deployment, or Stable/default-branch change is authorized by this entry.
 - **Authority:** User approval in the 2027-01-02 FriendCheck conversation; implementation plan and source audit in [GOOGLE_DRIVE_BACKUP.md](GOOGLE_DRIVE_BACKUP.md).
+
+
+## 2027-01-02 — Google Drive OAuth authorization-code model approved and implemented
+
+- **Decision:** Replace the browser token-client flow with Google Identity Services authorization-code popup UX. The browser relays the one-time code to a same-origin Pages Function; the function validates the exact Origin and X-Requested-With header, applies a persistent D1 rate limit, and exchanges the code using a server-only OAuth client secret.
+- **Token boundary:** Return only a short-lived access token to browser memory. Discard any refresh token returned by Google; do not persist Google access or refresh tokens. The browser continues to call the user's Google Drive directly, and Drive continues to store only the user's encrypted backup.
+- **Integrity:** Correct the initial-upload expectedVersion=null condition so first-backup creation succeeds only when no backup file exists. Verify uploaded Drive media by downloading the actual stored bytes and hashing them, in addition to checking metadata fingerprint and version.
+- **Supporting requirements:** Add GIS CSP origins and same-origin-allow-popups COOP, a public privacy policy linked from the app, build-time client-ID wiring, local-dev routing/environment support, and focused regression tests.
+- **Status:** User-approved and implemented on Development through commit 47e26fa23b45b707c0dbb4f2a9397531b77aab43. Focused tests are included in Backend Verification but have not yet been run on this exact source. Google Cloud client setup and real Drive round-trip remain pending. No production secret, deployment, migration, or Stable/default-branch change occurred.
+- **Authority:** User approval in the 2027-01-02 FriendCheck conversation; Google's GIS code model guide and client setup guide.

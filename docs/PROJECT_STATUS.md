@@ -14,7 +14,7 @@ The documentation refresh adds the authoritative status, decision, and productio
 
 ## Overall status
 
-Latest Drive-sync verification checkpoint (2027-01-02): Backend Verification #38 passed on `3f71278c1803727c718570dc176058e291cc600e`; UI Verification #26 passed on `ffe5c121e9198a66d37c4ca30b2a973bfe2f39dc`. The UI rerun verifies the repaired desktop/mobile Creator Space journey, including authenticated session persistence and navigation to Recovery & Settings. The application source tested by Backend #38 was unchanged by the subsequent UI-test correction; later changes through the current documentation baseline are test/documentation-only. Real Google OAuth/Drive API operations remain unverified. See [VERIFICATION.md](VERIFICATION.md).
+Latest Google Drive source checkpoint (2027-01-02): OAuth authorization-code popup flow, same-origin code exchange, CSP/COOP requirements, public privacy policy, first-backup creation correction, and actual Drive media read-back verification are implemented on Development through `47e26fa23b45b707c0dbb4f2a9397531b77aab43`. Focused OAuth/Drive tests have been added to Backend Verification but have not yet been run. Backend Verification #38 and UI Verification #26 remain the prior passing baseline; they do not cover this new source. Real Google OAuth/Drive API operations, Google Cloud configuration, and production rollout remain pending. See [VERIFICATION.md](VERIFICATION.md) and [GOOGLE_OAUTH_SETUP.md](GOOGLE_OAUTH_SETUP.md).
 
 FriendCheck is an accountless, mobile-first friendship-quiz product. The Development source includes the original quiz journey, accountless Creator Space, multi-device pairing and synchronization, Help & Support, and supporting privacy/security controls. Backend Verification #33 and UI Verification #23 have both passed on their exact tested Development SHAs. UI Verification #23 confirms the static Pages CSP correction, production Pages build/output, local D1 migrations, and desktop/mobile browser journeys. The latest positively verified production deployment is an older commit. Do not equate Development verification with production rollout.
 
@@ -35,7 +35,7 @@ FriendCheck is an accountless, mobile-first friendship-quiz product. The Develop
 | Multi-device pairing, independent device revocation, recovery key | Approved and implemented in Development; exact production rollout not approved                                                  |
 | Personal-history sync                                             | Implemented with opt-in default OFF; destructive erasure semantics remain an open product decision                              |
 | Help & Support submission                                         | Implemented in Development                                                                                                      |
-| Optional Google Drive backup                                      | Implemented in Development; Backend Verification #38 and UI Verification #26 passed; real Google OAuth/Drive round trip pending |
+| Optional Google Drive backup                                      | OAuth hardening, privacy policy, first-upload fix and actual media read-back implemented; exact-head verification and real Google round trip pending |
 | Dedicated support admin inbox at `/admin/reports`                 | Approved direction; implementation pending                                                                                      |
 | Creator Space deletion / synced personal-history erasure          | Open product decision; do not implement destructive behaviour yet                                                               |
 | Full Hindi UI localization                                        | Not approved as part of current default-language preference; current preference sets new quiz locale metadata only              |
@@ -88,7 +88,7 @@ Full evidence and limits: [OPERATIONS.md](OPERATIONS.md) and [VERIFICATION.md](V
 
 ## Next checkpoint
 
-Audit the current Google OAuth implementation and document the exact Google Cloud test-project/client configuration required for the real Drive round-trip. Production-pending migrations 0002–0006 remain a separate launch-readiness item; do not apply them as part of this work.
+Run Backend Verification and UI Verification on the exact current Development HEAD to verify the new OAuth/Drive source and tests. Then configure a local test OAuth client and perform a controlled Google Drive round trip. Production OAuth secrets, deployment and production-pending migrations 0002–0006 remain separate approval gates.
 
 ## UI Verification checkpoint — CSP correction committed (2027-01-02)
 

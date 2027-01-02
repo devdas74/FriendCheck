@@ -1,6 +1,6 @@
 # FriendCheck — User-Owned Google Drive Backup and Bidirectional Sync
 
-**Implementation status:** Bidirectional synchronization is implemented on Development. Backend Verification #38 passed on `3f71278c1803727c718570dc176058e291cc600e`; UI Verification #26 passed on `ffe5c121e9198a66d37c4ca30b2a973bfe2f39dc`. These verify backend/local-D1 and browser UI paths respectively. A real Google OAuth/Drive API round trip, separate-Space restore drill, and production rollout remain unverified. Do not describe the feature as end-to-end Google-verified or production-ready.
+**Implementation status:** Bidirectional sync remains covered by Backend Verification #38 and UI Verification #26 on their exact historical SHAs. OAuth/Drive hardening and the first-upload/read-back corrections are implemented on Development at `47e26fa23b45b707c0dbb4f2a9397531b77aab43`; focused tests are included in Backend Verification but exact-head GitHub verification is pending. Real Google consent/Drive API round trip, separate-Space restore drill, and production rollout remain unverified. Do not describe the feature as end-to-end Google-verified or production-ready.
 **Working branch:** Development  
 **Core API:** /api/creator-space/sync-state and /api/creator-space/restore  
 **Migrations:** 0006 (restore base), 0007 (deletion tombstones), 0008 (per-Space sync leases), 0009 (clear matching tombstone on quiz recreation)
@@ -11,6 +11,7 @@
 - The browser is a client. It downloads and decrypts the user's Drive file, compares it with authenticated production data, submits permitted changes through the normal production API, and uploads the resulting encrypted snapshot.
 - Production D1 remains the server-side authority for Creator Space data. Drive is the user's independent recovery/synchronization copy.
 - No production-wide backup system, R2 backup store, server-side Drive uploader, OAuth refresh-token storage, or production backup workflow is part of this design.
+- Google authorization uses GIS authorization-code popup UX. The browser sends the one-time code to a same-origin Pages Function that validates the exact Origin and X-Requested-With header, applies a persistent D1 rate limit, and exchanges the code using a server-only client secret. The endpoint returns only a short-lived access token and discards any refresh token. The browser keeps the token in memory and continues to call Drive directly.
 - Google authorization is optional. FriendCheck remains usable without connecting Google Drive.
 - No synchronization runs while the browser is closed. The page checks production state when the Creator Space view opens; a full Drive reconciliation requires an explicit user action, a Drive authorization token, and the independent backup recovery code.
 
@@ -22,7 +23,7 @@
 4. It downloads the visible FriendCheck backup file, reads its Google Drive File.version, decrypts and validates the snapshot, and creates a current production snapshot.
 5. It reconciles each record independently. No writes occur if the planner finds equal-revision/different-content or identity conflicts. Private local-data conflicts are also checked before production writes.
 6. Drive-newer records are applied through authenticated, lease-checked APIs. Production-newer records are included in the next Drive snapshot. Changes to different records on both sides are merged.
-7. The client merges private/local data locally, encrypts the final snapshot, uploads it with the expected Drive file version, reads the file back, and verifies the uploaded ciphertext fingerprint.
+7. The client merges private/local data locally, encrypts the final snapshot, uploads it with the expected Drive file version, checks the returned metadata fingerprint/version, downloads the actual stored media bytes, and hashes those bytes against the ciphertext fingerprint.
 8. Only after successful Drive verification does the client acknowledge the included production deletion markers. The lease is released in a finally path and also expires automatically if the browser closes.
 
 The existing manual backup action is for creating the first file only. It must not replace an existing backup with a device-local snapshot. Existing backups are updated through reconciliation.
@@ -71,9 +72,17 @@ The existing manual backup action is for creating the first file only. It must n
 
 - The client uses Google Drive API v3 File.version, not modifiedTime alone.
 - Drive appProperties store a ciphertext fingerprint, snapshot fingerprint, format version and the version observed before upload. These values are metadata only; the backup content remains encrypted.
-- A read-before-write version check rejects stale uploads. A read-back check confirms that the file version advanced and that the stored ciphertext fingerprint matches the upload.
+- A read-before-write version check rejects stale uploads. After upload, the client confirms the file version advanced and the metadata fingerprint matches, then downloads the actual stored media and independently hashes its bytes against the uploaded ciphertext. Metadata alone is not treated as proof of media integrity.
 - Migration 0008 adds a 15-minute lease per Creator Space, bound to the authenticated device. The browser renews it during long syncs. Sync write and acknowledgement APIs require the active lease.
 - The lease serializes cooperating current FriendCheck clients. It is not a Google Drive atomic compare-and-swap; the expected-version check and D1 lease are used together to prevent stale cooperating devices from overwriting each other.
+
+## OAuth authorization
+
+- The browser requests authorization only after an explicit user action. The OAuth scope remains the narrow Google Drive drive.file scope.
+- The same-origin code-exchange endpoint rejects mismatched origins, missing X-Requested-With, unsupported content types, oversized requests, and excessive per-IP exchanges.
+- The client secret exists only in server-side environment configuration. The code exchange returns access_token, expires_in and token_type; any refresh token is discarded. No Google access or refresh token is persisted.
+- The frontend client ID is supplied as the VITE_GOOGLE_CLIENT_ID build variable. The Worker uses GOOGLE_OAUTH_CLIENT_ID and GOOGLE_OAUTH_CLIENT_SECRET. See [GOOGLE_OAUTH_SETUP.md](GOOGLE_OAUTH_SETUP.md).
+- The public privacy policy is served at /privacy/ and linked from the app footer. Static Pages and Worker HTML policies include Google's GIS CSP origins and same-origin-allow-popups COOP.
 
 ## Encryption and size limits
 
@@ -90,10 +99,10 @@ The existing manual backup action is for creating the first file only. It must n
 
 - [ ] TypeScript validation, lint, production build and Pages output validation.
 - [ ] Local D1 migration sequence through 0009.
-- [ ] Backend unit/runtime/security tests, including migration backfill, tombstone retention/recreation, lease contention/expiry, quiz revision checks, question-lock protection, append-only submissions, personal-history opt-in, and retry idempotency.
+- [ ] Backend unit/runtime/security tests, including migration backfill, tombstone retention/recreation, lease contention/expiry, quiz revision checks, question-lock protection, append-only submissions, personal-history opt-in, retry idempotency, OAuth origin/CSRF/secret handling, and first-upload/media-read-back tests.
 - [ ] Reconciliation tests: Drive newer, production newer, mixed-record changes, equal-revision/different-content conflict, tombstone-vs-quiz precedence, same-ID/different-slug conflict, local-only conflicts, and personal-history opt-in precedence.
 - [ ] UI Verification on desktop and mobile, including first-backup-only behaviour, production state check, explicit sync, conflict display, cancellation and interruption/retry.
-- [ ] Real Google OAuth and Drive API create/download/version-check/upload/read-back flow with a configured test OAuth client.
+- [ ] Real Google OAuth and Drive API create/download/version-check/upload/actual-media-read-back flow with a configured test OAuth client.
 - [ ] Full-Space recovery into a new Space, including identity preservation and collision fallback.
 - [ ] Verify private local data never appears in production API requests or D1.
 - [ ] Run Backend Verification and UI Verification against the exact final Development SHA and record their run IDs and tested SHAs.

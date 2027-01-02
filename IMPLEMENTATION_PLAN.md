@@ -47,7 +47,7 @@ Implementation status does not by itself establish production migration, deploym
 
 ### P1 — User-owned Google Drive backup and bidirectional sync
 
-- **Status:** Initial encrypted backup/restore and bidirectional synchronization are implemented on Development. Backend Verification #38 passed on `3f71278c1803727c718570dc176058e291cc600e`; UI Verification #26 passed on `ffe5c121e9198a66d37c4ca30b2a973bfe2f39dc`. UI #26 confirms the repaired desktop/mobile Creator Space journey and Drive panel. The earlier #24/#25 failures and their artifact-backed root causes are retained in [docs/VERIFICATION.md](docs/VERIFICATION.md) as historical evidence. Application source was unchanged between Backend #38 and UI #26; subsequent changes through the documentation-reconciliation baseline are documentation-only. Real Google OAuth/Drive API round-trip remains pending.
+- **Status:** The prior encrypted backup/restore and bidirectional sync implementation remains covered by Backend Verification #38 and UI Verification #26 on their exact SHAs. A subsequent OAuth/Drive hardening implementation is now committed on Development at `47e26fa23b45b707c0dbb4f2a9397531b77aab43`: GIS authorization-code popup, same-origin Worker exchange, refresh-token discard, origin/CSRF/rate-limit checks, CSP/COOP, public privacy policy, first-backup fix, and actual media read-back. Focused tests are included in Backend Verification but have not yet run on this SHA. Real Google consent and Drive operations remain pending.
 - Use Google Drive API v3, the visible app-created backup folder, and the narrow drive.file scope. No full-Drive access.
 - Encrypt in the browser with the independent backup recovery code using HKDF-SHA-256 and AES-256-GCM. Do not store OAuth refresh tokens or build a server-side Drive uploader.
 - The browser checks production state when Creator Space opens. Full sync is explicit and requires Drive authorization plus the recovery code. Do not promise closed-browser background sync.
@@ -56,10 +56,13 @@ Implementation status does not by itself establish production migration, deploym
 - Include personal history only when the effective newer opt-in preference is ON. Turning it OFF stops future transfers but does not silently erase existing server-side rows.
 - Retain minimal deletion tombstones so stale backups cannot resurrect deleted quizzes. Quiz content and participant rows still follow the existing 30-day recovery/purge policy.
 - Support recovery into a newly created Creator Space when the original Space is lost. Preserve quiz/share identities when available; generate replacement identities on collisions. Restored quizzes remain private and closed.
-- Use Google Drive File.version/appProperties plus a device-bound D1 sync lease and read-back ciphertext verification. Do not rely on modifiedTime alone.
+- Use Google Drive File.version/appProperties plus a device-bound D1 sync lease. After upload, fetch the actual stored media and hash its bytes as well as checking metadata fingerprints; do not rely on metadata alone or modifiedTime alone.
+- Use Google Identity Services authorization-code popup UX. The same-origin Worker validates Origin and X-Requested-With, exchanges the code with a server-only client secret, returns only a short-lived access token, and discards any refresh token. Tokens are never persisted.
+- Publish the public privacy policy, link it from the app footer, and keep the static Pages and Worker CSP/COOP requirements synchronized.
+- The local development server routes the OAuth exchange endpoint and reads local values from untracked .env.local. See [docs/GOOGLE_OAUTH_SETUP.md](docs/GOOGLE_OAUTH_SETUP.md) for exact configuration.
 - Migrations 0007–0009 are source-only until separately approved and applied. No production D1 migration, restore, export, or deployment is part of this implementation.
 - Initial backup creates the first Drive file only. Existing backups must be updated through reconciliation, not blind device-local replacement.
-- Verify TypeScript/lint/build, local migrations through 0009, Backend Verification, UI Verification, reconciliation/lease/tombstone tests, and a real Google OAuth/Drive round trip on the exact final Development SHA. Obtain explicit approval before manually dispatching workflows.
+- Verify TypeScript/lint/build, local migrations through 0009, the focused OAuth and Drive upload tests, Backend Verification, and UI Verification on the exact final Development SHA. Then configure a local test OAuth client and complete the real Google Drive round trip. Production secrets and deployment remain separate approval gates.
 
 ### P1 — Dedicated support reports inbox
 
