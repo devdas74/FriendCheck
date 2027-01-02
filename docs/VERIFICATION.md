@@ -406,3 +406,13 @@ Never convert a failure, cancellation, skipped step, or unexecuted check into a 
 - Failure-diagnostics correction committed on Development as `bf8198e8c2a37321be1b46632de7049c566b57b4`: on nonzero Wrangler exit, the script now prints captured stdout, stderr, exit status and signal (without printing environment secrets), and distinguishes failure to start Wrangler.
 - No schema comparison result was produced. No production SQL writes, migrations, exports, restores, deployments, or Cloudflare configuration changes occurred.
 - Next: inspect the corrected script and obtain a new explicit approval before manually rerunning the read-only inspection workflow; the rerun is needed to expose Wrangler's actual diagnostic output. Do not claim production schema compatibility until a complete run passes.
+
+
+### 2027-01-02 — D1 schema verifier corrected after SQLITE_AUTH failures
+
+- **Starting Development checkpoint:** `05a06a76a87099cef64f505b51d7e4b39641e7e`.
+- **Root-cause assessment:** the previous remote query combined table-valued pragma_table_info(...) with a sqlite_master query and did not exclude Cloudflare-reserved _cf_ objects. D1's authorizer can reject table-valued PRAGMA functions and introspection of reserved internal tables with SQLITE_AUTH / error 7500. The generic failure did not establish which of these two conditions was encountered first.
+- **Correction implemented:** remote schema inventory now uses a plain sqlite_master SELECT. The verifier filters sqlite_% , _cf_% , and d1_migrations objects in JavaScript, including indexes/triggers whose owning table is internal. It then issues one direct, quoted PRAGMA table_info("table") query per remaining application table. No table-valued PRAGMA function remains.
+- **Safety:** all remote statements are read-only SELECT or PRAGMA introspection. Wrangler failures, invalid JSON, missing result rows, and invalid row shapes fail closed. Existing migration-state, metadata, and Time Travel inspection steps remain in the same workflow. No workflow was dispatched and no production mutation/deployment occurred during this correction.
+- **Regression tests added:** reserved-object filtering, indexes/triggers attached to internal tables, application object inclusion, safe identifier quoting, Wrangler result-envelope extraction, and direct-PRAGMA SQL generation.
+- **Status:** source committed on Development; local execution and live read-only D1 verification remain pending. Do not claim production schema compatibility until the existing inspection workflow completes successfully on the corrected SHA.
