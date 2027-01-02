@@ -144,7 +144,6 @@ Never convert a failure, cancellation, skipped step, or unexecuted check into a 
 - Limitation: no claim that the complete backup/restore suite passes; no production migration, deployment, Drive OAuth setup, or real Drive flow was performed.
 - Next: inspect the new commit and focused test evidence; obtain explicit approval before dispatching another manual Backend Verification run because it consumes Actions minutes.
 
-
 ### Backend Verification — failed during local D1 SQL export/restore (2027-01-02)
 
 - Run: [#53238499451](https://github.com/devdas74/FriendCheck/actions/runs/53238499451)
@@ -159,8 +158,6 @@ Never convert a failure, cancellation, skipped step, or unexecuted check into a 
 - Scope boundary: no application schema constraint was removed or weakened; no production migration, deployment, remote backup, restore, or Google OAuth setup was performed.
 - Next: obtain approval for one Backend Verification run on the updated Development workflow and inspect every check outcome, including any additional failures exposed by continued execution.
 
-
-
 ### Backend Verification #32 — D1 restore trigger-order failure (2027-01-02)
 
 - Run: [#53240129772](https://github.com/devdas74/FriendCheck/actions/runs/53240129772)
@@ -172,7 +169,6 @@ Never convert a failure, cancellation, skipped step, or unexecuted check into a 
 - Verification status of this correction: **Pending**. No new manual workflow has been dispatched. The manual run requires explicit user approval.
 - No application trigger, migration, or production database was changed. No production migration/deployment, remote backup/restore, Google OAuth setup, or real Drive flow was performed.
 - Next: inspect the updated workflow at the current Development HEAD, then request approval for one manual Backend Verification run.
-
 
 ### Backend Verification #33 — full success (2027-01-02)
 
@@ -192,7 +188,6 @@ Never convert a failure, cancellation, skipped step, or unexecuted check into a 
 - This verifies the workflow correction that creates tables/indexes, imports rows, then reinstalls the unchanged application triggers. The previous two D1 restore failures (#31 and #32) are resolved for this tested Development SHA.
 - Scope limit: this is local isolated D1 export/restore verification, not a production/remote D1 restore or proof of a real Google Drive OAuth/API round trip. No production migration or deployment was performed.
 - Next: proceed with the separate UI Verification workflow when ready; keep backend and UI verification evidence distinct.
-
 
 ### UI Verification #22 — browser journeys blocked by static CSP (2027-01-02)
 
