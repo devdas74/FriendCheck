@@ -13,6 +13,8 @@ test("filters SQLite, Cloudflare internal, and migration bookkeeping objects", (
     "sqlite_master",
     "_cf_KV",
     "d1_migrations",
+    "_CF_METADATA",
+    "D1_MIGRATIONS",
   ]) {
     assert.equal(isApplicationSchemaObject({ name, tbl_name: name }), false);
   }
