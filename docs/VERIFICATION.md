@@ -234,7 +234,6 @@ Never convert a failure, cancellation, skipped step, or unexecuted check into a 
 - **What it does not prove:** that migrations are safe to apply, that a production backup exists, that a remote restore works, or that Development is deployed to the production hostname.
 - **Next:** review migration SQL/dependencies and separately establish an external encrypted backup plus isolated recovery procedure before considering a production migration. No migration or deployment is authorized by this inspection.
 
-
 ## Bidirectional Google Drive synchronization — implementation added, verification pending (2027-01-02)
 
 - **Branch:** Development only.
@@ -245,7 +244,6 @@ Never convert a failure, cancellation, skipped step, or unexecuted check into a 
 - **Production boundary:** No production SQL, migration, export, restore, D1 write, deployment, Cloudflare resource change, billing action, DNS change, or Stable/default-branch modification was performed.
 - **Next:** source audit, then Backend Verification and UI Verification against the exact final Development SHA. A manual workflow dispatch requires explicit approval. Real Drive OAuth testing follows workflow verification and requires a configured test OAuth client.
 - **Evidence rule:** Until the exact tested SHA and run IDs are recorded here, this implementation is not verified and must not be described as production-ready.
-
 
 ### Backend Verification #34 — failed; source causes identified (2027-01-02)
 
