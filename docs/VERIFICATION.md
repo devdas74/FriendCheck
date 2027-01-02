@@ -296,3 +296,12 @@ Never convert a failure, cancellation, skipped step, or unexecuted check into a 
 - The corrected restore fixture and explicit opt-out rejection regression test are included in the tested SHA. This resolves the single test failure from #36 without weakening the server-side personal-history opt-in rule.
 - Verification status: **Backend Verification passed** for the exact Development SHA above. This does not verify production deployment/migrations, a real Google OAuth/Drive API round trip, or physical Android behaviour.
 - No production database mutation, migration, deployment, DNS/billing change, or Stable/default-branch modification occurred.
+
+
+## Bidirectional Drive sync — source-audit identity guard added (2027-01-02)
+
+- **Finding:** `sourceSpaceId` was present in both sync-side models but was not enforced by the sync coordinator. A Drive backup from a different Space could, in an edge case without missing quiz records, reach preference/tombstone reconciliation against the currently active Space without the dedicated restore confirmation.
+- **Correction:** `assertSameCreatorSpace()` now rejects mismatched or missing source IDs immediately after the Drive and production snapshots are read. This is before local data application and before any production mutation. Cross-Space recovery remains on the separate Restore backup path with preflight and explicit confirmation.
+- **Regression test:** same-Space passes; different and missing source IDs reject.
+- **Development commits:** `9a543afd6bdf2c4d95d72d16f3c3250d4efa6513`, `18f98228c99de7d0e0be0c13fe02ec233bcbae80`, `879d2c48a08b5e3e46238302317d069a9790f81c`.
+- **Verification status:** source and test read-back confirmed. Auto Format #634 is pending; Backend Verification and UI Verification have not been dispatched for this correction. No live Google OAuth/Drive round trip has been run.
