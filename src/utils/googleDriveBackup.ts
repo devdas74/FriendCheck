@@ -217,9 +217,7 @@ export async function uploadCreatorSpaceBackupToDrive(
     ...(options.snapshotFingerprint
       ? { friendcheckSnapshotFingerprint: options.snapshotFingerprint }
       : {}),
-    ...(existing?.version
-      ? { friendcheckBaseVersion: existing.version }
-      : {}),
+    ...(existing?.version ? { friendcheckBaseVersion: existing.version } : {}),
   };
   const content = new Blob([serialized], { type: "application/json" });
   const metadata = existing
