@@ -259,3 +259,30 @@ test("the newer personal-history opt-in allows append-only history synchronizati
     "production_to_drive",
   );
 });
+
+
+test("a tombstone cannot target a different quiz that reused the same ID", () => {
+  const decisions = planCreatorSpaceSync(
+    state({
+      tombstones: [
+        {
+          ...tombstone("quiz", 8),
+          slug: "old-share-link",
+        },
+      ],
+    }),
+    state({
+      quizzes: [
+        {
+          ...record("quiz", 7),
+          slug: "different-share-link",
+        },
+      ],
+    }),
+  );
+
+  assert.equal(
+    decision(decisions, "tombstone", "quiz").direction,
+    "conflict",
+  );
+});
