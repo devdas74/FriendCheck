@@ -129,3 +129,12 @@ This file records durable product, architecture, security, privacy, cost, and op
 - **Implementation scope:** Prepare the reversible gates and user-facing explanations on Development; preserve Stable/default and production unchanged. After implementation, verify core quiz flows and that gated features cannot be entered through either UI or protected APIs.
 - **Status:** Approved product/release direction; implementation pending at the time of this entry. No feature gates have yet been implemented or deployed.
 - **Authority:** User approval in the 2027-01-02 FriendCheck conversation.
+
+
+## 2027-01-02 — Temporary launch gates implemented on Development
+
+- **Status update:** The reversible feature gates approved above are now implemented in Development source. Creator Space, Google Drive authorization/backup/sync, and support report submission/inbox are disabled with user-facing explanations and server-side API blocking.
+- **Core quiz scope:** core quiz routes are not intentionally gated. However, production cannot yet run the current app: migrations 0002 and 0006 add columns required by ordinary quiz queries, and both remain pending in production.
+- **Verification:** regression tests were added, but TypeScript/build/backend/browser verification of this exact change is still pending. Do not call the gates GitHub verified until those runs pass.
+- **Re-enable criteria:** remove each feature gate only after its production schema/API dependencies are available, relevant real integrations are verified, and backend/UI regression checks pass. This is not a permanent removal.
+- **Evidence:** read-only production inspection [#53284374525](https://github.com/devdas74/FriendCheck/actions/runs/53284374525); implementation checkpoint recorded in [VERIFICATION.md](VERIFICATION.md).
