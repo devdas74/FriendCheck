@@ -14,14 +14,14 @@ The documentation refresh adds the authoritative status, decision, and productio
 
 ## Overall status
 
-FriendCheck is an accountless, mobile-first friendship-quiz product. The Development source includes the original quiz journey, accountless Creator Space, multi-device pairing and synchronization, Help & Support, and supporting privacy/security controls. The latest Backend Verification #33 passed on its exact tested SHA. UI Verification #22 failed on the later Development HEAD because the static Pages CSP blocked the Google Identity Services script; the mismatch is being corrected and guarded by the Pages output validator. The latest positively verified production deployment is an older commit. Do not equate Development readiness with production rollout.
+FriendCheck is an accountless, mobile-first friendship-quiz product. The Development source includes the original quiz journey, accountless Creator Space, multi-device pairing and synchronization, Help & Support, and supporting privacy/security controls. Backend Verification #33 and UI Verification #23 have both passed on their exact tested Development SHAs. UI Verification #23 confirms the static Pages CSP correction, production Pages build/output, local D1 migrations, and desktop/mobile browser journeys. The latest positively verified production deployment is an older commit. Do not equate Development verification with production rollout.
 
 ## Source and verification
 
 - Development HEAD before the UI CSP correction: `c0677b8c8820eba98f15364ab94e9d254938fd79`.
 - Backend Verification #33: [run #53240556275](https://github.com/devdas74/FriendCheck/actions/runs/53240556275) — passed on `dc1c2a1174ebb0fe576e236948140769c12e5e37`; all eight backend checks passed.
 - UI Verification #22: [run #53240982978](https://github.com/devdas74/FriendCheck/actions/runs/53240982978) — failed on `c0677b8c8820eba98f15364ab94e9d254938fd79` because the static Pages CSP blocked Google Identity Services.
-- The CSP correction and output-validator guard are committed later on Development; follow-up verification is pending.
+- UI Verification #23: [run #53242126285](https://github.com/devdas74/FriendCheck/actions/runs/53242126285) — passed on `c61b50aaf800dc63590abf5d36e98b8b82787574`; Pages build/output, local D1 migrations, desktop/mobile journeys, and visual report upload all passed.
 - These runs are GitHub verification, not production deployment or live-domain verification. See [VERIFICATION.md](VERIFICATION.md).
 
 ## Product and implementation state
@@ -86,7 +86,7 @@ Full evidence and limits: [OPERATIONS.md](OPERATIONS.md).
 
 ## Next checkpoint
 
-Obtain approval for one manual UI Verification run against the corrected Development HEAD. Confirm the production build/Pages output validator and desktop/mobile browser journeys pass. Only after that checkpoint, return to the separate read-only production D1 recovery inspection workflow; do not apply migrations or deploy as part of that inspection.
+Obtain explicit approval for the existing manual, read-only production D1 migration/recovery inspection workflow. Record the exact run, database identity, and applied migration list in `docs/OPERATIONS.md`. Do not apply migrations, restore data, or deploy as part of that inspection.
 
 ## UI Verification checkpoint — CSP correction committed (2027-01-02)
 
@@ -94,5 +94,6 @@ Obtain approval for one manual UI Verification run against the corrected Develop
 - Browser journeys failed because `public/_headers` omitted the Google Identity Services and Google Drive API origins already present in the worker's HTML CSP.
 - Corrective change committed on Development at `619e04b227f0ab146144793c6afa6a0cc7911aba`: synchronize the static Pages CSP and make the Pages output validator assert required origins in their respective directives.
 - Source-level verification: all four required directive/source pairs are present, the static CSP exactly matches the worker policy, and the missing-origin negative case is rejected. Auto Format #53241837499 also completed successfully on this SHA.
-- Status: **Implemented; source-level checks passed; build and browser workflow verification pending**. No production deployment or live-domain change.
-- Next: run the manual UI Verification workflow after explicit approval.
+- Status: **GitHub verified** by UI Verification #23 [#53242126285](https://github.com/devdas74/FriendCheck/actions/runs/53242126285) on `c61b50aaf800dc63590abf5d36e98b8b82787574`. The Pages build/output, local D1 migrations, desktop/mobile browser journeys, and visual-audit report upload all passed.
+- No production deployment, migration, or live-domain change was performed.
+- Next: return to the separate read-only production D1 recovery/migration inspection after explicit approval.
