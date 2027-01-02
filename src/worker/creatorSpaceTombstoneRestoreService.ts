@@ -81,6 +81,12 @@ export async function restoreCreatorSpaceTombstones(
         "A backup deletion marker conflicts with an existing deletion record.",
       );
     }
+    if (quiz && quiz.deleted_at === null && marker) {
+      throw new AppHttpError(
+        409,
+        "The target Space contains both an active quiz and a deletion marker for the same ID.",
+      );
+    }
 
     if (quiz && quiz.deleted_at === null) {
       if (Number(quiz.revision) > item.revision) {
@@ -102,6 +108,13 @@ export async function restoreCreatorSpaceTombstones(
              WHERE id = ?1 AND deleted_at IS NULL AND revision < ?3`,
           )
           .bind(item.quizId, deletedAt, item.revision),
+      );
+      statements.push(
+        db
+          .prepare(
+            "UPDATE creator_sessions SET revoked_at = ?2 WHERE quiz_id = ?1 AND revoked_at IS NULL",
+          )
+          .bind(item.quizId, now),
       );
       statements.push(
         db
