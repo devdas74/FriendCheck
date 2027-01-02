@@ -25,6 +25,25 @@ export interface SyncSideState {
   personalAttempts: VersionedSyncRecord[];
 }
 
+/**
+ * A Drive snapshot is bound to the Creator Space that produced it.
+ * Cross-Space recovery must use the explicit restore flow, never ordinary sync.
+ */
+export function assertSameCreatorSpace(
+  driveSourceSpaceId: string,
+  productionSpaceId: string,
+): void {
+  if (
+    !driveSourceSpaceId ||
+    !productionSpaceId ||
+    driveSourceSpaceId !== productionSpaceId
+  ) {
+    throw new Error(
+      "This Google Drive backup belongs to a different Creator Space. Sync is only for the same Space. Use Restore backup to recover it into the intended Creator Space.",
+    );
+  }
+}
+
 export interface SyncDecision {
   kind: SyncRecordKind;
   id: string;
