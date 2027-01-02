@@ -107,15 +107,14 @@ Do not infer current production migration state or current live deployment from 
 
 ## 7. Explicitly unverified / outstanding
 
-1. Fresh production D1 migration list after the historical migration run.
-2. Production application of migrations 0002–0005.
-3. Current Development source deployed to the production hostname.
-4. External encrypted production backup and isolated remote recovery drill.
-5. Production scheduled cleanup Worker deployment.
-6. Real Android Chrome camera scanning and permission/fallback behaviour.
-7. Dedicated support admin inbox at `/admin/reports`.
-8. Approved semantics and implementation for Creator Space deletion / synced personal-history erasure.
-9. Full manual accessibility review beyond automated checks.
+1. Production application of migrations 0002–0006. The fresh read-only inspection confirmed that all five are pending; no migration was applied.
+2. Current Development source deployed to the production hostname.
+3. External encrypted production backup and isolated remote recovery drill. Time Travel bookmark retrieval is not a backup or restore test.
+4. Production scheduled cleanup Worker deployment.
+5. Real Android Chrome camera scanning and permission/fallback behaviour.
+6. Dedicated support admin inbox at `/admin/reports`.
+7. Approved semantics and implementation for Creator Space deletion / synced personal-history erasure.
+8. Full manual accessibility review beyond automated checks.
 
 ## 8. Evidence update template
 
@@ -220,3 +219,18 @@ Never convert a failure, cancellation, skipped step, or unexecuted check into a 
 - Scope limits: this is Development GitHub verification using local D1 and Cloudflare Pages dev; it does not prove production deployment, live-domain behaviour, production D1 migration state, real Google OAuth/Drive API round trip, or physical Android device behaviour.
 - No production deployment, migration, or live-domain configuration change was performed.
 - Next: return to the separate read-only production D1 recovery/migration inspection checkpoint, and obtain explicit approval before dispatching that manual workflow. Do not apply migrations or deploy as part of the inspection.
+
+
+### Read-only production D1 inspection — #53243071160 (2027-01-02)
+
+- Run: [#53243071160](https://github.com/devdas74/FriendCheck/actions/runs/53243071160)
+- Branch / exact workflow source SHA: `Development` / `11bbb72e37c9f4b52a495f961500b2d1dc9ba8f7`.
+- Trigger: manual `workflow_dispatch`; the user approved this inspection.
+- Result: **success**. All nine workflow steps passed, including the remote migration-list query, D1 metadata query, Time Travel bookmark query, and explicit no-mutation confirmation.
+- Production migration output listed the following under **Migrations to be applied**: `0002_creator_spaces.sql`, `0003_creator_space_pairing_integrity.sql`, `0004_creator_space_personal_history.sql`, `0005_support_reports.sql`, and `0006_creator_space_backup_restore.sql`.
+- D1 metadata: `friendcheck-prod`, ID `a932aab5-df1b-4455-8a8f-b59cac5665f2`, APAC, 8 tables, database size 151,552 bytes, read replication disabled.
+- Time Travel bookmark retrieval succeeded: `00000025-00000000-00005154-b909bbc02db634cc1e9634c1f664ebdd`.
+- The workflow ended with: no SQL, migrations, exports, restores, or deployments were run.
+- **What this proves:** at inspection time, migrations 0002–0006 were pending in the inspected production D1 database; metadata and a current Time Travel bookmark were readable.
+- **What it does not prove:** that migrations are safe to apply, that a production backup exists, that a remote restore works, or that Development is deployed to the production hostname.
+- **Next:** review migration SQL/dependencies and separately establish an external encrypted backup plus isolated recovery procedure before considering a production migration. No migration or deployment is authorized by this inspection.
