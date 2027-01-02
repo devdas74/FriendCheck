@@ -274,14 +274,15 @@ function prepareLocalRestore(
         incoming.recordVersion ??
           Math.max(1, Date.parse(incoming.updatedAt ?? incoming.createdAt) || 1),
       );
-      const { recordVersion: _existingVersion, ...existingContent } =
-        existingBackup as Record<string, unknown>;
-      const { recordVersion: _incomingVersion, ...incomingContent } =
-        incoming as Record<string, unknown>;
+      const existingContent = { ...existingBackup };
+      delete existingContent.recordVersion;
+      const incomingContent = { ...incoming };
+      delete incomingContent.recordVersion;
       const sameContent =
         stableStringify(existingContent) === stableStringify(incomingContent);
       if (incomingVersion > existingVersion) {
-        const { recordVersion: _recordVersion, ...incomingQuiz } = incoming;
+        const incomingQuiz = { ...incoming };
+        delete incomingQuiz.recordVersion;
         quizzesById.set(incoming.id, {
           ...incomingQuiz,
           questionCount: incoming.questions.length,
@@ -294,7 +295,8 @@ function prepareLocalRestore(
       }
       continue;
     }
-    const { recordVersion: _recordVersion, ...incomingQuiz } = incoming;
+    const incomingQuiz = { ...incoming };
+    delete incomingQuiz.recordVersion;
     quizzesById.set(incoming.id, {
       ...incomingQuiz,
       questionCount: incoming.questions.length,
