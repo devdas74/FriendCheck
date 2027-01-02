@@ -32,6 +32,16 @@ The backend verification workflow uses isolated local/test data only. It must no
 
 ## 2. Latest relevant GitHub verification
 
+### FriendCheck Drive sync follow-up — current checkpoint
+
+- Backend Verification #38: [run #53258021069](https://github.com/devdas74/FriendCheck/actions/runs/53258021069) — passed on Development SHA `3f71278c1803727c718570dc176058e291cc600e`.
+- UI Verification #24: [run #53258297261](https://github.com/devdas74/FriendCheck/actions/runs/53258297261) — failed on the same SHA. Four of six browser tests passed. The desktop and mobile Drive UI test both failed because it asserted the Creator Space backup heading without first navigating from the default landing view into Creator Space.
+- Root cause was confirmed in `src/App.tsx`: `CreatorSpaceView` is rendered only when `activeView === "space"`. The test created a Space through the API and reloaded, but did not invoke the existing Creator Space navigation control. The backup section itself is present in `src/components/CreatorSpaceView.tsx`.
+- Test correction committed on Development: `d714b5a841020c7b03f6a0664fc7cf2cc570c753` adds the existing Creator Space navigation click before asserting the Drive UI.
+- Auto Format [run #53258588547](https://github.com/devdas74/FriendCheck/actions/runs/53258588547) — passed on the test-fix commit; no formatting commit was produced.
+- **Pending:** rerun UI Verification on the corrected Development source. Backend #38 does not cover the later test-only commit. Real Google OAuth/Drive round-trip remains unverified.
+
+
 ### Backend Verification — passed
 
 - Run: [#53133269730](https://github.com/devdas74/FriendCheck/actions/runs/53133269730)
