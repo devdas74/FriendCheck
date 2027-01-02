@@ -632,17 +632,22 @@ export async function synchronizeCreatorSpaceWithDrive(
       options.onProgress?.({ phase: "Applying newer Drive records" });
       await apiRenewCreatorSpaceSyncLease(leaseId);
 
+      const preferencesDecision = driveToProduction.find(
+        (decision) => decision.kind === "preferences",
+      );
+      const effectiveSyncPersonalHistory =
+        preferencesDecision?.direction === "drive_to_production"
+          ? driveSnapshot.preferences.syncPersonalHistory
+          : productionSnapshot.preferences.syncPersonalHistory;
       const missingRestore = await restoreMissingQuizzes(
         driveSnapshot,
         productionState,
         decisions,
+        effectiveSyncPersonalHistory,
         options,
       );
       restoredQuizCount = missingRestore.restoredIds.size;
 
-      const preferencesDecision = driveToProduction.find(
-        (decision) => decision.kind === "preferences",
-      );
       if (preferencesDecision) {
         await apiApplyCreatorSpaceSyncPreferences(
           {
@@ -713,20 +718,22 @@ export async function synchronizeCreatorSpaceWithDrive(
         }
       }
 
-      const personalIds = new Set(
-        driveToProduction
-          .filter((decision) => decision.kind === "personal_attempt")
-          .map((decision) => decision.id),
-      );
-      const personalAttempts =
-        driveSnapshot.creatorSpaceData.personalAttempts.filter((attempt) =>
-          personalIds.has(attempt.id),
+      if (!missingRestore.personalAttemptsRestored) {
+        const personalIds = new Set(
+          driveToProduction
+            .filter((decision) => decision.kind === "personal_attempt")
+            .map((decision) => decision.id),
         );
-      for (let offset = 0; offset < personalAttempts.length; offset += 25) {
-        await apiApplyCreatorSpaceSyncPersonalAttempts(
-          personalAttempts.slice(offset, offset + 25),
-          leaseId,
-        );
+        const personalAttempts =
+          driveSnapshot.creatorSpaceData.personalAttempts.filter((attempt) =>
+            personalIds.has(attempt.id),
+          );
+        for (let offset = 0; offset < personalAttempts.length; offset += 25) {
+          await apiApplyCreatorSpaceSyncPersonalAttempts(
+            personalAttempts.slice(offset, offset + 25),
+            leaseId,
+          );
+        }
       }
     }
 
