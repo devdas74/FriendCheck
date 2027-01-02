@@ -83,6 +83,17 @@ function stableStringify(value: unknown): string {
   return JSON.stringify(value) ?? "null";
 }
 
+async function snapshotContentFingerprint(
+  snapshot: CreatorSpaceBackupSnapshot,
+): Promise<string> {
+  return fingerprint({
+    sourceSpaceId: snapshot.sourceSpaceId,
+    preferences: snapshot.preferences,
+    localData: snapshot.localData,
+    creatorSpaceData: snapshot.creatorSpaceData,
+  });
+}
+
 function asRecord(
   id: string,
   revision: number,
@@ -322,12 +333,7 @@ async function withMergedLocalData(
     ...productionSnapshot,
     localData,
   };
-  const snapshotFingerprint = await fingerprint({
-    sourceSpaceId: candidate.sourceSpaceId,
-    preferences: candidate.preferences,
-    localData: candidate.localData,
-    creatorSpaceData: candidate.creatorSpaceData,
-  });
+  const snapshotFingerprint = await snapshotContentFingerprint(candidate);
   return validateCreatorSpaceBackupSnapshot({
     ...candidate,
     syncMetadata: {
@@ -441,6 +447,9 @@ export async function synchronizeCreatorSpaceWithDrive(
       (decrypted as { schemaVersion?: unknown }).schemaVersion === 1,
     );
     const driveSnapshot = validateCreatorSpaceBackupSnapshot(decrypted);
+    const driveFingerprintMatches =
+      driveSnapshot.syncMetadata.snapshotFingerprint ===
+      (await snapshotContentFingerprint(driveSnapshot));
 
     options.onProgress?.({ phase: "Reading production Creator Space" });
     const productionSnapshot = await createCreatorSpaceBackupSnapshot();
@@ -583,16 +592,13 @@ export async function synchronizeCreatorSpaceWithDrive(
 
     const coreChanged =
       legacySchema ||
+      !driveFingerprintMatches ||
       driveSnapshot.sourceSpaceId !== mergedSnapshot.sourceSpaceId ||
       driveSnapshot.syncMetadata.preferencesRevision !==
         mergedSnapshot.syncMetadata.preferencesRevision ||
-      !driveSnapshot.syncMetadata.snapshotFingerprint ||
-      stableStringify(driveSnapshot.preferences) !==
-        stableStringify(mergedSnapshot.preferences) ||
+      decisions.some((decision) => decision.direction !== "none") ||
       stableStringify(driveSnapshot.localData) !==
-        stableStringify(mergedSnapshot.localData) ||
-      stableStringify(driveSnapshot.creatorSpaceData) !==
-        stableStringify(mergedSnapshot.creatorSpaceData);
+        stableStringify(mergedSnapshot.localData);
     let fileVersion = downloaded.fileVersion;
     let modifiedTime = downloaded.modifiedTime;
     let uploaded = false;
