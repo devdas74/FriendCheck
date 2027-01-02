@@ -275,3 +275,25 @@ Never convert a failure, cancellation, skipped step, or unexecuted check into a 
 - Corrective test commit: `4ca1d7e9db1695b6594d6c64811755130401aa0e`. The positive restore fixture now sets opt-in true. A separate focused regression test stages an opt-out backup and asserts that personal-history import is rejected with HTTP 409.
 - Changed file: `tests/creator-space-runtime.test.ts` only. No application source, migrations, workflows, production database, deployment, or Stable/default branch was changed.
 - Verification status: the new test changes are committed but not yet executed. No exact-head Backend Verification pass exists yet.
+
+
+### Backend Verification #37 — full backend workflow passed (2027-01-02)
+
+- Run: [#53257103199](https://github.com/devdas74/FriendCheck/actions/runs/53257103199)
+- Branch / exact checked-out SHA: `Development` / `7e848f136bbb3f25b6550d1aa5034977db0dea5e`. The job log explicitly shows checkout of `refs/remotes/origin/Development` and `git log -1 --format=%H` returning this SHA.
+- Trigger: manual `workflow_dispatch`; conclusion: **success**.
+- All job steps passed:
+  1. Frozen-lockfile dependency installation.
+  2. TypeScript validation for client and Worker.
+  3. Production frontend build and Pages output verification.
+  4. Local D1 schema migrations.
+  5. Workers, Creator Space sync, SEO, IndexNow, and isolated D1 tests.
+  6. Cloudflare Pages dev-server startup with local D1.
+  7. Security and D1 integration tests.
+  8. Encrypted backup format and recovery-target guard.
+  9. Local D1 SQL backup export and isolated restore.
+  10. Server shutdown and final workflow summary.
+- Main Workers/Creator Space test output: 96 passed, 0 failed. Additional test commands also passed. Failure-only diagnostics were skipped as expected.
+- The corrected restore fixture and explicit opt-out rejection regression test are included in the tested SHA. This resolves the single test failure from #36 without weakening the server-side personal-history opt-in rule.
+- Verification status: **Backend Verification passed** for the exact Development SHA above. This does not verify production deployment/migrations, a real Google OAuth/Drive API round trip, or physical Android behaviour.
+- No production database mutation, migration, deployment, DNS/billing change, or Stable/default-branch modification occurred.
