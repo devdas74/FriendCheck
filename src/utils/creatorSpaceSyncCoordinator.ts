@@ -152,8 +152,10 @@ async function snapshotToSyncState(
       isClosed: Boolean(quiz.isClosed),
       isLocked: Boolean(quiz.isLocked),
       revision: quiz.revision,
-      createdAt: quiz.createdAt,
-      updatedAt: quiz.updatedAt ?? quiz.createdAt,
+      createdAt: new Date(timestamp(quiz.createdAt)).toISOString(),
+      updatedAt: new Date(
+        timestamp(quiz.updatedAt ?? quiz.createdAt),
+      ).toISOString(),
       questions: quiz.questions.map((question, index) => ({
         id: question.id,
         position: index,
