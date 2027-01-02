@@ -17,6 +17,7 @@ export interface TombstoneSyncRecord extends VersionedSyncRecord {
 }
 
 export interface SyncSideState {
+  sourceSpaceId: string;
   preferences: (VersionedSyncRecord & { syncPersonalHistory?: boolean }) | null;
   quizzes: VersionedSyncRecord[];
   tombstones: TombstoneSyncRecord[];
