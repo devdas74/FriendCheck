@@ -72,7 +72,6 @@ export function App() {
   const [creatorSpace, setCreatorSpace] = useState<CreatorSpaceSummary | null>(
     null,
   );
-  const [isLoadingSpace, setIsLoadingSpace] = useState(false);
   const [conflictQuiz, setConflictQuiz] = useState<Quiz | null>(null);
 
   const [attempts, setAttempts] = useState<QuizAttempt[]>(() => loadAttempts());
@@ -290,14 +289,12 @@ export function App() {
   }, []);
 
   const refreshCreatorSpace = useCallback(async () => {
-    setIsLoadingSpace(true);
     try {
       const res = await apiGetCreatorSpace();
       setCreatorSpace(res.authenticated ? res.space : null);
     } catch {
-      // Keep non-Space workflows usable if endpoint is temporarily unavailable
-    } finally {
-      setIsLoadingSpace(false);
+      // The temporary launch gate keeps Creator Space inactive.
+      setCreatorSpace(null);
     }
   }, []);
 
@@ -1097,13 +1094,10 @@ export function App() {
                 every 5 minutes during active API traffic).
               </p>
               <p>
-                Support reports can be submitted without an account. The
-                category and description are stored in the support_reports table
-                in the same Cloudflare D1 database used by the app; an email
-                address is optional. Reports are visible only through the
-                protected support inbox and remain stored until the
-                administrator deletes them. Reports do not automatically include
-                quiz answers, Creator Space identity, or diagnostic information.
+                Support report submission and the support inbox are temporarily
+                unavailable while the production database is prepared. If
+                restored, reports will be stored in the app's database and
+                accessible only through protected support administration.
               </p>
               <p>
                 Deleting data from the live D1 database does not immediately
