@@ -169,11 +169,12 @@ Add new dated entries here after each production operation or inspection. Includ
 - **Recovery limitation accepted:** no external production D1 backup or tested remote restore is available. Cloudflare Time Travel metadata retrieval is not an external backup or proof of a successful restore.
 - **Deployment:** not approved by this migration approval and not performed.
 
-### 2027-01-02 — Production migration workflow registration repair (Development only)
+### 2027-01-02 — Production migration workflow repaired
 
-- **Action:** inspected and edited the workflow definition on `Development`; no production operation.
+- **Action:** Development-only YAML correction and GitHub registration verification; no production operation.
 - **Starting Development HEAD:** `24a7933940d86c6ee6ba23212d4209f4d57a21a9`.
-- **Commit:** `c9feb13be566cb9c5d109687547bf11b07f33644` — quote the top-level YAML `on` key to prevent YAML 1.1 boolean coercion in parsers/tooling.
-- **Observed defect:** GitHub Actions API reported workflow `name` as the file path `.github/workflows/migrate-production-d1.yml` despite a declared display name. Earlier run [#53287858038](https://github.com/devdas74/FriendCheck/actions/runs/53287858038) was a push event, failed, and exposed zero jobs. This run did not apply migrations.
-- **Verification limit:** the immediate GitHub API read after the fix still returned the old workflow metadata timestamp/name. The corrected workflow registration and manual-dispatch UI are therefore not yet confirmed. No manual workflow dispatch was performed.
-- **Production state:** unchanged by this work; no migration, SQL, export, restore, or deployment was run. Last observed production migration state remains based on read-only run [#53284374525](https://github.com/devdas74/FriendCheck/actions/runs/53284374525): 0001 applied, 0002–0009 pending.
+- **Root cause:** the `confirm_migrate` input description used single quotes around text containing the unescaped apostrophe in `Cloudflare's`. This made the YAML invalid. GitHub's workflow API consequently reported the filename as the workflow name; earlier run [#53287858038](https://github.com/devdas74/FriendCheck/actions/runs/53287858038) was a failed push-event run with zero jobs.
+- **Correction:** changed the description to a double-quoted YAML scalar. The earlier quoted top-level `on` key was not the root-cause fix.
+- **Commit:** `13ce83be4ee746be39a249a918629bc3c23ab7fb`.
+- **GitHub verification:** workflow API now returns declared name `Apply Production D1 Migrations (Manual Gate)`, state `active`, updated at `2027-01-02T16:35:14+05:30`. This verifies workflow parsing/registration. Manual dispatch and execution remain untested and were not performed.
+- **Production state:** no migration, SQL, export, restore, database write, or deployment occurred. Last production migration observation remains read-only run [#53284374525](https://github.com/devdas74/FriendCheck/actions/runs/53284374525): 0001 applied, 0002–0009 pending.
