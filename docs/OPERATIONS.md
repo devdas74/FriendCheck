@@ -228,7 +228,6 @@ Add new dated entries here after each production operation or inspection. Includ
 - The value is also the HMAC signing key for eight-hour administrator sessions. Rotating it invalidates every existing session. Logging out clears the current browser's cookie but does not revoke a copied stateless token before expiry.
 - **Current state at the administrator implementation checkpoint:** no `ADMIN_ACCESS_KEY` secret was configured by this work; no production settings were changed.
 
-
 ### 2027-01-02 — Production D1 migrations 0002–0009 applied
 
 - **Action:** production D1 migration; explicitly approved by the user for this specific operation using Cloudflare's existing recovery facilities. The user had rejected a separate production-wide backup system and backup-dependent pre-migration gate.
