@@ -90,3 +90,35 @@ export function apiAcknowledgeDriveTombstones(
     tombstones,
   });
 }
+
+export async function apiRestoreCreatorSpaceTombstones(
+  tombstones: Array<{
+    quizId: string;
+    slug: string;
+    revision: number;
+    deletedAt: string;
+  }>,
+): Promise<{ restored: number; alreadyPresent: number; ignoredNewer: number }> {
+  const response = await fetch("/api/creator-space/restore", {
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      operation: "restore-tombstones",
+      tombstones,
+    }),
+  });
+  const data = (await response.json().catch(() => ({}))) as {
+    error?: string;
+  } & Record<string, unknown>;
+  if (!response.ok) {
+    throw new Error(
+      data.error || `Could not restore deletion markers (${response.status}).`,
+    );
+  }
+  return data as {
+    restored: number;
+    alreadyPresent: number;
+    ignoredNewer: number;
+  };
+}
