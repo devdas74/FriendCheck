@@ -2430,6 +2430,11 @@ export function CreatorSpaceView({
                   requires your recovery code and an explicit action.
                 </p>
                 <p className="mt-2 text-xs text-[var(--color-muted)]">
+                  Create the first backup here. To update an existing backup,
+                  use Sync with Drive so changes from both sides are merged
+                  instead of replacing the Drive file.
+                </p>
+                <p className="mt-2 text-xs text-[var(--color-muted)]">
                   Last successful backup on this device:{" "}
                   <span className="font-medium text-[var(--color-ink)]">
                     {lastBackupAt
@@ -2459,7 +2464,7 @@ export function CreatorSpaceView({
             >
               {backupBusy && !restoreProgress?.startsWith("Restoring")
                 ? "Preparing backup..."
-                : "Back up now"}
+                : "Create first backup"}
             </button>
 
             <div className="space-y-2 border-t border-[var(--color-hairline)] pt-4">
