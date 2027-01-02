@@ -80,7 +80,9 @@ type SyncPersonalAttemptRow = {
   completed_at: number;
 };
 
-async function fingerprint(value: unknown): Promise<string> {
+export async function fingerprintCreatorSpaceSyncRecord(
+  value: unknown,
+): Promise<string> {
   const bytes = new TextEncoder().encode(stableStringify(value));
   const digest = await crypto.subtle.digest("SHA-256", bytes);
   return Array.from(new Uint8Array(digest), (byte) =>
@@ -242,7 +244,7 @@ export async function getCreatorSpaceSyncState(
         slug: quiz.slug,
         revision: Number(quiz.revision),
         updatedAt: new Date(Number(quiz.updated_at)).toISOString(),
-        fingerprint: await fingerprint({
+        fingerprint: await fingerprintCreatorSpaceSyncRecord({
           id: quiz.id,
           slug: quiz.slug,
           title: quiz.title,
@@ -302,7 +304,7 @@ export async function getCreatorSpaceSyncState(
       id: attempt.id,
       quizId: attempt.quiz_id,
       completedAt: new Date(Number(attempt.completed_at)).toISOString(),
-      fingerprint: await fingerprint({
+      fingerprint: await fingerprintCreatorSpaceSyncRecord({
         id: attempt.id,
         quizId: attempt.quiz_id,
         playerName: attempt.player_name,
@@ -348,7 +350,7 @@ export async function getCreatorSpaceSyncState(
         id: attempt.id,
         quizId: attempt.quiz_id,
         completedAt: new Date(Number(attempt.completed_at)).toISOString(),
-        fingerprint: await fingerprint({
+        fingerprint: await fingerprintCreatorSpaceSyncRecord({
           id: attempt.id,
           quizId: attempt.quiz_id,
           quizTitle: attempt.quiz_title,
