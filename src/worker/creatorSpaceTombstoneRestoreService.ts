@@ -88,6 +88,26 @@ export async function restoreCreatorSpaceTombstones(
       );
     }
 
+    if (
+      quiz &&
+      quiz.deleted_at !== null &&
+      Number(quiz.revision) > item.revision
+    ) {
+      ignoredNewer += 1;
+      continue;
+    }
+    if (
+      quiz &&
+      quiz.deleted_at !== null &&
+      Number(quiz.revision) === item.revision &&
+      Number(quiz.deleted_at) !== deletedAt
+    ) {
+      throw new AppHttpError(
+        409,
+        "A deleted quiz has the same revision but different deletion metadata.",
+      );
+    }
+
     if (quiz && quiz.deleted_at === null) {
       if (Number(quiz.revision) > item.revision) {
         ignoredNewer += 1;
