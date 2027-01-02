@@ -98,7 +98,7 @@ Security and acceptance criteria:
 - Add regression tests proving unauthenticated users remain gated and authenticated administrators can reach only the explicitly permitted test paths.
 - Implement and verify on Development only. Production secrets/configuration, migrations, and deployment require separate explicit approval.
 
-**Implementation progress — Development checkpoint `6051d89f34dbc7821bb12c2531c2c6c66151c896`:**
+**Implementation progress — Development checkpoint `6ae95477384a0a3f94eabf9fc257219a39b2be3a`:**
 
 - Implemented separate signed administrator sessions, login rate limiting, hidden accessible footer entry, `/admin` control centre, `/admin/reports`, cookie-authenticated report operations, and the narrow Creator Space/Google OAuth/support-admin middleware allowlist.
 - The public Help & Support page no longer contains the legacy administrator-key form. The existing `SUPPORT_ADMIN_KEY` API compatibility path remains.

@@ -220,9 +220,9 @@ The separate cleanup Worker config contains the production D1 database ID and a 
 
 No production migration or deployment has occurred for Creator Space migrations `0002`–`0004` or support migration `0005`. The GitHub Artifact backup workflow has been removed; no replacement destination is approved. No production migration may proceed until an external backup path is agreed and verified.
 
-### 10.12 Private administrator control centre — approved design, implementation pending
+### 10.12 Private administrator control centre — approved design
 
-The private administrator area is a first-party FriendCheck route at `/admin`. It is broader than the support inbox; `/admin/reports` is one module within it.
+The private administrator area is a first-party FriendCheck route at `/admin`. It is broader than the support inbox; `/admin/reports` is one module within it. Current Development implementation details are recorded in section 10.13.
 
 - **Separate trust boundary:** The site administrator uses a distinct server-side credential/session. `SUPPORT_ADMIN_KEY` remains a support-specific credential until a deliberate compatibility migration; it must not silently become the site-wide administrator key.
 - **Admin-only testing:** The server may permit an authenticated administrator to exercise explicitly allowlisted feature paths while the corresponding public readiness gate remains closed. The exception is scoped to the administrator session/request; public feature flags remain unchanged.
