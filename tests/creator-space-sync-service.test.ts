@@ -8,6 +8,7 @@ import {
   getCreatorSpaceSyncState,
 } from "../src/worker/creatorSpaceSyncService.ts";
 import { restoreCreatorSpaceTombstones } from "../src/worker/creatorSpaceTombstoneRestoreService.ts";
+import { preserveAvailableCloneIdentities } from "../src/worker/creatorSpaceCloneIdentityService.ts";
 import {
   applyCreatorSpaceSyncParticipants,
   applyCreatorSpaceSyncPersonalAttempts,
@@ -925,6 +926,77 @@ test("a tombstone for a reused quiz ID cannot delete another Space's quiz", asyn
       )
       .get() as { revision: number };
     assert.equal(marker.revision, 5);
+  } finally {
+    sqlite.close();
+  }
+});
+
+
+test("clone identity preservation respects target-Space tombstone reservations", async () => {
+  const { sqlite, db } = createDatabase();
+  try {
+    seedSpace(sqlite);
+    sqlite
+      .prepare(
+        `INSERT INTO creator_space_sync_tombstones (
+          space_id, quiz_id, slug, revision, deleted_at, drive_synced_at
+        ) VALUES ('space-1', 'old-quiz', 'old-slug', 8, 9000, NULL)`,
+      )
+      .run();
+    sqlite
+      .prepare(
+        `INSERT INTO creator_space_restore_jobs (
+          id, space_id, source_space_id, mode, status, expected_quiz_count,
+          expected_question_count, expected_attempt_count,
+          expected_personal_attempt_count, expected_manifest_chunks,
+          target_space_revision, snapshot_hash, preferences_json,
+          preferences_restored, preflight_cursor, created_at, updated_at, expires_at
+        ) VALUES (
+          'restore-1', 'space-1', 'source-space', 'clone', 'preflighted', 2,
+          0, 0, 0, 1, 3, '${"a".repeat(64)}', '{}', 0, 0, 1000, 1000, 9999999999999
+        )`,
+      )
+      .run();
+    sqlite
+      .prepare(
+        `INSERT INTO creator_space_restore_objects (
+          restore_id, kind, source_id, source_slug, target_id, target_slug, status
+        ) VALUES
+          ('restore-1', 'quiz', 'old-quiz', 'old-slug', 'generated-old-id', 'generated-old-slug', 'ready'),
+          ('restore-1', 'quiz', 'new-quiz', 'new-slug', 'generated-new-id', 'generated-new-slug', 'ready')`,
+      )
+      .run();
+
+    const result = await preserveAvailableCloneIdentities(
+      db,
+      session,
+      "restore-1",
+    );
+    assert.deepEqual(result, { preservedIds: 1, preservedSlugs: 1 });
+
+    const objects = sqlite
+      .prepare(
+        `SELECT source_id, target_id, target_slug
+         FROM creator_space_restore_objects
+         WHERE restore_id = 'restore-1' ORDER BY source_id`,
+      )
+      .all() as Array<{
+      source_id: string;
+      target_id: string;
+      target_slug: string;
+    }>;
+    assert.deepEqual(objects, [
+      {
+        source_id: "new-quiz",
+        target_id: "new-quiz",
+        target_slug: "new-slug",
+      },
+      {
+        source_id: "old-quiz",
+        target_id: "generated-old-id",
+        target_slug: "generated-old-slug",
+      },
+    ]);
   } finally {
     sqlite.close();
   }
