@@ -18,6 +18,7 @@ import {
   acquireCreatorSpaceSyncLease,
   releaseCreatorSpaceSyncLease,
   renewCreatorSpaceSyncLease,
+  requireActiveCreatorSpaceSyncLease,
 } from "../src/worker/creatorSpaceSyncLeaseService.ts";
 import type { AuthenticatedSpaceSession } from "../src/worker/creatorSpaceService.ts";
 
@@ -512,6 +513,44 @@ test("sync lease serializes devices and supports renewal and release", async () 
       leaseId: "22222222-2222-4222-8222-222222222222",
     });
     assert.equal(second.leaseId, "22222222-2222-4222-8222-222222222222");
+  } finally {
+    sqlite.close();
+  }
+});
+
+test("an expired sync lease can be replaced and the old lease cannot write", async () => {
+  const { sqlite, db } = createDatabase();
+  try {
+    seedSpace(sqlite);
+    const oldLeaseId = "44444444-4444-4444-8444-444444444444";
+    const newLeaseId = "55555555-5555-4555-8555-555555555555";
+    await acquireCreatorSpaceSyncLease(db, session, {
+      leaseId: oldLeaseId,
+    });
+    sqlite
+      .prepare(
+        "UPDATE creator_space_sync_leases SET expires_at = ? WHERE space_id = 'space-1'",
+      )
+      .run(Date.now() - 1);
+
+    const otherDevice = { ...session, deviceId: "other-device" };
+    sqlite
+      .prepare(
+        `INSERT INTO creator_devices (
+          id, space_id, label, device_summary, status, created_at,
+          last_seen_at, revoked_at, revoked_reason
+        ) VALUES ('other-device', 'space-1', 'Other', 'Other browser', 'active', 1000, 1000, NULL, NULL)`,
+      )
+      .run();
+    await acquireCreatorSpaceSyncLease(db, otherDevice, {
+      leaseId: newLeaseId,
+    });
+
+    await assert.rejects(
+      requireActiveCreatorSpaceSyncLease(db, session, oldLeaseId),
+      /missing or expired/i,
+    );
+    await requireActiveCreatorSpaceSyncLease(db, otherDevice, newLeaseId);
   } finally {
     sqlite.close();
   }
