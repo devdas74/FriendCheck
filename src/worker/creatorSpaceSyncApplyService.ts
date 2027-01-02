@@ -71,7 +71,6 @@ function incomingQuizFingerprintValue(
     locale: quiz.locale ?? "en",
     isPublic: quiz.isPublic,
     isClosed: quiz.isClosed,
-    isLocked: quiz.isLocked,
     revision: quiz.revision,
     createdAt: new Date(
       parseDate(quiz.createdAt, "quiz creation"),
