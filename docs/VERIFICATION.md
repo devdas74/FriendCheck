@@ -41,7 +41,6 @@ The backend verification workflow uses isolated local/test data only. It must no
 - Auto Format [run #53258588547](https://github.com/devdas74/FriendCheck/actions/runs/53258588547) — passed on the test-fix commit; no formatting commit was produced.
 - **Pending:** rerun UI Verification on the corrected Development source. Backend #38 does not cover the later test-only commit. Real Google OAuth/Drive round-trip remains unverified.
 
-
 ### Backend Verification — passed
 
 - Run: [#53133269730](https://github.com/devdas74/FriendCheck/actions/runs/53133269730)
