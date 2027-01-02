@@ -314,11 +314,7 @@ export function planCreatorSpaceSync(
     const quizId = driveParticipant?.quizId ?? productionParticipant?.quizId;
     if (quizId && deletedQuizIds.has(quizId)) continue;
     decisions.push(
-      compareAppendOnly(
-        "participant",
-        driveParticipant,
-        productionParticipant,
-      ),
+      compareAppendOnly("participant", driveParticipant, productionParticipant),
     );
   }
 
