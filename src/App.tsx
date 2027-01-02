@@ -9,6 +9,7 @@ import type {
 import { STARTER_QUIZZES } from "./data/starterQuizzes";
 import {
   ApiError,
+  apiGetAdminSession,
   apiCreateQuiz,
   apiDeleteQuiz,
   apiGetCreatorDashboard,
@@ -57,6 +58,7 @@ import { LeaderboardView } from "./components/LeaderboardView";
 import { RecoveryCodePanel } from "./components/RecoveryCodePanel";
 import { Toast } from "./components/Toast";
 import { SupportView } from "./components/SupportView";
+import { AdminView } from "./components/AdminView";
 import { FEATURE_AVAILABILITY } from "./shared/featureAvailability";
 
 interface CreatedReceipt {
@@ -85,6 +87,17 @@ export function App() {
     loadSavedPlayerName(),
   );
   const [activeView, setActiveView] = useState<AppView>("discover");
+  const [isAdminRoute, setIsAdminRoute] = useState(() =>
+    window.location.pathname === "/admin" ||
+    window.location.pathname.startsWith("/admin/"),
+  );
+  const [isAdminAuthenticated, setIsAdminAuthenticated] = useState(false);
+  const [isCheckingAdminSession, setIsCheckingAdminSession] = useState(true);
+  const [isAdminConfigured, setIsAdminConfigured] = useState(false);
+  const creatorSpaceEnabled =
+    FEATURE_AVAILABILITY.creatorSpace.enabled || isAdminAuthenticated;
+  const googleDriveEnabled =
+    FEATURE_AVAILABILITY.googleDrive.enabled || isAdminAuthenticated;
   const [activeQuiz, setActiveQuiz] = useState<Quiz | null>(null);
   const [activeDashboard, setActiveDashboard] =
     useState<CreatorDashboard | null>(null);
@@ -109,6 +122,38 @@ export function App() {
     toastTimerRef.current = window.setTimeout(() => {
       setToastMessage(null);
     }, 2600);
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    void apiGetAdminSession()
+      .then((session) => {
+        if (!active) return;
+        setIsAdminAuthenticated(session.authenticated);
+        setIsAdminConfigured(session.configured);
+      })
+      .catch(() => {
+        if (!active) return;
+        setIsAdminAuthenticated(false);
+        setIsAdminConfigured(false);
+      })
+      .finally(() => {
+        if (active) setIsCheckingAdminSession(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    const syncAdminRoute = () => {
+      setIsAdminRoute(
+        window.location.pathname === "/admin" ||
+          window.location.pathname.startsWith("/admin/"),
+      );
+    };
+    window.addEventListener("popstate", syncAdminRoute);
+    return () => window.removeEventListener("popstate", syncAdminRoute);
   }, []);
 
   useEffect(() => {
@@ -306,13 +351,13 @@ export function App() {
   useEffect(() => {
     void refreshPublicQuizzes();
     void refreshMyQuizzes();
-    if (FEATURE_AVAILABILITY.creatorSpace.enabled) {
+    if (creatorSpaceEnabled) {
       void refreshCreatorSpace();
     }
-  }, [refreshPublicQuizzes, refreshMyQuizzes, refreshCreatorSpace]);
+  }, [refreshPublicQuizzes, refreshMyQuizzes, refreshCreatorSpace, creatorSpaceEnabled]);
 
   useEffect(() => {
-    if (!FEATURE_AVAILABILITY.creatorSpace.enabled) return;
+    if (!creatorSpaceEnabled) return;
     const refreshSpaceWhenActive = () => {
       if (document.visibilityState === "visible") {
         void refreshCreatorSpace();
@@ -324,7 +369,7 @@ export function App() {
       window.removeEventListener("online", refreshSpaceWhenActive);
       document.removeEventListener("visibilitychange", refreshSpaceWhenActive);
     };
-  }, [refreshCreatorSpace]);
+  }, [refreshCreatorSpace, creatorSpaceEnabled]);
 
   const openQuizBySlug = useCallback(
     async (slugOrId: string, openManage = false) => {
@@ -417,7 +462,7 @@ export function App() {
   }, [publicQuizzes, myQuizzes, activeQuiz]);
 
   const handleNavigate = (view: AppView) => {
-    if (view === "space" && !FEATURE_AVAILABILITY.creatorSpace.enabled) {
+    if (view === "space" && !creatorSpaceEnabled) {
       showToast(FEATURE_AVAILABILITY.creatorSpace.reason);
       return;
     }
@@ -431,11 +476,11 @@ export function App() {
     }
     if (view === "library") {
       void refreshMyQuizzes();
-      if (FEATURE_AVAILABILITY.creatorSpace.enabled) {
+      if (creatorSpaceEnabled) {
         void refreshCreatorSpace();
       }
     }
-    if (view === "space" && FEATURE_AVAILABILITY.creatorSpace.enabled) {
+    if (view === "space" && creatorSpaceEnabled) {
       void refreshCreatorSpace();
     }
     if (view === "discover") {
@@ -847,9 +892,26 @@ export function App() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
+  if (isAdminRoute) {
+    return (
+      <AdminView
+        authenticated={isAdminAuthenticated}
+        checkingSession={isCheckingAdminSession}
+        configured={isAdminConfigured}
+        onAuthenticatedChange={setIsAdminAuthenticated}
+        onOpenCreatorSpace={() => {
+          window.history.pushState({}, "", "/");
+          setIsAdminRoute(false);
+          handleNavigate("space");
+        }}
+      />
+    );
+  }
+
   return (
     <div className="flex min-h-screen flex-col bg-[var(--color-paper)] text-[var(--color-ink)]">
       <Header
+        creatorSpaceEnabled={creatorSpaceEnabled}
         activeView={activeView}
         onNavigate={handleNavigate}
         onStartCreate={handleStartCreate}
@@ -950,7 +1012,7 @@ export function App() {
             onCopyLink={handleCopyLink}
             onOpenSpace={() => handleNavigate("space")}
             creatorSpaceUnavailableReason={
-              FEATURE_AVAILABILITY.creatorSpace.enabled
+              creatorSpaceEnabled
                 ? undefined
                 : FEATURE_AVAILABILITY.creatorSpace.reason
             }
@@ -960,7 +1022,7 @@ export function App() {
         {!isLoadingQuiz &&
           !createdReceipt &&
           activeView === "space" &&
-          (FEATURE_AVAILABILITY.creatorSpace.enabled ? (
+          (creatorSpaceEnabled ? (
             <CreatorSpaceView
               space={creatorSpace}
               isLoading={isLoadingSpace}
@@ -971,7 +1033,7 @@ export function App() {
               onCopyLink={handleCopyLink}
               onCreateQuiz={handleStartCreate}
               onToast={showToast}
-              googleDriveAvailable={FEATURE_AVAILABILITY.googleDrive.enabled}
+              googleDriveAvailable={googleDriveEnabled}
               googleDriveUnavailableReason={
                 FEATURE_AVAILABILITY.googleDrive.reason
               }
@@ -1049,6 +1111,14 @@ export function App() {
           <div className="flex w-full flex-col justify-between gap-2 sm:flex-row sm:items-center">
             <span>{EN_COPY.footer.tagline}</span>
             <div className="flex flex-wrap items-center gap-4">
+              {isAdminAuthenticated && (
+                <a
+                  href="/admin"
+                  className="font-semibold text-[var(--color-cobalt)] underline underline-offset-4"
+                >
+                  Admin control centre
+                </a>
+              )}
               <a
                 href="/admin"
                 className="sr-only focus:not-sr-only focus:rounded-lg focus:bg-[var(--color-surface)] focus:px-3 focus:py-2 focus:font-semibold focus:text-[var(--color-cobalt)] focus:outline-2 focus:outline-offset-2 focus:outline-[var(--color-cobalt)]"
