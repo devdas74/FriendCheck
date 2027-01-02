@@ -402,13 +402,14 @@ test("Drive tombstone restoration rejects equal-revision active-state conflicts"
   }
 });
 
-
 test("sync lease serializes devices and supports renewal and release", async () => {
   const { sqlite, db } = createDatabase();
   try {
     seedSpace(sqlite);
     const leaseId = "11111111-1111-4111-8111-111111111111";
-    const acquired = await acquireCreatorSpaceSyncLease(db, session, { leaseId });
+    const acquired = await acquireCreatorSpaceSyncLease(db, session, {
+      leaseId,
+    });
     assert.equal(acquired.leaseId, leaseId);
     assert.ok(Date.parse(acquired.expiresAt) > Date.now());
 
@@ -422,15 +423,14 @@ test("sync lease serializes devices and supports renewal and release", async () 
 
     const renewed = await renewCreatorSpaceSyncLease(db, session, { leaseId });
     assert.equal(renewed.leaseId, leaseId);
-    const released = await releaseCreatorSpaceSyncLease(db, session, { leaseId });
+    const released = await releaseCreatorSpaceSyncLease(db, session, {
+      leaseId,
+    });
     assert.equal(released.released, true);
     const second = await acquireCreatorSpaceSyncLease(db, otherDevice, {
       leaseId: "22222222-2222-4222-8222-222222222222",
     });
-    assert.equal(
-      second.leaseId,
-      "22222222-2222-4222-8222-222222222222",
-    );
+    assert.equal(second.leaseId, "22222222-2222-4222-8222-222222222222");
   } finally {
     sqlite.close();
   }
