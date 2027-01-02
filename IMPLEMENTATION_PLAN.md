@@ -36,28 +36,26 @@ Implementation status does not by itself establish production migration, deploym
 
 ## 3. Current priority queue
 
-### P0 — Resolve production schema compatibility and migration approval
+### P0 — Production schema compatibility
 
-- **Latest inspection:** read-only workflow [#53284374525](https://github.com/devdas74/FriendCheck/actions/runs/53284374525) succeeded on Development workflow-source SHA `1c748b70d6adc67368acfa1ceb82bbccc42df05f`.
-- Production `friendcheck-prod` has 8 tables; only `0001_initial.sql` is recorded as applied. Migrations `0002`–`0009` are pending.
-- **Core compatibility blocker:** migration 0002 adds `quizzes.revision`; migration 0006 adds `quizzes.restore_pending` and `restore_id`. Current `src/worker/quizService.ts` uses these in ordinary quiz reads/updates, not only Creator Space. The current app cannot safely be deployed against production's 0001-only schema, even with optional features hidden.
-- Keep the deployment migration guard. Do not apply migrations or deploy without separate explicit approval.
-- The user rejected a separate production-wide D1 backup system and backup-dependent pre-migration gate. Do not reintroduce those systems. The recovery-risk trade-off remains unresolved and must be explicitly addressed before migration approval.
-- Record production evidence in `docs/OPERATIONS.md` and `docs/VERIFICATION.md`.
+- **Status: Production inspected and migrations applied.** The explicitly approved production migration workflow [#53288747407](https://github.com/devdas74/FriendCheck/actions/runs/53288747407) succeeded on Development workflow-source SHA `8f337529538af7d6b122a8bcf1a737c6db4d08ea`. It applied migrations `0002`–`0009` to `friendcheck-prod`; the post-apply Wrangler check reported no migrations remaining.
+- **Schema verification:** read-only workflow [#53293762756](https://github.com/devdas74/FriendCheck/actions/runs/53293762756) passed on source SHA `2024e9ee80355b3373283de2bc5075517dfb9d9c`; 75 expected and 75 observed application schema objects matched migrations `0001`–`0009`.
+- The prior 0001-only schema compatibility blocker is resolved for the inspected production database.
+- **Not implied:** schema migration/inspection is not a website deployment, current custom-domain verification, Google OAuth/Drive integration verification, or feature-gate approval.
+- The user accepted using Cloudflare's existing recovery facilities for these migrations and rejected a separate production-wide D1 backup service and backup-dependent pre-migration gate. No external production D1 backup or remote restore drill is established. Preserve this limitation in any future production-operation decision.
 
-### P0 — Full-site launch with temporary, reversible readiness gates
+### P0 — Exact-head Development verification and reversible launch gates
 
-- **Approved direction:** Deploy the complete FriendCheck website while keeping the core accountless quiz journey available and temporarily locking only features that are not production-ready. Show a short, truthful explanation at each disabled entry point.
-- **Decision record:** `docs/DECISION_LOG.md` entry “Launch the full website with reversible readiness gates” and external memory `PROJECTS/FriendCheck.md`.
-- **Implemented in Development source; exact-head verification pending:** central feature availability in `src/shared/featureAvailability.ts`; server-side API gates in `functions/_middleware.ts`; Creator Space navigation/library/route hints; support report and inbox UI gates; Google OAuth exchange gate; public and in-app privacy wording aligned to unavailable features.
-- **Current disabled features:** Creator Space and its device/personal-history/restore flows; Google Drive OAuth/backup/synchronization; support report submission and support inbox. The gate blocks direct Creator Space, Google OAuth exchange, and support API requests with HTTP 503 and a stable feature-unavailable code.
-- **Core quiz creation, sharing, participation, scoring, results and legacy per-quiz recovery are not intentionally gated.** However, production schema compatibility is a separate blocker: current quiz service requires columns from migrations 0002 and 0006.
-- **Re-enable rule:** remove each gate only after its production schema/API prerequisites are applied through separately approved operations, real external integrations are verified where applicable, and backend/UI tests pass. Do not treat this record as permanent removal or a date-based promise.
-- **Next:** run Backend Verification and UI Verification on the final Development SHA after the source checkpoint is complete; manual workflow dispatch requires explicit user approval because it consumes Actions minutes. Do not deploy until the production schema blocker is resolved.
+- **Status: GitHub verified.** Backend Verification #43 [run #53307760681](https://github.com/devdas74/FriendCheck/actions/runs/53307760681) and UI Verification #31 [run #53306513639](https://github.com/devdas74/FriendCheck/actions/runs/53306513639) both passed on exact Development SHA `929372b53ef100516074da4128c58f85f8596610`.
+- Backend run: TypeScript, production frontend build, local D1 migrations, worker/security/integration tests, encrypted-backup format/recovery-target guard, local D1 export/isolated restore; test output reports 120 passed and 0 failed. Administrator session, allowlist and readiness-gate suites passed.
+- UI run: production Pages build/output, local D1 migrations, desktop/mobile Chromium journeys, and visual audit passed.
+- **Current disabled features:** Creator Space and its device/personal-history/restore flows; Google Drive OAuth/backup/synchronization; support report submission and support inbox. The gates remain in place intentionally.
+- **Re-enable rule:** each feature stays gated until its own real external integration and user journeys are verified, operational/security prerequisites are satisfied, and the relevant backend/UI tests pass. Database migrations being present are necessary but not sufficient.
+- No production website deployment or custom-domain verification is established by these two Development verification runs.
 
 ### P1 — User-owned Google Drive backup and bidirectional sync
 
-- **Status:** The prior encrypted backup/restore and bidirectional sync implementation remains covered by Backend Verification #38 and UI Verification #26 on their exact SHAs. OAuth/Drive hardening is implemented on Development at `131c7c88d95f39d31051cc8b01a98a4300db7677`: GIS authorization-code popup, same-origin Worker exchange, refresh-token discard, origin/CSRF/rate-limit checks, CSP/COOP, public privacy policy, local-development route, first-backup fix, and actual media read-back. Focused tests are included in Backend Verification but have not yet run on this exact SHA. Real Google consent and Drive operations remain pending.
+- **Status: Implemented; GitHub verified on current Development HEAD; real external integration pending.** The prior encrypted backup/restore and bidirectional sync implementation remains covered by Backend Verification #38 and UI Verification #26 on their exact SHAs. OAuth/Drive hardening is implemented on Development at `131c7c88d95f39d31051cc8b01a98a4300db7677`. Backend Verification #43 [run #53307760681](https://github.com/devdas74/FriendCheck/actions/runs/53307760681) passed on `929372b53ef100516074da4128c58f85f8596610`; its test command includes `tests/google-drive-upload.test.ts` and `tests/google-oauth.test.ts`, and the overall test output reports 120 passed, 0 failed. UI Verification #31 [run #53306513639](https://github.com/devdas74/FriendCheck/actions/runs/53306513639) also passed on that exact SHA. Real Google consent and Drive API operations remain pending.
 - Use Google Drive API v3, the visible app-created backup folder, and the narrow drive.file scope. No full-Drive access.
 - Encrypt in the browser with the independent backup recovery code using HKDF-SHA-256 and AES-256-GCM. Do not store OAuth refresh tokens or build a server-side Drive uploader.
 - The browser checks production state when Creator Space opens. Full sync is explicit and requires Drive authorization plus the recovery code. Do not promise closed-browser background sync.
@@ -70,7 +68,7 @@ Implementation status does not by itself establish production migration, deploym
 - Use Google Identity Services authorization-code popup UX. The same-origin Worker validates Origin and X-Requested-With, exchanges the code with a server-only client secret, returns only a short-lived access token, and discards any refresh token. Tokens are never persisted.
 - Publish the public privacy policy, link it from the app footer, and keep the static Pages and Worker CSP/COOP requirements synchronized.
 - The local development server routes the OAuth exchange endpoint and reads local values from untracked .env.local. See [docs/GOOGLE_OAUTH_SETUP.md](docs/GOOGLE_OAUTH_SETUP.md) for exact configuration.
-- Migrations 0007–0009 are source-only until separately approved and applied. No production D1 migration, restore, export, or deployment is part of this implementation.
+- Production migrations 0002–0009 were applied by the explicitly approved workflow [#53288747407](https://github.com/devdas74/FriendCheck/actions/runs/53288747407); read-only schema verification [#53293762756](https://github.com/devdas74/FriendCheck/actions/runs/53293762756) later matched 75/75 expected application schema objects. This is separate from real Google Drive verification and does not establish a production website deployment.
 - Initial backup creates the first Drive file only. Existing backups must be updated through reconciliation, not blind device-local replacement.
 - Verify TypeScript/lint/build, local migrations through 0009, the focused OAuth and Drive upload tests, Backend Verification, and UI Verification on the exact final Development SHA. Then configure a local test OAuth client and complete the real Google Drive round trip. Production secrets and deployment remain separate approval gates.
 
@@ -98,12 +96,12 @@ Security and acceptance criteria:
 - Add regression tests proving unauthenticated users remain gated and authenticated administrators can reach only the explicitly permitted test paths.
 - Implement and verify on Development only. Production secrets/configuration, migrations, and deployment require separate explicit approval.
 
-**Implementation progress — Development checkpoint `6ae95477384a0a3f94eabf9fc257219a39b2be3a`:**
+**Implementation and verification progress — current Development HEAD `929372b53ef100516074da4128c58f85f8596610`:**
 
 - Implemented the signed eight-hour `ADMIN_ACCESS_KEY` session, login rate limiting, hidden accessible footer entry, `/admin` control centre, `/admin/reports`, cookie-authenticated report operations, and the narrow Creator Space/Google OAuth/support-admin middleware allowlist.
-- The public Help & Support page no longer contains the legacy administrator-key form. Report APIs accept the `ADMIN_ACCESS_KEY`-authenticated session; the optional legacy `SUPPORT_ADMIN_KEY` bearer fallback remains temporarily and is pending removal.
-- Added regression tests for access-key verification, session signature/expiry/tampering, path allowlist boundaries, and public-vs-admin middleware behaviour. **These tests have not yet been executed.**
-- Remaining: exact-head type/build/backend verification; remove the legacy `SUPPORT_ADMIN_KEY` fallback; implement actual operational diagnostics; interactive login testing. The user reports that `ADMIN_ACCESS_KEY` is configured in Development, but this has not been independently verified. Production secret configuration and deployment remain separately gated.
+- The public Help & Support page no longer contains the legacy administrator-key form. Report APIs accept the `ADMIN_ACCESS_KEY`-authenticated session; the optional legacy `SUPPORT_ADMIN_KEY` bearer fallback remains temporarily and is pending removal. The user chose `ADMIN_ACCESS_KEY` as the single required site-wide credential; do not configure or depend on the old key.
+- Backend Verification #43 [run #53307760681](https://github.com/devdas74/FriendCheck/actions/runs/53307760681) passed on this exact HEAD. Its 120 passing tests include private administrator session validation, signature/tamper/expiry checks, allowlist boundaries, and readiness-gate middleware behaviour. UI Verification #31 [run #53306513639](https://github.com/devdas74/FriendCheck/actions/runs/53306513639) passed desktop/mobile journeys, but a dedicated interactive `/admin` login and report-management browser journey is not yet evidenced.
+- Remaining: remove the legacy `SUPPORT_ADMIN_KEY` fallback after confirming all intended callers use the admin session; implement actual operational diagnostics; perform interactive admin login/session/report-management testing. The user reports that `ADMIN_ACCESS_KEY` is configured in Development, but this has not been independently inspected. Production secret configuration and deployment remain separate.
 
 ### P1 — Exact real-device camera journey
 
@@ -116,12 +114,12 @@ Verify QR scanning on real Android Chrome:
 - Unsupported/denied camera paths preserve manual-code fallback.
 - Record device/browser details and observed results. Browser automation alone is not sufficient.
 
-### P1 — Production backup and recovery readiness
+### P1 — Recovery and backup boundaries
 
-- Agree an external user-controlled encrypted backup destination; GitHub Actions artifact storage is not acceptable for production backups.
-- Verify an encrypted production export and restore into a separately provisioned recovery database only after explicit approval.
-- Never restore an old backup over live production during a test.
-- Update OPERATIONS.md with exact evidence. A Time Travel bookmark is not a backup or restore drill.
+- The user rejected a separate production-wide D1 backup system, GitHub Artifact storage, and a backup-dependent pre-migration gate. Do not reintroduce R2, server-side Drive upload, scheduled production backup workflows, or a new production backup gate without a changed user decision.
+- Google Drive is user-owned only: each user stores their own encrypted data. It is not a production-wide D1 backup or recovery service for other users.
+- No external production D1 backup or remote restore drill is established. Cloudflare Time Travel bookmark retrieval is not an external backup or proof of restore.
+- Preserve this limitation in future production-operation decisions; never restore an old backup over live production as a test.
 
 ### P2 — Resolve Creator Space deletion and personal-history erasure
 
