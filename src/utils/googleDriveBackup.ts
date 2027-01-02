@@ -180,22 +180,43 @@ async function sha256Hex(value: string): Promise<string> {
   ).join("");
 }
 
+export async function getCreatorSpaceBackupFileVersion(
+  token: string,
+): Promise<string | null> {
+  const folderId = await getOrCreateBackupFolder(token);
+  const file = await findBackupFile(token, folderId);
+  if (!file) return null;
+  if (!file.version) {
+    throw new Error(
+      "Google Drive did not return a backup file version. Safe synchronization cannot continue.",
+    );
+  }
+  return file.version;
+}
+
 export async function uploadCreatorSpaceBackupToDrive(
   token: string,
   encryptedBackup: unknown,
   options: {
-    expectedVersion?: string;
+    expectedVersion?: string | null;
     snapshotFingerprint?: string;
   } = {},
 ): Promise<{ modifiedTime: string; fileName: string; fileVersion: string }> {
   const folderId = await getOrCreateBackupFolder(token);
   const existing = await findBackupFile(token, folderId);
-  if (
-    options.expectedVersion !== undefined &&
-    existing?.version !== options.expectedVersion
-  ) {
+  if (options.expectedVersion !== undefined) {
+    const matches =
+      options.expectedVersion === null
+        ? existing === null
+        : existing?.version === options.expectedVersion;
+    if (!matches) {
+      throw new Error(
+        "The Google Drive backup changed on another device. Download it again and reconcile before uploading.",
+      );
+    }
+  } else if (existing) {
     throw new Error(
-      "The Google Drive backup changed on another device. Download it again and reconcile before uploading.",
+      "A Google Drive backup already exists. Use Sync with Drive instead of replacing it with a device-local snapshot.",
     );
   }
   if (existing && !existing.version) {
