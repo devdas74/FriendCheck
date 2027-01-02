@@ -118,3 +118,15 @@ This file records durable product, architecture, security, privacy, cost, and op
 - **Supporting requirements:** Add GIS CSP origins and same-origin-allow-popups COOP, a public privacy policy linked from the app, build-time client-ID wiring, local-dev routing/environment support, and focused regression tests.
 - **Status:** User-approved and implemented on Development through commit 131c7c88d95f39d31051cc8b01a98a4300db7677. Focused tests are included in Backend Verification but have not yet been run on this exact source. Google Cloud client setup and real Drive round-trip remain pending. No production secret, deployment, migration, or Stable/default-branch change occurred.
 - **Authority:** User approval in the 2027-01-02 FriendCheck conversation; Google's GIS code model guide and client setup guide.
+
+
+## 2027-01-02 — Launch the full website with reversible readiness gates
+
+- **Decision:** Deploy the complete FriendCheck website rather than a privacy-policy-only shell, while temporarily locking only features that are not production-ready. Keep the core accountless quiz journey available. Each temporarily unavailable feature must show a short, truthful explanation.
+- **Decision:** These launch restrictions are temporary feature-availability gates, not permanent product removals. Keep them centralized, documented, reversible, and tied to explicit readiness criteria so they can be removed when the corresponding feature is verified and its production dependencies are safely available.
+- **Decision:** Creator Space/device linking/synchronized history/restore, Google Drive integration, and any other feature lacking production schema or real integration verification must remain unavailable until its specific readiness criteria are met. Do not imply Google Drive OAuth/Drive round-trip is verified.
+- **Production boundary:** Production inspection run [#53284374525](https://github.com/devdas74/FriendCheck/actions/runs/53284374525) succeeded read-only on Development SHA `1c748b70d6adc67368acfa1ceb82bbccc42df05f`. It found 8 tables and migrations `0002`–`0009` pending (only `0001` recorded applied). No production data or configuration was changed.
+- **Migration boundary:** Do not bypass the deployment migration guard. Production migrations and deployment remain separate actions requiring their own explicit approval. The earlier decision not to build a separate production-wide backup system remains in force; reconcile the documented backup/recovery gate before any production migration.
+- **Implementation scope:** Prepare the reversible gates and user-facing explanations on Development; preserve Stable/default and production unchanged. After implementation, verify core quiz flows and that gated features cannot be entered through either UI or protected APIs.
+- **Status:** Approved product/release direction; implementation pending at the time of this entry. No feature gates have yet been implemented or deployed.
+- **Authority:** User approval in the 2027-01-02 FriendCheck conversation.
