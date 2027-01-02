@@ -635,6 +635,21 @@ export async function synchronizeCreatorSpaceWithDrive(
     validateDriveQuizUpdates(driveSnapshot, productionSnapshot, decisions);
     if (leaseRenewalError) throw leaseRenewalError;
 
+    const productionQuizById = new Map(
+      productionSnapshot.creatorSpaceData.quizzes.map((item) => [
+        item.quiz.id,
+        item.quiz,
+      ]),
+    );
+    const lockMismatch = driveSnapshot.creatorSpaceData.quizzes.some(
+      (item) => {
+        const productionQuiz = productionQuizById.get(item.quiz.id);
+        return (
+          productionQuiz &&
+          Boolean(productionQuiz.isLocked) !== Boolean(item.quiz.isLocked)
+        );
+      },
+    );
     const driveToProduction = decisions.filter(
       (decision) => decision.direction === "drive_to_production",
     );
@@ -764,6 +779,27 @@ export async function synchronizeCreatorSpaceWithDrive(
       }
     }
 
+    const driveLockedQuizIds = driveSnapshot.creatorSpaceData.quizzes
+      .filter((item) => Boolean(item.quiz.isLocked))
+      .map((item) => item.quiz.id);
+    if (driveLockedQuizIds.length > 0) {
+      const currentSyncState = await apiGetCreatorSpaceSyncState({
+        pageSize: 1,
+      });
+      for (const quizId of driveLockedQuizIds) {
+        const currentQuiz = currentSyncState.quizzes.find(
+          (quiz) => quiz.id === quizId,
+        );
+        if (currentQuiz && !currentQuiz.isLocked) {
+          await apiLockCreatorSpaceSyncQuiz(
+            quizId,
+            currentQuiz.revision,
+            leaseId,
+          );
+        }
+      }
+    }
+
     options.onProgress?.({ phase: "Preparing merged encrypted backup" });
     await apiRenewCreatorSpaceSyncLease(leaseId);
     const refreshedProductionSnapshot =
@@ -781,6 +817,7 @@ export async function synchronizeCreatorSpaceWithDrive(
       driveSnapshot.syncMetadata.preferencesRevision !==
         mergedSnapshot.syncMetadata.preferencesRevision ||
       decisions.some((decision) => decision.direction !== "none") ||
+      lockMismatch ||
       stableStringify(driveSnapshot.localData) !==
         stableStringify(mergedSnapshot.localData);
     let fileVersion = downloaded.fileVersion;
