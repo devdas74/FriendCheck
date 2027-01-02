@@ -2,10 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { validateCreatorSpaceBackupSnapshot } from "../src/shared/creatorSpaceBackupSnapshot.ts";
 import { applyCreatorSpaceBackupLocalData } from "../src/utils/creatorSpaceBackupSnapshot.ts";
-import {
-  loadCustomQuizzes,
-  saveCustomQuizzes,
-} from "../src/utils/storage.ts";
+import { loadCustomQuizzes, saveCustomQuizzes } from "../src/utils/storage.ts";
 import {
   decryptCreatorSpaceBackup,
   encryptCreatorSpaceBackup,
@@ -145,18 +142,20 @@ test("legacy snapshot v1 upgrades to schema v2 without losing opted-in history",
     localData: { quizzes: [], attempts: [], playerName: "" },
     creatorSpaceData: {
       quizzes: [],
-      personalAttempts: [{
-        id: "history-1",
-        quizId: "quiz-1",
-        quizTitle: "Quiz",
-        playerName: "Player",
-        score: 1,
-        totalQuestions: 1,
-        percentage: 100,
-        durationSeconds: 10,
-        answers: [1],
-        completedAt: "2027-01-01T12:00:00.000Z",
-      }],
+      personalAttempts: [
+        {
+          id: "history-1",
+          quizId: "quiz-1",
+          quizTitle: "Quiz",
+          playerName: "Player",
+          score: 1,
+          totalQuestions: 1,
+          percentage: 100,
+          durationSeconds: 10,
+          answers: [1],
+          completedAt: "2027-01-01T12:00:00.000Z",
+        },
+      ],
     },
   };
   const upgraded = validateCreatorSpaceBackupSnapshot(snapshot);
@@ -180,18 +179,20 @@ test("legacy snapshot v1 drops personal history when its opt-in is OFF", () => {
     localData: { quizzes: [], attempts: [], playerName: "" },
     creatorSpaceData: {
       quizzes: [],
-      personalAttempts: [{
-        id: "history-1",
-        quizId: "quiz-1",
-        quizTitle: "Quiz",
-        playerName: "Player",
-        score: 1,
-        totalQuestions: 1,
-        percentage: 100,
-        durationSeconds: 10,
-        answers: [1],
-        completedAt: "2027-01-01T12:00:00.000Z",
-      }],
+      personalAttempts: [
+        {
+          id: "history-1",
+          quizId: "quiz-1",
+          quizTitle: "Quiz",
+          playerName: "Player",
+          score: 1,
+          totalQuestions: 1,
+          percentage: 100,
+          durationSeconds: 10,
+          answers: [1],
+          completedAt: "2027-01-01T12:00:00.000Z",
+        },
+      ],
     },
   };
   const upgraded = validateCreatorSpaceBackupSnapshot(snapshot);
@@ -233,23 +234,24 @@ test("snapshot schema rejects unknown fields, malformed data, and opt-out histor
       creatorSpaceData: {
         ...validSnapshot.creatorSpaceData,
         deletedQuizzes: [],
-        personalAttempts: [{
-          id: "history-1",
-          quizId: "quiz-1",
-          quizTitle: "Quiz",
-          playerName: "Player",
-          score: 1,
-          totalQuestions: 1,
-          percentage: 100,
-          durationSeconds: 10,
-          answers: [1],
-          completedAt: "2027-01-01T12:00:00.000Z",
-        }],
+        personalAttempts: [
+          {
+            id: "history-1",
+            quizId: "quiz-1",
+            quizTitle: "Quiz",
+            playerName: "Player",
+            score: 1,
+            totalQuestions: 1,
+            percentage: 100,
+            durationSeconds: 10,
+            answers: [1],
+            completedAt: "2027-01-01T12:00:00.000Z",
+          },
+        ],
       },
     }),
   );
 });
-
 
 class MemoryStorage {
   private values = new Map<string, string>();
