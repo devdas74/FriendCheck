@@ -8,7 +8,7 @@ import {
 } from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import { createServer as createViteServer } from "vite";
+import { createServer as createViteServer, loadEnv } from "vite";
 import type { Env } from "../src/worker/env.ts";
 import { onRequest as middleware } from "../functions/_middleware.ts";
 import { onRequestGet as healthGet } from "../functions/api/health.ts";
@@ -61,6 +61,7 @@ import {
   onRequestGet as creatorSpacePersonalHistoryGet,
   onRequestPost as creatorSpacePersonalHistoryPost,
 } from "../functions/api/creator-space/personal-history/index.ts";
+import { onRequestPost as googleOAuthCodePost } from "../functions/api/google/oauth-code.ts";
 
 const PORT = Number.parseInt(process.env["PORT"] ?? "3000", 10) || 3000;
 const HOST = "0.0.0.0";
@@ -348,6 +349,10 @@ function matchPagesFunction(
     }
   }
 
+  if (pathname === "/api/google/oauth-code" && method === "POST") {
+    return { handler: googleOAuthCodePost, params: {} };
+  }
+
   if (pathname === "/api/creator-space" && method === "GET") {
     return { handler: creatorSpaceGet, params: {} };
   }
@@ -493,6 +498,7 @@ async function readRequestBody(req: http.IncomingMessage): Promise<Uint8Array> {
 }
 
 async function main(): Promise<void> {
+  const localEnv = loadEnv("development", ROOT_DIR, "");
   const db = openLocalDatabase();
   const useBuiltDist =
     process.env["NODE_ENV"] === "production" &&
@@ -515,8 +521,12 @@ async function main(): Promise<void> {
         }),
     } as unknown as Fetcher,
     ENVIRONMENT: "development",
-    SITE_ORIGIN: process.env["SITE_ORIGIN"] ?? "http://localhost:5173",
-    TURNSTILE_REQUIRED: process.env["TURNSTILE_REQUIRED"] ?? "false",
+    SITE_ORIGIN: process.env["SITE_ORIGIN"] ?? localEnv["SITE_ORIGIN"] ?? "http://localhost:3000",
+    GOOGLE_OAUTH_CLIENT_ID:
+      process.env["GOOGLE_OAUTH_CLIENT_ID"] ?? localEnv["GOOGLE_OAUTH_CLIENT_ID"],
+    GOOGLE_OAUTH_CLIENT_SECRET:
+      process.env["GOOGLE_OAUTH_CLIENT_SECRET"] ?? localEnv["GOOGLE_OAUTH_CLIENT_SECRET"],
+    TURNSTILE_REQUIRED: process.env["TURNSTILE_REQUIRED"] ?? localEnv["TURNSTILE_REQUIRED"] ?? "false",
     TURNSTILE_SECRET_KEY: process.env["TURNSTILE_SECRET_KEY"],
     ALLOWED_TURNSTILE_HOSTNAMES: process.env["ALLOWED_TURNSTILE_HOSTNAMES"],
   };

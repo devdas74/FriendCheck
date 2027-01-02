@@ -30,8 +30,8 @@ For popup UX, Google defaults redirect_uri to the origin of the page that called
 **Local development client entries:**
 
 - Authorized JavaScript origin: http://localhost
-- Authorized JavaScript origin: http://localhost:5173
-- Authorized redirect URI: http://localhost:5173
+- Authorized JavaScript origin: http://localhost:3000
+- Authorized redirect URI: http://localhost:3000
 
 **Canonical site entries (only when using the owned, verified custom domain):**
 
@@ -55,7 +55,7 @@ The client ID is public configuration. The client secret is confidential.
 
 Use the same Web application client ID for the frontend and Worker runtime. Never put GOOGLE_OAUTH_CLIENT_SECRET in a VITE_ variable, GitHub repository variable, source file, or committed .dev.vars file.
 
-For local testing, provide the three OAuth values through local environment configuration (VITE_GOOGLE_CLIENT_ID for Vite and GOOGLE_OAUTH_CLIENT_ID / GOOGLE_OAUTH_CLIENT_SECRET for the local Pages Function). Keep local secret files untracked. The default local SITE_ORIGIN is http://localhost:5173.
+For local end-to-end testing, use the FriendCheck local server started by npm run dev (default origin http://localhost:3000); it serves the Pages Function routes as well as the Vite app. Add VITE_GOOGLE_CLIENT_ID, GOOGLE_OAUTH_CLIENT_ID and GOOGLE_OAUTH_CLIENT_SECRET to the untracked .env.local file. The local server loads these values for the frontend and Worker handler. Keep .env.local out of Git. The npm run dev:vite command serves only the frontend and is not sufficient for testing the OAuth exchange endpoint. The default local SITE_ORIGIN is http://localhost:3000.
 
 For Cloudflare, configure the client ID as a Pages variable and the client secret as a Pages secret for the intended environment. Do not change production configuration until the user explicitly approves that operational step.
 
