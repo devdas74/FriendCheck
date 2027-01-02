@@ -84,10 +84,12 @@ export function apiGetCreatorSpaceSyncState(
 
 export function apiAcknowledgeDriveTombstones(
   tombstones: Array<{ quizId: string; revision: number }>,
+  leaseId: string,
 ): Promise<{ acknowledged: number }> {
   return syncRequest<{ acknowledged: number }>({
     operation: "acknowledge-drive-tombstones",
     tombstones,
+    leaseId,
   });
 }
 
@@ -98,6 +100,7 @@ export async function apiRestoreCreatorSpaceTombstones(
     revision: number;
     deletedAt: string;
   }>,
+  leaseId?: string,
 ): Promise<{ restored: number; alreadyPresent: number; ignoredNewer: number }> {
   const response = await fetch("/api/creator-space/restore", {
     method: "POST",
@@ -106,6 +109,7 @@ export async function apiRestoreCreatorSpaceTombstones(
     body: JSON.stringify({
       operation: "restore-tombstones",
       tombstones,
+      ...(leaseId ? { syncLeaseId: leaseId } : {}),
     }),
   });
   const data = (await response.json().catch(() => ({}))) as {
@@ -150,40 +154,50 @@ export function apiReleaseCreatorSpaceSyncLease(
   });
 }
 
-export function apiApplyCreatorSpaceSyncQuiz(quiz: unknown): Promise<{
+export function apiApplyCreatorSpaceSyncQuiz(
+  quiz: unknown,
+  leaseId: string,
+): Promise<{
   status: "updated" | "already_present" | "production_newer" | "missing";
 }> {
   return syncRequest({
     operation: "apply-quiz",
     quiz,
+    leaseId,
   });
 }
 
 export function apiApplyCreatorSpaceSyncParticipants(
   quizId: string,
   participants: unknown[],
+  leaseId: string,
 ): Promise<{ inserted: number; alreadyPresent: number }> {
   return syncRequest({
     operation: "apply-participants",
     quizId,
     participants,
+    leaseId,
   });
 }
 
 export function apiApplyCreatorSpaceSyncPersonalAttempts(
   attempts: unknown[],
+  leaseId: string,
 ): Promise<{ inserted: number; alreadyPresent: number }> {
   return syncRequest({
     operation: "apply-personal-attempts",
     attempts,
+    leaseId,
   });
 }
 
 export function apiApplyCreatorSpaceSyncPreferences(
   preferences: unknown,
+  leaseId: string,
 ): Promise<{ status: "updated" | "already_present" | "production_newer" }> {
   return syncRequest({
     operation: "apply-preferences",
     preferences,
+    leaseId,
   });
 }
