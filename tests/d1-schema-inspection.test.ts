@@ -7,7 +7,12 @@ import {
 } from "../scripts/d1-schema-inspection.ts";
 
 test("filters SQLite, Cloudflare internal, and migration bookkeeping objects", () => {
-  for (const name of ["sqlite_sequence", "sqlite_master", "_cf_KV", "d1_migrations"]) {
+  for (const name of [
+    "sqlite_sequence",
+    "sqlite_master",
+    "_cf_KV",
+    "d1_migrations",
+  ]) {
     assert.equal(isApplicationSchemaObject({ name, tbl_name: name }), false);
   }
 });
@@ -29,7 +34,10 @@ test("keeps ordinary application tables, indexes, and triggers", () => {
     true,
   );
   assert.equal(
-    isApplicationSchemaObject({ name: "idx_quizzes_created", tbl_name: "quizzes" }),
+    isApplicationSchemaObject({
+      name: "idx_quizzes_created",
+      tbl_name: "quizzes",
+    }),
     true,
   );
 });
