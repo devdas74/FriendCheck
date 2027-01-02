@@ -230,6 +230,11 @@ export const RATE_LIMIT_RULES = {
     windowMs: 15 * 60 * 1000,
     maxRequests: 20,
   },
+  adminLogin: {
+    name: "admin_login",
+    windowMs: 15 * 60 * 1000,
+    maxRequests: 5,
+  },
   supportAdmin: {
     name: "support_admin",
     windowMs: 15 * 60 * 1000,
