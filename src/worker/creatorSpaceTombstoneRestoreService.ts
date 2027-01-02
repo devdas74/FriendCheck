@@ -16,6 +16,14 @@ const tombstonesSchema = z
   .min(1)
   .max(25);
 
+type QuizRow = {
+  id: string;
+  slug: string;
+  revision: number;
+  deleted_at: number | null;
+  space_id: string | null;
+};
+
 type TombstoneRow = {
   slug: string;
   revision: number;
@@ -34,10 +42,11 @@ export async function restoreCreatorSpaceTombstones(
   }
 
   const ids = new Set<string>();
+  const statements: D1PreparedStatement[] = [];
+  const expectedChanges: Array<{ index: number; quizId: string }> = [];
   let restored = 0;
   let alreadyPresent = 0;
   let ignoredNewer = 0;
-  const statements: D1PreparedStatement[] = [];
   const now = Date.now();
 
   for (const item of parsed.data) {
@@ -50,15 +59,13 @@ export async function restoreCreatorSpaceTombstones(
     const [quiz, marker] = await Promise.all([
       db
         .prepare(
-          "SELECT id, slug, revision, deleted_at FROM quizzes WHERE id = ?1 LIMIT 1",
+          `SELECT q.id, q.slug, q.revision, q.deleted_at, ownership.space_id
+           FROM quizzes q
+           LEFT JOIN quiz_space_ownership ownership ON ownership.quiz_id = q.id
+           WHERE q.id = ?1 LIMIT 1`,
         )
         .bind(item.quizId)
-        .first<{
-          id: string;
-          slug: string;
-          revision: number;
-          deleted_at: number | null;
-        }>(),
+        .first<QuizRow>(),
       db
         .prepare(
           `SELECT slug, revision, deleted_at, drive_synced_at
@@ -69,6 +76,12 @@ export async function restoreCreatorSpaceTombstones(
         .first<TombstoneRow>(),
     ]);
 
+    if (quiz && quiz.space_id !== session.spaceId) {
+      throw new AppHttpError(
+        409,
+        "A backup deletion marker targets a quiz owned by another Creator Space.",
+      );
+    }
     if (quiz && quiz.slug !== item.slug) {
       throw new AppHttpError(
         409,
@@ -119,34 +132,71 @@ export async function restoreCreatorSpaceTombstones(
           "A quiz and its deletion marker have the same revision but different state.",
         );
       }
+
+      const updateIndex = statements.length;
       statements.push(
         db
           .prepare(
             `UPDATE quizzes
              SET deleted_at = ?2, is_public = 0, is_closed = 1,
                  revision = ?3, updated_at = MAX(updated_at, ?2)
-             WHERE id = ?1 AND deleted_at IS NULL AND revision < ?3`,
+             WHERE id = ?1 AND revision = ?4 AND deleted_at IS NULL
+               AND EXISTS (
+                 SELECT 1 FROM quiz_space_ownership
+                 WHERE quiz_id = ?1 AND space_id = ?5
+               )`,
           )
-          .bind(item.quizId, deletedAt, item.revision),
+          .bind(
+            item.quizId,
+            deletedAt,
+            item.revision,
+            Number(quiz.revision),
+            session.spaceId,
+          ),
       );
       statements.push(
         db
           .prepare(
-            "UPDATE creator_sessions SET revoked_at = ?2 WHERE quiz_id = ?1 AND revoked_at IS NULL",
+            `UPDATE creator_sessions
+             SET revoked_at = ?2
+             WHERE quiz_id = ?1 AND revoked_at IS NULL
+               AND EXISTS (
+                 SELECT 1 FROM quizzes q
+                 INNER JOIN quiz_space_ownership ownership
+                   ON ownership.quiz_id = q.id
+                 WHERE q.id = ?1 AND q.deleted_at = ?3
+                   AND q.revision = ?4 AND ownership.space_id = ?5
+               )`,
           )
-          .bind(item.quizId, now),
+          .bind(
+            item.quizId,
+            now,
+            deletedAt,
+            item.revision,
+            session.spaceId,
+          ),
       );
+      const markerIndex = statements.length;
       statements.push(
         db
           .prepare(
             `INSERT INTO creator_space_sync_tombstones (
               space_id, quiz_id, slug, revision, deleted_at, drive_synced_at
-            ) VALUES (?1, ?2, ?3, ?4, ?5, ?6)
+            )
+            SELECT ?1, ?2, ?3, ?4, ?5, ?6
+            WHERE EXISTS (
+              SELECT 1 FROM quizzes q
+              INNER JOIN quiz_space_ownership ownership
+                ON ownership.quiz_id = q.id
+              WHERE q.id = ?2 AND q.deleted_at = ?5
+                AND q.revision = ?4 AND ownership.space_id = ?1
+            )
             ON CONFLICT (space_id, quiz_id) DO UPDATE SET
               slug = excluded.slug,
               revision = excluded.revision,
               deleted_at = excluded.deleted_at,
-              drive_synced_at = excluded.drive_synced_at`,
+              drive_synced_at = excluded.drive_synced_at
+            WHERE excluded.revision >= creator_space_sync_tombstones.revision`,
           )
           .bind(
             session.spaceId,
@@ -156,6 +206,10 @@ export async function restoreCreatorSpaceTombstones(
             deletedAt,
             now,
           ),
+      );
+      expectedChanges.push(
+        { index: updateIndex, quizId: item.quizId },
+        { index: markerIndex, quizId: item.quizId },
       );
       restored += 1;
       continue;
@@ -176,28 +230,53 @@ export async function restoreCreatorSpaceTombstones(
       );
     }
 
+    const markerIndex = statements.length;
+    const insertGuard = quiz
+      ? `EXISTS (
+          SELECT 1 FROM quizzes q
+          INNER JOIN quiz_space_ownership ownership
+            ON ownership.quiz_id = q.id
+          WHERE q.id = ?2 AND q.deleted_at = ?7
+            AND q.revision = ?8 AND ownership.space_id = ?1
+        )`
+      : `NOT EXISTS (SELECT 1 FROM quizzes WHERE id = ?2)`;
+    const markerSql = `
+      INSERT INTO creator_space_sync_tombstones (
+        space_id, quiz_id, slug, revision, deleted_at, drive_synced_at
+      )
+      SELECT ?1, ?2, ?3, ?4, ?5, ?6
+      WHERE ${insertGuard}
+      ON CONFLICT (space_id, quiz_id) DO UPDATE SET
+        slug = excluded.slug,
+        revision = excluded.revision,
+        deleted_at = excluded.deleted_at,
+        drive_synced_at = excluded.drive_synced_at
+      WHERE excluded.revision >= creator_space_sync_tombstones.revision
+    `;
+    const markerStatement = db.prepare(markerSql);
     statements.push(
-      db
-        .prepare(
-          `INSERT INTO creator_space_sync_tombstones (
-            space_id, quiz_id, slug, revision, deleted_at, drive_synced_at
-          ) VALUES (?1, ?2, ?3, ?4, ?5, ?6)
-          ON CONFLICT (space_id, quiz_id) DO UPDATE SET
-            slug = excluded.slug,
-            revision = excluded.revision,
-            deleted_at = excluded.deleted_at,
-            drive_synced_at = excluded.drive_synced_at
-          WHERE excluded.revision >= creator_space_sync_tombstones.revision`,
-        )
-        .bind(
-          session.spaceId,
-          item.quizId,
-          item.slug,
-          item.revision,
-          deletedAt,
-          now,
-        ),
+      quiz
+        ? markerStatement.bind(
+            session.spaceId,
+            item.quizId,
+            item.slug,
+            item.revision,
+            deletedAt,
+            now,
+            quiz.deleted_at,
+            Number(quiz.revision),
+          )
+        : markerStatement.bind(
+            session.spaceId,
+            item.quizId,
+            item.slug,
+            item.revision,
+            deletedAt,
+            now,
+          ),
     );
+    expectedChanges.push({ index: markerIndex, quizId: item.quizId });
+
     if (marker && Number(marker.revision) === item.revision) {
       alreadyPresent += 1;
     } else {
@@ -206,13 +285,22 @@ export async function restoreCreatorSpaceTombstones(
   }
 
   if (statements.length > 0) {
+    let results: D1Result[];
     try {
-      await db.batch(statements);
+      results = await db.batch(statements);
     } catch {
       throw new AppHttpError(
         409,
         "One or more backup deletion markers changed during restoration. Retry synchronization.",
       );
+    }
+    for (const expected of expectedChanges) {
+      if (Number(results[expected.index]?.meta?.changes ?? 0) !== 1) {
+        throw new AppHttpError(
+          409,
+          `Deletion marker for quiz ${expected.quizId} changed during synchronization. Refresh and retry.`,
+        );
+      }
     }
   }
 
