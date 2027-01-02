@@ -233,3 +233,15 @@ Never convert a failure, cancellation, skipped step, or unexecuted check into a 
 - **What this proves:** at inspection time, migrations 0002–0006 were pending in the inspected production D1 database; metadata and a current Time Travel bookmark were readable.
 - **What it does not prove:** that migrations are safe to apply, that a production backup exists, that a remote restore works, or that Development is deployed to the production hostname.
 - **Next:** review migration SQL/dependencies and separately establish an external encrypted backup plus isolated recovery procedure before considering a production migration. No migration or deployment is authorized by this inspection.
+
+
+## Bidirectional Google Drive synchronization — implementation added, verification pending (2027-01-02)
+
+- **Branch:** Development only.
+- **Source scope added:** snapshot schema v2 with encryption envelope v3 retained; record-by-record reconciliation; local-only data merge; personal-history opt-in precedence; revision-checked quiz updates; append-only official submissions and personal-history apply APIs; deletion tombstone backfill/retention/recreation; per-Space device-bound sync lease; Google Drive File.version/appProperties stale-write checks and ciphertext read-back verification; first-backup-only UI; production-state check on Creator Space view open; explicit Sync with Drive UI.
+- **Migrations added to source:** 0007, 0008 and 0009. These are local Development source changes only and have not been applied to production D1.
+- **Tests added to source:** reconciliation precedence/conflict cases, personal-history opt-in, deletion-vs-participant precedence, tombstone identity mismatch, migration backfill and recreation, sync lease contention, quiz revision/lock protection, append-only participant imports, personal-history append-only/opt-in, and preference revision updates.
+- **Execution status:** No Backend Verification or UI Verification workflow has been dispatched for this implementation. The new tests are committed but have not yet been executed. No real Google OAuth/Drive API round trip has been run.
+- **Production boundary:** No production SQL, migration, export, restore, D1 write, deployment, Cloudflare resource change, billing action, DNS change, or Stable/default-branch modification was performed.
+- **Next:** source audit, then Backend Verification and UI Verification against the exact final Development SHA. A manual workflow dispatch requires explicit approval. Real Drive OAuth testing follows workflow verification and requires a configured test OAuth client.
+- **Evidence rule:** Until the exact tested SHA and run IDs are recorded here, this implementation is not verified and must not be described as production-ready.
