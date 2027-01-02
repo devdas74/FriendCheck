@@ -25,7 +25,7 @@ Do not request full Drive access. Do not add wildcard origins or shared pages.de
 
 ## Web OAuth client origins and redirect URIs
 
-The code explicitly sets redirect_uri to window.location.origin for the popup code flow. Register the exact origins used by the environment being tested.
+For popup UX, Google defaults redirect_uri to the origin of the page that called initCodeClient. The Worker uses the validated same-origin request Origin as redirect_uri during code exchange. Register the exact origins used by the environment being tested.
 
 **Local development client entries:**
 

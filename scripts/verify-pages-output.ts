@@ -71,6 +71,7 @@ function checkHeadersFile(): void {
     "X-Content-Type-Options: nosniff",
     "Referrer-Policy: strict-origin-when-cross-origin",
     "Permissions-Policy: camera=(self), microphone=(), geolocation=()",
+    "Cross-Origin-Opener-Policy: same-origin-allow-popups",
     "Content-Security-Policy:",
     "Cache-Control: no-store",
   ]) {
@@ -98,12 +99,13 @@ function checkHeadersFile(): void {
       }),
   );
   const requiredSources: Record<string, string[]> = {
-    "script-src": ["https://accounts.google.com"],
+    "script-src": ["https://accounts.google.com/gsi/client"],
     "connect-src": [
       "https://www.googleapis.com",
       "https://oauth2.googleapis.com",
+      "https://accounts.google.com/gsi/",
     ],
-    "frame-src": ["https://accounts.google.com"],
+    "frame-src": ["https://accounts.google.com/gsi/"],
   };
 
   for (const [directive, sources] of Object.entries(requiredSources)) {

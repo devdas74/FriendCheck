@@ -12,7 +12,6 @@ interface Window {
           client_id: string;
           scope: string;
           ux_mode: "popup";
-          redirect_uri: string;
           callback: (response: {
             code?: string;
             error?: string;

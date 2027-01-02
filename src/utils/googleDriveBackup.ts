@@ -25,7 +25,7 @@ function getGoogleClientId(): string {
   const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID?.trim();
   if (!clientId) {
     throw new Error(
-      "Google Drive backup is not configured yet. Add the FriendCheck Google OAuth client ID to the Development environment.",
+      "Google Drive backup is not configured yet. Add the public VITE_GOOGLE_CLIENT_ID build variable for this environment.",
     );
   }
   return clientId;
@@ -44,7 +44,6 @@ export function requestGoogleDriveAccessToken(): Promise<string> {
       client_id: clientId,
       scope: DRIVE_SCOPE,
       ux_mode: "popup",
-      redirect_uri: window.location.origin,
       callback: (response: GoogleCodeResponse) => {
         if (response.error || !response.code) {
           reject(
