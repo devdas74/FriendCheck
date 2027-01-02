@@ -874,7 +874,9 @@ export function CreatorSpaceView({
         setHasActiveRestore(false);
         setRestoreProgress(null);
         setRestoreCode("");
-        onToast("Restore cancelled after preflight. No backup records were restored.");
+        onToast(
+          "Restore cancelled after preflight. No backup records were restored.",
+        );
         return;
       }
       const refreshed = await apiGetCreatorSpace();
@@ -2427,7 +2429,11 @@ export function CreatorSpaceView({
 
             <button
               type="button"
-              disabled={!googleDriveConfigured || backupBusy || Boolean(pendingBackupUpload)}
+              disabled={
+                !googleDriveConfigured ||
+                backupBusy ||
+                Boolean(pendingBackupUpload)
+              }
               onClick={() => void handleBackupNow()}
               className="cursor-pointer rounded-lg bg-[var(--color-cobalt)] px-5 py-2.5 text-sm font-semibold text-[var(--color-on-cobalt)] hover:bg-[var(--color-cobalt-hover)] disabled:cursor-not-allowed disabled:opacity-50"
             >
@@ -2511,9 +2517,10 @@ export function CreatorSpaceView({
                   Save your backup recovery code before uploading
                 </p>
                 <p className="text-xs text-[var(--color-muted)]">
-                  The existing Drive backup will not be replaced until you confirm
-                  that you saved this code. Keep it separately from Google Drive.
-                  If upload fails, this same code remains available for retry.
+                  The existing Drive backup will not be replaced until you
+                  confirm that you saved this code. Keep it separately from
+                  Google Drive. If upload fails, this same code remains
+                  available for retry.
                 </p>
                 <code className="block break-all rounded-md bg-[var(--color-surface)] p-3 text-center font-mono text-sm font-bold tracking-wide text-[var(--color-ink)]">
                   {backupRecoveryCode}
