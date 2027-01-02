@@ -183,3 +183,14 @@ Run Backend Verification and UI Verification on the final Development feature-ga
 - Fix commit: `13ce83be4ee746be39a249a918629bc3c23ab7fb`; final Development HEAD at verification: same SHA.
 - GitHub Actions API read-back now returns the declared name `Apply Production D1 Migrations (Manual Gate)`, state `active`, and updated timestamp `2027-01-02T16:35:14+05:30`. This confirms GitHub has parsed and registered the corrected workflow.
 - Manual dispatch was not performed. No production migration, SQL, database write, restore, or deployment occurred.
+
+## Read-only production schema verifier implementation — 2027-01-02
+
+- **Approved scope:** extend the existing `.github/workflows/inspect-production-d1-recovery.yml`; do not create a duplicate workflow. Compare live production D1 schema with the schema reconstructed from all numbered Development migrations.
+- **Starting Development HEAD:** `8f337529538af7d6b122a8bcf1a737c6db4d08ea`.
+- **Implemented on Development:** `scripts/verify-production-d1-schema.ts` reconstructs the expected schema in an in-memory SQLite database from the repository's numbered migrations, performs a Wrangler remote JSON query of `sqlite_master` and `pragma_table_info`, and compares tables, columns, indexes, and triggers. A mismatch fails closed and reports missing/unexpected objects.
+- **Workflow:** the existing read-only inspection workflow now runs this verifier. Existing migration-state, database metadata, and Time Travel bookmark inspection steps remain intact.
+- **Commits:** verifier script `08487dd8eaa79f7758aaaa81b80482c1c16aab84`; workflow integration `8402d9c597a7b6e964e7a115335902a73fd505a2`.
+- **Safety:** the verifier issues only a SELECT query against production. It does not run migrations, writes, exports, restores, or deployments. The migration tracking table is excluded from the application-schema comparison.
+- **Verification status:** source/workflow implementation is committed. No manual workflow was dispatched; runtime behaviour against production is therefore **not yet verified**. Manual dispatch still requires separate explicit approval because it consumes Actions minutes.
+- **Next:** perform static/source review, reconcile this checkpoint in Operations and Verification, then ask separately before dispatching the read-only inspection workflow.
