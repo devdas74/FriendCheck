@@ -598,9 +598,7 @@ test("sync lock state is monotonic and revision-checked", async () => {
       await lockCreatorSpaceSyncQuiz(db, session, "quiz-1", 1, leaseId),
       { status: "already_locked" },
     );
-    sqlite
-      .prepare("UPDATE quizzes SET revision = 2 WHERE id = 'quiz-1'")
-      .run();
+    sqlite.prepare("UPDATE quizzes SET revision = 2 WHERE id = 'quiz-1'").run();
     await assert.rejects(
       lockCreatorSpaceSyncQuiz(db, session, "quiz-1", 1, leaseId),
       /revision changed/i,
