@@ -14,6 +14,8 @@ The documentation refresh adds the authoritative status, decision, and productio
 
 ## Overall status
 
+Latest Drive-sync checkpoint (2027-01-02): Backend Verification #38 passed on `3f71278c1803727c718570dc176058e291cc600e`. UI Verification #24 failed only in the desktop/mobile Drive UI test because the test omitted navigation into Creator Space; source inspection confirmed the backup section exists and is conditionally rendered on that view. The test was corrected on Development in `d714b5a841020c7b03f6a0664fc7cf2cc570c753`; Auto Format passed with no formatting changes. Exact-source UI rerun and real Google OAuth/Drive round-trip remain pending. See [VERIFICATION.md](VERIFICATION.md).
+
 FriendCheck is an accountless, mobile-first friendship-quiz product. The Development source includes the original quiz journey, accountless Creator Space, multi-device pairing and synchronization, Help & Support, and supporting privacy/security controls. Backend Verification #33 and UI Verification #23 have both passed on their exact tested Development SHAs. UI Verification #23 confirms the static Pages CSP correction, production Pages build/output, local D1 migrations, and desktop/mobile browser journeys. The latest positively verified production deployment is an older commit. Do not equate Development verification with production rollout.
 
 ## Source and verification
