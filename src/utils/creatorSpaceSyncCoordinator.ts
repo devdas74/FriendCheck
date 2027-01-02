@@ -222,11 +222,14 @@ async function snapshotToSyncState(
   }
 
   return {
-    preferences: asRecord(
-      "preferences",
-      snapshot.syncMetadata.preferencesRevision,
-      await fingerprint(snapshot.preferences),
-    ) as SyncSideState["preferences"],
+    preferences: {
+      ...asRecord(
+        "preferences",
+        snapshot.syncMetadata.preferencesRevision,
+        await fingerprint(snapshot.preferences),
+      ),
+      syncPersonalHistory: snapshot.preferences.syncPersonalHistory,
+    },
     quizzes,
     tombstones,
     participants,
@@ -387,10 +390,6 @@ async function restoreMissingQuizzes(
       deletedQuizzes: [],
     },
   });
-  const participantCount = missing.reduce(
-    (total, item) => total + item.participants.length,
-    0,
-  );
   const result = await restoreCreatorSpaceBackupSnapshot(filteredSnapshot, {
     skipPreferences: true,
     confirmAfterPreflight: options.confirmRestore,
@@ -414,9 +413,16 @@ export async function synchronizeCreatorSpaceWithDrive(
 ): Promise<CreatorSpaceSyncResult> {
   const leaseId = crypto.randomUUID();
   let leaseAcquired = false;
+  let heartbeat: ReturnType<typeof setInterval> | undefined;
+  let leaseRenewalError: unknown;
   try {
     await apiAcquireCreatorSpaceSyncLease(leaseId);
     leaseAcquired = true;
+    heartbeat = setInterval(() => {
+      void apiRenewCreatorSpaceSyncLease(leaseId).catch((error: unknown) => {
+        leaseRenewalError = error;
+      });
+    }, 60_000);
     options.onProgress?.({ phase: "Reading Google Drive backup" });
 
     const downloaded = await downloadCreatorSpaceBackupFromDrive(token);
@@ -451,6 +457,8 @@ export async function synchronizeCreatorSpaceWithDrive(
         restoredQuizCount: 0,
       };
     }
+
+    if (leaseRenewalError) throw leaseRenewalError;
 
     const driveToProduction = decisions.filter(
       (decision) => decision.direction === "drive_to_production",
@@ -605,6 +613,7 @@ export async function synchronizeCreatorSpaceWithDrive(
       ).length,
     };
   } finally {
+    if (heartbeat !== undefined) clearInterval(heartbeat);
     if (leaseAcquired) {
       await apiReleaseCreatorSpaceSyncLease(leaseId).catch(() => undefined);
     }
