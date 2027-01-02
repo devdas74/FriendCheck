@@ -589,6 +589,11 @@ test("sync lock state is monotonic and revision-checked", async () => {
   const { sqlite, db } = createDatabase();
   try {
     seedSpace(sqlite);
+    sqlite
+      .prepare(
+        "UPDATE quizzes SET is_locked = 0, submission_count = 0, revision = 1 WHERE id = 'quiz-1'",
+      )
+      .run();
     const leaseId = "66666666-6666-4666-8666-666666666666";
     await acquireCreatorSpaceSyncLease(db, session, { leaseId });
     assert.deepEqual(
