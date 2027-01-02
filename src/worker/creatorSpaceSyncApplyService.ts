@@ -183,7 +183,6 @@ export async function applyCreatorSpaceSyncQuiz(
     locale: existing.locale,
     isPublic: Boolean(existing.is_public),
     isClosed: Boolean(existing.is_closed),
-    isLocked: Boolean(existing.is_locked),
     revision: Number(existing.revision),
     createdAt: new Date(Number(existing.created_at)).toISOString(),
     updatedAt: new Date(Number(existing.updated_at)).toISOString(),
