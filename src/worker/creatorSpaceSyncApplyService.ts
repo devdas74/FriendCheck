@@ -95,7 +95,9 @@ export async function applyCreatorSpaceSyncQuiz(
   db: D1Database,
   session: AuthenticatedSpaceSession,
   rawQuiz: unknown,
-): Promise<{ status: "updated" | "already_present" | "production_newer" | "missing" }> {
+): Promise<{
+  status: "updated" | "already_present" | "production_newer" | "missing";
+}> {
   const parsed = incomingQuizSchema.safeParse(rawQuiz);
   if (!parsed.success) {
     throw new AppHttpError(400, "Invalid synchronized quiz record.");
@@ -109,7 +111,10 @@ export async function applyCreatorSpaceSyncQuiz(
         (question.correctIndex ?? 99) >= question.options.length,
     )
   ) {
-    throw new AppHttpError(400, "A synchronized quiz is missing its answer key.");
+    throw new AppHttpError(
+      400,
+      "A synchronized quiz is missing its answer key.",
+    );
   }
 
   const existing = await db
@@ -144,10 +149,16 @@ export async function applyCreatorSpaceSyncQuiz(
     }>();
   if (!existing) return { status: "missing" };
   if (existing.space_id !== session.spaceId) {
-    throw new AppHttpError(409, "The synchronized quiz is not owned by this Creator Space.");
+    throw new AppHttpError(
+      409,
+      "The synchronized quiz is not owned by this Creator Space.",
+    );
   }
   if (existing.slug !== quiz.slug || existing.deleted_at !== null) {
-    throw new AppHttpError(409, "The synchronized quiz identity or deletion state conflicts.");
+    throw new AppHttpError(
+      409,
+      "The synchronized quiz identity or deletion state conflicts.",
+    );
   }
   if (Number(existing.revision) > quiz.revision) {
     return { status: "production_newer" };
@@ -219,7 +230,10 @@ export async function applyCreatorSpaceSyncQuiz(
   if (questionsChanged) {
     const incomingQuestionIds = quiz.questions.map((question) => question.id);
     if (incomingQuestionIds.length !== new Set(incomingQuestionIds).size) {
-      throw new AppHttpError(400, "The synchronized quiz contains duplicate question IDs.");
+      throw new AppHttpError(
+        400,
+        "The synchronized quiz contains duplicate question IDs.",
+      );
     }
     for (const question of quiz.questions) {
       const collision = await db
@@ -229,7 +243,10 @@ export async function applyCreatorSpaceSyncQuiz(
         .bind(question.id, quiz.id)
         .first<{ quiz_id: string }>();
       if (collision) {
-        throw new AppHttpError(409, "A synchronized question ID belongs to another quiz.");
+        throw new AppHttpError(
+          409,
+          "A synchronized question ID belongs to another quiz.",
+        );
       }
     }
     statements.push(
@@ -325,10 +342,16 @@ export async function applyCreatorSpaceSyncParticipants(
       space_id: string;
     }>();
   if (!quiz || quiz.space_id !== session.spaceId) {
-    throw new AppHttpError(404, "The synchronized quiz was not found in this Creator Space.");
+    throw new AppHttpError(
+      404,
+      "The synchronized quiz was not found in this Creator Space.",
+    );
   }
   if (quiz.deleted_at !== null || Number(quiz.restore_pending) === 1) {
-    throw new AppHttpError(409, "Participant results cannot be synchronized to a deleted or pending quiz.");
+    throw new AppHttpError(
+      409,
+      "Participant results cannot be synchronized to a deleted or pending quiz.",
+    );
   }
 
   const questionsResult = await db
@@ -345,13 +368,16 @@ export async function applyCreatorSpaceSyncParticipants(
     }>();
   const questions = questionsResult.results ?? [];
   const questionMap = new Map(
-    questions.map((question) => [
-      question.id,
-      {
-        options: JSON.parse(question.options) as string[],
-        correctIndex: Number(question.correct_option_index),
-      },
-    ] as const),
+    questions.map(
+      (question) =>
+        [
+          question.id,
+          {
+            options: JSON.parse(question.options) as string[],
+            correctIndex: Number(question.correct_option_index),
+          },
+        ] as const,
+    ),
   );
 
   const statements: D1PreparedStatement[] = [];
@@ -363,7 +389,10 @@ export async function applyCreatorSpaceSyncParticipants(
       participant.answers.length !== questions.length ||
       participant.totalQuestions !== questions.length
     ) {
-      throw new AppHttpError(400, "A participant result does not match its quiz.");
+      throw new AppHttpError(
+        400,
+        "A participant result does not match its quiz.",
+      );
     }
     const seen = new Set<string>();
     let score = 0;
@@ -374,7 +403,10 @@ export async function applyCreatorSpaceSyncParticipants(
         seen.has(answer.questionId) ||
         answer.selectedOptionIndex >= question.options.length
       ) {
-        throw new AppHttpError(400, "A participant answer does not match its quiz.");
+        throw new AppHttpError(
+          400,
+          "A participant answer does not match its quiz.",
+        );
       }
       seen.add(answer.questionId);
       if (answer.selectedOptionIndex === question.correctIndex) score += 1;
@@ -385,7 +417,10 @@ export async function applyCreatorSpaceSyncParticipants(
       Math.round((score / participant.totalQuestions) * 100) !==
         participant.percentage
     ) {
-      throw new AppHttpError(400, "A participant score does not match its answer key.");
+      throw new AppHttpError(
+        400,
+        "A participant score does not match its answer key.",
+      );
     }
 
     const existing = await db
@@ -407,7 +442,10 @@ export async function applyCreatorSpaceSyncParticipants(
       }>();
     if (existing) {
       if (existing.quiz_id !== quizId) {
-        throw new AppHttpError(409, "A participant result ID belongs to another quiz.");
+        throw new AppHttpError(
+          409,
+          "A participant result ID belongs to another quiz.",
+        );
       }
       const answerRows = await db
         .prepare(
@@ -523,7 +561,9 @@ export async function applyCreatorSpaceSyncParticipants(
     if (Number(quiz.is_closed) === 1) {
       statements.unshift(
         db
-          .prepare("UPDATE quizzes SET is_closed = 0 WHERE id = ?1 AND deleted_at IS NULL")
+          .prepare(
+            "UPDATE quizzes SET is_closed = 0 WHERE id = ?1 AND deleted_at IS NULL",
+          )
           .bind(quizId),
       );
     }
@@ -558,7 +598,10 @@ export async function applyCreatorSpaceSyncPersonalAttempts(
 ): Promise<{ inserted: number; alreadyPresent: number }> {
   const parsed = personalAttemptChunkSchema.safeParse(rawAttempts);
   if (!parsed.success) {
-    throw new AppHttpError(400, "Invalid personal-history synchronization chunk.");
+    throw new AppHttpError(
+      400,
+      "Invalid personal-history synchronization chunk.",
+    );
   }
   const space = await db
     .prepare(
@@ -691,7 +734,10 @@ export async function applyCreatorSpaceSyncPreferences(
     .strict()
     .safeParse(raw);
   if (!parsed.success) {
-    throw new AppHttpError(400, "Invalid Creator Space preference sync record.");
+    throw new AppHttpError(
+      400,
+      "Invalid Creator Space preference sync record.",
+    );
   }
   const incoming = parsed.data;
   const current = await db
@@ -752,7 +798,10 @@ export async function applyCreatorSpaceSyncPreferences(
     )
     .run();
   if (Number(result.meta?.changes ?? 0) !== 1) {
-    throw new AppHttpError(409, "Creator Space preferences changed during synchronization.");
+    throw new AppHttpError(
+      409,
+      "Creator Space preferences changed during synchronization.",
+    );
   }
   return { status: "updated" };
 }
