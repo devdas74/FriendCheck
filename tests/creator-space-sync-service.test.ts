@@ -745,13 +745,14 @@ test("sync preferences apply only a newer revision", async () => {
   }
 });
 
-
 test("restoring a reused quiz ID does not clear another Space's tombstone", () => {
   const { sqlite } = createDatabase();
   try {
     seedSpace(sqlite);
     sqlite
-      .prepare("UPDATE quizzes SET deleted_at = 9000, revision = 5 WHERE id = 'quiz-1'")
+      .prepare(
+        "UPDATE quizzes SET deleted_at = 9000, revision = 5 WHERE id = 'quiz-1'",
+      )
       .run();
     sqlite.prepare("DELETE FROM quizzes WHERE id = 'quiz-1'").run();
 
@@ -781,7 +782,9 @@ test("restoring a reused quiz ID does not clear another Space's tombstone", () =
       )
       .run();
     sqlite
-      .prepare("UPDATE quizzes SET deleted_at = 10000, revision = 2 WHERE id = 'quiz-1'")
+      .prepare(
+        "UPDATE quizzes SET deleted_at = 10000, revision = 2 WHERE id = 'quiz-1'",
+      )
       .run();
     sqlite
       .prepare("UPDATE quizzes SET deleted_at = NULL WHERE id = 'quiz-1'")
