@@ -22,7 +22,7 @@ Initial audience: India. English is the initial language; the product should be 
 2. Choose ready-made questions, write custom questions, or mix both.
 3. Set the quiz title and a personalised welcome message.
 4. Preview the quiz and publish it.
-5. Receive a shareable quiz link and a private creator recovery code.
+5. Save the quiz under the creator's accountless Creator Space and receive a shareable quiz link.
 6. Share the link with friends.
 7. Return to a private creator dashboard to view participants, leaderboard, and individual answers.
 8. Optionally close the quiz to new submissions.
@@ -99,18 +99,15 @@ Participants should not need to register or provide an email address.
 - Provide a clear route for participants to create their own quiz.
 - Sharing must be optional and must not block access to results.
 
-## 4. Creator access and recovery
+## 4. Creator access and device continuity
 
-- Creators can manage quizzes without registering an account.
-- On quiz creation, generate a high-entropy private recovery code.
-- Show the code once and clearly tell the creator to save it. Do not expose it in the public quiz URL.
-- Treat the code as a bearer credential: anyone possessing it may gain creator access.
-- Never log or expose the plaintext code in analytics, error messages, URLs, or public client data.
-- Store only a secure hash of the code on the trusted side.
-- Require secure verification before showing the creator dashboard or allowing edits/closure.
-- The same original code may restore a deleted quiz during its 30-day recovery window. Restored quizzes must be private and closed until the creator explicitly reopens them.
-- Recovery/reset behaviour is not yet settled. Do not invent an insecure reset path or promise email recovery.
-- Email recovery is a possible later enhancement, not an MVP commitment. It would require a secure recovery process and a suitable email delivery provider.
+- Creators access their data through an accountless Creator Space; no email, phone number, password, or conventional account is required.
+- The first device establishes the Creator Space. Additional devices can join only by scanning a temporary QR challenge and receiving explicit approval from an already-authorized device.
+- Every linked device receives an independent, revocable session.
+- QR pairing is the only supported way to regain access from a new device. There is no recovery key, quiz recovery code, Google identity recovery, support backdoor, or universal credential.
+- If every authorized device is lost, the creator permanently loses access to that Creator Space and its data. Explain this clearly before the user relies on FriendCheck.
+- Never expose device-session credentials, pairing secrets, or private creator data in public responses, URLs, logs, analytics, or client-visible unauthenticated APIs.
+- Legacy quiz recovery codes are transitional compatibility only and are to be retired through the approved migration plan. Do not issue new per-quiz recovery codes.
 
 ## 5. Privacy, safety, and abuse prevention
 
@@ -133,13 +130,25 @@ The implementation must:
 
 The product is social and user-generated. Plan for spam, abusive quiz titles/questions, malicious links, automated submissions, and attempts to enumerate quiz IDs. Use proportionate protections without making the normal participant journey cumbersome.
 
-## 6. Monetization — staged strategy; implementation not active
+## 6. Monetization — quiz-specific purchases
 
-FriendCheck's long-term monetization strategy is documented in [docs/MONETIZATION_PLAN.md](docs/MONETIZATION_PLAN.md). The direction is to keep the core quiz experience usable without payment, investigate website advertising (AdSense subject to each property's eligibility and approval), and only consider Premium creator features or sponsored quizzes after demand and readiness are demonstrated.
+FriendCheck will not use monthly user subscriptions or a user-level Premium account.
 
-Ads must never interrupt quizzes, obscure questions/answers/results, or require interaction to use core features. Monetization must preserve privacy, performance, accessibility, and the current Free-first operating constraints.
+The approved product direction is to sell individual services or capabilities attached to a specific quiz. Examples include a special visual theme, a larger question allowance, special UI/animation elements, or a time-limited capability. The purchased entitlement is stored against the quiz ID, not a user account, device, or collection of licence keys.
 
-Premium themes, specialised question packs, and additional customization remain hypotheses. ₹29, ₹49, and ₹99 are unvalidated price-test ideas, not approved prices. Do not implement payment processing, subscriptions, billing, ad integrations, or paid feature gates without the separate review and approval described in the monetization plan.
+Users do not receive or manage activation keys. Multiple purchases for one quiz are stored as separate server-side entitlements and presented as enabled features in the quiz editor.
+
+For a paid service:
+1. Save the quiz draft on the server before checkout.
+2. Create a unique payment order associated with the quiz and selected service.
+3. Verify payment through a trusted server-side provider confirmation (signed webhook and/or authenticated status verification). A client redirect or success screen alone is not proof.
+4. Record the verified transaction idempotently and attach the entitlement to the quiz.
+5. Automatically publish the quiz when all required publication checks and payment confirmation succeed.
+6. If confirmation is delayed or ambiguous, preserve the draft and pending order, reconcile status, and do not request another payment while the first order is unresolved.
+
+A payment transaction and entitlement record must survive independently of the browser session. Duplicate callbacks must not duplicate entitlements or charges. A lost-device event does not transfer quiz ownership or entitlement to a different Creator Space.
+
+**Status:** Product direction approved. No payment provider has been selected; no checkout, payment integration, billing, or paid feature gate is approved for implementation yet. Provider fees, India payment support, webhook reliability, refund/dispute handling, and compatibility with the Cloudflare Free/no-card constraint require a separate review and approval.
 
 ## 7. Explicit non-goals for the MVP
 
@@ -180,106 +189,57 @@ These must be resolved through product/technical investigation rather than silen
 - Whether any future monetization feature has enough demand to justify implementation.
 - Final hosting, database, authentication, and email choices.
 
-## 10. Agreed deletion policy
+## 10. Quiz deletion and restoration
 
-- Recovery period: 30 days from the server-recorded `deleted_at` timestamp.
-- Deletion immediately hides the quiz, closes submissions, and revokes creator sessions.
-- Restoration requires the quiz link or ID, the original recovery code, and existing rate-limit/lockout protections.
-- Restored quizzes return as private and closed; the creator must explicitly reopen or list them.
-- After expiry, restoration is rejected even if the physical cleanup task has not yet run. The cleanup worker permanently removes expired quiz rows in bounded batches; foreign-key cascades remove associated questions, sessions, attempts, and answers.
-- Cleanup runs at startup, every five minutes while an instance is active, and on the first request after an idle interval. If the service is idle or scaled to zero, physical purge may wait until the next request; the recovery cutoff remains enforced independently.
+- Deleting a quiz hides it immediately, closes submissions, and records a server-side deletion tombstone.
+- A creator may restore a deleted quiz within the existing 30-day retention window only while authenticated through an active device session belonging to the owning Creator Space.
+- Restored quizzes return private and closed; the creator must explicitly reopen or republish them.
+- After 30 days, restoration is rejected and bounded cleanup permanently removes the quiz and linked participant records according to the existing retention policy.
+- No quiz recovery code or independent bearer credential may authorize restoration.
+- Deletion tombstones synchronize to every linked device so an older offline copy cannot silently resurrect a deleted quiz.
 
 ## 11. Decision discipline
 
 The agreed user experience and product rules in this document should not be changed without explaining the impact and asking for approval. Ordinary technical choices may be made by the implementation agent when they meet the requirements and guardrails in `AI_INSTRUCTIONS.md`.
 
-## 12. Accountless Creator Space and multi-device access
+## 12. Accountless Creator Space, QR pairing, and bidirectional synchronization
 
-**Status:** Approved product direction; initial implementation is committed on Development. Corrective work and independent verification remain in progress. It is not yet a production release.
+**Status:** Approved product direction. Implementation and verification are in progress only when recorded in the current project status.
 
-### Creator Space
+### Creator identity and devices
+- Creator Space is the sole creator ownership boundary. It is accountless and does not require email, phone, password, Google identity, or a recovery code.
+- Multiple devices may be linked simultaneously. Each device has an independent server-validated session and can be revoked separately.
+- A new device requests a short-lived, one-time QR pairing challenge. An already-authorized device scans it, inspects the requesting device, and explicitly approves or rejects it.
+- Manual code-based pairing fallback is not supported. A short visual confirmation code may remain beside the QR solely to detect mismatched requests; it is not an authentication or recovery credential.
+- If all authorized devices are lost, access to that Creator Space and its data is permanently lost. No alternative recovery route is provided.
 
-FriendCheck will introduce a unified, accountless Creator Space as the ownership boundary for creator-owned data. A Creator Space does not require email, phone number, password, or conventional registration.
+### Pairing-triggered data synchronization
+- Successful pairing automatically starts a bidirectional synchronization between the newly linked device, the existing device's local Creator Space data, and the server.
+- The device that scans and the device that displays the QR have equal priority. Neither is inherently the source of truth.
+- Missing records owned by the Creator Space are added to the side that lacks them.
+- When the same record exists at different valid revisions, the higher revision updates the older copy.
+- Independent append-only participant submissions are merged by stable record ID and never overwrite one another.
+- Deletions propagate using durable tombstones; stale devices must not resurrect deleted quizzes.
+- Concurrent edits to different fields may be merged when the merge is provably safe. Same-field or equal-revision/different-content conflicts must preserve both versions and require safe resolution; never silently discard a user's changes.
+- Synchronization must be resumable, idempotent, bounded, integrity-checked, and considered complete only after both sides' resulting manifests agree.
+- D1 remains the server-authoritative store for Creator Space ownership, published/private server-owned quizzes, answer keys, settings, official participant submissions and entitlements. Device-local drafts/records may be uploaded only after validation and explicit ownership association with that Space.
+- Never import unrelated records merely because they exist in the same browser profile. Legacy quiz migration requires explicit selection and ownership proof/confirmation.
 
-A Creator Space can have multiple linked devices active at the same time. Each device has its own independently revocable session. Creator-owned data is synchronized through the FriendCheck server, with D1 as the authoritative source.
+### Data included
+- Creator-owned public and private quizzes, including questions, answer keys, quiz settings and presentation metadata.
+- Official participant submissions, answer records, scores and associated creator dashboard data.
+- Shared Creator Space preferences.
+- Personal participant history remains a separate privacy domain and keeps the existing opt-in/default-OFF policy; it is not silently merged from a shared browser.
+- Device-specific credentials and browser security state are never copied between devices.
 
-### Device linking
+### Google Drive and user backup
+Google Drive OAuth, backup, restore, synchronization, and Google backup recovery codes are retired. FriendCheck does not offer user-managed external backup. The loss of every authorized device is an accepted unrecoverable-data risk.
 
-- An already-authorized device can approve a new device.
-- The new device displays a temporary QR code and a short confirmation code.
-- Scanning the QR code does not grant access; the existing device must display the requesting device and the user must explicitly approve it.
-- Pairing credentials are temporary, one-time, and distinct from the recovery key.
-- A manual short-code fallback should be supported.
-- Users can inspect linked devices, rename them, revoke one device, or revoke all other devices.
-- Revocation must immediately be enforced by the server for protected requests.
+### Monetization direction
+Paid capabilities are purchased per quiz and attached to its server-side quiz ID. Users do not manage licence keys or monthly subscriptions. Payment integration remains a separately reviewed implementation decision.
 
-### Recovery
-
-A separate high-entropy recovery key is the fallback if all linked devices are lost.
-
-- Show the key once when created and again only after deliberate rotation.
-- Store only a secure verifier.
-- Never include it in a QR code, URL, or log.
-- Rotation invalidates the old key.
-- Recovery on a new device must not silently revoke other active devices.
-- If all devices and the recovery key are lost, there is no email/phone recovery backdoor.
-
-### Existing quizzes and data
-
-- Existing per-quiz recovery codes remain valid during migration.
-- Existing quizzes are not automatically merged because they share a browser cookie or creator session.
-- Users explicitly select and prove ownership of each legacy quiz before attaching it to a Creator Space.
-- A quiz can belong to at most one Creator Space.
-- Personal participant attempt history remains separate from creator-side participant submissions and dashboards. It is not automatically synchronized: the default is local-only until the user explicitly opts in to Creator Space personal-history sync. Existing local history import always requires preview and explicit consent.
-- Browser-local data import must be explicit, validated server-side, deduplicated, idempotent, and must not overwrite newer server data.
-
-### Synchronized data
-
-Creator Space synchronization includes quizzes, questions, creator-only answer keys, quiz settings, participant submissions, answer records, scores, leaderboards, statistics, and Creator Space preferences. Answer keys remain private to authorized creators.
-
-D1 is the source of truth. Stale edits must not silently overwrite newer server state. The implementation must define conflict handling and preserve existing question-locking and participant fairness rules.
-
-### Personal history and saved display name
-
-- Personal attempt history is private to the Creator Space owner and remains distinct from official participant submissions. Synchronization is opt-in and defaults to OFF because local browser history may contain attempts from multiple people.
-- When enabled, only the user's personal-history records from linked devices synchronize. Existing local records are imported only after preview and explicit consent; imports are validated, deduplicated, and never treated as authoritative quiz submissions.
-- The existing saved player/creator display-name preference is synchronized as a shared default across linked devices. Do not split it into separate participant and creator names without a separate product decision.
-
-### Default quiz language
-
-Creator Space stores a default quiz-language preference (`en` or `hi`) and new quizzes inherit that value as their locale metadata. This preference does not translate the application interface or automatically translate creator-written questions; the current interface and ready-made question content remain English. A full Hindi localization remains a separate product/release decision.
-
-### Future entitlements
-
-Future Premium entitlements, if introduced, will belong to the Creator Space rather than an individual device or quiz. Payment processing, subscriptions, pricing, and billing are explicitly outside the current Creator Space project.
-
-### Product boundaries
-
-The implementation must use the existing Cloudflare Free architecture and must not introduce paid identity, database, email/SMS, or synchronization services. Creator Space device revocation applies to Creator Space device sessions; separate legacy per-quiz credentials remain a compatibility path until a separately approved deprecation/revocation policy exists. Production deployment and production database migrations require separate explicit approval.
-
-The complete architecture, security requirements, migration plan, implementation sequence, and acceptance tests are in [docs/ACCOUNTLESS_CREATOR_SPACE.md](docs/ACCOUNTLESS_CREATOR_SPACE.md).
-
-### Optional Google Drive backup and bidirectional sync
-
-- Creator Space owners may optionally connect Google Drive and store their own encrypted backup. Google authorization is not mandatory for creating or using FriendCheck.
-- Use a visible FriendCheck backup folder and the narrow Google Drive drive.file permission. Do not request broad access to the user's Drive.
-- Encrypt the snapshot on the user's device with a separate, locally generated backup recovery code using HKDF-SHA-256 and AES-256-GCM. This code is independent of the Creator Space recovery key and is never sent to Google Drive or FriendCheck.
-- The browser checks production state when the Creator Space view opens. Full Drive reconciliation is user-triggered and requires Drive authorization plus the backup recovery code. No background sync is promised while the browser is closed.
-- Production D1 remains the server-side authority. The browser is only the user's client; it is not a server, host, recovery server, or service for other users.
-- Reconcile each quiz by its server-issued revision and preferences by the Space revision. Quiz lock state is monotonic safety metadata: a lock on either side is retained and never silently cleared. Merge missing official participant submissions and opted-in personal-history records by stable ID. Higher valid revisions win; append-only records are never overwritten. Equal-revision/different-content and identity conflicts stop sync without guessing.
-- Include private/local quizzes, local attempts and saved player name in the encrypted Drive snapshot, but keep them exclusively in local browser storage and the user's Drive. Never send private/local data to production.
-- Include synchronized personal history only when the effective newer preference has Sync personal history ON. Turning it OFF stops future transfer; it does not silently erase existing server-side history.
-- Propagate minimal deletion tombstones so an older backup cannot resurrect a deleted quiz. Tombstones contain no quiz content and remain after acknowledgement. Quiz content and participant rows continue to follow the existing 30-day recovery/purge policy.
-- If the original Creator Space is lost, the user can create a new Space and restore into it. Preserve original quiz/share identities where available; generate replacement identities on collisions rather than overwrite other records. Restored quizzes remain private and closed.
-- The initial backup action creates a first Drive file only. Updating an existing file requires bidirectional sync; a device-local snapshot must not blindly replace a newer Drive file.
-- Do not implement a separate production-wide backup service, R2 backup store, server-side Drive uploader, or OAuth refresh-token storage.
-- **Status:** implementation added to Development; Backend Verification, UI Verification and real Google OAuth/Drive round-trip verification are pending. See [GOOGLE_DRIVE_BACKUP.md](docs/GOOGLE_DRIVE_BACKUP.md).
-
-### Future optional Google recovery for entitlements
-
-- A Google account may be investigated as a second optional recovery route for a future accountless Premium entitlement, alongside the approved QR-transfer and recovery-key paths.
-- Google identity must be verified independently and linked to a server-authoritative entitlement. A Drive backup file or Google authorization alone must never grant paid access.
-- This is a future extension, not part of the Google Drive backup implementation. No payment provider, subscriptions, billing, or Premium entitlement implementation is authorized by this decision.
+### Administrator access
+The private administrator session remains separate from Creator Space identity and does not grant blanket access to user data. A valid administrator session must be restored on public-page reload by server-side session validation; public feature gates remain unchanged.
 
 ## 13. Creator Space closure and personal-data erasure — open decision
 

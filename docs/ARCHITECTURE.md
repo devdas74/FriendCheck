@@ -1,6 +1,6 @@
 # FriendCheck Architecture (Cloudflare Free Tier)
 
-> **Current-state note (2027-01-01):** This document describes the implemented Development architecture, not proof of production rollout. Current project status is in [PROJECT_STATUS.md](PROJECT_STATUS.md); exact verification evidence is in [VERIFICATION.md](VERIFICATION.md); production migration/deployment/backup facts are in [OPERATIONS.md](OPERATIONS.md). D1 is SQLite. Never infer that all committed migrations have been applied remotely.
+> **Current-state note (superseding decision 2027-01-02):** Sections describing Creator Space recovery keys, per-quiz recovery, Google Drive backup, or Drive synchronization are historical and superseded. The current approved identity and synchronization design is [ACCOUNTLESS_CREATOR_SPACE.md](ACCOUNTLESS_CREATOR_SPACE.md). This document describes Development architecture, not proof of production rollout. Current project status is in [PROJECT_STATUS.md](PROJECT_STATUS.md); exact verification evidence is in [VERIFICATION.md](VERIFICATION.md); production migration/deployment/backup facts are in [OPERATIONS.md](OPERATIONS.md). D1 is SQLite. Never infer that all committed migrations have been applied remotely.
 
 ## 1. Runtime Topology
 
@@ -245,3 +245,18 @@ The first implementation is committed on Development. This section records the c
 - **Support module:** Support report administration now lives in the private control centre and uses the site-admin session. An optional `SUPPORT_ADMIN_KEY` bearer-key fallback remains temporarily for legacy API clients; it is not needed by the current admin UI and is pending removal. The public Help & Support page no longer contains the administrator key form.
 - **Feature testing:** An authenticated administrator receives Creator Space UI/API access while public visitors remain gated; Google Drive controls are exposed within the Creator Space backup area. The source-level feature flags remain unchanged.
 - **Remaining:** The operational diagnostics/health module is not yet implemented; the overview currently reports public readiness-gate states. Delegated administrator accounts are out of scope. Exact-head test/build verification and interactive login testing remain pending. The user-reported Development secret configuration has not been independently verified.
+
+
+## 12. Current accountless identity and synchronization direction (2027-01-02)
+
+The current approved design supersedes historical recovery/Drive details in sections 8.1 and 10.3–10.5:
+
+- Creator Space is the sole creator ownership boundary.
+- QR pairing with explicit approval from an existing authorized device is the only way to add a device.
+- There is no recovery key, per-quiz recovery code, Google identity recovery, or Google Drive backup. Losing every authorized device means losing access to the Space.
+- Pairing automatically starts bidirectional synchronization. Scanner/responder roles confer no data priority.
+- Missing owned records are added; newer valid revisions update older copies; append-only submissions merge by stable ID; tombstones prevent resurrection; conflicting concurrent edits are preserved and surfaced.
+- Public and private Space-owned quizzes, question/answer-key data, official participant results, and shared preferences synchronize. Personal participant history remains opt-in/default-OFF.
+- D1 remains authoritative for ownership, validation, accepted revisions, and synchronized server records. Device-local records are candidates, not authority, and require explicit ownership association.
+- Google Drive OAuth, backup UI, encryption/recovery-code utilities, Drive synchronization, and Google-specific admin exceptions are to be removed after confirming no non-Drive callers.
+- Full details and acceptance criteria: [ACCOUNTLESS_CREATOR_SPACE.md](ACCOUNTLESS_CREATOR_SPACE.md).

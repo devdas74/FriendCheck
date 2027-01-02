@@ -8,60 +8,21 @@
 
 > This is the authoritative current snapshot. Older checkpoints below are retained as history and must not be read as current state. Detailed evidence belongs in [VERIFICATION.md](VERIFICATION.md), production facts in [OPERATIONS.md](OPERATIONS.md), and durable decisions in [DECISION_LOG.md](DECISION_LOG.md).
 
-## Current verified checkpoint — 2027-01-02
+## Current checkpoint — 2027-01-02: QR-only redesign approved; implementation not started
 
-### Development verification
-
-Both existing verification workflows passed on the exact same Development SHA, `929372b53ef100516074da4128c58f85f8596610`:
-
-- Backend Verification #43: [run #53307760681](https://github.com/devdas74/FriendCheck/actions/runs/53307760681) — passed. The workflow completed TypeScript validation, production frontend build, local D1 migrations, worker/security/integration checks, encrypted-backup format/recovery-target guard, and local D1 SQL export/isolated restore. Its test output reports **120 passed, 0 failed**. Administrator session, allowlist, and readiness-gate suites passed within this run.
-- UI Verification #31: [run #53306513639](https://github.com/devdas74/FriendCheck/actions/runs/53306513639) — passed. Production Pages build/output, local D1 migrations, desktop/mobile Chromium journeys, and visual audit completed successfully.
-- These are Development GitHub verification results. They do not prove a production website deployment or live custom-domain behaviour.
-
-### Production D1 schema
-
-- Production migrations `0002`–`0009` were applied to `friendcheck-prod` by the explicitly approved manual workflow [#53288747407](https://github.com/devdas74/FriendCheck/actions/runs/53288747407), using Development workflow-source SHA `8f337529538af7d6b122a8bcf1a737c6db4d08ea`. The workflow listed all eight pending migrations before application and reported no migrations remaining afterwards.
-- The later read-only schema verifier [#53293762756](https://github.com/devdas74/FriendCheck/actions/runs/53293762756), on source SHA `2024e9ee80355b3373283de2bc5075517dfb9d9c`, matched **75 expected and 75 observed application schema objects** across migrations `0001`–`0009`.
-- This establishes schema compatibility for that inspected production database and tested migration set. It does not establish that current Development HEAD is deployed to the production hostname.
-
-### Production deployment readiness — workflow hardened, not executed
-
-- The manual production workflow now pins checkout to the exact `github.sha` selected at dispatch and rejects dispatches from refs other than `Development`.
-- Before production deployment it performs read-only Cloudflare checks for the production branch, production D1 binding ID, Turnstile secret binding metadata (without reading or printing the value), exact hostname allowlist, production enforcement flags, and the custom domain's active/validation/verification status.
-- The first `preflight-production` dispatch, [run #53323724231](https://github.com/devdas74/FriendCheck/actions/runs/53323724231), failed at the deployment-confirmation guard before any Cloudflare credential or configuration check. The read-only preflight itself did **not** execute; production configuration remains uninspected.
-- Root cause: the confirmation step applied to every operation except `validate`, incorrectly requiring `DEPLOY_PREVIEW` for `preflight-production`. Corrected on Development commit `28a7cbe47de8b0f63d3b448a91067761b01a508b`: confirmation is now required only for `deploy-preview` and `deploy-production`. Source read-back confirms the preflight is exempt while both deployment modes remain gated. A new runtime run is still pending.
-- The last positively verified production website deployment remains the older commit documented in [OPERATIONS.md](OPERATIONS.md). No current Development deployment or live custom-domain content is claimed.
-- A production deployment still requires a separate explicit approval and a manual workflow run. No deployment, migration, production mutation, or Stable change is part of this work.
-
-### Product readiness and gates
-
-- The core accountless quiz journey remains the launch baseline.
-- Creator Space, Google Drive OAuth/backup/synchronization, and support-report submission/inbox remain intentionally disabled by reversible readiness gates. Applying their database migrations did not itself authorize enabling these features.
-- The real Google OAuth consent and Google Drive API round trip remains unverified. The next integration milestone is to exercise authorization, encrypted file creation/read-back, download/decryption, update/reconciliation, and recovery in a controlled test Creator Space.
-- The private `/admin` control centre is implemented on Development. Backend auth/session/allowlist tests passed in Backend Verification #43. A dedicated interactive admin login/report-management browser test remains outstanding. The operational diagnostics module is still incomplete.
-- The user reports that Development/Google OAuth and administrator secrets were configured in provider settings; this has not been independently inspected. Do not record those values or ask the user to share them.
-- Real Android Chrome QR-camera pairing still needs physical-device verification; browser automation is not a substitute.
-
-### Production and recovery boundaries
-
-- Production D1 migrations were applied with the user's explicit approval using Cloudflare's existing recovery facilities. The user rejected a separate production-wide D1 backup service and backup-dependent migration gate. No external production D1 backup or remote restore drill is established.
-- Google Drive backup is user-owned: it stores only that user's own encrypted data and is not a production-wide database backup or recovery service for other users.
-- The last positively verified production website deployment remains an older source commit documented in [OPERATIONS.md](OPERATIONS.md). Do not claim current Development HEAD is deployed or that the production custom domain serves it without fresh evidence.
-- No Stable/default branch change is part of this checkpoint.
-
-## Next implementation priorities
-
-1. Review the hardened deployment workflow and, when explicitly approved, run the dedicated read-only `preflight-production` operation. Resolve any real Cloudflare configuration mismatch.
-2. If the preflight passes, separately approve production deployment and verify the live custom-domain core quiz journey. Keep Creator Space, Google Drive, and support reports disabled.
-3. Complete the real Google OAuth + Google Drive round trip on Development using a controlled test account and test Creator Space; this is a separate optional-feature milestone, not a prerequisite for the gated core launch.
-4. Complete interactive administrator login/session and support-report management testing; then finish the safe operational diagnostics module.
-5. Verify the QR pairing camera journey on real Android Chrome, including permission, camera-track cleanup, and manual fallback. Continue the broader accessibility, abuse/moderation, privacy/retention, and free-tier review.
-
-## Documentation reconciliation checkpoint
-
-This current snapshot supersedes stale earlier statements in the retained history that described production migrations `0002`–`0009` as pending or exact-head Backend/UI verification as pending. Those statements were accurate at their original dates but are no longer current. No application source, workflow definition, migration, production resource, Stable branch, or deployment was changed by this documentation task.
-
----
+- **Branch:** `Development`
+- **Starting HEAD:** `fcb26886fc8cdcb0d81966065ab83f736f1d2e46`
+- **Instruction file:** `AI_INSTRUCTIONS.md` was read from Development at blob `dc27025ce5b8f7b59f67838d7b478ca34cd18a1c`.
+- **Current user decision:** FriendCheck remains accountless. Creator Space is the ownership boundary. QR pairing with explicit approval from an existing authorized device is the only device-addition path. If all authorized devices are lost, the user permanently loses access; no recovery key, per-quiz recovery code, Google identity, or support backdoor.
+- **Synchronization requirement:** successful QR pairing triggers bidirectional sync. Scanner/responder roles do not establish priority. Missing owned data is added; newer valid revisions update older records; append-only participant submissions merge; deletions propagate by tombstone; conflicts are preserved and surfaced. Public/private Creator Space-owned quizzes, question/answer keys, official participant records and shared preferences are in scope. Personal participant history remains opt-in/default-OFF.
+- **Google Drive:** Google OAuth, user backup/restore/sync, and backup recovery codes are to be removed. The previous first-backup/version-conflict bug is superseded because Drive is being retired.
+- **Monetization:** no monthly subscription or user-managed licence keys. Purchases attach to individual quiz IDs; verified server-side payment confirmation records the entitlement and triggers publication. Provider/payment integration is not yet approved; provider and cost review required.
+- **Independent outstanding bug:** administrator session restoration is route-dependent in `src/App.tsx`; a valid session is not checked on public homepage reload. This remains in scope.
+- **Source inspection:** current Development already has substantial QR pairing, device sessions/revocation, D1 sync manifests, revision comparison, append-only participant sync, tombstones, sync leases, and Drive snapshot reconciliation logic. Pairing does not yet automatically run symmetric device-local/server sync. Current Drive sync code is coupled to Drive and must be separated before retirement.
+- **Current implementation state:** no source, migration, workflow, production setting, or Stable/default branch has been changed for this redesign. The documentation checkpoint is the first implementation step.
+- **Verification:** no workflow was dispatched. Prior Backend Verification #43 and UI Verification #31 passed on SHA `929372b53ef100516074da4128c58f85f8596610`, not current HEAD; they do not verify this redesign.
+- **Production:** no production migration/deployment or data operation performed as part of this checkpoint. Production operation remains separately gated.
+- **Next action:** implement creator authorization consolidation and a pairing-triggered sync coordinator on Development, preserving server-side ownership, revision guards, tombstones, conflict safety, and resumability.
 
 ## Historical checkpoints (retained for audit; not current status)
 

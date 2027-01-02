@@ -4,6 +4,7 @@
 **Authoritative working branch:** `Development`  
 **Product authority:** the user  
 **Product specification:** `PRODUCT_SPEC.md`  
+**Current identity/synchronization architecture:** `docs/ACCOUNTLESS_CREATOR_SPACE.md`  
 **Current execution plan:** `IMPLEMENTATION_PLAN.md`  
 **Current project snapshot:** `docs/PROJECT_STATUS.md`  
 **Decision history:** `docs/DECISION_LOG.md`  
@@ -68,13 +69,13 @@ Standing permission to implement on Development does not imply permission to cha
 ## 4. Core product and architecture guardrails
 
 - Keep the participant journey accountless. Do not introduce mandatory participant registration, email, phone, password, or external identity provider.
-- Keep creator access accountless through the approved Creator Space and recovery model.
-- Multiple devices may be linked to one Creator Space and remain simultaneously usable. Each device has an independently revocable session.
-- QR pairing requires explicit approval from an already-authorized device. Pairing credentials are temporary and one-time; they are not recovery keys.
-- A separate high-entropy recovery key is the fallback if all linked devices are lost. Never log or expose it.
-- D1 is authoritative for synchronized Creator Space data. Enforce cross-Space isolation server-side and prevent stale writes from silently overwriting newer state.
-- Existing per-quiz recovery remains compatible. Do not auto-merge legacy quizzes based on a shared browser cookie; ownership claims require explicit proof and confirmation.
-- Personal participant history is separate from official creator-side participant submissions. Personal-history synchronization defaults OFF and imports require preview and explicit consent.
+- Keep creator access accountless through one Creator Space identity and independently revocable device sessions. Do not introduce user accounts, email/phone login, or universal recovery credentials.
+- QR pairing is the only supported way to add a device: temporary, single-use challenge, explicit approval by an already-authorized device, then independent session issuance. Scanning alone never grants access.
+- **There is deliberately no all-devices-lost recovery.** If every authorized device is lost, the creator permanently loses access to that Creator Space and its data. State this clearly during setup; do not add recovery keys, quiz recovery codes, Google identity, or hidden support backdoors.
+- After pairing approval, synchronize Creator Space data bidirectionally. Pairing direction never determines data priority. Missing owned records are added; newer valid revisions update older records; append-only participant submissions are merged by stable ID; deletions propagate through tombstones; equal-version content conflicts are preserved and surfaced rather than silently overwritten.
+- D1 remains the server-authoritative ownership and synchronization store. Validate local records and ownership server-side, enforce cross-Space isolation, and use revision/lease guards for writes.
+- Existing legacy quizzes must not be auto-claimed merely because they share browser storage or a cookie. Only explicitly selected and confirmed records may be migrated into a Creator Space.
+- Personal participant history remains distinct from official creator-side submissions. Keep its existing opt-in/default-OFF privacy boundary unless the user explicitly changes it; do not silently import history from a shared browser.
 - Do not implement destructive Creator Space deletion or synced-history erasure until the user approves the semantics in `PRODUCT_SPEC.md`.
 - Keep correct answers, creator-only data, recovery verifiers, and privileged operations server-side. Never trust client-supplied scores, correctness flags, or timing.
 - Protect every privileged API with server-side authorization. Use safe SQL prepared statements, validation, rate limits, secure cookies, and fail-closed security checks.
@@ -86,8 +87,8 @@ Standing permission to implement on Development does not imply permission to cha
 
 The approved infrastructure direction is Cloudflare Pages Free, Pages Functions, D1, and Turnstile Free, with GitHub Development as source control.
 
-- Do not add a payment card, activate billing, use Workers Paid, or enable paid/usage-billed services under the current plan.
-- Do not introduce paid APIs, paid email/SMS, paid identity, or external synchronization services.
+- Do not add a payment card, activate billing, use Workers Paid, or enable paid/usage-billed services under the current plan. Quiz-specific purchases are an approved product direction for design only; payment-provider selection, accepting terms, billing activation, and paid integrations still require a separate cost/provider review and explicit approval.
+- Do not introduce paid APIs, paid email/SMS, paid identity, or external synchronization services. Google Drive backup/OAuth is retired by the 2027-01-02 product decision and must not be reintroduced.
 - If a required capability cannot be delivered reliably within the free/no-card constraints, stop and explain the exact limitation and alternatives.
 - Do not use GitHub Actions artifact storage for production database backups. The user has rejected that destination for production backups.
 - Do not commit secrets, API tokens, recovery keys/codes, session credentials, production data, or database exports. Documentation may name required secret variables but must never contain their values.

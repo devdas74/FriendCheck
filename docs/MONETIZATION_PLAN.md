@@ -55,21 +55,32 @@ Do not add ad code, SDKs, or placeholders merely to make the site appear monetiz
 
 Advertising revenue depends on traffic, geography, content, viewability, advertiser demand, policy compliance, and program approval. Do not forecast guaranteed earnings or treat impressions/clicks as a reliable funding commitment. Never encourage users to click ads or generate invalid traffic.
 
-## 4. FriendCheck product monetization
+## 4. FriendCheck product monetization — quiz-specific purchases
 
-The initial product should remain usable without payment. Validate the social quiz loop before introducing paid restrictions or upsells.
+**Approved product direction (2027-01-02); payment implementation not yet approved.**
 
-Possible future Premium creator capabilities discussed as hypotheses:
+FriendCheck will not offer monthly user subscriptions or a user-level Premium account. A creator purchases a specific capability for a specific quiz. Examples may include special visual elements/themes, a larger question allowance, custom presentation features, or a time-limited feature.
 
-- Additional quiz customization and visual themes.
-- Specialised or expanded question packs, where content rights and quality are clear.
-- Higher creator limits or management capabilities, if real usage demonstrates a need.
-- Useful creator analytics beyond the core results already available.
-- An ad-free creator/dashboard experience, if advertising is introduced and users demonstrate demand.
+The entitlement belongs to the quiz ID. Users do not receive, store, enter, or manage licence keys. Multiple purchased capabilities are represented as separate server-side entitlements and shown as enabled features on that quiz.
 
-The previously discussed ₹29, ₹49, and ₹99 amounts are price-test ideas only. They are not approved prices, billing periods, package definitions, or commitments. Do not implement a checkout, payment provider, subscription, entitlement enforcement, or paid feature gate without a separate product and cost review and explicit approval.
+### Purchase and publication journey
 
-If paid features are later validated, entitlements should follow the Creator Space ownership model rather than a single device. This is a product-design constraint, not approval to build billing.
+1. Save the quiz draft server-side before checkout.
+2. Create a unique payment order bound to the quiz ID, service, amount and currency.
+3. Send the user to the provider checkout.
+4. Verify payment using trusted server-side confirmation (signed webhook and/or authenticated provider status lookup). A client-side redirect or success screen is not sufficient.
+5. Record the transaction idempotently and attach the entitlement to the quiz.
+6. Automatically publish once payment and normal publication validation succeed.
+
+If confirmation is pending or ambiguous, preserve the draft and order, reconcile with the provider, and do not request a second payment while the first order is unresolved. Duplicate webhooks or retries must not duplicate entitlements or charges.
+
+### Recovery and identity
+
+Purchases are not linked to a conventional user account or device. They remain associated with the purchased quiz. QR pairing gives a newly authorized device access to the same Creator Space and therefore to the quiz's recorded entitlements. Losing all authorized devices means the user loses access to the Space; purchase records remain available for financial reconciliation but do not become an account-recovery credential.
+
+### Implementation boundary
+
+No payment provider is selected. Before integration, assess provider fees, India payment support, webhook/status reliability, refunds/disputes, tax/consumer obligations, and compatibility with the current Cloudflare Free/no-card constraint. No account creation, provider terms acceptance, billing activation, paid infrastructure, checkout, or entitlement enforcement is authorized until the user separately approves a concrete provider and cost proposal.
 
 ## 5. Sponsored quizzes and partnerships
 
