@@ -32,6 +32,7 @@ function tombstone(
 
 function state(overrides: Partial<SyncSideState> = {}): SyncSideState {
   return {
+    sourceSpaceId: "test-space",
     preferences: record("preferences"),
     quizzes: [],
     tombstones: [],
