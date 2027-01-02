@@ -880,7 +880,6 @@ test("restoring a reused quiz ID does not clear another Space's tombstone", () =
   }
 });
 
-
 test("a tombstone for a reused quiz ID cannot delete another Space's quiz", async () => {
   const { sqlite, db } = createDatabase();
   try {
