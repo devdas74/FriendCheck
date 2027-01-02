@@ -1230,6 +1230,18 @@ export async function restoreCreatorSpacePersonalAttempts(
         "Invalid personal history restore chunk.",
     );
   }
+  const restorePreferences = JSON.parse(job.preferences_json) as {
+    syncPersonalHistory?: boolean;
+  };
+  if (
+    parsed.data.length > 0 &&
+    restorePreferences.syncPersonalHistory !== true
+  ) {
+    throw new AppHttpError(
+      409,
+      "Personal history cannot be restored unless the backup's effective sync opt-in is enabled.",
+    );
+  }
 
   const statements: D1PreparedStatement[] = [];
   let restored = 0;
