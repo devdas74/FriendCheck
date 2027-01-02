@@ -2354,7 +2354,7 @@ test("Creator Space restore clones quizzes, restores results and history, then e
           defaultCreatorName: "Maya",
           locale: "en",
           defaultIsPublic: false,
-          syncPersonalHistory: false,
+          syncPersonalHistory: true,
         },
       }),
     },
@@ -2800,4 +2800,112 @@ test("Creator Space restore rejects invalid participant answers during preflight
     .prepare("SELECT COUNT(*) AS total FROM quizzes")
     .get() as { total: number };
   assert.equal(Number(quizzes.total), 0);
+});
+
+
+test("Creator Space restore rejects personal history when backup sync opt-in is off", async () => {
+  const { call } = createHarness();
+  const owner = new Jar();
+  const created = await call(
+    createSpacePost,
+    "/api/creator-space",
+    {
+      method: "POST",
+      body: JSON.stringify({ deviceLabel: "Restore opt-in owner" }),
+    },
+    {},
+    owner,
+  );
+  assert.equal(created.res.status, 201);
+
+  const begun = await call(
+    creatorSpaceRestorePost,
+    "/api/creator-space/restore",
+    {
+      method: "POST",
+      body: JSON.stringify({
+        operation: "begin",
+        sourceSpaceId: "lost-space-with-opt-out",
+        expectedQuizCount: 0,
+        expectedQuestionCount: 0,
+        expectedAttemptCount: 0,
+        expectedPersonalAttemptCount: 0,
+        expectedManifestChunks: 1,
+        snapshotHash: "b".repeat(64),
+        preferences: {
+          defaultCreatorName: null,
+          locale: "en",
+          defaultIsPublic: false,
+          syncPersonalHistory: false,
+        },
+      }),
+    },
+    {},
+    owner,
+  );
+  assert.equal(begun.res.status, 201);
+  const restoreId = begun.json["restoreId"] as string;
+
+  const manifest = await call(
+    creatorSpaceRestorePost,
+    "/api/creator-space/restore",
+    {
+      method: "POST",
+      body: JSON.stringify({
+        operation: "manifest",
+        restoreId,
+        chunkIndex: 0,
+        items: [],
+      }),
+    },
+    {},
+    owner,
+  );
+  assert.equal(manifest.res.status, 200);
+
+  const preflight = await call(
+    creatorSpaceRestorePost,
+    "/api/creator-space/restore",
+    {
+      method: "POST",
+      body: JSON.stringify({ operation: "preflight", restoreId }),
+    },
+    {},
+    owner,
+  );
+  assert.equal(preflight.res.status, 200);
+  assert.equal(preflight.json["status"], "preflighted");
+
+  const rejected = await call(
+    creatorSpaceRestorePost,
+    "/api/creator-space/restore",
+    {
+      method: "POST",
+      body: JSON.stringify({
+        operation: "restore-personal-history",
+        restoreId,
+        attempts: [
+          {
+            id: "must-not-import",
+            quizId: "source-quiz",
+            quizTitle: "Private quiz",
+            playerName: "Maya",
+            score: 1,
+            totalQuestions: 1,
+            percentage: 100,
+            durationSeconds: 5,
+            answers: [0],
+            completedAt: "2027-01-01T11:00:00.000Z",
+          },
+        ],
+      }),
+    },
+    {},
+    owner,
+  );
+  assert.equal(rejected.res.status, 409);
+  assert.match(
+    String(rejected.json["error"]),
+    /effective sync opt-in is enabled/i,
+  );
 });
