@@ -56,3 +56,28 @@ export function getTemporarilyUnavailableApiFeature(
 
   return null;
 }
+
+
+/**
+ * Keep the administrator readiness-gate exception narrow and reviewable.
+ * This is only a path allowlist; the middleware must also verify the signed
+ * administrator session before using it.
+ */
+export function isAdminAllowedFeaturePath(
+  feature: TemporarilyUnavailableFeature,
+  pathname: string,
+): boolean {
+  if (feature === "creatorSpace") {
+    return (
+      pathname === "/api/creator-space" ||
+      pathname.startsWith("/api/creator-space/")
+    );
+  }
+  if (feature === "googleDrive") {
+    return pathname === "/api/google/oauth-code";
+  }
+  return (
+    pathname === "/api/support/admin/reports" ||
+    pathname.startsWith("/api/support/admin/reports/")
+  );
+}
