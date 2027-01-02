@@ -187,9 +187,9 @@ test("creator and participant journeys work on desktop and mobile", async ({
     /Report submission and the support inbox are temporarily unavailable/i,
   );
   await expect(page.getByLabel("Category")).toHaveCount(0);
-  await expect(
-    page.getByRole("button", { name: "Submit report" }),
-  ).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Submit report" })).toHaveCount(
+    0,
+  );
   await assertNoHorizontalOverflow();
   await page.getByRole("button", { name: "FriendCheck" }).click();
   await expect(page.getByRole("button", { name: "Open Quiz" })).toBeVisible();
