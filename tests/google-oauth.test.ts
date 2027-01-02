@@ -2,10 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { onRequestPost } from "../functions/api/google/oauth-code.ts";
-import {
-  BASE_SECURITY_HEADERS,
-  HTML_CSP_HEADER,
-} from "../src/worker/http.ts";
+import { BASE_SECURITY_HEADERS, HTML_CSP_HEADER } from "../src/worker/http.ts";
 
 const origin = "https://friendcheck.devdas74.com";
 function mockDb() {
@@ -146,7 +143,11 @@ test("static and Worker security policies support the GIS popup flow", () => {
   assert.ok(HTML_CSP_HEADER.includes("https://accounts.google.com/gsi/client"));
   assert.ok(HTML_CSP_HEADER.includes("https://accounts.google.com/gsi/;"));
   const staticHeaders = readFileSync("public/_headers", "utf8");
-  assert.ok(staticHeaders.includes("Cross-Origin-Opener-Policy: same-origin-allow-popups"));
+  assert.ok(
+    staticHeaders.includes(
+      "Cross-Origin-Opener-Policy: same-origin-allow-popups",
+    ),
+  );
   assert.ok(staticHeaders.includes("https://accounts.google.com/gsi/client"));
   assert.ok(staticHeaders.includes("https://accounts.google.com/gsi/"));
 });
