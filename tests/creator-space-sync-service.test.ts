@@ -450,7 +450,6 @@ test("sync lease serializes devices and supports renewal and release", async () 
   }
 });
 
-
 function incomingQuiz(overrides: Record<string, unknown> = {}) {
   return {
     id: "quiz-1",
@@ -483,11 +482,7 @@ test("sync quiz update applies only a newer revision to an owned quiz", async ()
   const { sqlite, db } = createDatabase();
   try {
     seedSpace(sqlite);
-    const result = await applyCreatorSpaceSyncQuiz(
-      db,
-      session,
-      incomingQuiz(),
-    );
+    const result = await applyCreatorSpaceSyncQuiz(db, session, incomingQuiz());
     assert.deepEqual(result, { status: "updated" });
     const row = sqlite
       .prepare("SELECT title, revision FROM quizzes WHERE id = 'quiz-1'")
@@ -540,9 +535,7 @@ test("sync participant imports are append-only and verify answers", async () => 
       percentage: 100,
       durationSeconds: 20,
       completedAt: "2027-01-01T12:00:00.000Z",
-      answers: [
-        { questionId: "question-1", selectedOptionIndex: 1 },
-      ],
+      answers: [{ questionId: "question-1", selectedOptionIndex: 1 }],
     };
     const first = await applyCreatorSpaceSyncParticipants(
       db,
@@ -561,16 +554,15 @@ test("sync participant imports are append-only and verify answers", async () => 
     assert.deepEqual(second, { inserted: 0, alreadyPresent: 1 });
 
     await assert.rejects(
-      applyCreatorSpaceSyncParticipants(
-        db,
-        session,
-        "quiz-1",
-        [{ ...participant, score: 0, percentage: 0 }],
-      ),
+      applyCreatorSpaceSyncParticipants(db, session, "quiz-1", [
+        { ...participant, score: 0, percentage: 0 },
+      ]),
       /score does not match/i,
     );
     const count = sqlite
-      .prepare("SELECT COUNT(*) AS total FROM attempts WHERE id = 'attempt-new'")
+      .prepare(
+        "SELECT COUNT(*) AS total FROM attempts WHERE id = 'attempt-new'",
+      )
       .get() as { total: number };
     assert.equal(Number(count.total), 1);
   } finally {
@@ -594,21 +586,19 @@ test("sync personal history is append-only and requires the opt-in", async () =>
       answers: [1],
       completedAt: "2027-01-01T12:00:00.000Z",
     };
-    const first = await applyCreatorSpaceSyncPersonalAttempts(
-      db,
-      session,
-      [attempt],
-    );
+    const first = await applyCreatorSpaceSyncPersonalAttempts(db, session, [
+      attempt,
+    ]);
     assert.deepEqual(first, { inserted: 1, alreadyPresent: 0 });
-    const second = await applyCreatorSpaceSyncPersonalAttempts(
-      db,
-      session,
-      [attempt],
-    );
+    const second = await applyCreatorSpaceSyncPersonalAttempts(db, session, [
+      attempt,
+    ]);
     assert.deepEqual(second, { inserted: 0, alreadyPresent: 1 });
 
     sqlite
-      .prepare("UPDATE creator_spaces SET sync_personal_history = 0 WHERE id = 'space-1'")
+      .prepare(
+        "UPDATE creator_spaces SET sync_personal_history = 0 WHERE id = 'space-1'",
+      )
       .run();
     await assert.rejects(
       applyCreatorSpaceSyncPersonalAttempts(db, session, [
