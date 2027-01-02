@@ -257,9 +257,18 @@ export async function applyCreatorSpaceSyncQuiz(
              AND EXISTS (
                SELECT 1 FROM quizzes
                WHERE id = ?1 AND revision = ?2 AND deleted_at IS ?3
+                 AND EXISTS (
+                   SELECT 1 FROM quiz_space_ownership
+                   WHERE quiz_id = ?1 AND space_id = ?4
+                 )
              )`,
         )
-        .bind(quiz.id, Number(existing.revision), existing.deleted_at),
+        .bind(
+          quiz.id,
+          Number(existing.revision),
+          existing.deleted_at,
+          session.spaceId,
+        ),
     );
     for (let index = 0; index < quiz.questions.length; index += 1) {
       const question = quiz.questions[index]!;
@@ -273,6 +282,10 @@ export async function applyCreatorSpaceSyncQuiz(
             WHERE EXISTS (
               SELECT 1 FROM quizzes
               WHERE id = ?2 AND revision = ?8 AND deleted_at IS ?9
+                AND EXISTS (
+                  SELECT 1 FROM quiz_space_ownership
+                  WHERE quiz_id = ?2 AND space_id = ?10
+                )
             )`,
           )
           .bind(
@@ -285,6 +298,7 @@ export async function applyCreatorSpaceSyncQuiz(
             question.note ?? null,
             Number(existing.revision),
             existing.deleted_at,
+            session.spaceId,
           ),
       );
     }
@@ -308,7 +322,11 @@ export async function applyCreatorSpaceSyncQuiz(
          SET title = ?2, description = ?3, category = ?4, creator_name = ?5,
              cover_key = ?6, locale = ?7, is_public = ?8, is_closed = ?9,
              is_locked = ?10, revision = ?11, updated_at = ?12, deleted_at = NULL
-         WHERE id = ?1 AND revision = ?13 AND deleted_at IS ?14`,
+         WHERE id = ?1 AND revision = ?13 AND deleted_at IS ?14
+           AND EXISTS (
+             SELECT 1 FROM quiz_space_ownership
+             WHERE quiz_id = ?1 AND space_id = ?15
+           )`,
       )
       .bind(
         quiz.id,
@@ -325,6 +343,7 @@ export async function applyCreatorSpaceSyncQuiz(
         nextUpdatedAt,
         Number(existing.revision),
         existing.deleted_at,
+        session.spaceId,
       ),
   );
 
