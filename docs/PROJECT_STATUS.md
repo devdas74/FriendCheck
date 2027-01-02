@@ -34,7 +34,7 @@ FriendCheck is an accountless, mobile-first friendship-quiz product. The Develop
 | Multi-device pairing, independent device revocation, recovery key | Approved and implemented in Development; exact production rollout not approved                                     |
 | Personal-history sync                                             | Implemented with opt-in default OFF; destructive erasure semantics remain an open product decision                 |
 | Help & Support submission                                         | Implemented in Development                                                                                         |
-| Optional Google Drive backup                                      | Approved direction; design documented; Development implementation pending                                          |
+| Optional Google Drive backup                                      | Implemented in Development; Backend Verification still failing on a compression-test fixture; exact current source remains unverified |
 | Dedicated support admin inbox at `/admin/reports`                 | Approved direction; implementation pending                                                                         |
 | Creator Space deletion / synced personal-history erasure          | Open product decision; do not implement destructive behaviour yet                                                  |
 | Full Hindi UI localization                                        | Not approved as part of current default-language preference; current preference sets new quiz locale metadata only |
@@ -55,10 +55,10 @@ FriendCheck is an accountless, mobile-first friendship-quiz product. The Develop
 
 ## Optional Google Drive backup — approved direction
 
-- The user approved an optional user-owned Google Drive backup for Creator Space data. The versioned client-side AES-256-GCM/HKDF encryption primitive and focused regression tests are now committed; the rest of the integration is pending.
-- Design: visible app-created Drive folder, narrow `drive.file` scope, browser-side AES-256-GCM encryption derived from the Creator Space recovery key, and strict restore into an empty Space.
-- This is a backup snapshot, not live synchronization; D1 remains authoritative. Google Drive authorization does not grant subscription entitlements.
-- Development implementation and verification are pending. See [GOOGLE_DRIVE_BACKUP.md](GOOGLE_DRIVE_BACKUP.md).
+- The approved Google Drive backup/restore implementation is present on Development, including browser-direct Drive integration, independent recovery-code encryption, versioned gzip envelope, preflight and resumable restore.
+- Backend Verification #30 [failed](https://github.com/devdas74/FriendCheck/actions/runs/53237705623) on `cfa0618d078f73af957d73a69694c42ae0437af6`: the compression test fixture was only 972,921 bytes, below its 1 MiB assertion. TypeScript, build and local migrations passed; later test stages were skipped.
+- The fixture was increased to 14,000 records in commit `e885c295fc8ebe3e80d755e8dffbde0e7ace9952`; this corrective commit and subsequent documentation commits are not yet workflow-verified.
+- This is a backup snapshot, not live synchronization; D1 remains authoritative. No production migration/deployment or real Google Drive OAuth flow is verified. See [GOOGLE_DRIVE_BACKUP.md](GOOGLE_DRIVE_BACKUP.md) and [VERIFICATION.md](VERIFICATION.md).
 
 ## Production state — evidence-bounded
 
