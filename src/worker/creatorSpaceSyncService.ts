@@ -245,6 +245,7 @@ export async function getCreatorSpaceSyncState(
         id: quiz.id,
         slug: quiz.slug,
         revision: Number(quiz.revision),
+        isLocked: Boolean(quiz.is_locked),
         updatedAt: new Date(Number(quiz.updated_at)).toISOString(),
         fingerprint: await fingerprintCreatorSpaceSyncRecord({
           id: quiz.id,
