@@ -2,59 +2,58 @@
 
 **Last reconciled:** 2027-01-02  
 **Working branch:** `Development`  
-**Latest source checkpoint:** UI test alignment committed on Development at `01fd9bd82609351cf0e19fcc587a70b1f8c2c14d`.  
+**Current Development HEAD at start of this documentation pass:** `929372b53ef100516074da4128c58f85f8596610`  
 **Product authority:** user  
 **Product specification:** [PRODUCT_SPEC.md](../PRODUCT_SPEC.md)
 
-> This is the concise current-state record. Historical events and evidence belong in [DECISION_LOG.md](DECISION_LOG.md), [OPERATIONS.md](OPERATIONS.md), and [VERIFICATION.md](VERIFICATION.md).
+> This is the authoritative current snapshot. Older checkpoints below are retained as history and must not be read as current state. Detailed evidence belongs in [VERIFICATION.md](VERIFICATION.md), production facts in [OPERATIONS.md](OPERATIONS.md), and durable decisions in [DECISION_LOG.md](DECISION_LOG.md).
 
-## Documentation revision checkpoint
+## Current verified checkpoint — 2027-01-02
 
-The documentation refresh adds the authoritative status, decision, and production operations records; replaces the AI instructions with product-first holistic reasoning and mandatory checkpoint discipline; reconciles the implementation roadmap and verification evidence; updates the README/product/architecture/Creator Space status pointers; and marks the old Cloudflare/Gemini brief archive-only. No application source, database migration, workflow definition, or production resource was changed by this documentation pass.
+### Development verification
 
-## Administrator scope checkpoint — 2027-01-02
+Both existing verification workflows passed on the exact same Development SHA, `929372b53ef100516074da4128c58f85f8596610`:
 
-The user approved and Development now contains the private `/admin` control centre, with `/admin/reports` as one module and gated Creator Space/Google Drive testing entry. Admin access is server-authorized and does not change public feature flags or bypass ownership, validation, rate limits, privacy controls, schema/migration guards, or production safety. `ADMIN_ACCESS_KEY` is the single required site-wide administrator credential; report APIs still have an optional legacy `SUPPORT_ADMIN_KEY` bearer fallback pending removal. One primary administrator is in scope; delegated roles are deferred. Exact-head verification remains pending. See PRODUCT_SPEC.md section 15, DECISION_LOG.md, IMPLEMENTATION_PLAN.md, and ARCHITECTURE.md sections 10.12–10.13.
+- Backend Verification #43: [run #53307760681](https://github.com/devdas74/FriendCheck/actions/runs/53307760681) — passed. The workflow completed TypeScript validation, production frontend build, local D1 migrations, worker/security/integration checks, encrypted-backup format/recovery-target guard, and local D1 SQL export/isolated restore. Its test output reports **120 passed, 0 failed**. Administrator session, allowlist, and readiness-gate suites passed within this run.
+- UI Verification #31: [run #53306513639](https://github.com/devdas74/FriendCheck/actions/runs/53306513639) — passed. Production Pages build/output, local D1 migrations, desktop/mobile Chromium journeys, and visual audit completed successfully.
+- These are Development GitHub verification results. They do not prove a production website deployment or live custom-domain behaviour.
 
-## Backend Verification #41 historical failure — 2027-01-02
+### Production D1 schema
 
-- Backend Verification #41 [failed](https://github.com/devdas74/FriendCheck/actions/runs/53302815179) on Development SHA `c0eb1fb46074410bbbe1108f91901f56f10bf4f4`.
-- The frontend failure was a JSX conditional rendering two sibling `<section>` elements without a common parent in `src/components/CreatorSpaceView.tsx`. The middleware session-refresh regression test also called the intentionally gated `/api/creator-space` path; middleware returned the readiness-gate response before exercising session refresh.
-- Corrections committed on Development: wrap the conditional settings sections in a React fragment and exercise shared middleware session refresh through the ungated `/api/health/db` route. Current source checkpoint: `0d2f438c39dfecd026dd00a613551e64f095a377`.
-- This historical failure was superseded by Backend Verification #42, which passed on `125677d1fbcabfbf0c5cebfdbf987ce9d54d3137` (run [#53305441394](https://github.com/devdas74/FriendCheck/actions/runs/53305441394)). No production resources were changed.
+- Production migrations `0002`–`0009` were applied to `friendcheck-prod` by the explicitly approved manual workflow [#53288747407](https://github.com/devdas74/FriendCheck/actions/runs/53288747407), using Development workflow-source SHA `8f337529538af7d6b122a8bcf1a737c6db4d08ea`. The workflow listed all eight pending migrations before application and reported no migrations remaining afterwards.
+- The later read-only schema verifier [#53293762756](https://github.com/devdas74/FriendCheck/actions/runs/53293762756), on source SHA `2024e9ee80355b3373283de2bc5075517dfb9d9c`, matched **75 expected and 75 observed application schema objects** across migrations `0001`–`0009`.
+- This establishes schema compatibility for that inspected production database and tested migration set. It does not establish that current Development HEAD is deployed to the production hostname.
 
-## Overall status
+### Product readiness and gates
 
-The user approved a full-site launch with temporary, reversible readiness gates: preserve the core accountless quiz experience, show a clear reason where an unfinished feature is unavailable, and remove each gate only after its own production prerequisites and verification are complete. This decision is recorded in [DECISION_LOG.md](DECISION_LOG.md) and external project memory.
+- The core accountless quiz journey remains the launch baseline.
+- Creator Space, Google Drive OAuth/backup/synchronization, and support-report submission/inbox remain intentionally disabled by reversible readiness gates. Applying their database migrations did not itself authorize enabling these features.
+- The real Google OAuth consent and Google Drive API round trip remains unverified. The next integration milestone is to exercise authorization, encrypted file creation/read-back, download/decryption, update/reconciliation, and recovery in a controlled test Creator Space.
+- The private `/admin` control centre is implemented on Development. Backend auth/session/allowlist tests passed in Backend Verification #43. A dedicated interactive admin login/report-management browser test remains outstanding. The operational diagnostics module is still incomplete.
+- The user reports that Development/Google OAuth and administrator secrets were configured in provider settings; this has not been independently inspected. Do not record those values or ask the user to share them.
+- Real Android Chrome QR-camera pairing still needs physical-device verification; browser automation is not a substitute.
 
-Temporary gates are implemented in Development source. Creator Space is hidden/disabled with a reason and its API is blocked; Google Drive has an independent gate that hides its panel, skips its automatic sync-state check, and blocks OAuth unless both parent and Drive flags are enabled; support report submission/inbox are hidden with an explanation and their APIs are blocked. Public and in-app privacy wording was updated. Latest application/test change: `d32595d5e5149427871a52b9c4dafc3ba6618a93`; Auto Format #53286228036 passed and produced formatting-only commit `c183a350afc542b9abfac49ccc5df8c4dfb6faf6`. Browser coverage now checks gated UI/API paths and confirms public quiz browsing remains available. **Backend/UI verification of the current Development HEAD is pending.**
+### Production and recovery boundaries
 
-Production inspection [#53284374525](https://github.com/devdas74/FriendCheck/actions/runs/53284374525) succeeded read-only on Development workflow SHA `1c748b70d6adc67368acfa1ceb82bbccc42df05f`: only migration `0001` is applied; migrations `0002`–`0009` are pending. The current quiz backend requires `quizzes.revision` from 0002 and `restore_pending` / `restore_id` from 0006 during ordinary quiz operations. Thus, the current app cannot safely be deployed against the observed production schema, even with optional features gated. Keep the migration guard; production migration and deployment remain separate explicit approval gates.
+- Production D1 migrations were applied with the user's explicit approval using Cloudflare's existing recovery facilities. The user rejected a separate production-wide D1 backup service and backup-dependent migration gate. No external production D1 backup or remote restore drill is established.
+- Google Drive backup is user-owned: it stores only that user's own encrypted data and is not a production-wide database backup or recovery service for other users.
+- The last positively verified production website deployment remains an older source commit documented in [OPERATIONS.md](OPERATIONS.md). Do not claim current Development HEAD is deployed or that the production custom domain serves it without fresh evidence.
+- No Stable/default branch change is part of this checkpoint.
 
-FriendCheck is an accountless, mobile-first friendship-quiz product. The Development source includes the original quiz journey, accountless Creator Space, multi-device pairing and synchronization, Help & Support, and supporting privacy/security controls. Backend Verification #33 and UI Verification #23 have both passed on their exact tested Development SHAs. UI Verification #23 confirms the static Pages CSP correction, production Pages build/output, local D1 migrations, and desktop/mobile browser journeys. The latest positively verified production deployment is an older commit. Do not equate Development verification with production rollout.
+## Next implementation priorities
 
-## Source and verification
+1. Complete the real Google OAuth + Google Drive round trip on Development using a controlled test account and test Creator Space. Keep public feature gates closed.
+2. Complete interactive administrator login/session and support-report management testing; then finish the safe operational diagnostics module.
+3. Verify the QR pairing camera journey on real Android Chrome, including permission, camera-track cleanup, and manual fallback.
+4. Continue the broader launch-readiness review: accessibility, abuse/moderation, privacy/retention accuracy, free-tier quotas, and deployment/custom-domain evidence.
 
-- Development HEAD before the UI CSP correction: `c0677b8c8820eba98f15364ab94e9d254938fd79`.
-- Backend Verification #33: [run #53240556275](https://github.com/devdas74/FriendCheck/actions/runs/53240556275) — passed on `dc1c2a1174ebb0fe576e236948140769c12e5e37`; all eight backend checks passed.
-- UI Verification #22: [run #53240982978](https://github.com/devdas74/FriendCheck/actions/runs/53240982978) — failed on `c0677b8c8820eba98f15364ab94e9d254938fd79` because the static Pages CSP blocked Google Identity Services.
-- UI Verification #23: [run #53242126285](https://github.com/devdas74/FriendCheck/actions/runs/53242126285) — passed on `c61b50aaf800dc63590abf5d36e98b8b82787574`; Pages build/output, local D1 migrations, desktop/mobile journeys, and visual report upload all passed.
-- These runs are GitHub verification, not production deployment or live-domain verification. See [VERIFICATION.md](VERIFICATION.md).
+## Documentation reconciliation checkpoint
 
-## Product and implementation state
+This current snapshot supersedes stale earlier statements in the retained history that described production migrations `0002`–`0009` as pending or exact-head Backend/UI verification as pending. Those statements were accurate at their original dates but are no longer current. No application source, workflow definition, migration, production resource, Stable branch, or deployment was changed by this documentation task.
 
-| Area                                                              | Current state                                                                                                                                                                                                                   |
-| ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Accountless quiz creation and participation                       | Implemented in Development; regression coverage exists                                                                                                                                                                          |
-| Creator Space                                                     | Implemented in Development but temporarily gated for launch; production schema is missing and exact gate verification is pending                                                                                                |
-| Multi-device pairing, independent device revocation, recovery key | Temporarily gated with Creator Space until production schema and security verification are ready                                                                                                                                |
-| Personal-history sync                                             | Temporarily gated; opt-in remains OFF by design and destructive erasure semantics remain an open product decision                                                                                                               |
-| Help & Support submission                                         | Temporarily gated because production migration 0005 is pending; FAQ remains available                                                                                                                                           |
-| Optional Google Drive backup                                      | Implemented in Development but temporarily gated; real Google OAuth/Drive round trip remains unverified                                                                                                                         |
-| Private administrator control centre at `/admin`                  | Implemented on Development; Backend Verification #41 failed on the implementation checkpoint. Two source/test corrections are committed; exact-head verification remains pending. Operational diagnostics are still incomplete. |
-| Creator Space deletion / synced personal-history erasure          | Open product decision; do not implement destructive behaviour yet                                                                                                                                                               |
-| Full Hindi UI localization                                        | Not approved as part of current default-language preference; current preference sets new quiz locale metadata only                                                                                                              |
-| Pure result-share-link architecture                               | Preferred fallback direction discussed, not an approved replacement for current backend architecture                                                                                                                            |
+---
+
+## Historical checkpoints (retained for audit; not current status)
 
 ## Monetization documentation checkpoint — 2027-01-01
 
