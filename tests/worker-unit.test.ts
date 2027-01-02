@@ -14,6 +14,7 @@ import {
 } from "../src/worker/crypto.ts";
 import { getTrustedClientIp, verifySameOrigin } from "../src/worker/http.ts";
 import { isAdminAllowedFeaturePath } from "../src/shared/featureAvailability.ts";
+import { onRequest as pagesMiddleware } from "../functions/_middleware.ts";
 import {
   ADMIN_SESSION_COOKIE_NAME,
   ADMIN_SESSION_TTL_MS,
@@ -647,5 +648,55 @@ describe("Administrator feature-test allowlist", () => {
       isAdminAllowedFeaturePath("creatorSpace", "/api/quizzes"),
       false,
     );
+  });
+});
+
+
+describe("Administrator readiness-gate middleware", () => {
+  const secret = "middleware-test-admin-key-with-at-least-32-characters";
+
+  async function invokeMiddleware(request: Request): Promise<Response> {
+    const context = {
+      request,
+      env: fakeEnv({
+        DB: undefined as unknown as D1Database,
+        ADMIN_ACCESS_KEY: secret,
+      }),
+      next: async () => new Response("route reached", { status: 200 }),
+      waitUntil: () => {},
+    } as unknown as Parameters<typeof pagesMiddleware>[0];
+    return pagesMiddleware(context);
+  }
+
+  test("keeps public visitors blocked while allowing an authenticated admin on an allowlisted path", async () => {
+    const publicResponse = await invokeMiddleware(
+      new Request("https://friendcheck.example/api/creator-space"),
+    );
+    assert.equal(publicResponse.status, 503);
+
+    const token = await createAdminSessionToken(secret);
+    assert.ok(token);
+    const adminResponse = await invokeMiddleware(
+      new Request("https://friendcheck.example/api/creator-space", {
+        headers: {
+          Cookie: `${ADMIN_SESSION_COOKIE_NAME}=${token}`,
+        },
+      }),
+    );
+    assert.equal(adminResponse.status, 200);
+    assert.equal(await adminResponse.text(), "route reached");
+  });
+
+  test("does not let an administrator session bypass unrelated gated support APIs", async () => {
+    const token = await createAdminSessionToken(secret);
+    assert.ok(token);
+    const response = await invokeMiddleware(
+      new Request("https://friendcheck.example/api/support/reports", {
+        headers: {
+          Cookie: `${ADMIN_SESSION_COOKIE_NAME}=${token}`,
+        },
+      }),
+    );
+    assert.equal(response.status, 503);
   });
 });
