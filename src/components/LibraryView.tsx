@@ -27,6 +27,7 @@ interface LibraryViewProps {
   onCopyLink: (quiz: Quiz) => void;
   onOpenSpace?: () => void;
   creatorSpaceActive?: boolean;
+  creatorSpaceUnavailableReason?: string;
 }
 
 export function LibraryView({
@@ -43,6 +44,7 @@ export function LibraryView({
   onCopyLink,
   onOpenSpace,
   creatorSpaceActive = false,
+  creatorSpaceUnavailableReason,
 }: LibraryViewProps) {
   const [unlockInput, setUnlockInput] = useState("");
   const [unlockCode, setUnlockCode] = useState("");
@@ -174,7 +176,19 @@ export function LibraryView({
         </div>
       </div>
 
-      {onOpenSpace && (
+      {creatorSpaceUnavailableReason ? (
+        <section
+          role="status"
+          className="rounded-xl border border-[var(--color-hairline)] bg-[var(--color-surface)] px-5 py-4"
+        >
+          <p className="text-sm font-semibold text-[var(--color-ink)]">
+            Creator Space is temporarily paused
+          </p>
+          <p className="mt-1 text-xs leading-5 text-[var(--color-muted)]">
+            {creatorSpaceUnavailableReason}
+          </p>
+        </section>
+      ) : onOpenSpace && (
         <section className="flex flex-col gap-3 rounded-xl border border-[var(--color-hairline)] bg-[var(--color-surface)] px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0">
             <p className="text-sm font-semibold text-[var(--color-ink)]">
