@@ -167,7 +167,9 @@ function seedSpace(sqlite: DatabaseSync, syncPersonalHistory = true): void {
   }
 
   sqlite
-    .prepare("UPDATE quizzes SET is_locked = 1, submission_count = 2 WHERE id = 'quiz-1'")
+    .prepare(
+      "UPDATE quizzes SET is_locked = 1, submission_count = 2 WHERE id = 'quiz-1'",
+    )
     .run();
 
   for (const [id, completedAt] of [
@@ -229,11 +231,14 @@ test("migration 0007 backfills deletion markers that existed before the migratio
       revision: number;
       deleted_at: number;
     };
-    assert.deepEqual({ ...marker }, {
-      quiz_id: "quiz-1",
-      revision: 6,
-      deleted_at: 9000,
-    });
+    assert.deepEqual(
+      { ...marker },
+      {
+        quiz_id: "quiz-1",
+        revision: 6,
+        deleted_at: 9000,
+      },
+    );
   } finally {
     sqlite.close();
   }
@@ -254,11 +259,14 @@ test("migration 0007 records and retains deletion tombstones after quiz purge", 
         "SELECT quiz_id, revision, deleted_at FROM creator_space_sync_tombstones WHERE space_id = 'space-1'",
       )
       .get() as { quiz_id: string; revision: number; deleted_at: number };
-    assert.deepEqual({ ...beforePurge }, {
-      quiz_id: "quiz-1",
-      revision: 5,
-      deleted_at: 9000,
-    });
+    assert.deepEqual(
+      { ...beforePurge },
+      {
+        quiz_id: "quiz-1",
+        revision: 5,
+        deleted_at: 9000,
+      },
+    );
 
     sqlite.prepare("DELETE FROM quizzes WHERE id = 'quiz-1'").run();
     const afterPurge = sqlite
@@ -642,11 +650,14 @@ test("sync quiz update applies only a newer revision to an owned quiz", async ()
         "SELECT title, revision, is_locked FROM quizzes WHERE id = 'quiz-1'",
       )
       .get() as { title: string; revision: number; is_locked: number };
-    assert.deepEqual({ ...row }, {
-      title: "Updated Quiz",
-      revision: 5,
-      is_locked: 1,
-    });
+    assert.deepEqual(
+      { ...row },
+      {
+        title: "Updated Quiz",
+        revision: 5,
+        is_locked: 1,
+      },
+    );
   } finally {
     sqlite.close();
   }
@@ -880,7 +891,10 @@ test("restoring a reused quiz ID does not clear another Space's tombstone", () =
         "SELECT space_id, quiz_id FROM creator_space_sync_tombstones ORDER BY space_id",
       )
       .all() as Array<{ space_id: string; quiz_id: string }>;
-    assert.deepEqual(markers.map((marker) => ({ ...marker })), [{ space_id: "space-1", quiz_id: "quiz-1" }]);
+    assert.deepEqual(
+      markers.map((marker) => ({ ...marker })),
+      [{ space_id: "space-1", quiz_id: "quiz-1" }],
+    );
   } finally {
     sqlite.close();
   }
@@ -898,7 +912,9 @@ test("a tombstone for a reused quiz ID cannot delete another Space's quiz", asyn
         ) VALUES ('space-2', 1, 'Other', 'en', 0, 'free', 'active', 1000, 1000, 0)`,
       )
       .run();
-    sqlite.exec("CREATE TEMP TABLE quiz_reuse AS SELECT * FROM quizzes WHERE id = 'quiz-1';");
+    sqlite.exec(
+      "CREATE TEMP TABLE quiz_reuse AS SELECT * FROM quizzes WHERE id = 'quiz-1';",
+    );
     sqlite.prepare("DELETE FROM quizzes WHERE id = 'quiz-1'").run();
     sqlite.exec("INSERT INTO quizzes SELECT * FROM quiz_reuse;");
     sqlite.exec("DROP TABLE quiz_reuse;");
@@ -993,18 +1009,21 @@ test("clone identity preservation respects target-Space tombstone reservations",
       target_id: string;
       target_slug: string;
     }>;
-    assert.deepEqual(objects.map((object) => ({ ...object })), [
-      {
-        source_id: "new-quiz",
-        target_id: "new-quiz",
-        target_slug: "new-slug",
-      },
-      {
-        source_id: "old-quiz",
-        target_id: "generated-old-id",
-        target_slug: "generated-old-slug",
-      },
-    ]);
+    assert.deepEqual(
+      objects.map((object) => ({ ...object })),
+      [
+        {
+          source_id: "new-quiz",
+          target_id: "new-quiz",
+          target_slug: "new-slug",
+        },
+        {
+          source_id: "old-quiz",
+          target_id: "generated-old-id",
+          target_slug: "generated-old-slug",
+        },
+      ],
+    );
   } finally {
     sqlite.close();
   }
