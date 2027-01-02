@@ -1,15 +1,8 @@
 export type SyncDirection =
-  | "drive_to_production"
-  | "production_to_drive"
-  | "none"
-  | "conflict";
+  "drive_to_production" | "production_to_drive" | "none" | "conflict";
 
 export type SyncRecordKind =
-  | "preferences"
-  | "quiz"
-  | "tombstone"
-  | "participant"
-  | "personal_attempt";
+  "preferences" | "quiz" | "tombstone" | "participant" | "personal_attempt";
 
 export interface VersionedSyncRecord {
   id: string;
@@ -269,7 +262,9 @@ export function planCreatorSpaceSync(
       continue;
     }
     if (productionTombstone) {
-      decisions.push(compareMutable("tombstone", id, null, productionTombstone));
+      decisions.push(
+        compareMutable("tombstone", id, null, productionTombstone),
+      );
       continue;
     }
     decisions.push(compareMutable("quiz", id, driveQuiz, productionQuiz));
