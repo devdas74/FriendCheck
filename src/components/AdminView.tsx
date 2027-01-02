@@ -132,6 +132,9 @@ export function AdminView({
       setError(
         cause instanceof Error ? cause.message : "Could not update report.",
       );
+      if (cause instanceof ApiError && cause.status === 401) {
+        onAuthenticatedChange(false);
+      }
     } finally {
       setBusy(false);
     }
@@ -148,6 +151,9 @@ export function AdminView({
       setError(
         cause instanceof Error ? cause.message : "Could not delete report.",
       );
+      if (cause instanceof ApiError && cause.status === 401) {
+        onAuthenticatedChange(false);
+      }
     } finally {
       setBusy(false);
     }
@@ -287,6 +293,11 @@ export function AdminView({
             onClick={() => {
               setError(null);
               setSection(value);
+              window.history.replaceState(
+                {},
+                "",
+                value === "reports" ? "/admin/reports" : "/admin",
+              );
             }}
             className={`rounded-lg px-3 py-2 text-sm font-semibold ${section === value ? "bg-[var(--color-ink)] text-[var(--color-paper)]" : "border border-[var(--color-hairline)] text-[var(--color-muted)]"}`}
           >
