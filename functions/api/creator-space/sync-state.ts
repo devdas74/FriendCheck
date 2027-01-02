@@ -48,6 +48,14 @@ const syncRequestSchema = z.discriminatedUnion("operation", [
     .strict(),
   z
     .object({
+      operation: z.literal("lock-quiz"),
+      leaseId: z.string().uuid(),
+      quizId: z.string().min(1).max(128),
+      expectedRevision: z.number().int().positive(),
+    })
+    .strict(),
+  z
+    .object({
       operation: z.literal("apply-participants"),
       leaseId: z.string().uuid(),
       quizId: z.string().min(1).max(128),
@@ -143,6 +151,17 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
       );
       return jsonResponse(result);
     }
+    if (parsed.data.operation === "lock-quiz") {
+      const result = await lockCreatorSpaceSyncQuiz(
+        context.env.DB,
+        session,
+        parsed.data.quizId,
+        parsed.data.expectedRevision,
+        parsed.data.leaseId,
+      );
+      return jsonResponse({ success: true, ...result });
+    }
+
     if (parsed.data.operation === "apply-participants") {
       const result = await applyCreatorSpaceSyncParticipants(
         context.env.DB,
