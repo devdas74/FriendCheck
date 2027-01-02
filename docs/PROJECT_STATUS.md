@@ -18,11 +18,10 @@ FriendCheck is an accountless, mobile-first friendship-quiz product. The Develop
 
 ## Source and verification
 
-- Development HEAD at the start of this documentation revision: `b00f50ca582eaefaf66cdadd93b73a76b2ff4147`.
-- Latest app-source verification baseline: `bf5738a954af2e6c782a8cf84703362ce9fb22e6`.
-- Backend Verification: [run #53133269730](https://github.com/devdas74/FriendCheck/actions/runs/53133269730) — passed on `bf5738a954af2e6c782a8cf84703362ce9fb22e6`.
-- UI Verification: [run #53131717575](https://github.com/devdas74/FriendCheck/actions/runs/53131717575) — passed on `bf5738a954af2e6c782a8cf84703362ce9fb22e6`.
-- The only commit after that tested app-source SHA and before this documentation work was the read-only production-inspection workflow update. The application source/tests did not change in that interval.
+- Development HEAD before the UI CSP correction: `c0677b8c8820eba98f15364ab94e9d254938fd79`.
+- Backend Verification #33: [run #53240556275](https://github.com/devdas74/FriendCheck/actions/runs/53240556275) — passed on `dc1c2a1174ebb0fe576e236948140769c12e5e37`; all eight backend checks passed.
+- UI Verification #22: [run #53240982978](https://github.com/devdas74/FriendCheck/actions/runs/53240982978) — failed on `c0677b8c8820eba98f15364ab94e9d254938fd79` because the static Pages CSP blocked Google Identity Services.
+- The CSP correction and output-validator guard are committed later on Development; follow-up verification is pending.
 - These runs are GitHub verification, not production deployment or live-domain verification. See [VERIFICATION.md](VERIFICATION.md).
 
 ## Product and implementation state
