@@ -143,6 +143,7 @@ Add new dated entries here after each production operation or inspection. Includ
 - The approved Google Drive feature is user-owned only: each user stores their own encrypted snapshot. It is not a production database backup, does not protect other users' data, and must not be described as one.
 - The user's browser is only a client that downloads/decrypts their own Drive file and submits their own permitted Creator Space records through the normal authenticated production API. It never acts as a server or source of service for other users.
 - This decision does not change the existing evidence: production D1 migrations 0002–0006 were listed as pending in the 2027-01-02 read-only inspection, and no production migration, export, restore, or deployment was performed.
+- On 2027-01-02, the user explicitly approved proceeding with the pending production migrations using Cloudflare's existing recovery facilities, without creating a separate external production database backup. This accepts the documented limitation that no external backup or tested remote restore exists; the Time Travel bookmark is not represented as a backup.
 
 
 ### 2027-01-02 — Read-only production D1 inspection #53284374525
@@ -156,3 +157,14 @@ Add new dated entries here after each production operation or inspection. Includ
 - **Compatibility implication:** current quiz code depends on `quizzes.revision` (0002) and `restore_pending` / `restore_id` (0006), including in normal quiz queries. Current full-site source is therefore not compatible with the observed production schema, even when optional feature UIs are gated.
 - **No mutation:** no SQL, migration, export, restore, or deployment was run.
 - **Next:** keep the migration guard. Resolve the production schema/recovery approach and separately approve any migration and deployment. The user's decision not to build a separate production-wide backup system remains in force.
+
+
+### 2027-01-02 — Production migration approach approved; workflow gate updated
+
+- **Action:** Development-only workflow and documentation update; no production mutation.
+- **User approval:** user approved applying pending production D1 migrations using Cloudflare's existing recovery facilities, without a separate external production database backup.
+- **Workflow:** `.github/workflows/migrate-production-d1.yml` now requires the exact acknowledgement `MIGRATE_WITH_CLOUDFLARE_RECOVERY`; it still lists remote migration state before and after applying migrations and serializes migration runs.
+- **Development commit:** `56c98e0b221fd8326a0457b2e3c37129c88509a6` updated the gate; `9fc2cf72b714021261c1dfb7d645bd1182ad3210` corrected its confirmation/error wording.
+- **Migration status:** not yet run. Last verified production state remains `0001_initial.sql` applied and `0002`–`0009` pending, based on read-only run #53284374525.
+- **Recovery limitation accepted:** no external production D1 backup or tested remote restore is available. Cloudflare Time Travel metadata retrieval is not an external backup or proof of a successful restore.
+- **Deployment:** not approved by this migration approval and not performed.
