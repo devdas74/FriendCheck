@@ -28,6 +28,7 @@ import {
   uploadCreatorSpaceBackupToDrive,
 } from "./googleDriveBackup.ts";
 import {
+  applyCreatorSpaceBackupLocalData,
   createCreatorSpaceBackupSnapshot,
   restoreCreatorSpaceBackupSnapshot,
 } from "./creatorSpaceBackupSnapshot.ts";
@@ -690,6 +691,7 @@ export async function synchronizeCreatorSpaceWithDrive(
       driveSnapshot,
       refreshedProductionSnapshot,
     );
+    applyCreatorSpaceBackupLocalData(mergedSnapshot);
 
     const coreChanged =
       legacySchema ||
