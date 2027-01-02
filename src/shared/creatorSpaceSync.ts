@@ -1,15 +1,8 @@
 export type SyncDirection =
-  | "drive_to_production"
-  | "production_to_drive"
-  | "none"
-  | "conflict";
+  "drive_to_production" | "production_to_drive" | "none" | "conflict";
 
 export type SyncRecordKind =
-  | "preferences"
-  | "quiz"
-  | "tombstone"
-  | "participant"
-  | "personal_attempt";
+  "preferences" | "quiz" | "tombstone" | "participant" | "personal_attempt";
 
 export interface VersionedSyncRecord {
   id: string;
@@ -205,7 +198,9 @@ export function planCreatorSpaceSync(
     ),
   );
 
-  const driveQuizzes = new Map(drive.quizzes.map((record) => [record.id, record]));
+  const driveQuizzes = new Map(
+    drive.quizzes.map((record) => [record.id, record]),
+  );
   const productionQuizzes = new Map(
     production.quizzes.map((record) => [record.id, record]),
   );
@@ -242,7 +237,12 @@ export function planCreatorSpaceSync(
     }
     if (driveTombstone && productionTombstone) {
       decisions.push(
-        compareMutable("tombstone" as "quiz", id, driveTombstone, productionTombstone),
+        compareMutable(
+          "tombstone" as "quiz",
+          id,
+          driveTombstone,
+          productionTombstone,
+        ),
       );
       continue;
     }
@@ -274,7 +274,10 @@ export function planCreatorSpaceSync(
   const productionPersonal = new Map(
     production.personalAttempts.map((record) => [record.id, record]),
   );
-  for (const id of new Set([...drivePersonal.keys(), ...productionPersonal.keys()])) {
+  for (const id of new Set([
+    ...drivePersonal.keys(),
+    ...productionPersonal.keys(),
+  ])) {
     decisions.push(
       compareAppendOnly(
         "personal_attempt",
