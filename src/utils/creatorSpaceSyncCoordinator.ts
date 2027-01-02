@@ -88,6 +88,8 @@ async function snapshotContentFingerprint(
   snapshot: CreatorSpaceBackupSnapshot,
 ): Promise<string> {
   return fingerprint({
+    schemaVersion: snapshot.schemaVersion,
+    createdAt: snapshot.createdAt,
     sourceSpaceId: snapshot.sourceSpaceId,
     preferences: snapshot.preferences,
     localData: snapshot.localData,
