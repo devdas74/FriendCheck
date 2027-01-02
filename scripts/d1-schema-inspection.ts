@@ -17,10 +17,7 @@ export function isApplicationSchemaObject(
     );
   };
 
-  return (
-    !isInternalName(object.name) &&
-    !isInternalName(object.tbl_name)
-  );
+  return !isInternalName(object.name) && !isInternalName(object.tbl_name);
 }
 
 export function quoteSqliteIdentifier(identifier: string): string {
@@ -46,7 +43,9 @@ export function extractD1Rows(value: unknown): Record<string, unknown>[] {
 
   if (Array.isArray(record.results)) {
     const rows = record.results;
-    if (rows.every((row) => row && typeof row === "object" && !Array.isArray(row))) {
+    if (
+      rows.every((row) => row && typeof row === "object" && !Array.isArray(row))
+    ) {
       return rows as Record<string, unknown>[];
     }
   }
