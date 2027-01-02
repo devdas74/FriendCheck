@@ -539,7 +539,6 @@ test("Creator Space default quiz language is applied to new quizzes", async ({
   await expect.poll(() => submittedPayload?.["locale"]).toBe("hi");
 });
 
-
 test("Creator Space checks production state and exposes explicit Drive sync", async ({
   page,
 }) => {
