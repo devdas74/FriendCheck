@@ -203,7 +203,7 @@ test("a winning deletion prevents old participant results from being re-imported
   const decisions = planCreatorSpaceSync(
     state({
       tombstones: [tombstone("quiz", 8)],
-      participants: [record("old-attempt", 1, A)],
+      participants: [{ ...record("old-attempt", 1, A), quizId: "quiz" }],
     }),
     state({ quizzes: [record("quiz", 7)] }),
   );
