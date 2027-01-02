@@ -178,7 +178,7 @@ Prefer focused tests and reuse existing workflows. Avoid rerunning expensive wor
 - Verification workflows must not deploy or mutate production.
 - Do not run Development migrations against production D1.
 - Production deployment, migrations, database writes/deletes, backup exports, restores, Cloudflare resource creation, DNS/nameserver changes, billing, and custom-domain changes require explicit approval for the specific action.
-- Before any approved production migration/release, verify the current production migration state, establish a suitable encrypted backup and tested recovery path, inspect migration order, and explain rollback/forward-repair implications.
+- Before any approved production migration/release, verify the current production migration state, inspect migration order, explain rollback/forward-repair implications, and obtain explicit user confirmation of the recovery-risk approach. The user's 2027-01-02 decision rejected a separate production-wide D1 backup system and a backup-dependent pre-migration gate; do not reintroduce either. This does not make a Time Travel bookmark an external backup or remove the need to disclose the unresolved recovery risk.
 - Never restore an old backup over live production without an explicit recovery decision and a reviewed data-loss/erasure impact.
 - Keep production secrets server-side and use least-privilege credentials.
 - Do not use GitHub Actions artifacts as the production backup destination.
