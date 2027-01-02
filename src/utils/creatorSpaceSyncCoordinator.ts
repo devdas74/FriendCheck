@@ -161,7 +161,9 @@ async function snapshotToSyncState(
         note: question.note ?? null,
       })),
     });
-    quizzes.push(asRecord(quiz.id, quiz.revision, quizFingerprint, undefined, quiz.slug));
+    quizzes.push(
+      asRecord(quiz.id, quiz.revision, quizFingerprint, undefined, quiz.slug),
+    );
 
     const questionMap = new Map(
       quiz.questions.map(
