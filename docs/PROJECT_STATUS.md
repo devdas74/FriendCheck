@@ -28,7 +28,8 @@ Both existing verification workflows passed on the exact same Development SHA, `
 
 - The manual production workflow now pins checkout to the exact `github.sha` selected at dispatch and rejects dispatches from refs other than `Development`.
 - Before production deployment it performs read-only Cloudflare checks for the production branch, production D1 binding ID, Turnstile secret binding metadata (without reading or printing the value), exact hostname allowlist, production enforcement flags, and the custom domain's active/validation/verification status.
-- This is an implemented workflow guard, not a production inspection result. The workflow has not been dispatched after this change; Cloudflare configuration and secret presence remain unverified by this checkpoint.
+- The first `preflight-production` dispatch, [run #53323724231](https://github.com/devdas74/FriendCheck/actions/runs/53323724231), failed at the deployment-confirmation guard before any Cloudflare credential or configuration check. The read-only preflight itself did **not** execute; production configuration remains uninspected.
+- Root cause: the confirmation step applied to every operation except `validate`, incorrectly requiring `DEPLOY_PREVIEW` for `preflight-production`. Corrected on Development commit `28a7cbe47de8b0f63d3b448a91067761b01a508b`: confirmation is now required only for `deploy-preview` and `deploy-production`. Source read-back confirms the preflight is exempt while both deployment modes remain gated. A new runtime run is still pending.
 - The last positively verified production website deployment remains the older commit documented in [OPERATIONS.md](OPERATIONS.md). No current Development deployment or live custom-domain content is claimed.
 - A production deployment still requires a separate explicit approval and a manual workflow run. No deployment, migration, production mutation, or Stable change is part of this work.
 
