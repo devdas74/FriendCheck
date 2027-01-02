@@ -56,10 +56,10 @@ jobs:
           rm -rf .wrangler/state
           npm run db:migrate:local
 
-      - name: Run Workers unit, SEO, IndexNow, and isolated D1 runtime tests
+      - name: Run Workers, Creator Space sync, SEO, IndexNow, and isolated D1 tests
         id: worker_tests
         continue-on-error: true
-        run: node --import tsx --test tests/worker-unit.test.ts tests/seo.test.ts tests/indexnow.test.ts tests/d1-runtime.test.ts tests/cleanup.test.ts tests/creator-space-unit.test.ts tests/creator-space-runtime.test.ts tests/creator-space-backup.test.ts
+        run: node --import tsx --test tests/worker-unit.test.ts tests/seo.test.ts tests/indexnow.test.ts tests/d1-runtime.test.ts tests/cleanup.test.ts tests/creator-space-unit.test.ts tests/creator-space-runtime.test.ts tests/creator-space-backup.test.ts tests/creator-space-sync.test.ts tests/creator-space-sync-service.test.ts
 
       - name: Start Cloudflare Pages dev server with local D1
         id: start_server
@@ -193,7 +193,7 @@ jobs:
           report_check "TypeScript validation" "$LINT_OUTCOME"
           report_check "Production build and Pages output" "$BUILD_OUTCOME"
           report_check "Local D1 migrations" "$MIGRATIONS_OUTCOME"
-          report_check "Workers, SEO, IndexNow and runtime tests" "$WORKER_TESTS_OUTCOME"
+          report_check "Workers, Creator Space sync, SEO, IndexNow and runtime tests" "$WORKER_TESTS_OUTCOME"
           report_check "Pages dev server startup" "$SERVER_OUTCOME"
           report_check "Security and D1 integration tests" "$SECURITY_TESTS_OUTCOME"
           report_check "Encrypted backup format and recovery target" "$BACKUP_FORMAT_OUTCOME"
