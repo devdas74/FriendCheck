@@ -255,7 +255,6 @@ Never convert a failure, cancellation, skipped step, or unexecuted check into a 
 - Repair scope: add the source identity to the required sync-side state and adapter; seed the quiz unlocked with zero submissions and set its final state only after child/participant insertion; correct the migration regex; apply migration 0007 in the runtime harness.
 - No database trigger is weakened, no production behaviour is changed for the fixture-only issues, and no production operation was performed. Corrected-source verification is pending.
 
-
 ### Backend Verification #35 — failed; follow-up corrections committed (2027-01-02)
 
 - Run: [#53255465884](https://github.com/devdas74/FriendCheck/actions/runs/53255465884)

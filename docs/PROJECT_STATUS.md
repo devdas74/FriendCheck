@@ -116,7 +116,6 @@ Review the exact SQL, dependencies, and ordering of production-pending migration
 - Root causes established from source: the sync-state adapter dropped backup `sourceSpaceId`; the sync-service fixture inserted questions after creating a locked/submitted quiz despite the intended database guard; one migration test over-escaped its migration filename regex; and the runtime restore harness omitted migration 0007.
 - Repair is committed on Development. No production schema, data, or resources were touched. Exact-head verification is pending.
 
-
 ## Backend Verification #35 failure and follow-up repair — 2027-01-02
 
 - Run [#53255465884](https://github.com/devdas74/FriendCheck/actions/runs/53255465884) tested Development SHA `d0dbdb353c6dbe03725be22b66db3cc612812143` and failed in the combined Workers/Creator Space test step.
