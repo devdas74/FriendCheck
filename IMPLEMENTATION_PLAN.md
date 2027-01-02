@@ -45,21 +45,21 @@ Implementation status does not by itself establish production migration, deploym
 - Record any further evidence in OPERATIONS.md and VERIFICATION.md.
 - **Do not apply migrations, export production data, restore, or deploy** as part of this review. Each production operation requires its own explicit approval.
 
-### P1 — Optional Google Drive backup (implementation complete; Backend Verification #33 passed)
+### P1 — User-owned Google Drive backup and bidirectional sync
 
-- **Status:** Implemented on Development. Backend Verification #31 passed all code, migration, unit/runtime, security, and backup-format checks but failed the local D1 SQL export/restore check. The export/restore test and workflow continuation changes are committed but not yet verified. See [VERIFICATION.md](docs/VERIFICATION.md).
-
-Approved direction: implement user-owned encrypted Creator Space backups without mandatory Google registration.
-
-- Use Google Drive API v3 with the visible app-created backup folder and the narrow `drive.file` scope.
-- Implement a versioned snapshot/export/restore format; encrypt in the browser using the Creator Space recovery key-derived AES-256-GCM key.
-- Include active owned quizzes, questions/answer keys, official submissions, preferences, and personal history only when its existing opt-in sync is enabled.
-- Exclude sessions, pairing credentials, recovery verifiers, OAuth tokens, and subscription entitlements.
-- Use Google OAuth authorization-code flow; encrypt refresh tokens at rest in D1 with a Cloudflare secret.
-- Add restore preview and strict restore to an empty Creator Space only; validate before any write and preserve collision/ownership protections.
-- Add manual backup and optional best-effort auto-backup while the app is active. Do not promise closed-browser background execution.
-- Configure Google Cloud OAuth and Cloudflare secrets only after the Development implementation and tests are ready; no paid services.
-- See [docs/GOOGLE_DRIVE_BACKUP.md](docs/GOOGLE_DRIVE_BACKUP.md).
+- **Status:** Initial encrypted backup/restore base is implemented and Backend Verification #33 passed on its recorded SHA. The new bidirectional synchronization implementation has been added to Development, but its verification is pending. See [docs/GOOGLE_DRIVE_BACKUP.md](docs/GOOGLE_DRIVE_BACKUP.md) and [docs/VERIFICATION.md](docs/VERIFICATION.md).
+- Use Google Drive API v3, the visible app-created backup folder, and the narrow drive.file scope. No full-Drive access.
+- Encrypt in the browser with the independent backup recovery code using HKDF-SHA-256 and AES-256-GCM. Do not store OAuth refresh tokens or build a server-side Drive uploader.
+- The browser checks production state when Creator Space opens. Full sync is explicit and requires Drive authorization plus the recovery code. Do not promise closed-browser background sync.
+- Reconcile quizzes by per-record server revision and preferences by Space revision. Append official participant submissions and opted-in personal-history records by stable ID. Merge different records newer on each side. Stop on equal-revision/different-content or identity conflicts.
+- Keep private/local quizzes, attempts and player name exclusively in browser storage and the user's encrypted Drive backup. Never submit private/local data to production.
+- Include personal history only when the effective newer opt-in preference is ON. Turning it OFF stops future transfers but does not silently erase existing server-side rows.
+- Retain minimal deletion tombstones so stale backups cannot resurrect deleted quizzes. Quiz content and participant rows still follow the existing 30-day recovery/purge policy.
+- Support recovery into a newly created Creator Space when the original Space is lost. Preserve quiz/share identities when available; generate replacement identities on collisions. Restored quizzes remain private and closed.
+- Use Google Drive File.version/appProperties plus a device-bound D1 sync lease and read-back ciphertext verification. Do not rely on modifiedTime alone.
+- Migrations 0007–0009 are source-only until separately approved and applied. No production D1 migration, restore, export, or deployment is part of this implementation.
+- Initial backup creates the first Drive file only. Existing backups must be updated through reconciliation, not blind device-local replacement.
+- Verify TypeScript/lint/build, local migrations through 0009, Backend Verification, UI Verification, reconciliation/lease/tombstone tests, and a real Google OAuth/Drive round trip on the exact final Development SHA. Obtain explicit approval before manually dispatching workflows.
 
 ### P1 — Dedicated support reports inbox
 
