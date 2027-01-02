@@ -261,11 +261,19 @@ function createHarness() {
     ),
     "utf8",
   );
+  const m7 = readFileSync(
+    path.resolve(
+      process.cwd(),
+      "migrations/0007_creator_space_sync_tombstones.sql",
+    ),
+    "utf8",
+  );
   sqlite.exec(m1);
   sqlite.exec(m2);
   sqlite.exec(m3);
   sqlite.exec(m4);
   sqlite.exec(m6);
+  sqlite.exec(m7);
 
   const env: Env = {
     DB: createSqliteD1(sqlite),
