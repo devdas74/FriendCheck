@@ -519,3 +519,14 @@ The exact-head Backend and UI Verification workflows remain pending. The prior P
 ### Creator Space deletion remains deliberately unresolved
 
 The current application has no self-service Creator Space closure/deletion or synced-personal-history erasure control. Disabling history sync stops future transfers but does not delete existing records. Section 4.7 already requires closure/deletion semantics to be defined separately. Do not implement destructive deletion until the user decides how owned quizzes, official participant submissions, linked devices, legacy recovery credentials, and personal history should be handled.
+
+
+## 2027-01-02 — User-owned Drive synchronization and complete-Space recovery
+
+- Google Drive stores only the current user's encrypted snapshot. The browser is a client that downloads/decrypts the user's own file and submits permitted records through the authenticated production API; it is not a server, host, or recovery service for other users.
+- Production D1 remains the server-side authority for Creator Space data. No separate production-wide backup system or server-side Drive uploader is part of the approved architecture.
+- A user can restore the encrypted snapshot into a newly created Creator Space if the original Space is lost. Preserve quiz IDs, share slugs, question IDs and submission IDs where available; collisions must use replacement identities, never overwrite another user's records.
+- Restored quizzes remain private and closed. Private/local quizzes and attempts remain in browser storage and the user's Drive only; they are never submitted to production.
+- Personal history is synchronized only while the effective newer opt-in preference is ON. Official participant submissions remain append-only and separate from personal history.
+- Sync writes are authenticated, revision-checked, append-only where applicable, and protected by a device-bound D1 lease. Equal-revision/different-content and identity conflicts stop synchronization without guessing.
+- See [GOOGLE_DRIVE_BACKUP.md](GOOGLE_DRIVE_BACKUP.md) for the full data flow, retention, concurrency and verification requirements.
