@@ -137,3 +137,15 @@ This file records durable product, architecture, security, privacy, cost, and op
 - **Verification:** regression tests were added, but TypeScript/build/backend/browser verification of this exact change is still pending. Do not call the gates GitHub verified until those runs pass.
 - **Re-enable criteria:** remove each feature gate only after its production schema/API dependencies are available, relevant real integrations are verified, and backend/UI regression checks pass. This is not a permanent removal.
 - **Evidence:** read-only production inspection [#53284374525](https://github.com/devdas74/FriendCheck/actions/runs/53284374525); implementation checkpoint recorded in [VERIFICATION.md](VERIFICATION.md).
+
+
+## 2027-01-02 — Expanded private administrator control centre
+
+- **Decision:** Expand the existing in-product administrator direction beyond a support-only inbox. FriendCheck will have a private administrator control centre, with the support inbox as one module rather than the administrator's entire role.
+- **Administrator scope:** The initial site administrator can inspect operational status and diagnostics, manage support reports, and access gated/unreleased features for private testing. Add further operational modules through the implementation plan as their safety boundaries are defined.
+- **Feature testing:** An authenticated administrator may bypass public readiness gates for explicitly permitted test journeys. This must be a server-authorized, administrator-only exception; ordinary visitors continue to receive the existing unavailable UI/API responses. It must not mutate global feature flags or expose unfinished features to the public.
+- **Security boundary:** Use a distinct administrator credential/session and server-side authorization. Do not repurpose SUPPORT_ADMIN_KEY as the site-wide administrator credential. Keep support API authorization compatible until migrated deliberately. Do not expose credentials in frontend bundles, URLs, persistent browser storage, logs, or analytics.
+- **Data and operational limits:** Administrator access is not blanket permission to read private user/Creator Space data, decrypt user backups, impersonate users, bypass ownership checks, or disable validation, rate limits, privacy controls, migration guards, or production safety gates. Destructive user-data actions, production migrations/deployments, and global public feature enablement remain separately gated.
+- **Initial access:** One primary site administrator only. Delegated administrator accounts/roles are not part of the initial implementation and require a later explicit decision.
+- **Status:** Approved direction for Development implementation and documentation. No administrator portal, new credential, or gate bypass is yet implemented or production-configured.
+- **Authority:** User approval in the 2027-01-02 FriendCheck conversation; extends, but does not erase, the 2027-01-01 support inbox decision.
