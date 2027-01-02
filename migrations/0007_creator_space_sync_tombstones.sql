@@ -68,5 +68,9 @@ AFTER UPDATE OF deleted_at ON quizzes
 WHEN OLD.deleted_at IS NOT NULL AND NEW.deleted_at IS NULL
 BEGIN
   DELETE FROM creator_space_sync_tombstones
-  WHERE quiz_id = NEW.id;
+  WHERE quiz_id = NEW.id
+    AND space_id = (
+      SELECT space_id FROM quiz_space_ownership WHERE quiz_id = NEW.id
+    )
+    AND slug = NEW.slug;
 END;
