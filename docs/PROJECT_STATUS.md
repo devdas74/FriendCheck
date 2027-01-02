@@ -50,11 +50,11 @@ Both existing verification workflows passed on the exact same Development SHA, `
 
 ## Next implementation priorities
 
-1. Complete the real Google OAuth + Google Drive round trip on Development using a controlled test account and test Creator Space. Keep public feature gates closed.
-2. Complete interactive administrator login/session and support-report management testing; then finish the safe operational diagnostics module.
-3. Verify the QR pairing camera journey on real Android Chrome, including permission, camera-track cleanup, and manual fallback.
-4. After reviewing the hardened workflow source, separately approve and run its validation/preflight as appropriate; resolve any real Cloudflare configuration mismatch before considering a production deployment. Production deployment still requires its own explicit approval.
-5. Continue the broader launch-readiness review: accessibility, abuse/moderation, privacy/retention accuracy, and free-tier quotas.
+1. Review the hardened deployment workflow and, when explicitly approved, run the dedicated read-only `preflight-production` operation. Resolve any real Cloudflare configuration mismatch.
+2. If the preflight passes, separately approve production deployment and verify the live custom-domain core quiz journey. Keep Creator Space, Google Drive, and support reports disabled.
+3. Complete the real Google OAuth + Google Drive round trip on Development using a controlled test account and test Creator Space; this is a separate optional-feature milestone, not a prerequisite for the gated core launch.
+4. Complete interactive administrator login/session and support-report management testing; then finish the safe operational diagnostics module.
+5. Verify the QR pairing camera journey on real Android Chrome, including permission, camera-track cleanup, and manual fallback. Continue the broader accessibility, abuse/moderation, privacy/retention, and free-tier review.
 
 ## Documentation reconciliation checkpoint
 
@@ -277,6 +277,6 @@ Run Backend Verification and UI Verification on the final Development feature-ga
 
 - User approved three Development-only changes: exact-SHA deployment checkout, read-only production preflight, and operations-document reconciliation.
 - The deployment workflow now binds the build to the exact dispatch SHA and checks the selected ref is `Development`.
-- The production preflight is designed to fail closed on mismatched Pages branch/D1 binding/Turnstile metadata/hostname policy or a custom domain that is not fully active.
+- A dedicated `preflight-production` mode performs those checks read-only, without dependency installation, build, migration, or deployment; the same preflight gates a later production deployment.
 - No manual workflow was run. No production API/configuration inspection, deployment, migration, or mutation occurred. No Stable/default branch change occurred.
 - The current Development website is not claimed to be deployed. See [OPERATIONS.md](OPERATIONS.md) for the evidence boundary.

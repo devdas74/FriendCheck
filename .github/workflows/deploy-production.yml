@@ -4,11 +4,12 @@ on:
   workflow_dispatch:
     inputs:
       operation:
-        description: 'Validate only, deploy to the Preview environment, or deploy to Production'
+        description: 'Validate only, run the read-only Production preflight, deploy Preview, or deploy Production'
         required: true
         type: choice
         options:
           - validate
+          - preflight-production
           - deploy-preview
           - deploy-production
         default: validate
@@ -26,7 +27,7 @@ concurrency:
 
 jobs:
   validate-and-optionally-deploy:
-    if: inputs.operation == 'validate' || inputs.operation == 'deploy-preview' || inputs.operation == 'deploy-production'
+    if: inputs.operation == 'validate' || inputs.operation == 'preflight-production' || inputs.operation == 'deploy-preview' || inputs.operation == 'deploy-production'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
@@ -114,9 +115,9 @@ jobs:
           production_branch="$(jq -r '.result.production_branch // empty' "$project_json")"
           test -n "$production_branch" || { echo "::error::Could not read the configured Pages production branch."; exit 1; }
 
-          if [ "$OPERATION" = "deploy-production" ]; then
+          if [ "$OPERATION" = "deploy-production" ] || [ "$OPERATION" = "preflight-production" ]; then
             if [ "$production_branch" != "Development" ]; then
-              echo "::error::Production deployment blocked: Cloudflare Pages production_branch is '$production_branch', expected 'Development'. Use the dedicated Set Cloudflare Pages Production Branch workflow only after reviewing that configuration change."
+              echo "::error::Production operation blocked: Cloudflare Pages production_branch is '$production_branch', expected 'Development'. Use the dedicated Set Cloudflare Pages Production Branch workflow only after reviewing that configuration change."
               exit 1
             fi
             echo "Verified: Development is the configured production branch."
@@ -128,9 +129,8 @@ jobs:
             echo "Verified: preview is not the configured production branch ($production_branch)."
           fi
 
-
       - name: Read-only production configuration preflight
-        if: inputs.operation == 'deploy-production'
+        if: inputs.operation == 'preflight-production' || inputs.operation == 'deploy-production'
         shell: bash
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -172,6 +172,7 @@ jobs:
           echo "Verified: friendcheck.devdas74.com is attached, validated, verified, and active."
 
       - name: Verify public Turnstile Site Key
+        if: inputs.operation != 'preflight-production'
         shell: bash
         run: |
           set -euo pipefail
@@ -182,12 +183,15 @@ jobs:
           fi
 
       - name: Install dependencies (frozen lockfile)
+        if: inputs.operation != 'preflight-production'
         run: bun install --frozen-lockfile
 
       - name: TypeScript validation
+        if: inputs.operation != 'preflight-production'
         run: npm run lint
 
       - name: Build and verify Pages output
+        if: inputs.operation != 'preflight-production'
         run: npm run build
 
       - name: Verify every committed D1 migration is applied before production deployment
@@ -245,3 +249,7 @@ jobs:
       - name: Validation-only result
         if: inputs.operation == 'validate'
         run: echo "Validation passed. No Cloudflare API credentials were used and no deployment was performed."
+
+      - name: Production preflight-only result
+        if: inputs.operation == 'preflight-production'
+        run: echo "Production preflight passed. No build, migration, database mutation, or deployment was performed."

@@ -55,11 +55,11 @@ Implementation status does not by itself establish production migration, deploym
 
 ### P0 — Production deployment safety and launch preflight
 
-- **Status: Implemented in Development; execution pending.** The manual deployment workflow checks out the exact dispatch SHA, rejects non-Development refs, and verifies the checked-out SHA.
+- **Status: Implemented in Development; execution pending.** The manual deployment workflow checks out the exact dispatch SHA, rejects non-Development refs, and verifies the checked-out SHA. A separate `preflight-production` dispatch mode runs the read-only production checks without building or deploying.
 - Production deployment now has a read-only preflight for the Cloudflare Pages production branch, D1 binding identity, Turnstile secret binding metadata, exact hostname allowlist, production enforcement variables, and custom-domain active/validation/verification state.
 - The preflight must not print secret values. Google OAuth and administrator secrets are not required for this core-quiz launch gate while their associated optional features remain disabled.
 - **Not verified yet:** the workflow has not been dispatched after this change; actual production Pages settings and secret metadata remain uninspected. Cloudflare API token must permit Pages Read/Metadata Read.
-- **Safety:** no production deployment or manual workflow run is authorized by this implementation checkpoint. Deployment requires separate explicit approval after source review and preflight validation.
+- **Safety:** no production deployment or manual workflow run is authorized by this implementation checkpoint. The read-only preflight itself still requires explicit approval to dispatch; production deployment requires separate explicit approval after source review and successful preflight.
 
 ### P1 — User-owned Google Drive backup and bidirectional sync
 
