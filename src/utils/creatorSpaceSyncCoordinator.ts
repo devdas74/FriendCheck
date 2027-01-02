@@ -440,6 +440,8 @@ export async function synchronizeCreatorSpaceWithDrive(
 
     options.onProgress?.({ phase: "Reading production Creator Space" });
     const productionSnapshot = await createCreatorSpaceBackupSnapshot();
+    // Detect private/local conflicts before making any production changes.
+    await mergeLocalData(driveSnapshot.localData, productionSnapshot.localData);
     const [driveState, productionState] = await Promise.all([
       snapshotToSyncState(driveSnapshot),
       snapshotToSyncState(productionSnapshot),
@@ -469,6 +471,13 @@ export async function synchronizeCreatorSpaceWithDrive(
       options.onProgress?.({ phase: "Applying newer Drive records" });
       await apiRenewCreatorSpaceSyncLease(leaseId);
 
+      const missingRestore = await restoreMissingQuizzes(
+        driveSnapshot,
+        productionState,
+        decisions,
+        options,
+      );
+
       const preferencesDecision = driveToProduction.find(
         (decision) => decision.kind === "preferences",
       );
@@ -478,13 +487,6 @@ export async function synchronizeCreatorSpaceWithDrive(
           ...driveSnapshot.preferences,
         });
       }
-
-      const missingRestore = await restoreMissingQuizzes(
-        driveSnapshot,
-        productionState,
-        decisions,
-        options,
-      );
 
       for (const decision of driveToProduction) {
         if (decision.kind !== "quiz") continue;
