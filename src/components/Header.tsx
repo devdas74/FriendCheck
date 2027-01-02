@@ -1,4 +1,5 @@
 import type { AppView } from "../types";
+import { FEATURE_AVAILABILITY } from "../shared/featureAvailability";
 
 interface HeaderProps {
   activeView: AppView;
@@ -10,11 +11,17 @@ const NAV_ITEMS: Array<{
   id: Exclude<AppView, "play" | "dashboard">;
   label: string;
   mobileLabel: string;
+  disabledReason?: string;
 }> = [
   { id: "discover", label: "Discover", mobileLabel: "Discover" },
   { id: "create", label: "Create", mobileLabel: "Create" },
   { id: "library", label: "My Quizzes", mobileLabel: "Quizzes" },
-  { id: "space", label: "Creator Space", mobileLabel: "Space" },
+  {
+    id: "space",
+    label: "Creator Space",
+    mobileLabel: "Space",
+    disabledReason: FEATURE_AVAILABILITY.creatorSpace.reason,
+  },
   { id: "leaderboard", label: "Leaderboard", mobileLabel: "Leaders" },
 ];
 
@@ -43,14 +50,28 @@ export function Header({ activeView, onNavigate, onStartCreate }: HeaderProps) {
               <button
                 key={item.id}
                 type="button"
-                onClick={() => onNavigate(item.id)}
-                className={`relative cursor-pointer py-1 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--color-cobalt)] ${
-                  isActive
-                    ? "text-[var(--color-ink)]"
-                    : "text-[var(--color-muted)] hover:text-[var(--color-ink)]"
+                disabled={Boolean(item.disabledReason)}
+                title={item.disabledReason}
+                aria-label={
+                  item.disabledReason
+                    ? `${item.label}. ${item.disabledReason}`
+                    : item.label
+                }
+                onClick={() => {
+                  if (!item.disabledReason) onNavigate(item.id);
+                }}
+                className={`relative py-1 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--color-cobalt)] ${
+                  item.disabledReason
+                    ? "cursor-not-allowed text-[var(--color-muted)] opacity-60"
+                    : isActive
+                      ? "cursor-pointer text-[var(--color-ink)]"
+                      : "cursor-pointer text-[var(--color-muted)] hover:text-[var(--color-ink)]"
                 }`}
               >
                 {item.label}
+                {item.disabledReason && (
+                  <span className="ml-1 text-[10px] font-normal">Paused</span>
+                )}
                 {isActive && (
                   <span
                     aria-hidden="true"
@@ -83,14 +104,26 @@ export function Header({ activeView, onNavigate, onStartCreate }: HeaderProps) {
             <button
               key={item.id}
               type="button"
-              onClick={() => onNavigate(item.id)}
-              className={`cursor-pointer py-0.5 transition-colors whitespace-nowrap shrink-0 ${
-                isActive
-                  ? "text-[var(--color-cobalt)] underline underline-offset-4 decoration-2"
-                  : "text-[var(--color-muted)]"
+              disabled={Boolean(item.disabledReason)}
+              title={item.disabledReason}
+              aria-label={
+                item.disabledReason
+                  ? `${item.mobileLabel}. ${item.disabledReason}`
+                  : item.mobileLabel
+              }
+              onClick={() => {
+                if (!item.disabledReason) onNavigate(item.id);
+              }}
+              className={`py-0.5 transition-colors whitespace-nowrap shrink-0 ${
+                item.disabledReason
+                  ? "cursor-not-allowed text-[var(--color-muted)] opacity-60"
+                  : isActive
+                    ? "cursor-pointer text-[var(--color-cobalt)] underline underline-offset-4 decoration-2"
+                    : "cursor-pointer text-[var(--color-muted)]"
               }`}
             >
               {item.mobileLabel}
+              {item.disabledReason && <span className="ml-1 text-[10px]">Paused</span>}
             </button>
           );
         })}
