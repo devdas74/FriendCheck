@@ -219,6 +219,25 @@ test("migration 0007 records and retains deletion tombstones after quiz purge", 
       )
       .get() as { quiz_id: string; revision: number };
     assert.deepEqual(afterPurge, { quiz_id: "quiz-1", revision: 5 });
+
+    sqlite
+      .prepare(
+        `INSERT INTO quizzes (
+          id, slug, title, description, category, creator_name, cover_key, locale,
+          is_public, is_closed, recovery_code_hash, recovery_failed_attempts,
+          recovery_locked_until, is_locked, submission_count, created_at, updated_at,
+          deleted_at, revision, restore_pending, restore_id
+        ) VALUES ('quiz-1', 'slug-1', 'Quiz', 'Description', 'Friendship',
+          'Creator', 'hero', 'en', 0, 1, 'hash', 0, NULL, 0, 0,
+          1000, 2000, NULL, 1, 0, NULL)`,
+      )
+      .run();
+    const cleared = sqlite
+      .prepare(
+        "SELECT COUNT(*) AS total FROM creator_space_sync_tombstones WHERE space_id = 'space-1' AND quiz_id = 'quiz-1'",
+      )
+      .get() as { total: number };
+    assert.equal(Number(cleared.total), 0);
   } finally {
     sqlite.close();
   }
