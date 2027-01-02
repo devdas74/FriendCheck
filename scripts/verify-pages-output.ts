@@ -78,6 +78,44 @@ function checkHeadersFile(): void {
       fail(`dist/_headers missing required directive: ${required}`);
     }
   }
+
+  const cspLine = raw
+    .split(/\\r?\\n/)
+    .find((line) => line.trimStart().startsWith("Content-Security-Policy:"));
+  if (!cspLine) {
+    fail("dist/_headers is missing its Content-Security-Policy value.");
+  }
+
+  const directives = new Map(
+    cspLine
+      .slice(cspLine.indexOf(":") + 1)
+      .split(";")
+      .map((part) => part.trim())
+      .filter(Boolean)
+      .map((part) => {
+        const [name, ...sources] = part.split(/\\s+/);
+        return [name, sources];
+      }),
+  );
+  const requiredSources: Record<string, string[]> = {
+    "script-src": ["https://accounts.google.com"],
+    "connect-src": [
+      "https://www.googleapis.com",
+      "https://oauth2.googleapis.com",
+    ],
+    "frame-src": ["https://accounts.google.com"],
+  };
+
+  for (const [directive, sources] of Object.entries(requiredSources)) {
+    const configured = directives.get(directive) ?? [];
+    for (const source of sources) {
+      if (!configured.includes(source)) {
+        fail(
+          `dist/_headers Content-Security-Policy ${directive} is missing required source: ${source}`,
+        );
+      }
+    }
+  }
 }
 
 function checkVerificationFiles(): void {
