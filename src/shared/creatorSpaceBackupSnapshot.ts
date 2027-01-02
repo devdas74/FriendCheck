@@ -149,7 +149,10 @@ export const creatorSpaceBackupSnapshotSchema = z
     syncMetadata: z
       .object({
         preferencesRevision: z.number().int().positive(),
-        snapshotFingerprint: z.string().regex(/^[a-f0-9]{64}$/i).optional(),
+        snapshotFingerprint: z
+          .string()
+          .regex(/^[a-f0-9]{64}$/i)
+          .optional(),
         driveFileVersion: z.string().min(1).optional(),
       })
       .strict(),
