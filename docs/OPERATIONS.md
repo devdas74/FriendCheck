@@ -181,7 +181,7 @@ Add new dated entries here after each production operation or inspection. Includ
 
 - **Approval:** user approved implementation of a schema verifier by extending the existing read-only inspection workflow. This approval did not authorize workflow dispatch or any production mutation.
 - **Starting Development HEAD:** `8f337529538af7d6b122a8bcf1a737c6db4d08ea`.
-- **Implementation commits:** verifier script `08487dd8eaa79f7758aaaa81b80482c1c16aab84`; workflow integration `8402d9c597a7b6e964e7a115335902a73fd505a2`.
+- **Implementation commits:** verifier script `fd20cdff25bcfe9d3e74dad7d75f064f1ce45dc9`; workflow integration `8402d9c597a7b6e964e7a115335902a73fd505a2`.
 - **Behaviour:** reconstructs expected application schema from all numbered Development migrations in in-memory SQLite; performs one remote read-only Wrangler query of `sqlite_master` and `pragma_table_info`; compares tables, columns, indexes, triggers and their definitions; exits non-zero on mismatch or unparseable output.
 - **Production safety:** query is SELECT-only. The existing workflow's migration-list, D1 metadata, and Time Travel bookmark steps remain read-only. No SQL mutation, migration, export, restore, deployment, or Cloudflare configuration change was performed by this implementation.
 - **Current limitation:** the latest prior production inspection retrieved metadata and reported 22 tables, but did not inspect table/column/index/trigger definitions. The new verifier has not yet been dispatched, so production schema compatibility remains unverified at this checkpoint.
