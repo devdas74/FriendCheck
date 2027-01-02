@@ -397,3 +397,12 @@ Never convert a failure, cancellation, skipped step, or unexecuted check into a 
 - **Execution evidence:** none yet. The manual workflow has not been dispatched; therefore no claim is made that the verifier has executed successfully or that production schema matches.
 - **Production impact:** none. No production SQL writes, migrations, exports, restores, deployments, or configuration changes were performed.
 - **Next verification:** after separate user approval, dispatch the existing inspection workflow and inspect its exact SHA, job logs, schema comparison result, and the remaining read-only inspection steps.
+
+### 2027-01-02 — First schema-verifier workflow attempt failed before comparison
+
+- Existing read-only inspection workflow run [#53291066911](https://github.com/devdas74/FriendCheck/actions/runs/53291066911) was dispatched by the user on `Development` SHA `8776ebcdf530a91f534a1b4bb7a0cf55ea9d0dad`.
+- Checkout, Bun setup, Cloudflare credential presence checks, and frozen dependency installation all passed. The schema-verifier step exited with status 1. The migration-list, D1 metadata, Time Travel bookmark, and final confirmation steps were skipped because the job failed.
+- The job log shows the script raised `Remote read-only schema query failed (exit 1)`, but the script only emitted `remote.stderr`; it discarded `remote.stdout`. Both captured streams were not visible in the log, so the underlying Wrangler/SQL error cannot yet be established. This is a diagnostics gap in the verifier, not evidence that production schema mismatches.
+- Failure-diagnostics correction committed on Development as `bf8198e8c2a37321be1b46632de7049c566b57b4`: on nonzero Wrangler exit, the script now prints captured stdout, stderr, exit status and signal (without printing environment secrets), and distinguishes failure to start Wrangler.
+- No schema comparison result was produced. No production SQL writes, migrations, exports, restores, deployments, or Cloudflare configuration changes occurred.
+- Next: inspect the corrected script and obtain a new explicit approval before manually rerunning the read-only inspection workflow; the rerun is needed to expose Wrangler's actual diagnostic output. Do not claim production schema compatibility until a complete run passes.
