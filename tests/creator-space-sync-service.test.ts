@@ -191,6 +191,47 @@ const session: AuthenticatedSpaceSession = {
   sessionExpiresAt: 9999999999999,
 };
 
+test("migration 0007 backfills deletion markers that existed before the migration", () => {
+  const sqlite = new DatabaseSync(":memory:");
+  try {
+    sqlite.exec("PRAGMA foreign_keys = ON;");
+    const migrationsPath = path.resolve(process.cwd(), "migrations");
+    const migrations = readdirSync(migrationsPath)
+      .filter((name) => /^\\d+_.*\\.sql$/.test(name))
+      .sort();
+    for (const migration of migrations) {
+      if (Number(migration.slice(0, 4)) > 6) continue;
+      sqlite.exec(readFileSync(path.join(migrationsPath, migration), "utf8"));
+    }
+    seedSpace(sqlite);
+    sqlite
+      .prepare(
+        "UPDATE quizzes SET deleted_at = 9000, revision = 6 WHERE id = 'quiz-1'",
+      )
+      .run();
+    for (const migration of migrations) {
+      if (Number(migration.slice(0, 4)) < 7) continue;
+      sqlite.exec(readFileSync(path.join(migrationsPath, migration), "utf8"));
+    }
+    const marker = sqlite
+      .prepare(
+        "SELECT quiz_id, revision, deleted_at FROM creator_space_sync_tombstones WHERE space_id = 'space-1'",
+      )
+      .get() as {
+      quiz_id: string;
+      revision: number;
+      deleted_at: number;
+    };
+    assert.deepEqual(marker, {
+      quiz_id: "quiz-1",
+      revision: 6,
+      deleted_at: 9000,
+    });
+  } finally {
+    sqlite.close();
+  }
+});
+
 test("migration 0007 records and retains deletion tombstones after quiz purge", () => {
   const { sqlite } = createDatabase();
   try {
