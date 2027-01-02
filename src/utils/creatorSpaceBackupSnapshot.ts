@@ -137,7 +137,7 @@ export async function createCreatorSpaceBackupSnapshot(): Promise<CreatorSpaceBa
   while (hasMore) {
     const page = await apiListPersonalAttempts(cursor, snapshotCursor);
     snapshotCursor ??= page.snapshotCursor;
-    personalAttempts.push(...page.attempts);
+    personalAttempts.push(...page.attempts.map((attempt) => ({ ...attempt })));
     if (page.hasMore && page.nextCursor <= cursor) {
       throw new Error("Personal history export cursor did not advance.");
     }
