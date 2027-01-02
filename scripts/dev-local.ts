@@ -624,7 +624,14 @@ async function main(): Promise<void> {
       return;
     }
     if (url.pathname === "/privacy/") {
-      if (serveStaticFile(res, useBuiltDist ? DIST_DIR : PUBLIC_DIR, "/privacy/index.html")) return;
+      if (
+        serveStaticFile(
+          res,
+          useBuiltDist ? DIST_DIR : PUBLIC_DIR,
+          "/privacy/index.html",
+        )
+      )
+        return;
     }
 
     if (vite) {
