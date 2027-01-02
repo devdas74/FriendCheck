@@ -533,7 +533,7 @@ async function restoreMissingQuizzes(
         (decision) =>
           decision.kind === "personal_attempt" &&
           (decision.direction === "drive_to_production" ||
-            decision.direction === "none"),
+            (missing.length > 0 && decision.direction === "none")),
       )
       .map((decision) => decision.id),
   );
