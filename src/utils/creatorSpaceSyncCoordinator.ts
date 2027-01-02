@@ -449,9 +449,7 @@ function validateDriveQuizUpdates(
       );
     }
 
-    const normalizeQuestions = (
-      questions: typeof incoming.quiz.questions,
-    ) =>
+    const normalizeQuestions = (questions: typeof incoming.quiz.questions) =>
       questions.map((question) => ({
         id: question.id,
         prompt: question.prompt,
