@@ -744,3 +744,56 @@ test("sync preferences apply only a newer revision", async () => {
     sqlite.close();
   }
 });
+
+
+test("restoring a reused quiz ID does not clear another Space's tombstone", () => {
+  const { sqlite } = createDatabase();
+  try {
+    seedSpace(sqlite);
+    sqlite
+      .prepare("UPDATE quizzes SET deleted_at = 9000, revision = 5 WHERE id = 'quiz-1'")
+      .run();
+    sqlite.prepare("DELETE FROM quizzes WHERE id = 'quiz-1'").run();
+
+    sqlite
+      .prepare(
+        `INSERT INTO creator_spaces (
+          id, revision, default_creator_name, locale, default_is_public,
+          entitlement_tier, status, created_at, updated_at, sync_personal_history
+        ) VALUES ('space-2', 1, 'Other', 'en', 0, 'free', 'active', 1000, 1000, 0)`,
+      )
+      .run();
+    sqlite
+      .prepare(
+        `INSERT INTO quizzes (
+          id, slug, title, description, category, creator_name, cover_key, locale,
+          is_public, is_closed, recovery_code_hash, recovery_failed_attempts,
+          recovery_locked_until, is_locked, submission_count, created_at, updated_at,
+          deleted_at, revision, restore_pending, restore_id
+        ) VALUES ('quiz-1', 'slug-1', 'Quiz', 'Description', 'Friendship',
+          'Creator', 'hero', 'en', 0, 1, 'hash', 0, NULL, 0, 0,
+          1000, 2000, NULL, 1, 0, NULL)`,
+      )
+      .run();
+    sqlite
+      .prepare(
+        "INSERT INTO quiz_space_ownership (quiz_id, space_id, claim_method, claimed_at) VALUES ('quiz-1', 'space-2', 'created', 1000)",
+      )
+      .run();
+    sqlite
+      .prepare("UPDATE quizzes SET deleted_at = 10000, revision = 2 WHERE id = 'quiz-1'")
+      .run();
+    sqlite
+      .prepare("UPDATE quizzes SET deleted_at = NULL WHERE id = 'quiz-1'")
+      .run();
+
+    const markers = sqlite
+      .prepare(
+        "SELECT space_id, quiz_id FROM creator_space_sync_tombstones ORDER BY space_id",
+      )
+      .all() as Array<{ space_id: string; quiz_id: string }>;
+    assert.deepEqual(markers, [{ space_id: "space-1", quiz_id: "quiz-1" }]);
+  } finally {
+    sqlite.close();
+  }
+});
