@@ -8,6 +8,7 @@ import { generateOpaqueToken, generateUuid, hashToken } from "./crypto.ts";
 import { AppHttpError } from "./http.ts";
 import type { AuthenticatedSpaceSession } from "./creatorSpaceService.ts";
 import { fingerprintCreatorSpaceSyncRecord } from "./creatorSpaceSyncService.ts";
+import { requireActiveCreatorSpaceSyncLease } from "./creatorSpaceSyncLeaseService.ts";
 
 const incomingQuizSchema = creatorSpaceBackupQuizSchema.extend({
   slug: z.string().min(1).max(128),
@@ -89,7 +90,9 @@ export async function applyCreatorSpaceSyncQuiz(
   db: D1Database,
   session: AuthenticatedSpaceSession,
   rawQuiz: unknown,
+  leaseId: string,
 ): Promise<{
+  await requireActiveCreatorSpaceSyncLease(db, session, leaseId);
   status: "updated" | "already_present" | "production_newer" | "missing";
 }> {
   const parsed = incomingQuizSchema.safeParse(rawQuiz);
@@ -320,7 +323,9 @@ export async function applyCreatorSpaceSyncParticipants(
   session: AuthenticatedSpaceSession,
   rawQuizId: unknown,
   rawParticipants: unknown,
-): Promise<{ inserted: number; alreadyPresent: number }> {
+  leaseId: string,
+): Promise<{
+  await requireActiveCreatorSpaceSyncLease(db, session, leaseId); inserted: number; alreadyPresent: number }> {
   const quizId = z.string().min(1).max(128).parse(rawQuizId);
   const parsed = participantChunkSchema.safeParse(rawParticipants);
   if (!parsed.success) {
@@ -612,7 +617,9 @@ export async function applyCreatorSpaceSyncPersonalAttempts(
   db: D1Database,
   session: AuthenticatedSpaceSession,
   rawAttempts: unknown,
-): Promise<{ inserted: number; alreadyPresent: number }> {
+  leaseId: string,
+): Promise<{
+  await requireActiveCreatorSpaceSyncLease(db, session, leaseId); inserted: number; alreadyPresent: number }> {
   const parsed = personalAttemptChunkSchema.safeParse(rawAttempts);
   if (!parsed.success) {
     throw new AppHttpError(
@@ -746,7 +753,9 @@ export async function applyCreatorSpaceSyncPreferences(
   db: D1Database,
   session: AuthenticatedSpaceSession,
   raw: unknown,
-): Promise<{ status: "updated" | "already_present" | "production_newer" }> {
+  leaseId: string,
+): Promise<{
+  await requireActiveCreatorSpaceSyncLease(db, session, leaseId); status: "updated" | "already_present" | "production_newer" }> {
   const parsed = z
     .object({
       revision: z.number().int().positive(),
