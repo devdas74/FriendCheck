@@ -73,8 +73,14 @@ test("different records newer on each side are reconciled independently", () => 
     state({ quizzes: [record("a", 4), record("b", 3)] }),
   );
 
-  assert.equal(decision(decisions, "quiz", "a").direction, "drive_to_production");
-  assert.equal(decision(decisions, "quiz", "b").direction, "production_to_drive");
+  assert.equal(
+    decision(decisions, "quiz", "a").direction,
+    "drive_to_production",
+  );
+  assert.equal(
+    decision(decisions, "quiz", "b").direction,
+    "production_to_drive",
+  );
 });
 
 test("equal revision with different content is a conflict, never last-write-wins", () => {
@@ -142,11 +148,23 @@ test("append-only participant and personal-history records merge by stable ID", 
     }),
   );
 
-  assert.equal(decision(decisions, "participant", "p1").direction, "drive_to_production");
+  assert.equal(
+    decision(decisions, "participant", "p1").direction,
+    "drive_to_production",
+  );
   assert.equal(decision(decisions, "participant", "p2").direction, "none");
-  assert.equal(decision(decisions, "participant", "p3").direction, "production_to_drive");
-  assert.equal(decision(decisions, "personal_attempt", "h1").direction, "drive_to_production");
-  assert.equal(decision(decisions, "personal_attempt", "h2").direction, "production_to_drive");
+  assert.equal(
+    decision(decisions, "participant", "p3").direction,
+    "production_to_drive",
+  );
+  assert.equal(
+    decision(decisions, "personal_attempt", "h1").direction,
+    "drive_to_production",
+  );
+  assert.equal(
+    decision(decisions, "personal_attempt", "h2").direction,
+    "production_to_drive",
+  );
 });
 
 test("append-only ID collision with different content is protected", () => {
@@ -167,10 +185,7 @@ test("same-version tombstones with different fingerprints are conflicts", () => 
     state({ tombstones: [tombstone("quiz", 4, B)] }),
   );
 
-  assert.equal(
-    decision(decisions, "tombstone", "quiz").direction,
-    "conflict",
-  );
+  assert.equal(decision(decisions, "tombstone", "quiz").direction, "conflict");
 });
 
 test("invalid version metadata is rejected", () => {

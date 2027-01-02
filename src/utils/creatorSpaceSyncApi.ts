@@ -66,7 +66,8 @@ async function syncRequest<T>(payload: Record<string, unknown>): Promise<T> {
   } & Record<string, unknown>;
   if (!response.ok) {
     throw new Error(
-      data.error || `Creator Space synchronization failed (${response.status}).`,
+      data.error ||
+        `Creator Space synchronization failed (${response.status}).`,
     );
   }
   return data as T;
