@@ -154,12 +154,10 @@ export async function applyCreatorSpaceSyncQuiz(
       "The synchronized quiz is not owned by this Creator Space.",
     );
   }
-  if (existing.slug !== quiz.slug || existing.deleted_at !== null) {
-    throw new AppHttpError(
-      409,
-      "The synchronized quiz identity or deletion state conflicts.",
-    );
+  if (existing.slug !== quiz.slug) {
+    throw new AppHttpError(409, "The synchronized quiz identity conflicts.");
   }
+  const restoringDeleted = existing.deleted_at !== null;
   if (Number(existing.revision) > quiz.revision) {
     return { status: "production_newer" };
   }
@@ -274,14 +272,25 @@ export async function applyCreatorSpaceSyncQuiz(
     }
   }
 
+  const nextRevision = restoringDeleted ? quiz.revision + 1 : quiz.revision;
+  const nextPublic = restoringDeleted ? 0 : Number(quiz.isPublic);
+  const nextClosed = restoringDeleted ? 1 : Number(quiz.isClosed);
+  const nextLocked =
+    restoringDeleted && Number(existing.is_locked) === 1
+      ? 1
+      : Number(quiz.isLocked);
+  const nextUpdatedAt = restoringDeleted
+    ? Date.now()
+    : parseDate(quiz.updatedAt, "quiz update");
+
   statements.push(
     db
       .prepare(
         `UPDATE quizzes
          SET title = ?2, description = ?3, category = ?4, creator_name = ?5,
              cover_key = ?6, locale = ?7, is_public = ?8, is_closed = ?9,
-             is_locked = ?10, revision = ?11, updated_at = ?12
-         WHERE id = ?1 AND revision = ?13 AND deleted_at IS NULL`,
+             is_locked = ?10, revision = ?11, updated_at = ?12, deleted_at = NULL
+         WHERE id = ?1 AND revision = ?13 AND deleted_at IS ?14`,
       )
       .bind(
         quiz.id,
@@ -291,14 +300,13 @@ export async function applyCreatorSpaceSyncQuiz(
         quiz.creatorName,
         quiz.coverKey ?? null,
         quiz.locale ?? "en",
-        Number(quiz.isPublic),
-        Number(quiz.isClosed),
-        Number(quiz.isLocked),
-        quiz.revision,
-        parseDate(quiz.updatedAt, "quiz update"),
-        quiz.revision === Number(existing.revision)
-          ? quiz.revision - 1
-          : Number(existing.revision),
+        nextPublic,
+        nextClosed,
+        nextLocked,
+        nextRevision,
+        nextUpdatedAt,
+        Number(existing.revision),
+        existing.deleted_at,
       ),
   );
 
