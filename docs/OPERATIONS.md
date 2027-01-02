@@ -196,14 +196,12 @@ Add new dated entries here after each production operation or inspection. Includ
 - No schema comparison result was produced. No production SQL writes, migrations, exports, restores, deployments, or Cloudflare configuration changes occurred.
 - Next: inspect the corrected script and obtain a new explicit approval before manually rerunning the read-only inspection workflow; the rerun is needed to expose Wrangler's actual diagnostic output. Do not claim production schema compatibility until a complete run passes.
 
-
 ### 2027-01-02 — D1 schema inspection query correction (Development-only)
 
 - The earlier verifier's single query used the table-valued pragma_table_info(...) function and could include Cloudflare-reserved _cf_ internal objects. Both are potential causes of D1 SQLITE_AUTH / error 7500; the generic error did not prove which one failed first.
 - The verifier now retrieves the object inventory using a plain sqlite_master SELECT, excludes SQLite internals, _cf_ objects, and d1_migrations (including child indexes/triggers), then uses direct PRAGMA table_info("...") for each application table with correctly escaped identifiers.
 - This changes only read-only schema inspection code. No production query was run as part of the source correction; no SQL write, migration, export, restore, deployment, or configuration change occurred.
 - Focused regression tests cover filtering, identifier quoting, Wrangler JSON row extraction, and the direct PRAGMA statement. Runtime test evidence and fresh production schema inspection remain pending.
-
 
 ### Follow-up — focused verification wired into the existing inspection workflow (2027-01-02)
 

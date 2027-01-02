@@ -407,7 +407,6 @@ Never convert a failure, cancellation, skipped step, or unexecuted check into a 
 - No schema comparison result was produced. No production SQL writes, migrations, exports, restores, deployments, or Cloudflare configuration changes occurred.
 - Next: inspect the corrected script and obtain a new explicit approval before manually rerunning the read-only inspection workflow; the rerun is needed to expose Wrangler's actual diagnostic output. Do not claim production schema compatibility until a complete run passes.
 
-
 ### 2027-01-02 — D1 schema verifier corrected after SQLITE_AUTH failures
 
 - **Starting Development checkpoint:** `05a06a76a87099cef64f505b51d7e4b39641e7e`.
@@ -416,7 +415,6 @@ Never convert a failure, cancellation, skipped step, or unexecuted check into a 
 - **Safety:** all remote statements are read-only SELECT or PRAGMA introspection. Wrangler failures, invalid JSON, missing result rows, and invalid row shapes fail closed. Existing migration-state, metadata, and Time Travel inspection steps remain in the same workflow. No workflow was dispatched and no production mutation/deployment occurred during this correction.
 - **Regression tests added:** reserved-object filtering, indexes/triggers attached to internal tables, application object inclusion, safe identifier quoting, Wrangler result-envelope extraction, and direct-PRAGMA SQL generation.
 - **Status:** source committed on Development; local execution and live read-only D1 verification remain pending. Do not claim production schema compatibility until the existing inspection workflow completes successfully on the corrected SHA.
-
 
 ### Follow-up — focused verification wired into the existing inspection workflow (2027-01-02)
 
