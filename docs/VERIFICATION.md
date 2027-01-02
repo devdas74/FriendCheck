@@ -386,3 +386,14 @@ Never convert a failure, cancellation, skipped step, or unexecuted check into a 
 - GitHub Actions workflow API read-back now returns the declared display name `Apply Production D1 Migrations (Manual Gate)` and state `active`, confirming the workflow is parsed and registered.
 - The earlier run [#53287858038](https://github.com/devdas74/FriendCheck/actions/runs/53287858038) was a failed push-event run with zero jobs; it did not execute a migration.
 - No manual dispatch was performed. No production migration, database mutation, restore, or deployment occurred. Actual migration-job execution remains untested and separately gated.
+
+### Read-only production D1 schema verifier — implemented, runtime verification pending (2027-01-02)
+
+- **Approved scope:** add a schema comparison to the existing read-only production inspection workflow; no duplicate workflow and no production mutation.
+- **Starting Development HEAD:** `8f337529538af7d6b122a8bcf1a737c6db4d08ea`.
+- **Implementation:** `scripts/verify-production-d1-schema.ts` applies all numbered Development migrations to an in-memory SQLite database to construct the expected schema, then invokes Wrangler's JSON-formatted remote D1 query for production `sqlite_master` and `pragma_table_info`. It compares application tables, columns, indexes, and triggers; mismatch or unparseable output fails closed.
+- **Workflow integration:** `.github/workflows/inspect-production-d1-recovery.yml` invokes the verifier after credential validation/dependency installation and retains its existing read-only migration, metadata, and Time Travel checks.
+- **Commits:** `08487dd8eaa79f7758aaaa81b80482c1c16aab84` (script), `8402d9c597a7b6e964e7a115335902a73fd505a2` (workflow).
+- **Execution evidence:** none yet. The manual workflow has not been dispatched; therefore no claim is made that the verifier has executed successfully or that production schema matches.
+- **Production impact:** none. No production SQL writes, migrations, exports, restores, deployments, or configuration changes were performed.
+- **Next verification:** after separate user approval, dispatch the existing inspection workflow and inspect its exact SHA, job logs, schema comparison result, and the remaining read-only inspection steps.
