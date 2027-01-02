@@ -1,6 +1,6 @@
 # FriendCheck — Implementation Plan
 
-**Last reconciled:** 2027-01-01  
+**Last reconciled:** 2027-01-02  
 **Working branch:** `Development`  
 **Product authority:** [PRODUCT_SPEC.md](PRODUCT_SPEC.md)  
 **AI operating rules:** [AI_INSTRUCTIONS.md](AI_INSTRUCTIONS.md)  
@@ -43,7 +43,9 @@ Implementation status does not by itself establish production migration, deploym
 - Do not apply migrations as part of this inspection.
 - The historical migration run positively verified migration 0001 only. Do not assume migrations 0002–0005 are applied.
 
-### P1 — Optional Google Drive backup
+### P1 — Optional Google Drive backup (implementation complete; verification pending)
+
+- **Status:** Implemented on Development. Backend Verification #31 passed all code, migration, unit/runtime, security, and backup-format checks but failed the local D1 SQL export/restore check. The export/restore test and workflow continuation changes are committed but not yet verified. See [VERIFICATION.md](docs/VERIFICATION.md).
 
 Approved direction: implement user-owned encrypted Creator Space backups without mandatory Google registration.
 
@@ -132,15 +134,10 @@ At handover, report:
 
 Detailed Creator Space invariants and test scenarios remain in docs/ACCOUNTLESS_CREATOR_SPACE.md. Do not duplicate that entire specification here.
 
-## P0 — Implement approved Google Drive backup on Development
+## Completed implementation — approved Google Drive backup on Development
 
-Architecture is finalized in `docs/GOOGLE_DRIVE_BACKUP.md` and the authoritative decisions are in `docs/DECISION_LOG.md`.
-
-1. Replace provisional Creator-Space-recovery-key encryption with a separate generated backup recovery code and robust versioned envelope.
-2. Add strict snapshot schemas and complete export for local data, Space-owned quizzes/submissions, preferences and already-synchronized personal history regardless of future sync preference.
-3. Add a minimal authenticated Creator Space restore API. Preflight all conflicts; support same-Space preservation and different-Space cloning; use hidden, private, closed pending records and idempotent bounded chunks.
-4. Implement browser-direct GIS/Drive integration with visible folder/file and narrow `drive.file` scope.
-5. Add simple backup/restore UX, recovery-code safeguarding and restore preview/disclosures.
-6. Run focused tests first. Existing manual Backend/UI workflows require explicit approval before dispatch because Actions minutes are limited. Never deploy or apply migrations to production as part of this task.
-
-The user has approved Development implementation of this architecture. Production, Stable and Google Cloud external setup are not included in that approval.
+- **Status:** Implemented on Development; end-to-end Backend Verification remains pending.
+- The browser encryption, versioned backup envelope, strict snapshot validation, authenticated resumable restore API, visible Drive integration, and backup/restore UX are present in source.
+- Run #31 exposed a local D1 export/import ordering issue in the verification procedure. The workflow now imports schema before data and continues independent checks after failures, then fails once at an aggregate gate.
+- These workflow changes have not yet been exercised by a subsequent manual run. Obtain explicit user approval before dispatching Backend Verification.
+- Production migration/deployment, Google Cloud OAuth configuration, and real Drive flow remain outside this Development implementation checkpoint.
