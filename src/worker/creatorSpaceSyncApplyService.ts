@@ -588,6 +588,10 @@ export async function applyCreatorSpaceSyncParticipants(
             SELECT 1 FROM quizzes
             WHERE id = ?2 AND revision = ?6
               AND deleted_at IS NULL AND restore_pending = 0
+              AND EXISTS (
+                SELECT 1 FROM quiz_space_ownership
+                WHERE quiz_id = ?2 AND space_id = ?7
+              )
           )`,
         )
         .bind(
@@ -597,6 +601,7 @@ export async function applyCreatorSpaceSyncParticipants(
           startedAt,
           completedAt,
           Number(quiz.revision),
+          session.spaceId,
         ),
     );
     statements.push(
@@ -611,6 +616,10 @@ export async function applyCreatorSpaceSyncParticipants(
             SELECT 1 FROM quizzes
             WHERE id = ?2 AND revision = ?10
               AND deleted_at IS NULL AND restore_pending = 0
+              AND EXISTS (
+                SELECT 1 FROM quiz_space_ownership
+                WHERE quiz_id = ?2 AND space_id = ?11
+              )
           )`,
         )
         .bind(
@@ -624,6 +633,7 @@ export async function applyCreatorSpaceSyncParticipants(
           durationSeconds,
           completedAt,
           Number(quiz.revision),
+          session.spaceId,
         ),
     );
     for (const answer of participant.answers) {
@@ -638,6 +648,10 @@ export async function applyCreatorSpaceSyncParticipants(
               SELECT 1 FROM quizzes
               WHERE id = ?6 AND revision = ?7
                 AND deleted_at IS NULL AND restore_pending = 0
+                AND EXISTS (
+                  SELECT 1 FROM quiz_space_ownership
+                  WHERE quiz_id = ?6 AND space_id = ?8
+                )
             )`,
           )
           .bind(
@@ -651,6 +665,7 @@ export async function applyCreatorSpaceSyncParticipants(
             ),
             quizId,
             Number(quiz.revision),
+            session.spaceId,
           ),
       );
     }
@@ -663,9 +678,13 @@ export async function applyCreatorSpaceSyncParticipants(
         .prepare(
           `UPDATE quizzes SET is_closed = 0
            WHERE id = ?1 AND revision = ?2
-             AND deleted_at IS NULL AND restore_pending = 0`,
+             AND deleted_at IS NULL AND restore_pending = 0
+             AND EXISTS (
+               SELECT 1 FROM quiz_space_ownership
+               WHERE quiz_id = ?1 AND space_id = ?3
+             )`,
         )
-        .bind(quizId, Number(quiz.revision)),
+        .bind(quizId, Number(quiz.revision), session.spaceId),
     );
   }
   if (inserted === 0) {
