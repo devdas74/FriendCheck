@@ -217,7 +217,6 @@ Detailed Creator Space invariants and test scenarios remain in docs/ACCOUNTLESS_
 - No schema comparison result was produced. No production SQL writes, migrations, exports, restores, deployments, or Cloudflare configuration changes occurred.
 - Next: inspect the corrected script and obtain a new explicit approval before manually rerunning the read-only inspection workflow; the rerun is needed to expose Wrangler's actual diagnostic output. Do not claim production schema compatibility until a complete run passes.
 
-
 ### Read-only production D1 schema verifier — correction in progress
 
 - The verifier now avoids table-valued PRAGMA functions, filters sqlite_% , Cloudflare _cf_% , and d1_migrations objects (including indexes/triggers attached to them), and runs direct quoted PRAGMA table_info commands for application tables.
