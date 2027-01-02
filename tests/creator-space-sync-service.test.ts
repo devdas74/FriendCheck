@@ -931,7 +931,6 @@ test("a tombstone for a reused quiz ID cannot delete another Space's quiz", asyn
   }
 });
 
-
 test("clone identity preservation respects target-Space tombstone reservations", async () => {
   const { sqlite, db } = createDatabase();
   try {
