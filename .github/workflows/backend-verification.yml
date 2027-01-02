@@ -107,10 +107,10 @@ jobs:
           # creation order, which can place a child table before a later-added FK parent.
           npx wrangler d1 execute friendcheck-local --local --persist-to "$RESTORE_STATE" --file "$EXPORT_SCHEMA"
           npx wrangler d1 execute friendcheck-local --local --persist-to "$RESTORE_STATE" --file "$EXPORT_DATA"
-          RESTORE_CHECK=$(npx wrangler d1 execute friendcheck-local --local --persist-to "$RESTORE_STATE" --command "SELECT value FROM backup_restore_probe; SELECT COUNT(*) AS foreign_key_violations FROM pragma_foreign_key_check; SELECT name FROM sqlite_master WHERE type='table' ORDER BY name;")
+          RESTORE_CHECK=$(npx wrangler d1 execute friendcheck-local --local --persist-to "$RESTORE_STATE" --command "SELECT value FROM backup_restore_probe; SELECT CASE WHEN COUNT(*) = 0 THEN 'foreign_key_check_passed' ELSE 'foreign_key_check_failed' END AS foreign_key_check FROM pragma_foreign_key_check; SELECT name FROM sqlite_master WHERE type='table' ORDER BY name;")
           echo "$RESTORE_CHECK"
           echo "$RESTORE_CHECK" | grep -q "synthetic-backup-check"
-          echo "$RESTORE_CHECK" | grep -q '"foreign_key_violations": 0'
+          echo "$RESTORE_CHECK" | grep -q "foreign_key_check_passed"
           npx wrangler d1 execute friendcheck-local --local --persist-to .wrangler/state --command "DROP TABLE backup_restore_probe;"
           rm -rf "$RESTORE_STATE" "$EXPORT_SCHEMA" "$EXPORT_DATA"
 
