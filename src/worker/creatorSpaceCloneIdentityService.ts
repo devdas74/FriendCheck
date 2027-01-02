@@ -54,11 +54,20 @@ export async function preserveAvailableCloneIdentities(
 
     let idAvailable = false;
     if (item.kind === "quiz") {
-      const existing = await db
-        .prepare("SELECT id FROM quizzes WHERE id = ?1 LIMIT 1")
-        .bind(item.source_id)
-        .first<{ id: string }>();
-      idAvailable = !existing;
+      const [existing, tombstone] = await Promise.all([
+        db
+          .prepare("SELECT id FROM quizzes WHERE id = ?1 LIMIT 1")
+          .bind(item.source_id)
+          .first<{ id: string }>(),
+        db
+          .prepare(
+            `SELECT quiz_id FROM creator_space_sync_tombstones
+             WHERE space_id = ?1 AND quiz_id = ?2 LIMIT 1`,
+          )
+          .bind(session.spaceId, item.source_id)
+          .first<{ quiz_id: string }>(),
+      ]);
+      idAvailable = !existing && !tombstone;
     } else if (item.kind === "question") {
       const existing = await db
         .prepare("SELECT id FROM quiz_questions WHERE id = ?1 LIMIT 1")
@@ -104,21 +113,29 @@ export async function preserveAvailableCloneIdentities(
     }
 
     if (item.kind === "quiz" && item.source_slug && item.target_slug) {
-      const [existingQuiz, stagedSlug] = await Promise.all([
-        db
-          .prepare("SELECT id FROM quizzes WHERE slug = ?1 LIMIT 1")
-          .bind(item.source_slug)
-          .first<{ id: string }>(),
-        db
-          .prepare(
-            `SELECT source_id FROM creator_space_restore_objects
-             WHERE restore_id = ?1 AND kind = 'quiz'
-               AND source_slug = ?2 AND source_id != ?3 LIMIT 1`,
-          )
-          .bind(restoreId, item.source_slug, item.source_id)
-          .first<{ source_id: string }>(),
-      ]);
-      if (!existingQuiz && !stagedSlug) {
+      const [existingQuiz, existingTombstone, stagedSlug] =
+        await Promise.all([
+          db
+            .prepare("SELECT id FROM quizzes WHERE slug = ?1 LIMIT 1")
+            .bind(item.source_slug)
+            .first<{ id: string }>(),
+          db
+            .prepare(
+              `SELECT quiz_id FROM creator_space_sync_tombstones
+               WHERE space_id = ?1 AND slug = ?2 LIMIT 1`,
+            )
+            .bind(session.spaceId, item.source_slug)
+            .first<{ quiz_id: string }>(),
+          db
+            .prepare(
+              `SELECT source_id FROM creator_space_restore_objects
+               WHERE restore_id = ?1 AND kind = 'quiz'
+                 AND source_slug = ?2 AND source_id != ?3 LIMIT 1`,
+            )
+            .bind(restoreId, item.source_slug, item.source_id)
+            .first<{ source_id: string }>(),
+        ]);
+      if (!existingQuiz && !existingTombstone && !stagedSlug) {
         statements.push(
           db
             .prepare(
