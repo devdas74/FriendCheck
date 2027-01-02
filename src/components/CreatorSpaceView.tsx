@@ -2368,7 +2368,8 @@ export function CreatorSpaceView({
           </form>
 
           {googleDriveAvailable ? (
-          <section className="space-y-4 rounded-xl border border-[var(--color-hairline)] bg-[var(--color-surface)] p-6 sm:p-8">
+            <>
+              <section className="space-y-4 rounded-xl border border-[var(--color-hairline)] bg-[var(--color-surface)] p-6 sm:p-8">
             <div className="flex items-start gap-3">
               <KeyRound
                 className="mt-0.5 h-5 w-5 shrink-0 text-[var(--color-muted)]"
@@ -2660,7 +2661,8 @@ export function CreatorSpaceView({
                 ))}
               </div>
             )}
-          </section>
+              </section>
+            </>
           ) : (
             <section
               role="status"
