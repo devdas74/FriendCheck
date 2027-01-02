@@ -158,6 +158,19 @@ export const creatorSpaceBackupSnapshotSchema = z
   })
   .strict()
   .superRefine((snapshot, context) => {
+    const activeQuizIds = new Set(
+      snapshot.creatorSpaceData.quizzes.map((item) => item.quiz.id),
+    );
+    for (const tombstone of snapshot.creatorSpaceData.deletedQuizzes) {
+      if (activeQuizIds.has(tombstone.quizId)) {
+        context.addIssue({
+          code: "custom",
+          path: ["creatorSpaceData", "deletedQuizzes"],
+          message:
+            "A quiz cannot be both active and marked as deleted in the same backup.",
+        });
+      }
+    }
     if (
       !snapshot.preferences.syncPersonalHistory &&
       snapshot.creatorSpaceData.personalAttempts.length > 0
