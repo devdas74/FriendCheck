@@ -461,3 +461,28 @@ Never convert a failure, cancellation, skipped step, or unexecuted check into a 
 - **Correction checkpoint:** Development commit `0d2f438c39dfecd026dd00a613551e64f095a377`. Source commits: `8f17077f7c14ec47d323fda6af9e167c1820f84f` and `0d2f438c39dfecd026dd00a613551e64f095a377`.
 - **Verification status:** the corrections have been inspected in the committed source, but no local test/build execution or GitHub rerun has been performed. The user approved the source corrections and explicitly asked that another Actions run be treated as a separate approval/cost checkpoint. Exact-head backend verification remains pending.
 - **Run scope:** this workflow used local/test resources. No production D1 mutation, migration, export, restore, deployment, or production secret change was performed by the correction.
+
+
+## 2027-01-02 — Backend Verification #43 PASSED on current Development HEAD
+
+- **Run:** [Backend Verification #43 — #53307760681](https://github.com/devdas74/FriendCheck/actions/runs/53307760681).
+- **Branch / exact tested SHA:** `Development` / `929372b53ef100516074da4128c58f85f8596610`.
+- **Trigger/result:** manual workflow dispatch; completed successfully.
+- **Job:** `D1 migrations, unit/security tests, TypeScript, build and backup check` — success.
+- **Verified steps:** checkout of Development; frozen dependency install; client/Worker TypeScript validation; production frontend build and Pages output verification; local D1 migrations; worker, Creator Space, SEO, IndexNow, isolated D1 and integration tests; security and D1 integration tests; encrypted backup-format/recovery-target guard; local D1 SQL export and isolated restore.
+- **Test output:** 120 passed, 0 failed, 0 skipped. The output includes the private administrator session suite (key validation, signed cookie compatibility, tamper/expiry rejection), administrator feature-test allowlist, and administrator readiness-gate middleware tests. The test command also includes Google OAuth and Drive upload suites.
+- **Limits:** local/synthetic tests do not prove real Google consent, live Drive API operations, production D1 restore, interactive administrator browser login, production deployment, or custom-domain behaviour.
+- **No production mutation/deployment:** this verification workflow used local/test resources; it did not apply production migrations or deploy the site.
+
+## 2027-01-02 — UI Verification #31 PASSED on same exact Development HEAD
+
+- **Run:** [UI Verification #31 — #53306513639](https://github.com/devdas74/FriendCheck/actions/runs/53306513639).
+- **Branch / exact tested SHA:** `Development` / `929372b53ef100516074da4128c58f85f8596610` — identical to Backend Verification #43.
+- **Trigger/result:** manual workflow dispatch; completed successfully.
+- **Verified scope:** production Pages build/output, local D1 migrations, desktop Chromium browser journey, mobile Chromium browser journey, and visual audit/report generation.
+- **Limits:** the workflow does not establish the real Google OAuth/Drive round trip, physical Android camera behaviour, dedicated interactive `/admin` login/report-management coverage, production deployment, or live custom-domain behaviour.
+- **No production mutation/deployment:** UI Verification is a Development/local test workflow.
+
+## 2027-01-02 — Verification reconciliation
+
+Backend Verification #43 and UI Verification #31 are the current exact-head verification pair and supersede earlier entries that described Backend Verification #42 or earlier UI runs as the latest checkpoint. Earlier run records remain historical evidence for their respective SHAs.
