@@ -229,7 +229,7 @@ test("migration 0007 backfills deletion markers that existed before the migratio
       revision: number;
       deleted_at: number;
     };
-    assert.deepEqual(marker, {
+    assert.deepEqual({ ...marker }, {
       quiz_id: "quiz-1",
       revision: 6,
       deleted_at: 9000,
@@ -254,7 +254,7 @@ test("migration 0007 records and retains deletion tombstones after quiz purge", 
         "SELECT quiz_id, revision, deleted_at FROM creator_space_sync_tombstones WHERE space_id = 'space-1'",
       )
       .get() as { quiz_id: string; revision: number; deleted_at: number };
-    assert.deepEqual(beforePurge, {
+    assert.deepEqual({ ...beforePurge }, {
       quiz_id: "quiz-1",
       revision: 5,
       deleted_at: 9000,
@@ -266,7 +266,7 @@ test("migration 0007 records and retains deletion tombstones after quiz purge", 
         "SELECT quiz_id, revision FROM creator_space_sync_tombstones WHERE space_id = 'space-1'",
       )
       .get() as { quiz_id: string; revision: number };
-    assert.deepEqual(afterPurge, { quiz_id: "quiz-1", revision: 5 });
+    assert.deepEqual({ ...afterPurge }, { quiz_id: "quiz-1", revision: 5 });
 
     sqlite
       .prepare(
@@ -533,11 +533,12 @@ test("an expired sync lease can be replaced and the old lease cannot write", asy
     await acquireCreatorSpaceSyncLease(db, session, {
       leaseId: oldLeaseId,
     });
+    const expiredAt = Date.now();
     sqlite
       .prepare(
-        "UPDATE creator_space_sync_leases SET expires_at = ? WHERE space_id = 'space-1'",
+        "UPDATE creator_space_sync_leases SET acquired_at = ?, expires_at = ? WHERE space_id = 'space-1'",
       )
-      .run(Date.now() - 1);
+      .run(expiredAt - 10_000, expiredAt - 1);
 
     const otherDevice = { ...session, deviceId: "other-device" };
     sqlite
@@ -641,7 +642,7 @@ test("sync quiz update applies only a newer revision to an owned quiz", async ()
         "SELECT title, revision, is_locked FROM quizzes WHERE id = 'quiz-1'",
       )
       .get() as { title: string; revision: number; is_locked: number };
-    assert.deepEqual(row, {
+    assert.deepEqual({ ...row }, {
       title: "Updated Quiz",
       revision: 5,
       is_locked: 1,
@@ -879,7 +880,7 @@ test("restoring a reused quiz ID does not clear another Space's tombstone", () =
         "SELECT space_id, quiz_id FROM creator_space_sync_tombstones ORDER BY space_id",
       )
       .all() as Array<{ space_id: string; quiz_id: string }>;
-    assert.deepEqual(markers, [{ space_id: "space-1", quiz_id: "quiz-1" }]);
+    assert.deepEqual(markers.map((marker) => ({ ...marker })), [{ space_id: "space-1", quiz_id: "quiz-1" }]);
   } finally {
     sqlite.close();
   }
@@ -897,9 +898,13 @@ test("a tombstone for a reused quiz ID cannot delete another Space's quiz", asyn
         ) VALUES ('space-2', 1, 'Other', 'en', 0, 'free', 'active', 1000, 1000, 0)`,
       )
       .run();
+    sqlite.exec("CREATE TEMP TABLE quiz_reuse AS SELECT * FROM quizzes WHERE id = 'quiz-1';");
+    sqlite.prepare("DELETE FROM quizzes WHERE id = 'quiz-1'").run();
+    sqlite.exec("INSERT INTO quizzes SELECT * FROM quiz_reuse;");
+    sqlite.exec("DROP TABLE quiz_reuse;");
     sqlite
       .prepare(
-        "UPDATE quiz_space_ownership SET space_id = 'space-2' WHERE quiz_id = 'quiz-1'",
+        "INSERT INTO quiz_space_ownership (quiz_id, space_id, claim_method, claimed_at) VALUES ('quiz-1', 'space-2', 'created', 1000)",
       )
       .run();
 
@@ -988,7 +993,7 @@ test("clone identity preservation respects target-Space tombstone reservations",
       target_id: string;
       target_slug: string;
     }>;
-    assert.deepEqual(objects, [
+    assert.deepEqual(objects.map((object) => ({ ...object })), [
       {
         source_id: "new-quiz",
         target_id: "new-quiz",
