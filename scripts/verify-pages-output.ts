@@ -94,7 +94,7 @@ function checkHeadersFile(): void {
       .filter(Boolean)
       .map((part) => {
         const [name, ...sources] = part.split(/\s+/);
-        return [name, sources];
+        return [name, sources] as const;
       }),
   );
   const requiredSources: Record<string, string[]> = {
