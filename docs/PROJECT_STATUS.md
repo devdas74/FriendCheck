@@ -8,6 +8,15 @@
 
 > This is the authoritative current snapshot. Older checkpoints below are retained as history and must not be read as current state. Detailed evidence belongs in [VERIFICATION.md](VERIFICATION.md), production facts in [OPERATIONS.md](OPERATIONS.md), and durable decisions in [DECISION_LOG.md](DECISION_LOG.md).
 
+## 2027-01-02 — First-quiz Creator Space onboarding approved
+
+- **Approval:** User approved automatic first Creator Space creation when starting the first quiz, after a clear no-recovery warning.
+- **Required flow:** If there is no active Space session, show the permanent-loss warning; on explicit confirmation, create a Space and independent device session; only then allow quiz creation. All new quizzes must be owned by that Space.
+- **Source audit finding:** Current quiz creation still issues a per-quiz recovery code and legacy creator cookie; Creator Space creation still issues a separate recovery key. Current UI exposes both mechanisms. The feature gate also keeps Creator Space unavailable to ordinary visitors. Therefore, do not simply call the existing create-Space endpoint from the quiz form: consolidate both credential paths and UI before enabling this journey.
+- **Starting source:** `ae8fe3dcf225a8ed688a0991f64104f2e867f635` on `Development`.
+- **Implementation status:** Approved, not yet implemented. No source files, migrations, workflows, or production resources changed in this checkpoint.
+- **Next:** Remove recovery credential issuance and authentication paths, then wire first-quiz onboarding to create a Space before creating a quiz. Keep public feature enablement in Development only; production remains separately gated.
+
 ## Current checkpoint — 2027-01-02: QR-only redesign approved; implementation not started
 
 - **Branch:** `Development`

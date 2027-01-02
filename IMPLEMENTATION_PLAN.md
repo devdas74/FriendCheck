@@ -40,6 +40,8 @@ The user superseded the earlier recovery-key and Google Drive architecture. The 
 
 ### P0 — Creator ownership consolidation and legacy transition
 
+- **Approved addition (2027-01-02):** First quiz creation without a Space session must show the no-recovery warning, create the first Creator Space only after explicit confirmation, then continue into quiz creation. Reject new quiz creation without a valid Space session. This must be implemented in the same cutover that removes both recovery-code systems; do not temporarily create ownerless quizzes or silently expose a recovery key.
+
 - Make Creator Space session the only creator authorization boundary.
 - Create new quizzes directly under the authenticated Space.
 - Remove new per-quiz recovery-code issuance and legacy recovery authentication.

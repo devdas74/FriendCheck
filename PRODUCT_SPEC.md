@@ -62,7 +62,7 @@ Participants should not need to register or provide an email address.
 - A closed quiz remains viewable, but new submissions are rejected with a clear explanation.
 - Do not silently delete a quiz or its results when it is closed.
 - When a creator deletes a quiz, hide it immediately, close submissions, and revoke creator sessions.
-- Keep deleted quiz data recoverable with the original recovery code for 30 days. After the window, permanently delete the quiz and linked participant records from the live database.
+- A deleted quiz may be restored within 30 days only by an active device session belonging to its owning Creator Space. There is no quiz recovery code or independent bearer credential. After the window, permanently delete the quiz and linked participant records from the live database.
 
 ### Editing and fairness
 

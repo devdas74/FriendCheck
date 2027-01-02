@@ -187,3 +187,11 @@ This file records durable product, architecture, security, privacy, cost, and op
 - **Administrator:** The previously identified public-homepage session-restoration bug remains in scope and is independent of this redesign. Administrator authentication stays separate from Creator Space and must not grant blanket user-data access.
 - **Migration caution:** Existing legacy-only quizzes that cannot be attributed through an already-valid authenticated session may become unmanageable when code recovery is removed. Do not auto-assign them or silently delete them; document and verify the transition before retiring legacy routes.
 - **Production boundary:** Development-only work. No production migration, deployment, data operation, billing activation, or Stable/default branch change is authorized by this decision.
+
+## 2027-01-02 — First quiz automatically establishes Creator Space
+
+- **Decision:** When a visitor starts their first quiz creation without an authenticated Creator Space, FriendCheck must first explain that Creator Space is accountless and has no all-devices-lost recovery. If the visitor explicitly continues, create the first Creator Space on that device and then proceed to quiz creation.
+- **Decision:** Every new quiz must be created directly under the authenticated Creator Space. The server must reject new quiz creation without a valid Space session. Do not create a quiz with only a legacy per-quiz creator session or recovery code.
+- **Rationale:** This avoids a separate setup task and prevents newly created quizzes from being ownerless or relying on a legacy recovery credential.
+- **Status:** Approved by user on 2027-01-02; implementation pending.
+- **Safety:** Create the Space before allowing quiz publication, retain the session if quiz creation subsequently fails, and never auto-claim pre-existing browser-local quizzes.
