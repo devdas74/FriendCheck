@@ -92,9 +92,9 @@ export async function applyCreatorSpaceSyncQuiz(
   rawQuiz: unknown,
   leaseId: string,
 ): Promise<{
-  await requireActiveCreatorSpaceSyncLease(db, session, leaseId);
   status: "updated" | "already_present" | "production_newer" | "missing";
 }> {
+  await requireActiveCreatorSpaceSyncLease(db, session, leaseId);
   const parsed = incomingQuizSchema.safeParse(rawQuiz);
   if (!parsed.success) {
     throw new AppHttpError(400, "Invalid synchronized quiz record.");
@@ -324,8 +324,8 @@ export async function applyCreatorSpaceSyncParticipants(
   rawQuizId: unknown,
   rawParticipants: unknown,
   leaseId: string,
-): Promise<{
-  await requireActiveCreatorSpaceSyncLease(db, session, leaseId); inserted: number; alreadyPresent: number }> {
+): Promise<{ inserted: number; alreadyPresent: number }> {
+  await requireActiveCreatorSpaceSyncLease(db, session, leaseId);
   const quizId = z.string().min(1).max(128).parse(rawQuizId);
   const parsed = participantChunkSchema.safeParse(rawParticipants);
   if (!parsed.success) {
@@ -618,8 +618,8 @@ export async function applyCreatorSpaceSyncPersonalAttempts(
   session: AuthenticatedSpaceSession,
   rawAttempts: unknown,
   leaseId: string,
-): Promise<{
-  await requireActiveCreatorSpaceSyncLease(db, session, leaseId); inserted: number; alreadyPresent: number }> {
+): Promise<{ inserted: number; alreadyPresent: number }> {
+  await requireActiveCreatorSpaceSyncLease(db, session, leaseId);
   const parsed = personalAttemptChunkSchema.safeParse(rawAttempts);
   if (!parsed.success) {
     throw new AppHttpError(
@@ -754,8 +754,8 @@ export async function applyCreatorSpaceSyncPreferences(
   session: AuthenticatedSpaceSession,
   raw: unknown,
   leaseId: string,
-): Promise<{
-  await requireActiveCreatorSpaceSyncLease(db, session, leaseId); status: "updated" | "already_present" | "production_newer" }> {
+): Promise<{ status: "updated" | "already_present" | "production_newer" }> {
+  await requireActiveCreatorSpaceSyncLease(db, session, leaseId);
   const parsed = z
     .object({
       revision: z.number().int().positive(),
