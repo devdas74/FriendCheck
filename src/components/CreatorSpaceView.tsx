@@ -311,7 +311,7 @@ export function CreatorSpaceView({
   }, [space, oneTimeKey, loadSpaceDetails]);
 
   useEffect(() => {
-    if (!space || oneTimeKey) return;
+    if (!space || oneTimeKey || !googleDriveAvailable) return;
     let cancelled = false;
     setSyncCheckBusy(true);
     void apiGetCreatorSpaceSyncState({ pageSize: 1 })
@@ -340,7 +340,7 @@ export function CreatorSpaceView({
     return () => {
       cancelled = true;
     };
-  }, [space?.id, space?.revision, oneTimeKey]);
+  }, [space?.id, space?.revision, oneTimeKey, googleDriveAvailable]);
 
   // Countdown tick while pairing is active
   useEffect(() => {
