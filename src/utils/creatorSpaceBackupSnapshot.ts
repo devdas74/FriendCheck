@@ -22,6 +22,7 @@ import {
   type CreatorSpaceBackupSnapshot,
 } from "../shared/creatorSpaceBackupSnapshot.ts";
 import type { Quiz, QuizAttempt } from "../types.ts";
+import { apiGetCreatorSpaceSyncState } from "./creatorSpaceSyncApi.ts";
 
 function backupQuiz(quiz: Quiz): Record<string, unknown> {
   return {
@@ -75,6 +76,7 @@ export async function createCreatorSpaceBackupSnapshot(): Promise<CreatorSpaceBa
     );
   }
 
+  const syncState = await apiGetCreatorSpaceSyncState({ pageSize: 1 });
   const summaries = await apiListSpaceQuizzes();
   const ownedQuizzes: Array<{
     quiz: Record<string, unknown>;
@@ -135,6 +137,7 @@ export async function createCreatorSpaceBackupSnapshot(): Promise<CreatorSpaceBa
   let snapshotCursor: number | undefined;
   let hasMore = true;
   while (hasMore) {
+    if (!auth.space.preferences.syncPersonalHistory) break;
     const page = await apiListPersonalAttempts(cursor, snapshotCursor);
     snapshotCursor ??= page.snapshotCursor;
     personalAttempts.push(...page.attempts.map((attempt) => ({ ...attempt })));
@@ -146,7 +149,7 @@ export async function createCreatorSpaceBackupSnapshot(): Promise<CreatorSpaceBa
   }
 
   const candidate = {
-    schemaVersion: 1 as const,
+    schemaVersion: 2 as const,
     createdAt: new Date().toISOString(),
     sourceSpaceId: auth.space.id,
     preferences: {
@@ -155,6 +158,9 @@ export async function createCreatorSpaceBackupSnapshot(): Promise<CreatorSpaceBa
       defaultIsPublic: auth.space.preferences.defaultIsPublic,
       syncPersonalHistory: auth.space.preferences.syncPersonalHistory,
     },
+    syncMetadata: {
+      preferencesRevision: syncState.space.revision,
+    },
     localData: {
       quizzes: loadCustomQuizzes().map(backupQuiz),
       attempts: loadAttempts(),
@@ -162,11 +168,39 @@ export async function createCreatorSpaceBackupSnapshot(): Promise<CreatorSpaceBa
     },
     creatorSpaceData: {
       quizzes: ownedQuizzes,
-      personalAttempts,
+      personalAttempts: auth.space.preferences.syncPersonalHistory
+        ? personalAttempts
+        : [],
+      deletedQuizzes: syncState.tombstones.map((item) => ({
+        quizId: item.quizId,
+        slug: item.slug,
+        revision: item.revision,
+        deletedAt: item.deletedAt,
+      })),
     },
   };
+  const fingerprintInput = {
+    sourceSpaceId: candidate.sourceSpaceId,
+    preferences: candidate.preferences,
+    localData: candidate.localData,
+    creatorSpaceData: candidate.creatorSpaceData,
+  };
+  const digest = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(stableStringify(fingerprintInput)),
+  );
+  const snapshotFingerprint = Array.from(
+    new Uint8Array(digest),
+    (byte) => byte.toString(16).padStart(2, "0"),
+  ).join("");
 
-  return validateCreatorSpaceBackupSnapshot(candidate);
+  return validateCreatorSpaceBackupSnapshot({
+    ...candidate,
+    syncMetadata: {
+      ...candidate.syncMetadata,
+      snapshotFingerprint,
+    },
+  });
 }
 
 function stableStringify(value: unknown): string {
