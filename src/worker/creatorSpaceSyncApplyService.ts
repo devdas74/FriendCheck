@@ -73,7 +73,9 @@ function incomingQuizFingerprintValue(
     isClosed: quiz.isClosed,
     isLocked: quiz.isLocked,
     revision: quiz.revision,
-    createdAt: new Date(parseDate(quiz.createdAt, "quiz creation")).toISOString(),
+    createdAt: new Date(
+      parseDate(quiz.createdAt, "quiz creation"),
+    ).toISOString(),
     updatedAt: new Date(parseDate(quiz.updatedAt, "quiz update")).toISOString(),
     questions: quiz.questions.map((question, index) => ({
       id: question.id,
