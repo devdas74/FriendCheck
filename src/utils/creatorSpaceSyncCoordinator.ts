@@ -99,12 +99,14 @@ function asRecord(
   revision: number,
   valueFingerprint: string,
   quizId?: string,
+  slug?: string,
 ): VersionedSyncRecord {
   return {
     id,
     revision: Math.max(1, revision),
     fingerprint: valueFingerprint,
     ...(quizId ? { quizId } : {}),
+    ...(slug ? { slug } : {}),
   };
 }
 
@@ -158,7 +160,7 @@ async function snapshotToSyncState(
         note: question.note ?? null,
       })),
     });
-    quizzes.push(asRecord(quiz.id, quiz.revision, quizFingerprint));
+    quizzes.push(asRecord(quiz.id, quiz.revision, quizFingerprint, undefined, quiz.slug));
 
     const questionMap = new Map(
       quiz.questions.map(
@@ -245,6 +247,7 @@ async function snapshotToSyncState(
     tombstones.push({
       id: item.quizId,
       revision: item.revision,
+      slug: item.slug,
       fingerprint: await fingerprint({
         id: item.quizId,
         slug: item.slug,
