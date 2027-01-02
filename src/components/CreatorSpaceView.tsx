@@ -1018,7 +1018,7 @@ export function CreatorSpaceView({
                 ? "this Creator Space"
                 : "this Creator Space as a recovery clone";
             return window.confirm(
-              `Drive contains ${preview.quizCount} quiz records that are missing from production. Restore them into ${destination}?`,
+              `Drive contains ${preview.quizCount} quiz records and ${preview.participantCount} official participant results that are missing from production. Personal-history records: ${preview.personalAttemptCount}. Restore them into ${destination}?`,
             );
           },
         },
