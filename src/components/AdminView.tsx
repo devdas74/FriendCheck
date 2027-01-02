@@ -128,7 +128,9 @@ export function AdminView({
         ),
       );
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not update report.");
+      setError(
+        cause instanceof Error ? cause.message : "Could not update report.",
+      );
     } finally {
       setBusy(false);
     }
@@ -142,7 +144,9 @@ export function AdminView({
       await apiDeleteSupportReport("", report.id);
       setReports((current) => current.filter((item) => item.id !== report.id));
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not delete report.");
+      setError(
+        cause instanceof Error ? cause.message : "Could not delete report.",
+      );
     } finally {
       setBusy(false);
     }
@@ -199,7 +203,9 @@ export function AdminView({
           </p>
           <form onSubmit={submitLogin} className="mt-6 space-y-4">
             <label className="block space-y-1.5">
-              <span className="text-sm font-semibold">Administrator access key</span>
+              <span className="text-sm font-semibold">
+                Administrator access key
+              </span>
               <input
                 type="password"
                 autoComplete="current-password"
@@ -212,7 +218,10 @@ export function AdminView({
               />
             </label>
             {error && (
-              <p role="alert" className="text-sm text-[var(--color-crimson-ink)]">
+              <p
+                role="alert"
+                className="text-sm text-[var(--color-crimson-ink)]"
+              >
                 {error}
               </p>
             )}
@@ -259,12 +268,17 @@ export function AdminView({
         </button>
       </header>
 
-      <nav aria-label="Administrator sections" className="mt-6 flex flex-wrap gap-2">
-        {([
-          ["overview", "Overview"],
-          ["reports", "Support reports"],
-          ["testing", "Feature testing"],
-        ] as const).map(([value, label]) => (
+      <nav
+        aria-label="Administrator sections"
+        className="mt-6 flex flex-wrap gap-2"
+      >
+        {(
+          [
+            ["overview", "Overview"],
+            ["reports", "Support reports"],
+            ["testing", "Feature testing"],
+          ] as const
+        ).map(([value, label]) => (
           <button
             key={value}
             type="button"
@@ -281,7 +295,10 @@ export function AdminView({
       </nav>
 
       {error && (
-        <p role="alert" className="mt-5 rounded-lg border border-[var(--color-crimson-ink)]/30 p-3 text-sm text-[var(--color-crimson-ink)]">
+        <p
+          role="alert"
+          className="mt-5 rounded-lg border border-[var(--color-crimson-ink)]/30 p-3 text-sm text-[var(--color-crimson-ink)]"
+        >
           {error}
         </p>
       )}
@@ -289,7 +306,9 @@ export function AdminView({
       {section === "overview" && (
         <section className="mt-8 grid gap-4 sm:grid-cols-2">
           <article className="rounded-2xl border border-[var(--color-hairline)] bg-[var(--color-surface)] p-5">
-            <h2 className="font-display text-xl font-semibold">Support reports</h2>
+            <h2 className="font-display text-xl font-semibold">
+              Support reports
+            </h2>
             <p className="mt-2 text-sm leading-6 text-[var(--color-muted)]">
               Review incoming reports, update their status, and remove reports
               when appropriate.
@@ -303,7 +322,9 @@ export function AdminView({
             </button>
           </article>
           <article className="rounded-2xl border border-[var(--color-hairline)] bg-[var(--color-surface)] p-5">
-            <h2 className="font-display text-xl font-semibold">Feature testing</h2>
+            <h2 className="font-display text-xl font-semibold">
+              Feature testing
+            </h2>
             <p className="mt-2 text-sm leading-6 text-[var(--color-muted)]">
               Open gated features in this authenticated administrator session
               without changing public availability.
@@ -317,11 +338,28 @@ export function AdminView({
             </button>
           </article>
           <article className="rounded-2xl border border-[var(--color-hairline)] bg-[var(--color-surface)] p-5 sm:col-span-2">
-            <h2 className="font-display text-xl font-semibold">Public readiness gates</h2>
+            <h2 className="font-display text-xl font-semibold">
+              Public readiness gates
+            </h2>
             <ul className="mt-3 space-y-2 text-sm text-[var(--color-muted)]">
-              <li>Creator Space: {FEATURE_AVAILABILITY.creatorSpace.enabled ? "Publicly enabled" : "Restricted for public visitors"}</li>
-              <li>Google Drive: {FEATURE_AVAILABILITY.googleDrive.enabled ? "Publicly enabled" : "Restricted for public visitors"}</li>
-              <li>Support reports: {FEATURE_AVAILABILITY.supportReports.enabled ? "Publicly enabled" : "Restricted for public visitors"}</li>
+              <li>
+                Creator Space:{" "}
+                {FEATURE_AVAILABILITY.creatorSpace.enabled
+                  ? "Publicly enabled"
+                  : "Restricted for public visitors"}
+              </li>
+              <li>
+                Google Drive:{" "}
+                {FEATURE_AVAILABILITY.googleDrive.enabled
+                  ? "Publicly enabled"
+                  : "Restricted for public visitors"}
+              </li>
+              <li>
+                Support reports:{" "}
+                {FEATURE_AVAILABILITY.supportReports.enabled
+                  ? "Publicly enabled"
+                  : "Restricted for public visitors"}
+              </li>
             </ul>
           </article>
         </section>
@@ -331,9 +369,12 @@ export function AdminView({
         <section className="mt-8">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="font-display text-2xl font-semibold">Support reports</h2>
+              <h2 className="font-display text-2xl font-semibold">
+                Support reports
+              </h2>
               <p className="mt-1 text-sm text-[var(--color-muted)]">
-                Latest 100 reports. Contact details are shown only when supplied by the reporter.
+                Latest 100 reports. Contact details are shown only when supplied
+                by the reporter.
               </p>
             </div>
             <button
@@ -345,21 +386,42 @@ export function AdminView({
               Refresh
             </button>
           </div>
-          {busy && !reportsLoaded && <p role="status" className="mt-5 text-sm text-[var(--color-muted)]">Loading reports…</p>}
-          {reportsLoaded && reports.length === 0 && <p className="mt-5 text-sm text-[var(--color-muted)]">No reports found.</p>}
+          {busy && !reportsLoaded && (
+            <p role="status" className="mt-5 text-sm text-[var(--color-muted)]">
+              Loading reports…
+            </p>
+          )}
+          {reportsLoaded && reports.length === 0 && (
+            <p className="mt-5 text-sm text-[var(--color-muted)]">
+              No reports found.
+            </p>
+          )}
           <div className="mt-5 space-y-3">
             {reports.map((report) => (
-              <article key={report.id} className="rounded-xl border border-[var(--color-hairline)] bg-[var(--color-surface)] p-4">
+              <article
+                key={report.id}
+                className="rounded-xl border border-[var(--color-hairline)] bg-[var(--color-surface)] p-4"
+              >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-xs font-semibold uppercase tracking-wide text-[var(--color-muted)]">
-                    {CATEGORY_LABELS[report.category]} · Ref {report.id.replace(/-/g, "").slice(0, 12).toUpperCase()}
+                    {CATEGORY_LABELS[report.category]} · Ref{" "}
+                    {report.id.replace(/-/g, "").slice(0, 12).toUpperCase()}
                   </span>
-                  <time className="text-xs text-[var(--color-muted)]" dateTime={new Date(report.createdAt).toISOString()}>
+                  <time
+                    className="text-xs text-[var(--color-muted)]"
+                    dateTime={new Date(report.createdAt).toISOString()}
+                  >
                     {new Date(report.createdAt).toLocaleString()}
                   </time>
                 </div>
-                <p className="mt-3 whitespace-pre-wrap text-sm leading-6">{report.description}</p>
-                {report.email && <p className="mt-2 break-all text-xs text-[var(--color-muted)]">Reply email: {report.email}</p>}
+                <p className="mt-3 whitespace-pre-wrap text-sm leading-6">
+                  {report.description}
+                </p>
+                {report.email && (
+                  <p className="mt-2 break-all text-xs text-[var(--color-muted)]">
+                    Reply email: {report.email}
+                  </p>
+                )}
                 <div className="mt-4 flex flex-wrap items-center gap-3">
                   <label className="flex items-center gap-2 text-xs font-semibold">
                     Status
@@ -367,10 +429,19 @@ export function AdminView({
                       aria-label={`Status for report ${report.id}`}
                       value={report.status}
                       disabled={busy}
-                      onChange={(event) => void changeStatus(report, event.target.value as SupportReportRecord["status"])}
+                      onChange={(event) =>
+                        void changeStatus(
+                          report,
+                          event.target.value as SupportReportRecord["status"],
+                        )
+                      }
                       className="rounded-lg border border-[var(--color-hairline)] bg-[var(--color-paper)] px-2 py-2 text-xs"
                     >
-                      {Object.entries(STATUS_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                      {Object.entries(STATUS_LABELS).map(([value, label]) => (
+                        <option key={value} value={value}>
+                          {label}
+                        </option>
+                      ))}
                     </select>
                   </label>
                   <button
@@ -391,7 +462,9 @@ export function AdminView({
       {section === "testing" && (
         <section className="mt-8 space-y-4">
           <div>
-            <h2 className="font-display text-2xl font-semibold">Feature testing</h2>
+            <h2 className="font-display text-2xl font-semibold">
+              Feature testing
+            </h2>
             <p className="mt-2 max-w-3xl text-sm leading-6 text-[var(--color-muted)]">
               These entry points are available only in your authenticated
               administrator session. They do not change the public feature
@@ -400,7 +473,9 @@ export function AdminView({
             </p>
           </div>
           <article className="rounded-2xl border border-[var(--color-hairline)] bg-[var(--color-surface)] p-5">
-            <h3 className="font-display text-xl font-semibold">Creator Space</h3>
+            <h3 className="font-display text-xl font-semibold">
+              Creator Space
+            </h3>
             <p className="mt-2 text-sm leading-6 text-[var(--color-muted)]">
               Open the Creator Space flow. Google Drive testing is available
               inside its backup area when the environment is configured.
@@ -417,7 +492,10 @@ export function AdminView({
       )}
 
       <footer className="mt-10 border-t border-[var(--color-hairline)] pt-5 text-sm text-[var(--color-muted)]">
-        <a href="/" className="font-semibold text-[var(--color-cobalt)] underline underline-offset-4">
+        <a
+          href="/"
+          className="font-semibold text-[var(--color-cobalt)] underline underline-offset-4"
+        >
           Return to public FriendCheck
         </a>
       </footer>
