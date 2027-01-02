@@ -13,6 +13,7 @@ import {
 } from "../../../src/worker/creatorSpaceRestoreService.ts";
 import { preserveAvailableCloneIdentities } from "../../../src/worker/creatorSpaceCloneIdentityService.ts";
 import { restoreCreatorSpaceTombstones } from "../../../src/worker/creatorSpaceTombstoneRestoreService.ts";
+import { requireActiveCreatorSpaceSyncLease } from "../../../src/worker/creatorSpaceSyncLeaseService.ts";
 import { requireSpaceSession } from "../../../src/worker/creatorSpaceService.ts";
 import type { Env } from "../../../src/worker/env.ts";
 import {
@@ -99,6 +100,7 @@ const restoreRequestSchema = z.discriminatedUnion("operation", [
     .object({
       operation: z.literal("restore-tombstones"),
       tombstones: z.array(z.unknown()).min(1).max(25),
+      syncLeaseId: z.string().uuid().optional(),
     })
     .strict(),
   z
@@ -223,6 +225,13 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
       return jsonResponse(result);
     }
     if (parsed.data.operation === "restore-tombstones") {
+      if (parsed.data.syncLeaseId) {
+        await requireActiveCreatorSpaceSyncLease(
+          context.env.DB,
+          session,
+          parsed.data.syncLeaseId,
+        );
+      }
       const result = await restoreCreatorSpaceTombstones(
         context.env.DB,
         session,
