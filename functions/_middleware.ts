@@ -1,6 +1,9 @@
 import type { Env } from "../src/worker/env.ts";
 import { isAdminSessionAuthorized } from "../src/worker/adminAuth.ts";
-import { getTemporarilyUnavailableApiFeature } from "../src/shared/featureAvailability.ts";
+import {
+  getTemporarilyUnavailableApiFeature,
+  isAdminAllowedFeaturePath,
+} from "../src/shared/featureAvailability.ts";
 import {
   purgeExpiredDevicePairings,
   purgeExpiredOrRevokedSpaceSessions,
@@ -43,14 +46,10 @@ export const onRequest: PagesFunction<Env> = async (context) => {
       context.request,
       context.env.ADMIN_ACCESS_KEY,
     );
-    const isAllowedAdminTestPath =
-      (unavailableFeature.feature === "creatorSpace" &&
-        (url.pathname === "/api/creator-space" ||
-          url.pathname.startsWith("/api/creator-space/"))) ||
-      (unavailableFeature.feature === "googleDrive" &&
-        url.pathname === "/api/google/oauth-code") ||
-      (unavailableFeature.feature === "supportReports" &&
-        url.pathname.startsWith("/api/support/admin/"));
+    const isAllowedAdminTestPath = isAdminAllowedFeaturePath(
+      unavailableFeature.feature,
+      url.pathname,
+    );
 
     if (!adminSession || !isAllowedAdminTestPath) {
       return jsonResponse(
