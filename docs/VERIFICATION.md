@@ -133,3 +133,14 @@ Append a dated entry for each meaningful run:
 - **Next action:**
 
 Never convert a failure, cancellation, skipped step, or unexecuted check into a pass. Never report a workflow result without its exact tested SHA.
+
+
+### Backend Verification — failed during Google Drive backup regression tests (2027-01-02)
+
+- Run: [#53237705623](https://github.com/devdas74/FriendCheck/actions/runs/53237705623)
+- Branch / tested SHA: `Development` / `cfa0618d078f73af957d73a69694c42ae0437af6`.
+- Result: failed. TypeScript validation, production build/Pages output validation, and local D1 migrations passed. The Workers unit-test step failed; later security, backup-format, and restore checks were skipped.
+- Exact failure: `tests/creator-space-backup.test.ts:51`, assertion `plaintextBytes > 1024 * 1024`. Increasing the fixture to 12,000 records was insufficient: independently measured compact JSON size is 972,921 bytes, below the test's 1 MiB threshold. The recovery-code generation test passed in this run.
+- Corrective change: commit `e885c295fc8ebe3e80d755e8dffbde0e7ace9952` increases the deterministic repetitive fixture to 14,000 records, giving a margin above the threshold while retaining the compression assertion. This change is committed but not yet workflow-verified.
+- Limitation: no claim that the complete backup/restore suite passes; no production migration, deployment, Drive OAuth setup, or real Drive flow was performed.
+- Next: inspect the new commit and focused test evidence; obtain explicit approval before dispatching another manual Backend Verification run because it consumes Actions minutes.
