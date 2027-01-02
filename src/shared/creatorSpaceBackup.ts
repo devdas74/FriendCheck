@@ -113,7 +113,7 @@ function createAuthenticatedHeader(
   >,
 ): Uint8Array {
   // Property order is intentionally fixed; this exact header is AES-GCM AAD.
-  return encoder.encode(
+  const encoded = encoder.encode(
     JSON.stringify({
       format: envelope.format,
       version: envelope.version,
@@ -125,6 +125,10 @@ function createAuthenticatedHeader(
       createdAt: envelope.createdAt,
     }),
   );
+  return encoded.buffer.slice(
+    encoded.byteOffset,
+    encoded.byteOffset + encoded.byteLength,
+  ) as ArrayBuffer;
 }
 
 async function deriveBackupKey(
