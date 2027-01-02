@@ -76,13 +76,8 @@ export async function restoreCreatorSpaceTombstones(
         .first<TombstoneRow>(),
     ]);
 
-    if (quiz && quiz.space_id !== session.spaceId) {
-      throw new AppHttpError(
-        409,
-        "A backup deletion marker targets a quiz owned by another Creator Space.",
-      );
-    }
-    if (quiz && quiz.slug !== item.slug) {
+    const ownedQuiz = quiz?.space_id === session.spaceId ? quiz : null;
+    if (ownedQuiz && ownedQuiz.slug !== item.slug) {
       throw new AppHttpError(
         409,
         "A backup deletion marker conflicts with a different quiz using the same ID.",
@@ -94,7 +89,7 @@ export async function restoreCreatorSpaceTombstones(
         "A backup deletion marker conflicts with an existing deletion record.",
       );
     }
-    if (quiz && quiz.deleted_at === null && marker) {
+    if (ownedQuiz && ownedQuiz.deleted_at === null && marker) {
       throw new AppHttpError(
         409,
         "The target Space contains both an active quiz and a deletion marker for the same ID.",
@@ -102,18 +97,18 @@ export async function restoreCreatorSpaceTombstones(
     }
 
     if (
-      quiz &&
-      quiz.deleted_at !== null &&
-      Number(quiz.revision) > item.revision
+      ownedQuiz &&
+      ownedQuiz.deleted_at !== null &&
+      Number(ownedQuiz.revision) > item.revision
     ) {
       ignoredNewer += 1;
       continue;
     }
     if (
-      quiz &&
-      quiz.deleted_at !== null &&
-      Number(quiz.revision) === item.revision &&
-      Number(quiz.deleted_at) !== deletedAt
+      ownedQuiz &&
+      ownedQuiz.deleted_at !== null &&
+      Number(ownedQuiz.revision) === item.revision &&
+      Number(ownedQuiz.deleted_at) !== deletedAt
     ) {
       throw new AppHttpError(
         409,
@@ -121,12 +116,12 @@ export async function restoreCreatorSpaceTombstones(
       );
     }
 
-    if (quiz && quiz.deleted_at === null) {
-      if (Number(quiz.revision) > item.revision) {
+    if (ownedQuiz && ownedQuiz.deleted_at === null) {
+      if (Number(ownedQuiz.revision) > item.revision) {
         ignoredNewer += 1;
         continue;
       }
-      if (Number(quiz.revision) === item.revision) {
+      if (Number(ownedQuiz.revision) === item.revision) {
         throw new AppHttpError(
           409,
           "A quiz and its deletion marker have the same revision but different state.",
@@ -150,7 +145,7 @@ export async function restoreCreatorSpaceTombstones(
             item.quizId,
             deletedAt,
             item.revision,
-            Number(quiz.revision),
+            Number(ownedQuiz.revision),
             session.spaceId,
           ),
       );
@@ -225,7 +220,7 @@ export async function restoreCreatorSpaceTombstones(
     }
 
     const markerIndex = statements.length;
-    const insertGuard = quiz
+    const insertGuard = ownedQuiz
       ? `EXISTS (
           SELECT 1 FROM quizzes q
           INNER JOIN quiz_space_ownership ownership
@@ -233,7 +228,11 @@ export async function restoreCreatorSpaceTombstones(
           WHERE q.id = ?2 AND q.deleted_at = ?7
             AND q.revision = ?8 AND ownership.space_id = ?1
         )`
-      : `NOT EXISTS (SELECT 1 FROM quizzes WHERE id = ?2)`;
+      : `NOT EXISTS (
+          SELECT 1 FROM quizzes q
+          INNER JOIN quiz_space_ownership ownership ON ownership.quiz_id = q.id
+          WHERE q.id = ?2 AND ownership.space_id = ?1
+        )`;
     const markerSql = `
       INSERT INTO creator_space_sync_tombstones (
         space_id, quiz_id, slug, revision, deleted_at, drive_synced_at
@@ -249,7 +248,7 @@ export async function restoreCreatorSpaceTombstones(
     `;
     const markerStatement = db.prepare(markerSql);
     statements.push(
-      quiz
+      ownedQuiz
         ? markerStatement.bind(
             session.spaceId,
             item.quizId,
@@ -257,8 +256,8 @@ export async function restoreCreatorSpaceTombstones(
             item.revision,
             deletedAt,
             now,
-            quiz.deleted_at,
-            Number(quiz.revision),
+            ownedQuiz.deleted_at,
+            Number(ownedQuiz.revision),
           )
         : markerStatement.bind(
             session.spaceId,
