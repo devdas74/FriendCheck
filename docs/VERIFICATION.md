@@ -494,3 +494,13 @@ Backend Verification #43 and UI Verification #31 are the current exact-head veri
 - Cloudflare's documented Pages project and custom-domain GET endpoints support these configuration/status reads. The API response is written only to runner temporary files; the workflow prints no API response or secret value. (Cloudflare API documentation: [Pages project GET](https://developers.cloudflare.com/api/pages/methods/get/) and [Pages custom-domain GET](https://developers.cloudflare.com/api/pages/domains/methods/get/).)
 - **No verification run was dispatched.** YAML parsing, workflow runtime, API token permissions, actual Pages response shape for this account, secret metadata visibility, and live production configuration remain unverified. The new read-only mode is available to validate these conditions without authorizing a deployment, but its dispatch still requires explicit approval. Do not call this production-inspected or deployed.
 - No production API request, migration, deployment, database operation, or Stable/default-branch change was performed during this source edit.
+
+
+### 2027-01-02 — Production preflight dispatch blocked by confirmation-guard bug; corrected
+
+- User-approved read-only preflight dispatch [#53323724231](https://github.com/devdas74/FriendCheck/actions/runs/53323724231) ran on Development SHA `c91bea41644af315aab8300f17f3ad6cb40971d8` and failed in the `Verify deployment confirmation` step.
+- Checkout, exact dispatch SHA verification, Node setup, and Bun setup passed. The guard incorrectly required `DEPLOY_PREVIEW` for `preflight-production`; the user correctly left the confirmation field empty. Cloudflare credential validation, Pages configuration inspection, and the read-only production preflight were skipped.
+- Corrected `.github/workflows/deploy-production.yml` on Development in commit `28a7cbe47de8b0f63d3b448a91067761b01a508b`: the confirmation step now runs only for `deploy-preview` and `deploy-production`. The preflight remains exempt; preview and production deployments retain their exact confirmation requirements.
+- Read-after-write source checks passed: confirmation condition is restricted to the two deployment operations; preflight still enters the Cloudflare read-only checks; preflight skips dependency installation/build; production deployment remains separately gated. This is source-level workflow-logic verification, not a runtime pass.
+- No Cloudflare API call, production configuration inspection, migration, database mutation, or deployment occurred in the failed run. Stable/default branch was not changed.
+- **Next:** obtain separate approval to dispatch the corrected `preflight-production` operation, then inspect its actual Cloudflare API results. Do not dispatch a deployment.
