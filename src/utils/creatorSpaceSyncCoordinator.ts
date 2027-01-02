@@ -303,6 +303,19 @@ async function snapshotToSyncState(
   };
 }
 
+function normalizeQuizForApply(
+  quiz: CreatorSpaceBackupSnapshot["creatorSpaceData"]["quizzes"][number]["quiz"],
+) {
+  return {
+    ...quiz,
+    locale: quiz.locale ?? "en",
+    isPublic: Boolean(quiz.isPublic),
+    isClosed: Boolean(quiz.isClosed),
+    isLocked: Boolean(quiz.isLocked),
+    updatedAt: quiz.updatedAt ?? quiz.createdAt,
+  };
+}
+
 function localQuizVersion(
   quiz: CreatorSpaceBackupSnapshot["localData"]["quizzes"][number],
 ): number {
@@ -620,17 +633,19 @@ export async function synchronizeCreatorSpaceWithDrive(
         if (missingRestore.restoredIds.has(decision.id)) {
           if (missingRestore.mode === "clone") continue;
           const safeRestoredQuiz = {
-            ...item.quiz,
-            revision: (item.quiz.revision ?? 1) + 1,
+            ...normalizeQuizForApply(item.quiz),
+            revision: item.quiz.revision + 1,
             isPublic: false,
             isClosed: true,
-            isLocked: Boolean(item.quiz.isLocked),
             updatedAt: new Date().toISOString(),
           };
           await apiApplyCreatorSpaceSyncQuiz(safeRestoredQuiz, leaseId);
           continue;
         }
-        const result = await apiApplyCreatorSpaceSyncQuiz(item.quiz, leaseId);
+        const result = await apiApplyCreatorSpaceSyncQuiz(
+          normalizeQuizForApply(item.quiz),
+          leaseId,
+        );
         if (result.status === "missing") {
           throw new Error(
             "A quiz changed while synchronization was running. Refresh and retry.",
