@@ -14,7 +14,7 @@ The documentation refresh adds the authoritative status, decision, and productio
 
 ## Overall status
 
-FriendCheck is an accountless, mobile-first friendship-quiz product. The Development source includes the original quiz journey, accountless Creator Space, multi-device pairing and synchronization, Help & Support, and supporting privacy/security controls. The latest historical passing Backend and UI verification baseline is recorded below, but the current Development source has not yet passed its latest Backend Verification. Run #31 exposed a D1 SQL export/restore test failure; the verification workflow has since been corrected but not rerun. The latest positively verified production deployment is an older commit. Do not equate Development readiness with production rollout.
+FriendCheck is an accountless, mobile-first friendship-quiz product. The Development source includes the original quiz journey, accountless Creator Space, multi-device pairing and synchronization, Help & Support, and supporting privacy/security controls. The latest Backend Verification #33 passed on its exact tested SHA. UI Verification #22 failed on the later Development HEAD because the static Pages CSP blocked the Google Identity Services script; the mismatch is being corrected and guarded by the Pages output validator. The latest positively verified production deployment is an older commit. Do not equate Development readiness with production rollout.
 
 ## Source and verification
 
@@ -88,3 +88,12 @@ Full evidence and limits: [OPERATIONS.md](OPERATIONS.md).
 ## Next checkpoint
 
 Obtain user approval to run the existing manual, read-only [production D1 recovery inspection workflow](https://github.com/devdas74/FriendCheck/actions/workflows/inspect-production-d1-recovery.yml). Inspect the applied migration list and update OPERATIONS.md / PROJECT_STATUS.md with the exact run URL, timestamp, and result. Do not apply migrations or deploy as part of that inspection.
+
+
+## UI Verification checkpoint — CSP correction in progress (2027-01-02)
+
+- UI Verification #22 [failed](https://github.com/devdas74/FriendCheck/actions/runs/53240982978) on `Development` SHA `c0677b8c8820eba98f15364ab94e9d254938fd79`.
+- Browser journeys failed because `public/_headers` omitted the Google Identity Services and Google Drive API origins already present in the worker's HTML CSP.
+- Corrective change: synchronize the static Pages CSP and make the Pages output validator assert the required origins in their respective directives.
+- Status: **Implemented only after commit; verification pending**. No production deployment or live-domain change.
+- Next: verify the production build and Pages output validator, then seek approval for the manual UI Verification run.
