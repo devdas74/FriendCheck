@@ -79,6 +79,7 @@ Implementation status does not by itself establish production migration, deploym
 **Approved direction:** Build a private administrator area inside FriendCheck. The support inbox is one module, not the entire administrator role.
 
 Initial scope:
+
 - Create a dedicated `/admin` control-centre entry with a clear overview and separate modules.
 - Move support-report administration into `/admin/reports`, reusing the existing `support_reports` table and protected APIs. Keep public Help & Support as the submission surface.
 - Add an administrator-only testing mode for explicitly permitted gated features (initially Creator Space and Google Drive). Public visitors must continue to see the existing readiness gates.
@@ -87,6 +88,7 @@ Initial scope:
 - The initial model is one primary administrator. Delegated roles and additional testers are deferred.
 
 Security and acceptance criteria:
+
 - All administrator access and gate bypass decisions are verified server-side; hiding controls in the UI is not authorization.
 - The admin testing exception is scoped to the authenticated admin session/request and never changes global public feature flags.
 - Preserve Creator Space ownership/isolation, user consent, data validation, rate limits, Turnstile where applicable, CSRF/origin checks, and no-store protections.
@@ -97,11 +99,11 @@ Security and acceptance criteria:
 - Implement and verify on Development only. Production secrets/configuration, migrations, and deployment require separate explicit approval.
 
 **Implementation progress — Development checkpoint `6051d89f34dbc7821bb12c2531c2c6c66151c896`:**
+
 - Implemented separate signed administrator sessions, login rate limiting, hidden accessible footer entry, `/admin` control centre, `/admin/reports`, cookie-authenticated report operations, and the narrow Creator Space/Google OAuth/support-admin middleware allowlist.
 - The public Help & Support page no longer contains the legacy administrator-key form. The existing `SUPPORT_ADMIN_KEY` API compatibility path remains.
 - Added regression tests for access-key verification, session signature/expiry/tampering, path allowlist boundaries, and public-vs-admin middleware behaviour. **These tests have not yet been executed.**
 - Remaining: exact-head type/build/backend verification; actual operational diagnostics; configure `ADMIN_ACCESS_KEY` in a non-production test environment before interactive testing. Production secret configuration and deployment remain separately gated.
-
 
 ### P1 — Exact real-device camera journey
 

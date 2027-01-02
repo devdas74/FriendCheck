@@ -294,7 +294,6 @@ The current application has no self-service action to close/delete a Creator Spa
 - Admin authorization must be enforced server-side using `SUPPORT_ADMIN_KEY`. The key must never be bundled into frontend code, placed in browser storage, or exposed in a URL.
 - **Status:** approved direction; Development implementation pending. This does not approve production migrations or deployment.
 
-
 ## 15. Private administrator control centre
 
 FriendCheck will provide a private in-product administrator area at `/admin`. It is an operational and testing workspace, not merely a support inbox.

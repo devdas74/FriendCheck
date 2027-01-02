@@ -240,7 +240,6 @@ Run Backend Verification and UI Verification on the final Development feature-ga
 - **Next implementation sequence:** (1) add and test the separate admin credential/session endpoints and cookie verification; (2) scope middleware gate bypass to that verified session; (3) build `/admin` and `/admin/reports`, integrating support APIs; (4) add admin-session-aware feature preview controls and regression tests proving public visitors remain gated; (5) run focused local checks, inspect the final diff, and update verification docs. Do not dispatch manual GitHub Actions without user approval.
 - No application source, workflow, migration, secret, or production setting was changed in this audit checkpoint.
 
-
 ## 2027-01-02 — Administrator control centre implementation checkpoint
 
 - **Starting Development HEAD:** `e1c618f1491e0036f02d88928adeea29d46ffea8`.

@@ -138,7 +138,6 @@ This file records durable product, architecture, security, privacy, cost, and op
 - **Re-enable criteria:** remove each feature gate only after its production schema/API dependencies are available, relevant real integrations are verified, and backend/UI regression checks pass. This is not a permanent removal.
 - **Evidence:** read-only production inspection [#53284374525](https://github.com/devdas74/FriendCheck/actions/runs/53284374525); implementation checkpoint recorded in [VERIFICATION.md](VERIFICATION.md).
 
-
 ## 2027-01-02 — Expanded private administrator control centre
 
 - **Decision:** Expand the existing in-product administrator direction beyond a support-only inbox. FriendCheck will have a private administrator control centre, with the support inbox as one module rather than the administrator's entire role.
@@ -149,7 +148,6 @@ This file records durable product, architecture, security, privacy, cost, and op
 - **Initial access:** One primary site administrator only. Delegated administrator accounts/roles are not part of the initial implementation and require a later explicit decision.
 - **Status:** Approved direction for Development implementation and documentation. No administrator portal, new credential, or gate bypass is yet implemented or production-configured.
 - **Authority:** User approval in the 2027-01-02 FriendCheck conversation; extends, but does not erase, the 2027-01-01 support inbox decision.
-
 
 ## 2027-01-02 — Administrator entry-point and initial implementation checkpoint
 

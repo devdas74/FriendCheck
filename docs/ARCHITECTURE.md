@@ -220,7 +220,6 @@ The separate cleanup Worker config contains the production D1 database ID and a 
 
 No production migration or deployment has occurred for Creator Space migrations `0002`–`0004` or support migration `0005`. The GitHub Artifact backup workflow has been removed; no replacement destination is approved. No production migration may proceed until an external backup path is agreed and verified.
 
-
 ### 10.12 Private administrator control centre — approved design, implementation pending
 
 The private administrator area is a first-party FriendCheck route at `/admin`. It is broader than the support inbox; `/admin/reports` is one module within it.
@@ -233,7 +232,6 @@ The private administrator area is a first-party FriendCheck route at `/admin`. I
 - **Initial role model:** One primary administrator. Delegated users/roles are deferred.
 - **Planned modules:** Overview/health, support reports, gated-feature testing, and safe diagnostics. Additional modules require defined data and action boundaries before implementation.
 - **Status:** Approved direction; Development implementation pending. No administrator credential/session has been provisioned and no production setting has changed.
-
 
 ### 10.13 Administrator control centre — Development implementation checkpoint
 
