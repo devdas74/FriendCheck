@@ -1,8 +1,15 @@
 export type SyncDirection =
-  "drive_to_production" | "production_to_drive" | "none" | "conflict";
+  | "drive_to_production"
+  | "production_to_drive"
+  | "none"
+  | "conflict";
 
 export type SyncRecordKind =
-  "preferences" | "quiz" | "tombstone" | "participant" | "personal_attempt";
+  | "preferences"
+  | "quiz"
+  | "tombstone"
+  | "participant"
+  | "personal_attempt";
 
 export interface VersionedSyncRecord {
   id: string;
@@ -50,7 +57,7 @@ function validateRecord(record: VersionedSyncRecord): void {
 }
 
 function compareMutable(
-  kind: "preferences" | "quiz",
+  kind: "preferences" | "quiz" | "tombstone",
   id: string,
   drive: VersionedSyncRecord | null,
   production: VersionedSyncRecord | null,
@@ -178,6 +185,15 @@ function compareTombstoneToQuiz(
   };
 }
 
+function conflict(id: string): SyncDecision {
+  return {
+    kind: "tombstone",
+    id,
+    direction: "conflict",
+    reason: "same_revision_different_content",
+  };
+}
+
 /**
  * Reconcile each record independently. Quiz revisions are mutable versions;
  * participant submissions and personal-history entries are append-only.
@@ -198,9 +214,7 @@ export function planCreatorSpaceSync(
     ),
   );
 
-  const driveQuizzes = new Map(
-    drive.quizzes.map((record) => [record.id, record]),
-  );
+  const driveQuizzes = new Map(drive.quizzes.map((record) => [record.id, record]));
   const productionQuizzes = new Map(
     production.quizzes.map((record) => [record.id, record]),
   );
@@ -223,6 +237,16 @@ export function planCreatorSpaceSync(
     const driveTombstone = driveTombstones.get(id);
     const productionTombstone = productionTombstones.get(id);
 
+    if ((driveTombstone && driveQuiz) || (productionTombstone && productionQuiz)) {
+      decisions.push(conflict(id));
+      continue;
+    }
+    if (driveTombstone && productionTombstone) {
+      decisions.push(
+        compareMutable("tombstone", id, driveTombstone, productionTombstone),
+      );
+      continue;
+    }
     if (driveTombstone && productionQuiz) {
       decisions.push(
         compareTombstoneToQuiz(driveTombstone, productionQuiz, "drive"),
@@ -235,14 +259,15 @@ export function planCreatorSpaceSync(
       );
       continue;
     }
-    if (driveTombstone && productionTombstone) {
+    if (driveTombstone) {
       decisions.push(
-        compareMutable(
-          "tombstone" as "quiz",
-          id,
-          driveTombstone,
-          productionTombstone,
-        ),
+        compareMutable("tombstone", id, driveTombstone, null),
+      );
+      continue;
+    }
+    if (productionTombstone) {
+      decisions.push(
+        compareMutable("tombstone", id, null, productionTombstone),
       );
       continue;
     }
@@ -274,10 +299,7 @@ export function planCreatorSpaceSync(
   const productionPersonal = new Map(
     production.personalAttempts.map((record) => [record.id, record]),
   );
-  for (const id of new Set([
-    ...drivePersonal.keys(),
-    ...productionPersonal.keys(),
-  ])) {
+  for (const id of new Set([...drivePersonal.keys(), ...productionPersonal.keys()])) {
     decisions.push(
       compareAppendOnly(
         "personal_attempt",
