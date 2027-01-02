@@ -3,6 +3,11 @@ import {
   acknowledgeCreatorSpaceDriveTombstones,
   getCreatorSpaceSyncState,
 } from "../../../src/worker/creatorSpaceSyncService.ts";
+import {
+  acquireCreatorSpaceSyncLease,
+  releaseCreatorSpaceSyncLease,
+  renewCreatorSpaceSyncLease,
+} from "../../../src/worker/creatorSpaceSyncLeaseService.ts";
 import { requireSpaceSession } from "../../../src/worker/creatorSpaceService.ts";
 import type { Env } from "../../../src/worker/env.ts";
 import {
@@ -25,6 +30,24 @@ const syncRequestSchema = z.discriminatedUnion("operation", [
         })
         .strict()
         .optional(),
+    })
+    .strict(),
+  z
+    .object({
+      operation: z.literal("acquire-lease"),
+      leaseId: z.string().uuid(),
+    })
+    .strict(),
+  z
+    .object({
+      operation: z.literal("renew-lease"),
+      leaseId: z.string().uuid(),
+    })
+    .strict(),
+  z
+    .object({
+      operation: z.literal("release-lease"),
+      leaseId: z.string().uuid(),
     })
     .strict(),
   z
@@ -71,6 +94,30 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
         context.env.DB,
         session,
         parsed.data.cursor ?? {},
+      );
+      return jsonResponse(result);
+    }
+    if (parsed.data.operation === "acquire-lease") {
+      const result = await acquireCreatorSpaceSyncLease(
+        context.env.DB,
+        session,
+        { leaseId: parsed.data.leaseId },
+      );
+      return jsonResponse(result);
+    }
+    if (parsed.data.operation === "renew-lease") {
+      const result = await renewCreatorSpaceSyncLease(
+        context.env.DB,
+        session,
+        { leaseId: parsed.data.leaseId },
+      );
+      return jsonResponse(result);
+    }
+    if (parsed.data.operation === "release-lease") {
+      const result = await releaseCreatorSpaceSyncLease(
+        context.env.DB,
+        session,
+        { leaseId: parsed.data.leaseId },
       );
       return jsonResponse(result);
     }
