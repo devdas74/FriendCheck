@@ -247,7 +247,6 @@ Add new dated entries here after each production operation or inspection. Includ
 - **Recovery limitation:** no external production D1 backup or remote restore drill is established. The accepted approach used Cloudflare's existing recovery facilities; a Time Travel bookmark is not an external backup or proof of restore.
 - **Deployment:** this migration run did not deploy the website. Do not infer that current Development HEAD is deployed or that the custom domain serves it.
 
-
 ## 9. 2027-01-02 — Deployment workflow safety hardening (Development-only)
 
 - **User approval:** the user approved Development-only deployment safety and documentation changes. This approval does not authorize a production preflight dispatch, deployment, migration, or Cloudflare configuration change.

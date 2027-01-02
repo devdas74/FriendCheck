@@ -165,7 +165,6 @@ This file records durable product, architecture, security, privacy, cost, and op
 - **Secret state:** The user reported adding ADMIN_ACCESS_KEY to the Development Cloudflare environment and saving it in Proton Pass. This configuration has not been independently inspected. Production configuration remains separate and unapproved.
 - **Authority:** User decision in the 2027-01-02 FriendCheck conversation.
 
-
 ## 2027-01-02 — Pin production deployment to dispatch SHA and fail closed on preflight
 
 - **Decision:** A manual production deployment must build the exact commit selected when the workflow is dispatched, and must reject dispatches that were not selected from `Development`. It must not silently follow a branch that moves while a workflow is queued or running.
