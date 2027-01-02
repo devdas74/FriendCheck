@@ -307,7 +307,6 @@ function localQuizVersion(
   quiz: CreatorSpaceBackupSnapshot["localData"]["quizzes"][number],
 ): number {
   if (quiz.recordVersion) return quiz.recordVersion;
-  if (quiz.revision) return quiz.revision;
   return Math.max(1, timestamp(quiz.updatedAt ?? quiz.createdAt));
 }
 
