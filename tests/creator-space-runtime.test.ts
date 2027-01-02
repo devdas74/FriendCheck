@@ -866,8 +866,11 @@ describe("Accountless Creator Space D1 runtime & security verification", () => {
       )
       .run(now - 6 * 60 * 1000, now + 60 * 1000, secondDeviceRow.id);
 
+    // Exercise the shared API middleware through an ungated route. The
+    // Creator Space endpoint itself is intentionally blocked for public
+    // requests while the feature-readiness gate is disabled.
     const invokeMiddleware = async (setCookie?: string) => {
-      const request = new Request("http://127.0.0.1:3000/api/creator-space", {
+      const request = new Request("http://127.0.0.1:3000/api/health/db", {
         headers: { Cookie: `fc_space_session=${secondDeviceId}` },
       });
       const responseHeaders = new Headers({
@@ -888,7 +891,7 @@ describe("Accountless Creator Space D1 runtime & security verification", () => {
             headers: responseHeaders,
           }),
         data: {},
-        functionPath: "/api/creator-space",
+        functionPath: "/api/health/db",
       };
       return middlewareOnRequest(context as never);
     };
