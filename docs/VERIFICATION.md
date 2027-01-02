@@ -32,6 +32,18 @@ The backend verification workflow uses isolated local/test data only. It must no
 
 ## 2. Latest relevant GitHub verification
 
+
+### Read-only production D1 inspection — 2027-01-02
+
+- Run [#53284374525](https://github.com/devdas74/FriendCheck/actions/runs/53284374525) succeeded on branch `Development`, workflow-source SHA `1c748b70d6adc67368acfa1ceb82bbccc42df05f`.
+- The production database `friendcheck-prod` was reported as APAC, 8 tables, 151,552 bytes.
+- Migration inspection reported only `0001_initial.sql` applied; migrations `0002` through `0009` were pending.
+- Time Travel bookmark retrieval succeeded, but this is not an external backup or restore verification.
+- The workflow was read-only: no SQL, migration, export, restore, or deployment was run.
+- Source audit after the inspection found that the current quiz service depends on `quizzes.revision` (migration 0002) and `restore_pending` / `restore_id` (migration 0006) in ordinary quiz operations. Gating Creator Space/support features alone does not make the current app compatible with the production schema at migration 0001.
+- No production deployment is authorized by this inspection. Keep the deployment migration guard intact.
+
+
 ### Google Drive OAuth/Drive UI follow-up — 2027-01-02
 
 - Backend Verification #39 [passed](https://github.com/devdas74/FriendCheck/actions/runs/53273890154) on Development SHA `dadd2e20a26f3ec9323b34326a29c6df338a3375`.
