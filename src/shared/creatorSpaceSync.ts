@@ -288,12 +288,14 @@ export function planCreatorSpaceSync(
     }
     if (driveTombstone) {
       decisions.push(compareMutable("tombstone", id, driveTombstone, null));
+      deletedQuizIds.add(id);
       continue;
     }
     if (productionTombstone) {
       decisions.push(
         compareMutable("tombstone", id, null, productionTombstone),
       );
+      deletedQuizIds.add(id);
       continue;
     }
     decisions.push(compareMutable("quiz", id, driveQuiz, productionQuiz));
