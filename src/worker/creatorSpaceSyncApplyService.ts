@@ -642,6 +642,18 @@ export async function applyCreatorSpaceSyncPersonalAttempts(
 
   const attemptIds = new Set<string>();
   for (const attempt of parsed.data) {
+    if (
+      attempt.answers.length !== attempt.totalQuestions ||
+      attempt.score > attempt.totalQuestions ||
+      Math.round((attempt.score / attempt.totalQuestions) * 100) !==
+        attempt.percentage ||
+      attempt.answers.some((answer) => answer < 0 || answer > 3)
+    ) {
+      throw new AppHttpError(
+        400,
+        "A personal-history record contains inconsistent score or answer data.",
+      );
+    }
     if (attemptIds.has(attempt.id)) {
       throw new AppHttpError(
         400,
