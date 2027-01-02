@@ -23,7 +23,7 @@ export type TemporarilyUnavailableFeature =
 
 export function getTemporarilyUnavailableApiFeature(
   pathname: string,
-  method: string,
+  _method: string,
 ): { feature: TemporarilyUnavailableFeature; reason: string } | null {
   if (
     !FEATURE_AVAILABILITY.creatorSpace.enabled &&
@@ -56,6 +56,5 @@ export function getTemporarilyUnavailableApiFeature(
     };
   }
 
-  void method;
   return null;
 }
