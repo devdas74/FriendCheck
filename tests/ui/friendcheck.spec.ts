@@ -571,7 +571,7 @@ test("Creator Space checks production state and exposes explicit Drive sync", as
   await expect.poll(isSpaceAuthenticated).toBe(true);
   await page.getByRole("button", { name: /^(Creator Space|Space)$/ }).click();
   await expect(
-    page.getByRole("heading", { name: "Creator Space" }),
+    page.getByRole("heading", { name: "Creator Space", exact: true }),
   ).toBeVisible();
   await page
     .getByRole("tab", {
