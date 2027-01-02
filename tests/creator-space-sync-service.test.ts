@@ -427,6 +427,14 @@ test("sync lease serializes devices and supports renewal and release", async () 
       leaseId,
     });
     assert.equal(released.released, true);
+    sqlite
+      .prepare(
+        `INSERT INTO creator_devices (
+          id, space_id, label, device_summary, status, created_at,
+          last_seen_at, revoked_at, revoked_reason
+        ) VALUES ('other-device', 'space-1', 'Other', 'Other browser', 'active', 1000, 1000, NULL, NULL)`,
+      )
+      .run();
     const second = await acquireCreatorSpaceSyncLease(db, otherDevice, {
       leaseId: "22222222-2222-4222-8222-222222222222",
     });
