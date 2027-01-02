@@ -353,7 +353,6 @@ Never convert a failure, cancellation, skipped step, or unexecuted check into a 
 - **Not configured/performed:** no Google Cloud client, client secret, Cloudflare environment variable/secret, production deployment, production D1 operation, or Stable/default-branch change.
 - **Next:** run Backend Verification and UI Verification on this exact Development HEAD; inspect all steps. Then, after the public privacy-policy URL/domain prerequisites are available, configure a local-only Google test client and run the controlled Drive round trip.
 
-
 ## Temporary launch feature gates — implemented, verification pending (2027-01-02)
 
 - **Approved scope:** keep the core accountless quiz experience available; temporarily lock Creator Space, Google Drive backup/synchronization, and support report submission/inbox until production dependencies and readiness checks are complete. Show a short explanation and keep gates reversible.
@@ -364,14 +363,12 @@ Never convert a failure, cancellation, skipped step, or unexecuted check into a 
 - **Not yet verified:** no TypeScript/lint/build/test or browser workflow has run on this gate implementation. Source read-back is not execution evidence. Backend and UI Verification require separate manual workflow dispatch approval.
 - **Production remains blocked:** latest read-only inspection #53284374525 found migrations 0002–0009 pending. Current quiz service needs `quizzes.revision` (0002) and `restore_pending`/`restore_id` (0006) in ordinary operations; optional-feature UI gates alone do not make the current app compatible with production schema 0001. No migration or deployment occurred.
 
-
 ### Independent Google Drive readiness gate follow-up — 2027-01-02
 
 - Creator Space remains independently controlled by `FEATURE_AVAILABILITY.creatorSpace`.
 - Google Drive now has its own UI/API gate: the backup panel is replaced with an explanation while unavailable, its automatic production sync-state check is skipped, and the OAuth exchange remains blocked unless both Creator Space and Google Drive are enabled.
 - This prevents enabling Creator Space alone from exposing an unverified Drive panel or initiating Drive-related API checks. The Drive gate can be removed separately after real OAuth/Drive verification and the required schema migrations are safely available.
 - Latest source change: `28943174f250faf8d0cf5f2193f50f44c66f5ead` on Development. Exact-head TypeScript/build/backend/browser verification remains pending.
-
 
 ### Browser and backend regression coverage follow-up — 2027-01-02
 
