@@ -196,9 +196,8 @@ export async function createCreatorSpaceBackupSnapshot(): Promise<CreatorSpaceBa
     "SHA-256",
     new TextEncoder().encode(stableStringify(fingerprintInput)),
   );
-  const snapshotFingerprint = Array.from(
-    new Uint8Array(digest),
-    (byte) => byte.toString(16).padStart(2, "0"),
+  const snapshotFingerprint = Array.from(new Uint8Array(digest), (byte) =>
+    byte.toString(16).padStart(2, "0"),
   ).join("");
 
   return validateCreatorSpaceBackupSnapshot({
