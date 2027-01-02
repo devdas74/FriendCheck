@@ -54,6 +54,7 @@ export interface CreatorSpaceSyncResult {
   conflicts: SyncDecision[];
   uploaded: boolean;
   fileVersion: string;
+  modifiedTime: string;
   restoredQuizCount: number;
 }
 
@@ -454,6 +455,7 @@ export async function synchronizeCreatorSpaceWithDrive(
         conflicts,
         uploaded: false,
         fileVersion: downloaded.fileVersion,
+        modifiedTime: downloaded.modifiedTime,
         restoredQuizCount: 0,
       };
     }
@@ -575,6 +577,7 @@ export async function synchronizeCreatorSpaceWithDrive(
       stableStringify(driveSnapshot.creatorSpaceData) !==
         stableStringify(mergedSnapshot.creatorSpaceData);
     let fileVersion = downloaded.fileVersion;
+    let modifiedTime = downloaded.modifiedTime;
     let uploaded = false;
 
     if (coreChanged) {
@@ -590,6 +593,7 @@ export async function synchronizeCreatorSpaceWithDrive(
         snapshotFingerprint: mergedSnapshot.syncMetadata.snapshotFingerprint,
       });
       fileVersion = saved.fileVersion;
+      modifiedTime = saved.modifiedTime;
       uploaded = true;
     }
 
@@ -608,6 +612,7 @@ export async function synchronizeCreatorSpaceWithDrive(
       conflicts: [],
       uploaded,
       fileVersion,
+      modifiedTime,
       restoredQuizCount: driveToProduction.filter(
         (decision) => decision.kind === "quiz",
       ).length,
