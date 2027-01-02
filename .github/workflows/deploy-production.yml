@@ -33,10 +33,28 @@ jobs:
       VITE_TURNSTILE_SITE_KEY: ${{ vars.VITE_TURNSTILE_SITE_KEY }}
       VITE_GOOGLE_CLIENT_ID: ${{ vars.VITE_GOOGLE_CLIENT_ID }}
     steps:
-      - name: Check out Development
+      - name: Check out the exact dispatch commit
         uses: actions/checkout@v4
         with:
-          ref: Development
+          ref: ${{ github.sha }}
+
+      - name: Verify selected ref and checked-out commit
+        shell: bash
+        env:
+          DISPATCH_SHA: ${{ github.sha }}
+          SELECTED_REF: ${{ github.ref }}
+        run: |
+          set -euo pipefail
+          if [ "$SELECTED_REF" != "refs/heads/Development" ]; then
+            echo "::error::This workflow must be dispatched from the Development branch."
+            exit 1
+          fi
+          checked_out_sha="$(git rev-parse HEAD)"
+          if [ "$checked_out_sha" != "$DISPATCH_SHA" ]; then
+            echo "::error::Checkout SHA does not match the commit selected at dispatch."
+            exit 1
+          fi
+          echo "Verified exact Development dispatch commit: $checked_out_sha"
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -105,6 +123,56 @@ jobs:
             fi
             echo "Verified: preview is not the configured production branch ($production_branch)."
           fi
+
+
+      - name: Read-only production configuration preflight
+        if: inputs.operation == 'deploy-production'
+        shell: bash
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+
+          api_base="https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/pages/projects/friendcheck"
+          project_json="$RUNNER_TEMP/friendcheck-pages-project.json"
+          domain_json="$RUNNER_TEMP/friendcheck-pages-domain.json"
+
+          curl --silent --show-error --fail-with-body "$api_base" \
+            --header "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" > "$project_json"
+          jq -e '.success == true' "$project_json" >/dev/null || {
+            echo "::error::Cloudflare Pages project configuration could not be read."
+            exit 1
+          }
+
+          jq -e '
+            .result.production_branch == "Development"
+            and .result.deployment_configs.production.d1_databases.DB.id == "a932aab5-df1b-4455-8a8f-b59cac5665f2"
+            and .result.deployment_configs.production.env_vars.TURNSTILE_SECRET_KEY.type == "secret_text"
+            and .result.deployment_configs.production.env_vars.ALLOWED_TURNSTILE_HOSTNAMES.type == "plain_text"
+            and .result.deployment_configs.production.env_vars.ALLOWED_TURNSTILE_HOSTNAMES.value == "friendcheck.devdas74.com,friendcheck.pages.dev"
+            and .result.deployment_configs.production.env_vars.ENVIRONMENT.value == "production"
+            and .result.deployment_configs.production.env_vars.TURNSTILE_REQUIRED.value == "true"
+          ' "$project_json" >/dev/null || {
+            echo "::error::Production Pages preflight failed: expected production branch, D1 binding, Turnstile secret metadata, exact hostname allowlist, or required environment flags are missing or mismatched."
+            exit 1
+          }
+          echo "Verified: production branch, D1 binding, Turnstile secret binding metadata, hostname allowlist, and production enforcement flags."
+
+          curl --silent --show-error --fail-with-body \
+            "$api_base/domains/friendcheck.devdas74.com" \
+            --header "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" > "$domain_json"
+          jq -e '
+            .success == true
+            and .result.name == "friendcheck.devdas74.com"
+            and .result.status == "active"
+            and .result.validation_data.status == "active"
+            and .result.verification_data.status == "active"
+          ' "$domain_json" >/dev/null || {
+            echo "::error::Production custom domain is not attached, validated, verified, and active."
+            exit 1
+          }
+          echo "Verified: friendcheck.devdas74.com is attached, validated, verified, and active."
 
       - name: Verify public Turnstile Site Key
         shell: bash

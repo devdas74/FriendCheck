@@ -2,7 +2,7 @@
 
 **Last reconciled:** 2027-01-02  
 **Working branch:** `Development`  
-**Current Development HEAD at start of this documentation pass:** `929372b53ef100516074da4128c58f85f8596610`  
+**Starting Development HEAD for deployment-readiness hardening:** `f9748ac18bdc2ac37310f650f07e66faab18ada8`  
 **Product authority:** user  
 **Product specification:** [PRODUCT_SPEC.md](../PRODUCT_SPEC.md)
 
@@ -23,6 +23,14 @@ Both existing verification workflows passed on the exact same Development SHA, `
 - Production migrations `0002`–`0009` were applied to `friendcheck-prod` by the explicitly approved manual workflow [#53288747407](https://github.com/devdas74/FriendCheck/actions/runs/53288747407), using Development workflow-source SHA `8f337529538af7d6b122a8bcf1a737c6db4d08ea`. The workflow listed all eight pending migrations before application and reported no migrations remaining afterwards.
 - The later read-only schema verifier [#53293762756](https://github.com/devdas74/FriendCheck/actions/runs/53293762756), on source SHA `2024e9ee80355b3373283de2bc5075517dfb9d9c`, matched **75 expected and 75 observed application schema objects** across migrations `0001`–`0009`.
 - This establishes schema compatibility for that inspected production database and tested migration set. It does not establish that current Development HEAD is deployed to the production hostname.
+
+### Production deployment readiness — workflow hardened, not executed
+
+- The manual production workflow now pins checkout to the exact `github.sha` selected at dispatch and rejects dispatches from refs other than `Development`.
+- Before production deployment it performs read-only Cloudflare checks for the production branch, production D1 binding ID, Turnstile secret binding metadata (without reading or printing the value), exact hostname allowlist, production enforcement flags, and the custom domain's active/validation/verification status.
+- This is an implemented workflow guard, not a production inspection result. The workflow has not been dispatched after this change; Cloudflare configuration and secret presence remain unverified by this checkpoint.
+- The last positively verified production website deployment remains the older commit documented in [OPERATIONS.md](OPERATIONS.md). No current Development deployment or live custom-domain content is claimed.
+- A production deployment still requires a separate explicit approval and a manual workflow run. No deployment, migration, production mutation, or Stable change is part of this work.
 
 ### Product readiness and gates
 
@@ -45,7 +53,8 @@ Both existing verification workflows passed on the exact same Development SHA, `
 1. Complete the real Google OAuth + Google Drive round trip on Development using a controlled test account and test Creator Space. Keep public feature gates closed.
 2. Complete interactive administrator login/session and support-report management testing; then finish the safe operational diagnostics module.
 3. Verify the QR pairing camera journey on real Android Chrome, including permission, camera-track cleanup, and manual fallback.
-4. Continue the broader launch-readiness review: accessibility, abuse/moderation, privacy/retention accuracy, free-tier quotas, and deployment/custom-domain evidence.
+4. After reviewing the hardened workflow source, separately approve and run its validation/preflight as appropriate; resolve any real Cloudflare configuration mismatch before considering a production deployment. Production deployment still requires its own explicit approval.
+5. Continue the broader launch-readiness review: accessibility, abuse/moderation, privacy/retention accuracy, and free-tier quotas.
 
 ## Documentation reconciliation checkpoint
 
@@ -263,3 +272,12 @@ Run Backend Verification and UI Verification on the final Development feature-ga
 - UI Verification #30 [failed](https://github.com/devdas74/FriendCheck/actions/runs/53305679402) on the same SHA. Build and local D1 migrations passed; the Playwright desktop/mobile job failed in three test patterns (each repeated on both viewports).
 - Investigation found test expectations inconsistent with intentional feature gates: the main creator/participant journey expected the disabled support-report form; the Creator Space and support-unavailable checks used ambiguous text locators that matched two elements. No application UI/API defect was established by these failures.
 - Test-only corrections committed as `01fd9bd82609351cf0e19fcc587a70b1f8c2c14d`: assert the support-unavailable status and absence of the gated form, and scope the two unavailable-state assertions to their status regions. Exact-head UI verification of this correction is pending. No production resources or Stable branch were changed.
+
+
+## Deployment-readiness hardening checkpoint — 2027-01-02
+
+- User approved three Development-only changes: exact-SHA deployment checkout, read-only production preflight, and operations-document reconciliation.
+- The deployment workflow now binds the build to the exact dispatch SHA and checks the selected ref is `Development`.
+- The production preflight is designed to fail closed on mismatched Pages branch/D1 binding/Turnstile metadata/hostname policy or a custom domain that is not fully active.
+- No manual workflow was run. No production API/configuration inspection, deployment, migration, or mutation occurred. No Stable/default branch change occurred.
+- The current Development website is not claimed to be deployed. See [OPERATIONS.md](OPERATIONS.md) for the evidence boundary.

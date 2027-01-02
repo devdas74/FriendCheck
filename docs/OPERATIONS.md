@@ -25,6 +25,15 @@ A successful read-only inspection run reported:
 
 This is the database identity observed by the inspection run, not a guarantee that its schema or migration state has not changed since.
 
+## Current verified production state — 2027-01-02
+
+- **Migrations applied:** production D1 migrations `0002`–`0009` were applied by the explicitly approved manual workflow [#53288747407](https://github.com/devdas74/FriendCheck/actions/runs/53288747407), using Development workflow-source SHA `8f337529538af7d6b122a8bcf1a737c6db4d08ea`. The pre-apply listing showed all eight pending; the post-apply listing reported `No migrations to apply!`.
+- **Independent schema verification:** read-only workflow [#53293762756](https://github.com/devdas74/FriendCheck/actions/runs/53293762756), on Development source SHA `2024e9ee80355b3373283de2bc5075517dfb9d9c`, matched 75 expected and 75 observed application schema objects reconstructed from migrations `0001`–`0009`.
+- **Scope:** this verifies the inspected production D1 schema against that migration set. It does not prove that the current Development website commit is deployed, that the custom domain serves it, or that optional Creator Space/Drive/support features are ready.
+- **Recovery limitation:** no external production D1 backup or remote restore drill is established. The user-approved migration approach used Cloudflare's existing recovery facilities; a Time Travel bookmark is not an external backup or proof of restore.
+- **Website deployment:** the last positively verified manual production deployment remains the older commit recorded in section 4 below. Current Development HEAD and custom-domain content have not been verified as deployed by this record.
+- **Production Pages configuration:** Turnstile secret presence, hostname allowlist, production D1 binding, custom-domain active status, and other live settings remain unverified until the hardened read-only preflight is actually run. No secret values belong in this document or workflow logs.
+
 ## 3. Verified production migration history
 
 ### Migration run #52997144624
@@ -37,7 +46,7 @@ This is the database identity observed by the inspection run, not a guarantee th
 - **Verified conclusion:** migration `0001_initial.sql` was successfully applied by this run.
 - **Not established:** whether any later manual or automated migration action changed production after this run.
 
-Development currently contains migrations `0001` through `0009`. The latest read-only inspection below reports migrations `0002` through `0009` as pending in production. The workflow output is the authoritative observation for its run; do not infer that any pending migration has been applied.
+Historical snapshot note: the following read-only inspections recorded migrations `0002`–`0009` as pending at their respective run times. Those observations were superseded by the successful migration run and independent schema verification recorded in the **Current verified production state** section above. Retain the entries below as audit history; do not read them as the present migration state.
 
 ### Current-state inspection — run #53243071160
 
@@ -62,7 +71,7 @@ Development currently contains migrations `0001` through `0009`. The latest read
 
 **Recovery limitation:** bookmark retrieval confirms that the Time Travel metadata query works. It is not an external backup and does not prove that a restore is possible or tested. No production export or remote recovery drill has been performed.
 
-### Latest current-state inspection — run #53284374525
+### Historical current-state inspection — run #53284374525 (superseded by the applied-migration evidence above)
 
 - Workflow: [Inspect Production D1 Recovery Support (Read Only)](https://github.com/devdas74/FriendCheck/actions/runs/53284374525)
 - Branch / exact source SHA: `Development` / `1c748b70d6adc67368acfa1ceb82bbccc42df05f`
@@ -237,3 +246,14 @@ Add new dated entries here after each production operation or inspection. Includ
 - **Independent follow-up:** read-only schema verifier [#53293762756](https://github.com/devdas74/FriendCheck/actions/runs/53293762756), source SHA `2024e9ee80355b3373283de2bc5075517dfb9d9c`, matched 75 expected and 75 observed application schema objects for migrations `0001`–`0009`.
 - **Recovery limitation:** no external production D1 backup or remote restore drill is established. The accepted approach used Cloudflare's existing recovery facilities; a Time Travel bookmark is not an external backup or proof of restore.
 - **Deployment:** this migration run did not deploy the website. Do not infer that current Development HEAD is deployed or that the custom domain serves it.
+
+
+## 9. 2027-01-02 — Deployment workflow safety hardening (Development-only)
+
+- **User approval:** the user approved Development-only deployment safety and documentation changes. This approval does not authorize a production preflight dispatch, deployment, migration, or Cloudflare configuration change.
+- **Starting Development SHA:** `f9748ac18bdc2ac37310f650f07e66faab18ada8`.
+- **Workflow change:** `.github/workflows/deploy-production.yml` now checks out `github.sha`, requires the selected workflow ref to be `refs/heads/Development`, and verifies the checked-out commit equals the dispatch SHA. This prevents a moving Development branch from changing the source midway through a run.
+- **Read-only production preflight added:** before a production build/deploy can proceed, the workflow checks Cloudflare Pages production branch, the production D1 binding ID, Turnstile secret binding metadata (type only; never its value), the exact non-wildcard hostname allowlist, production enforcement variables, and the custom domain's attachment/validation/verification/active status.
+- **API permissions:** the existing `CLOUDFLARE_API_TOKEN` must have Pages Read (or equivalent Pages Metadata Read) access for the preflight endpoints. The workflow fails closed if Cloudflare does not return the expected configuration metadata.
+- **Secrets and disabled features:** the Turnstile secret value is never read into output or printed. Google OAuth client secret and administrator secret are not made launch prerequisites by this preflight because optional Drive and support-report features remain disabled; this does not assert those secrets are configured.
+- **Verification status:** source change only. No workflow was dispatched, no Cloudflare API request was made, no production secret/configuration was inspected, and no production deployment/migration/data operation occurred. YAML/workflow execution and live API response compatibility remain pending a separately approved validation run.

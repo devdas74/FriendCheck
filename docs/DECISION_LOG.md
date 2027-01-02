@@ -164,3 +164,12 @@ This file records durable product, architecture, security, privacy, cost, and op
 - **Implementation state:** The admin login and signed session already use ADMIN_ACCESS_KEY; report APIs accept that session. They still retain an optional legacy SUPPORT_ADMIN_KEY bearer fallback. Removing that fallback and its environment binding is pending a focused compatibility cleanup; do not configure or depend on the old key.
 - **Secret state:** The user reported adding ADMIN_ACCESS_KEY to the Development Cloudflare environment and saving it in Proton Pass. This configuration has not been independently inspected. Production configuration remains separate and unapproved.
 - **Authority:** User decision in the 2027-01-02 FriendCheck conversation.
+
+
+## 2027-01-02 — Pin production deployment to dispatch SHA and fail closed on preflight
+
+- **Decision:** A manual production deployment must build the exact commit selected when the workflow is dispatched, and must reject dispatches that were not selected from `Development`. It must not silently follow a branch that moves while a workflow is queued or running.
+- **Decision:** Before deployment, use read-only Cloudflare Pages APIs to check the configured production branch, expected production D1 binding, Turnstile secret binding metadata, exact non-wildcard hostname allowlist, production enforcement flags, and custom-domain active/validation/verification status.
+- **Security boundary:** inspect only the Turnstile secret's binding type/presence metadata; never retrieve, echo, or log the secret value. Do not require Google OAuth or administrator secrets for the core quiz launch while their optional features remain gated.
+- **Rationale:** prevent source drift and block deployment when core production dependencies or the public hostname's security policy are visibly misconfigured, without mutating production.
+- **Status:** Approved by user; implemented in Development source. Workflow execution and live Cloudflare preflight remain pending. This decision does not authorize deployment.

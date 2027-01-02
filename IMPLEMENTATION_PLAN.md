@@ -53,6 +53,14 @@ Implementation status does not by itself establish production migration, deploym
 - **Re-enable rule:** each feature stays gated until its own real external integration and user journeys are verified, operational/security prerequisites are satisfied, and the relevant backend/UI tests pass. Database migrations being present are necessary but not sufficient.
 - No production website deployment or custom-domain verification is established by these two Development verification runs.
 
+### P0 — Production deployment safety and launch preflight
+
+- **Status: Implemented in Development; execution pending.** The manual deployment workflow checks out the exact dispatch SHA, rejects non-Development refs, and verifies the checked-out SHA.
+- Production deployment now has a read-only preflight for the Cloudflare Pages production branch, D1 binding identity, Turnstile secret binding metadata, exact hostname allowlist, production enforcement variables, and custom-domain active/validation/verification state.
+- The preflight must not print secret values. Google OAuth and administrator secrets are not required for this core-quiz launch gate while their associated optional features remain disabled.
+- **Not verified yet:** the workflow has not been dispatched after this change; actual production Pages settings and secret metadata remain uninspected. Cloudflare API token must permit Pages Read/Metadata Read.
+- **Safety:** no production deployment or manual workflow run is authorized by this implementation checkpoint. Deployment requires separate explicit approval after source review and preflight validation.
+
 ### P1 — User-owned Google Drive backup and bidirectional sync
 
 - **Status: Implemented; GitHub verified on current Development HEAD; real external integration pending.** The prior encrypted backup/restore and bidirectional sync implementation remains covered by Backend Verification #38 and UI Verification #26 on their exact SHAs. OAuth/Drive hardening is implemented on Development at `131c7c88d95f39d31051cc8b01a98a4300db7677`. Backend Verification #43 [run #53307760681](https://github.com/devdas74/FriendCheck/actions/runs/53307760681) passed on `929372b53ef100516074da4128c58f85f8596610`; its test command includes `tests/google-drive-upload.test.ts` and `tests/google-oauth.test.ts`, and the overall test output reports 120 passed, 0 failed. UI Verification #31 [run #53306513639](https://github.com/devdas74/FriendCheck/actions/runs/53306513639) also passed on that exact SHA. Real Google consent and Drive API operations remain pending.
