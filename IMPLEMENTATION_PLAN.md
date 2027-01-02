@@ -223,7 +223,6 @@ Detailed Creator Space invariants and test scenarios remain in docs/ACCOUNTLESS_
 - Focused tests were added for internal-object filtering, identifier escaping, Wrangler JSON extraction, and direct PRAGMA construction.
 - **Pending:** exact-head local test/type-check execution and a separate approved dispatch of the existing read-only inspection workflow. A source commit is not production schema verification.
 
-
 ### Follow-up — focused verifier tests added to existing workflow (2027-01-02)
 
 - The existing read-only production inspection workflow now runs the focused schema-inspection regression tests before querying production. This adds no duplicate workflow.
