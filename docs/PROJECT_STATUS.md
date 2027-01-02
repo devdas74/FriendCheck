@@ -124,7 +124,6 @@ Review the exact SQL, dependencies, and ordering of production-pending migration
 - Follow-up repair is committed on Development. It adds `space_id` to the personal-history lookup, fixes the lease expiry fixture while respecting the schema CHECK, normalizes SQLite rows only in tests, makes clone-restore assertions match the safe identity-preservation implementation, and recreates a globally reused quiz ID after deleting the original row rather than violating the ownership invariant.
 - No ownership trigger or production data constraint was weakened. No production operation was performed. Exact-head Backend Verification remains pending.
 
-
 ## Backend Verification #36 — isolated restore opt-in fixture correction (2027-01-02)
 
 - Run [#53256341197](https://github.com/devdas74/FriendCheck/actions/runs/53256341197) failed on Development SHA `1e9748f779cbec9be460de0a80583ec3cbcd9ab6`.

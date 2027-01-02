@@ -157,7 +157,6 @@ Detailed Creator Space invariants and test scenarios remain in docs/ACCOUNTLESS_
 - Assess the external encrypted backup and isolated recovery path required before any production migration.
 - Do not apply migrations, export production data, restore, or deploy without separate explicit approval.
 
-
 ## Backend Verification #36 follow-up — Development test correction
 
 - **Finding:** one runtime restore test attempted to import personal history even though the backup's effective `syncPersonalHistory` preference was OFF. The server correctly returned 409; this is an approved privacy guard, not an application defect.
