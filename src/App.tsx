@@ -1049,6 +1049,12 @@ export function App() {
           <div className="flex w-full flex-col justify-between gap-2 sm:flex-row sm:items-center">
             <span>{EN_COPY.footer.tagline}</span>
             <div className="flex flex-wrap items-center gap-4">
+              <a
+                href="/admin"
+                className="sr-only focus:not-sr-only focus:rounded-lg focus:bg-[var(--color-surface)] focus:px-3 focus:py-2 focus:font-semibold focus:text-[var(--color-cobalt)] focus:outline-2 focus:outline-offset-2 focus:outline-[var(--color-cobalt)]"
+              >
+                Site administration
+              </a>
               <button
                 type="button"
                 onClick={() => handleNavigate("support")}
