@@ -46,7 +46,14 @@ function backupQuiz(quiz: Quiz): Record<string, unknown> {
     ...(quiz.isPublic === undefined ? {} : { isPublic: quiz.isPublic }),
     ...(quiz.isClosed === undefined ? {} : { isClosed: quiz.isClosed }),
     ...(quiz.isLocked === undefined ? {} : { isLocked: quiz.isLocked }),
-    ...(quiz.revision === undefined ? {} : { revision: quiz.revision }),
+    ...(quiz.revision === undefined
+      ? {
+          recordVersion: Math.max(
+            1,
+            Date.parse(quiz.updatedAt ?? quiz.createdAt) || 1,
+          ),
+        }
+      : { revision: quiz.revision }),
     ...(quiz.coverKey === undefined ? {} : { coverKey: quiz.coverKey }),
     ...(quiz.locale === undefined ? {} : { locale: quiz.locale }),
   };
