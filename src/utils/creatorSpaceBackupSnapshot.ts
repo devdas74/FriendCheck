@@ -22,7 +22,10 @@ import {
   type CreatorSpaceBackupSnapshot,
 } from "../shared/creatorSpaceBackupSnapshot.ts";
 import type { Quiz, QuizAttempt } from "../types.ts";
-import { apiGetCreatorSpaceSyncState } from "./creatorSpaceSyncApi.ts";
+import {
+  apiGetCreatorSpaceSyncState,
+  apiRestoreCreatorSpaceTombstones,
+} from "./creatorSpaceSyncApi.ts";
 
 function backupQuiz(quiz: Quiz): Record<string, unknown> {
   return {
@@ -207,6 +210,15 @@ export async function createCreatorSpaceBackupSnapshot(): Promise<CreatorSpaceBa
       snapshotFingerprint,
     },
   });
+}
+
+async function restoreSnapshotTombstones(
+  snapshot: CreatorSpaceBackupSnapshot,
+): Promise<void> {
+  const tombstones = snapshot.creatorSpaceData.deletedQuizzes;
+  for (let offset = 0; offset < tombstones.length; offset += 25) {
+    await apiRestoreCreatorSpaceTombstones(tombstones.slice(offset, offset + 25));
+  }
 }
 
 function stableStringify(value: unknown): string {
@@ -466,6 +478,7 @@ export async function restoreCreatorSpaceBackupSnapshot(
     }
     mode = existingStatus.mode;
     if (existingStatus.status === "completed") {
+      await restoreSnapshotTombstones(snapshot);
       applyLocalRestore(localPlan);
       clearActiveBackupRestore();
       return {
@@ -515,6 +528,7 @@ export async function restoreCreatorSpaceBackupSnapshot(
       );
       if (completedMatch) {
         mode = completedMatch.mode;
+        await restoreSnapshotTombstones(snapshot);
         applyLocalRestore(localPlan);
         return {
           mode,
@@ -707,6 +721,7 @@ export async function restoreCreatorSpaceBackupSnapshot(
     restoreId,
     skipPreferences: options.skipPreferences ?? false,
   });
+  await restoreSnapshotTombstones(snapshot);
   applyLocalRestore(localPlan);
   clearActiveBackupRestore();
   return {
