@@ -554,6 +554,7 @@ test("Creator Space checks production state and exposes explicit Drive sync", as
   expect(createSpaceStatus).toBe(201);
 
   await page.reload();
+  await page.getByRole("button", { name: /^(Creator Space|Space)$/ }).click();
   await expect(
     page.getByRole("heading", { name: "Optional Google Drive backup" }),
   ).toBeVisible();
