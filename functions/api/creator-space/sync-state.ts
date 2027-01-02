@@ -8,6 +8,12 @@ import {
   releaseCreatorSpaceSyncLease,
   renewCreatorSpaceSyncLease,
 } from "../../../src/worker/creatorSpaceSyncLeaseService.ts";
+import {
+  applyCreatorSpaceSyncParticipants,
+  applyCreatorSpaceSyncPersonalAttempts,
+  applyCreatorSpaceSyncPreferences,
+  applyCreatorSpaceSyncQuiz,
+} from "../../../src/worker/creatorSpaceSyncApplyService.ts";
 import { requireSpaceSession } from "../../../src/worker/creatorSpaceService.ts";
 import type { Env } from "../../../src/worker/env.ts";
 import {
@@ -30,6 +36,31 @@ const syncRequestSchema = z.discriminatedUnion("operation", [
         })
         .strict()
         .optional(),
+    })
+    .strict(),
+  z
+    .object({
+      operation: z.literal("apply-quiz"),
+      quiz: z.unknown(),
+    })
+    .strict(),
+  z
+    .object({
+      operation: z.literal("apply-participants"),
+      quizId: z.string().min(1).max(128),
+      participants: z.array(z.unknown()).min(1).max(25),
+    })
+    .strict(),
+  z
+    .object({
+      operation: z.literal("apply-personal-attempts"),
+      attempts: z.array(z.unknown()).min(1).max(25),
+    })
+    .strict(),
+  z
+    .object({
+      operation: z.literal("apply-preferences"),
+      preferences: z.unknown(),
     })
     .strict(),
   z
@@ -94,6 +125,39 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
         context.env.DB,
         session,
         parsed.data.cursor ?? {},
+      );
+      return jsonResponse(result);
+    }
+    if (parsed.data.operation === "apply-quiz") {
+      const result = await applyCreatorSpaceSyncQuiz(
+        context.env.DB,
+        session,
+        parsed.data.quiz,
+      );
+      return jsonResponse(result);
+    }
+    if (parsed.data.operation === "apply-participants") {
+      const result = await applyCreatorSpaceSyncParticipants(
+        context.env.DB,
+        session,
+        parsed.data.quizId,
+        parsed.data.participants,
+      );
+      return jsonResponse(result);
+    }
+    if (parsed.data.operation === "apply-personal-attempts") {
+      const result = await applyCreatorSpaceSyncPersonalAttempts(
+        context.env.DB,
+        session,
+        parsed.data.attempts,
+      );
+      return jsonResponse(result);
+    }
+    if (parsed.data.operation === "apply-preferences") {
+      const result = await applyCreatorSpaceSyncPreferences(
+        context.env.DB,
+        session,
+        parsed.data.preferences,
       );
       return jsonResponse(result);
     }
