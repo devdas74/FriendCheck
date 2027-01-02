@@ -531,6 +531,16 @@ async function restoreMissingQuizzes(
       "Restoring missing quizzes requires an explicit confirmation step.",
     );
   }
+  const allowedPersonalIds = new Set(
+    decisions
+      .filter(
+        (decision) =>
+          decision.kind === "personal_attempt" &&
+          (decision.direction === "drive_to_production" ||
+            decision.direction === "none"),
+      )
+      .map((decision) => decision.id),
+  );
   const filteredSnapshot = validateCreatorSpaceBackupSnapshot({
     ...driveSnapshot,
     preferences: {
@@ -541,7 +551,9 @@ async function restoreMissingQuizzes(
     creatorSpaceData: {
       quizzes: missing,
       personalAttempts: effectiveSyncPersonalHistory
-        ? driveSnapshot.creatorSpaceData.personalAttempts
+        ? driveSnapshot.creatorSpaceData.personalAttempts.filter((attempt) =>
+            allowedPersonalIds.has(attempt.id),
+          )
         : [],
       deletedQuizzes: [],
     },
