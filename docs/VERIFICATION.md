@@ -32,6 +32,15 @@ The backend verification workflow uses isolated local/test data only. It must no
 
 ## 2. Latest relevant GitHub verification
 
+### Google Drive OAuth/Drive UI follow-up — 2027-01-02
+
+- Backend Verification #39 [passed](https://github.com/devdas74/FriendCheck/actions/runs/53273890154) on Development SHA `dadd2e20a26f3ec9323b34326a29c6df338a3375`.
+- UI Verification #27 [failed](https://github.com/devdas74/FriendCheck/actions/runs/53273911808) on the same SHA. Build, local D1 migrations, and five of six desktop/mobile browser tests passed. The only initial failure was the mobile Creator Space test's ambiguous heading locator: `getByRole("heading", { name: "Creator Space" })` matched both the page title and the empty-state heading "No quizzes in this Creator Space yet".
+- Playwright retry evidence: the retry's authenticated-status GET received HTTP 429 with `Retry-After` because the failed first attempt had already exercised the local rate-limited Creator Space endpoint. The first attempt had successfully created/authenticated the Space and reached the correct page; its failure was the strict-mode selector ambiguity. The retry's 429 is therefore retry contamination following the first failure, not evidence of a session-cookie regression.
+- Test-only correction committed on Development as `4de99897405d8e2eac9dd8c60585251138eaa59e`: the page-title locator now uses `exact: true`. No application source, API behaviour, migration, workflow, or production resource was changed by this correction.
+- **Pending:** rerun UI Verification against the corrected Development HEAD after explicit approval. Backend #39 passed on the preceding SHA; the correction changes only the UI test file. Real Google OAuth/Drive API round-trip remains unverified.
+
+
 ### FriendCheck Drive sync follow-up — current checkpoint
 
 - Backend Verification #38: [run #53258021069](https://github.com/devdas74/FriendCheck/actions/runs/53258021069) — passed on Development SHA `3f71278c1803727c718570dc176058e291cc600e`.
