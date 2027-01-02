@@ -176,11 +176,10 @@ Run Backend Verification and UI Verification on the final Development feature-ga
 - **Not yet performed:** no production migration, database write, restore, or website deployment. The last verified production migration state remains `0001_initial.sql` applied and `0002`–`0009` pending (read-only run [#53284374525](https://github.com/devdas74/FriendCheck/actions/runs/53284374525)).
 - **Next checkpoint:** manually dispatch [Apply Production D1 Migrations](https://github.com/devdas74/FriendCheck/actions/workflows/migrate-production-d1.yml) on `Development` and enter `MIGRATE_WITH_CLOUDFLARE_RECOVERY`; inspect the before/after migration output before proceeding to separate website deployment approval.
 
-## 2027-01-02 — Production migration workflow registration repair (pending GitHub confirmation)
+## 2027-01-02 — Production migration workflow repaired and GitHub-recognized
 
-- Inspected the workflow on `Development` and confirmed the intended `workflow_dispatch` input and the exact recovery acknowledgement gate remain present.
-- The GitHub Actions workflow API reports the workflow's display name as its file path rather than the declared YAML `name`, and the earlier push-triggered run #53287858038 failed with zero jobs. This is consistent with GitHub not parsing the workflow definition as intended; it is not evidence that a migration ran.
-- Quoted the top-level YAML `on` key to avoid YAML 1.1 boolean coercion by parsers/tooling. Development commit: `c9feb13be566cb9c5d109687547bf11b07f33644`.
-- GitHub's workflow metadata had not refreshed in the immediate read-after-write check, so the registration fix is **not yet GitHub-verified**. No manual dispatch was made.
-- **No production migration, database write, restore, or deployment occurred.**
-- Next: confirm GitHub now recognizes the workflow's declared name and manual trigger before any separately approved production migration dispatch.
+- Root cause: the input description was single-quoted but contained the unescaped apostrophe in `Cloudflare's`. This made the workflow YAML invalid. GitHub consequently fell back to the file path as its workflow name; the earlier push-triggered run #53287858038 failed with zero jobs.
+- Corrected the description to a double-quoted YAML scalar. The earlier quote around the top-level `on` key was not the root-cause fix.
+- Fix commit: `13ce83be4ee746be39a249a918629bc3c23ab7fb`; final Development HEAD at verification: same SHA.
+- GitHub Actions API read-back now returns the declared name `Apply Production D1 Migrations (Manual Gate)`, state `active`, and updated timestamp `2027-01-02T16:35:14+05:30`. This confirms GitHub has parsed and registered the corrected workflow.
+- Manual dispatch was not performed. No production migration, SQL, database write, restore, or deployment occurred.
