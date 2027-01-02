@@ -649,30 +649,49 @@ export async function applyCreatorSpaceSyncParticipants(
         .bind(quizId, Number(quiz.revision)),
     );
   }
-  if (inserted > 0) {
-    statements.push(
-      db
-        .prepare(
-          `UPDATE quizzes
-           SET submission_count = submission_count + ?2,
-               is_locked = 1,
-               is_closed = ?3
-           WHERE id = ?1 AND revision = ?4
-             AND deleted_at IS NULL AND restore_pending = 0`,
-        )
-        .bind(quizId, inserted, Number(quiz.is_closed), Number(quiz.revision)),
-    );
-  } else {
-    statements.push(
-      db
-        .prepare(
-          `UPDATE quizzes SET submission_count = submission_count
-           WHERE id = ?1 AND revision = ?2
-             AND deleted_at IS NULL AND restore_pending = 0`,
-        )
-        .bind(quizId, Number(quiz.revision)),
-    );
+  if (inserted === 0) {
+    const latest = await db
+      .prepare(
+        `SELECT revision, deleted_at, restore_pending
+         FROM quizzes WHERE id = ?1 LIMIT 1`,
+      )
+      .bind(quizId)
+      .first<{
+        revision: number;
+        deleted_at: number | null;
+        restore_pending: number;
+      }>();
+    if (
+      !latest ||
+      Number(latest.revision) !== Number(quiz.revision) ||
+      latest.deleted_at !== null ||
+      Number(latest.restore_pending) === 1
+    ) {
+      throw new AppHttpError(
+        409,
+        "The quiz revision changed during participant synchronization. Retry with fresh production state.",
+      );
+    }
+    return { inserted, alreadyPresent };
   }
+
+  statements.push(
+    db
+      .prepare(
+        `UPDATE quizzes
+         SET submission_count = submission_count + ?2,
+             is_locked = 1,
+             is_closed = ?3
+         WHERE id = ?1 AND revision = ?4
+           AND deleted_at IS NULL AND restore_pending = 0`,
+      )
+      .bind(
+        quizId,
+        inserted,
+        Number(quiz.is_closed),
+        Number(quiz.revision),
+      ),
+  );
 
   let results: D1Result[];
   try {
@@ -683,7 +702,7 @@ export async function applyCreatorSpaceSyncParticipants(
       "Participant results changed or conflicted during synchronization. Retry after refreshing sync state.",
     );
   }
-  if (Number(results.at(-1)?.meta?.changes ?? 0) !== 1) {
+  if (Number(results[results.length - 1]?.meta?.changes ?? 0) !== 1) {
     throw new AppHttpError(
       409,
       "The quiz revision changed during participant synchronization. Retry with fresh production state.",
