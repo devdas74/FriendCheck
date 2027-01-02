@@ -36,12 +36,14 @@ Implementation status does not by itself establish production migration, deploym
 
 ## 3. Current priority queue
 
-### P0 — Establish current production migration state
+### P0 — Review production-pending migrations and recovery prerequisites
 
-- Obtain explicit user approval before running the existing manual, read-only production inspection workflow.
-- Record the exact workflow run URL, timestamp, database identity, and applied migration list in OPERATIONS.md.
-- Do not apply migrations as part of this inspection.
-- The historical migration run positively verified migration 0001 only. Do not assume migrations 0002–0005 are applied.
+- **Status:** Production migration state was freshly inspected read-only by workflow [#53243071160](https://github.com/devdas74/FriendCheck/actions/runs/53243071160) on Development workflow-source SHA `11bbb72e37c9f4b52a495f961500b2d1dc9ba8f7`.
+- The workflow reported migrations `0002_creator_spaces.sql` through `0006_creator_space_backup_restore.sql` as pending in production; the earlier verified history records `0001_initial.sql` as applied.
+- Next inspect the exact SQL and dependencies/order for migrations 0002–0006 on Development. Identify compatibility, data backfill, constraints, triggers, and forward-repair/rollback implications.
+- Separately establish an external encrypted production backup destination and a tested isolated recovery procedure. A Time Travel bookmark is not a backup or restore test.
+- Record any further evidence in OPERATIONS.md and VERIFICATION.md.
+- **Do not apply migrations, export production data, restore, or deploy** as part of this review. Each production operation requires its own explicit approval.
 
 ### P1 — Optional Google Drive backup (implementation complete; Backend Verification #33 passed)
 
@@ -151,6 +153,6 @@ Detailed Creator Space invariants and test scenarios remain in docs/ACCOUNTLESS_
 
 ## 5. Next operational checkpoint
 
-- Obtain explicit approval before running the existing manual, read-only production D1 migration/recovery inspection workflow.
-- Record its exact run, database identity, and applied migration list in `docs/OPERATIONS.md`.
-- Do not apply migrations, restore data, or deploy as part of that inspection.
+- Review migration SQL/dependencies for production-pending migrations 0002–0006.
+- Assess the external encrypted backup and isolated recovery path required before any production migration.
+- Do not apply migrations, export production data, restore, or deploy without separate explicit approval.
