@@ -9,6 +9,12 @@ import {
 } from "../src/worker/creatorSpaceSyncService.ts";
 import { restoreCreatorSpaceTombstones } from "../src/worker/creatorSpaceTombstoneRestoreService.ts";
 import {
+  applyCreatorSpaceSyncParticipants,
+  applyCreatorSpaceSyncPersonalAttempts,
+  applyCreatorSpaceSyncPreferences,
+  applyCreatorSpaceSyncQuiz,
+} from "../src/worker/creatorSpaceSyncApplyService.ts";
+import {
   acquireCreatorSpaceSyncLease,
   releaseCreatorSpaceSyncLease,
   renewCreatorSpaceSyncLease,
@@ -439,6 +445,208 @@ test("sync lease serializes devices and supports renewal and release", async () 
       leaseId: "22222222-2222-4222-8222-222222222222",
     });
     assert.equal(second.leaseId, "22222222-2222-4222-8222-222222222222");
+  } finally {
+    sqlite.close();
+  }
+});
+
+
+function incomingQuiz(overrides: Record<string, unknown> = {}) {
+  return {
+    id: "quiz-1",
+    slug: "slug-1",
+    title: "Updated Quiz",
+    description: "Description",
+    category: "Friendship",
+    creatorName: "Creator",
+    createdAt: "1970-01-01T00:00:01.000Z",
+    updatedAt: "1970-01-01T00:00:05.000Z",
+    questions: [
+      {
+        id: "question-1",
+        prompt: "Prompt",
+        options: ["A", "B"],
+        correctIndex: 1,
+      },
+    ],
+    isPublic: true,
+    isClosed: false,
+    isLocked: true,
+    revision: 5,
+    coverKey: "hero",
+    locale: "en",
+    ...overrides,
+  };
+}
+
+test("sync quiz update applies only a newer revision to an owned quiz", async () => {
+  const { sqlite, db } = createDatabase();
+  try {
+    seedSpace(sqlite);
+    const result = await applyCreatorSpaceSyncQuiz(
+      db,
+      session,
+      incomingQuiz(),
+    );
+    assert.deepEqual(result, { status: "updated" });
+    const row = sqlite
+      .prepare("SELECT title, revision FROM quizzes WHERE id = 'quiz-1'")
+      .get() as { title: string; revision: number };
+    assert.deepEqual(row, { title: "Updated Quiz", revision: 5 });
+  } finally {
+    sqlite.close();
+  }
+});
+
+test("sync quiz rejects question changes after participant submissions", async () => {
+  const { sqlite, db } = createDatabase();
+  try {
+    seedSpace(sqlite);
+    await assert.rejects(
+      applyCreatorSpaceSyncQuiz(
+        db,
+        session,
+        incomingQuiz({
+          questions: [
+            {
+              id: "question-1",
+              prompt: "Changed prompt",
+              options: ["A", "B"],
+              correctIndex: 1,
+            },
+          ],
+        }),
+      ),
+      /submissions or is locked/i,
+    );
+    const row = sqlite
+      .prepare("SELECT prompt FROM quiz_questions WHERE id = 'question-1'")
+      .get() as { prompt: string };
+    assert.equal(row.prompt, "Prompt");
+  } finally {
+    sqlite.close();
+  }
+});
+
+test("sync participant imports are append-only and verify answers", async () => {
+  const { sqlite, db } = createDatabase();
+  try {
+    seedSpace(sqlite);
+    const participant = {
+      attemptId: "attempt-new",
+      playerName: "New Player",
+      score: 1,
+      totalQuestions: 1,
+      percentage: 100,
+      durationSeconds: 20,
+      completedAt: "2027-01-01T12:00:00.000Z",
+      answers: [
+        { questionId: "question-1", selectedOptionIndex: 1 },
+      ],
+    };
+    const first = await applyCreatorSpaceSyncParticipants(
+      db,
+      session,
+      "quiz-1",
+      [participant],
+    );
+    assert.deepEqual(first, { inserted: 1, alreadyPresent: 0 });
+
+    const second = await applyCreatorSpaceSyncParticipants(
+      db,
+      session,
+      "quiz-1",
+      [participant],
+    );
+    assert.deepEqual(second, { inserted: 0, alreadyPresent: 1 });
+
+    await assert.rejects(
+      applyCreatorSpaceSyncParticipants(
+        db,
+        session,
+        "quiz-1",
+        [{ ...participant, score: 0, percentage: 0 }],
+      ),
+      /score does not match/i,
+    );
+    const count = sqlite
+      .prepare("SELECT COUNT(*) AS total FROM attempts WHERE id = 'attempt-new'")
+      .get() as { total: number };
+    assert.equal(Number(count.total), 1);
+  } finally {
+    sqlite.close();
+  }
+});
+
+test("sync personal history is append-only and requires the opt-in", async () => {
+  const { sqlite, db } = createDatabase();
+  try {
+    seedSpace(sqlite);
+    const attempt = {
+      id: "history-3",
+      quizId: "quiz-1",
+      quizTitle: "Quiz",
+      playerName: "Player",
+      score: 1,
+      totalQuestions: 1,
+      percentage: 100,
+      durationSeconds: 10,
+      answers: [1],
+      completedAt: "2027-01-01T12:00:00.000Z",
+    };
+    const first = await applyCreatorSpaceSyncPersonalAttempts(
+      db,
+      session,
+      [attempt],
+    );
+    assert.deepEqual(first, { inserted: 1, alreadyPresent: 0 });
+    const second = await applyCreatorSpaceSyncPersonalAttempts(
+      db,
+      session,
+      [attempt],
+    );
+    assert.deepEqual(second, { inserted: 0, alreadyPresent: 1 });
+
+    sqlite
+      .prepare("UPDATE creator_spaces SET sync_personal_history = 0 WHERE id = 'space-1'")
+      .run();
+    await assert.rejects(
+      applyCreatorSpaceSyncPersonalAttempts(db, session, [
+        { ...attempt, id: "history-4" },
+      ]),
+      /synchronization is disabled/i,
+    );
+  } finally {
+    sqlite.close();
+  }
+});
+
+test("sync preferences apply only a newer revision", async () => {
+  const { sqlite, db } = createDatabase();
+  try {
+    seedSpace(sqlite);
+    const result = await applyCreatorSpaceSyncPreferences(db, session, {
+      revision: 4,
+      defaultCreatorName: "New Creator",
+      locale: "hi",
+      defaultIsPublic: true,
+      syncPersonalHistory: true,
+    });
+    assert.deepEqual(result, { status: "updated" });
+    const row = sqlite
+      .prepare(
+        "SELECT revision, default_creator_name, locale, default_is_public FROM creator_spaces WHERE id = 'space-1'",
+      )
+      .get() as {
+      revision: number;
+      default_creator_name: string;
+      locale: string;
+      default_is_public: number;
+    };
+    assert.equal(row.revision, 4);
+    assert.equal(row.default_creator_name, "New Creator");
+    assert.equal(row.locale, "hi");
+    assert.equal(row.default_is_public, 1);
   } finally {
     sqlite.close();
   }
