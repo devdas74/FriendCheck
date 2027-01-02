@@ -331,7 +331,7 @@ export function CreatorSpaceView({
     return () => {
       cancelled = true;
     };
-  }, [space?.id, oneTimeKey]);
+  }, [space, oneTimeKey]);
 
   // Countdown tick while pairing is active
   useEffect(() => {
@@ -2406,8 +2406,9 @@ export function CreatorSpaceView({
                 </h2>
                 <p className="mt-1 text-sm text-[var(--color-muted)]">
                   FriendCheck encrypts the backup in this browser before
-                  uploading one visible backup file to your Google Drive. The
-                  separate backup recovery code is required to restore it.
+                  uploading it to your Google Drive. Sync checks production
+                  automatically when this page opens; syncing Drive data
+                  requires your recovery code and an explicit action.
                 </p>
                 <p className="mt-2 text-xs text-[var(--color-muted)]">
                   Last successful backup on this device:{" "}
