@@ -264,3 +264,15 @@ Never convert a failure, cancellation, skipped step, or unexecuted check into a 
 - Actual application defect: `applyCreatorSpaceSyncPersonalAttempts()` checked `existing.space_id` but its SELECT omitted `space_id`. Corrected the projection. Other failures were test expectation/fixture issues: node:sqlite returns null-prototype row objects; expired lease test must move both `acquired_at` and `expires_at` into the past while retaining the schema invariant; ownership is intentionally immutable; and clone preflight preserves source IDs/slugs when they are collision-free.
 - Follow-up changes on Development: commit `59bf19378b0feb8da5c5f707738748988b594879` (sync-service fixtures/assertions), `4dd1b05bc62695a66177a96f9b1d742c554371ec` (personal-history projection defect), and `908ec0cc468954d16e884f457dd637ed67e37163` (clone restore identity expectation).
 - Source read-back and compare confirmed three commits / three files changed after the tested SHA. The exact new HEAD has not yet been run through Backend Verification. No production migrations, deployment, or data operations were performed.
+
+
+### Backend Verification #36 — one opt-in fixture failure; correction committed (2027-01-02)
+
+- Run: [#53256341197](https://github.com/devdas74/FriendCheck/actions/runs/53256341197)
+- Branch / exact tested SHA: `Development` / `1e9748f779cbec9be460de0a80583ec3cbcd9ab6`.
+- Result: **failure**. The combined Workers/Creator Space test step ran 95 tests: 94 passed, 1 failed. All other independent checks passed: TypeScript validation, production frontend build/Pages output, local D1 migrations, Pages dev-server startup, security/D1 integration, encrypted backup/recovery-target checks, and local D1 export/isolated restore.
+- Sole failure: `tests/creator-space-runtime.test.ts:2614` expected personal-history restore HTTP 200 but received 409. The fixture's backup preferences set `syncPersonalHistory: false`, while the same test expected its personal-history import to succeed.
+- Source inspection confirmed the service correctly rejects personal-history restore unless the backup's effective opt-in is true. This is required by the approved privacy rule; the application guard was not weakened.
+- Corrective test commit: `4ca1d7e9db1695b6594d6c64811755130401aa0e`. The positive restore fixture now sets opt-in true. A separate focused regression test stages an opt-out backup and asserts that personal-history import is rejected with HTTP 409.
+- Changed file: `tests/creator-space-runtime.test.ts` only. No application source, migrations, workflows, production database, deployment, or Stable/default branch was changed.
+- Verification status: the new test changes are committed but not yet executed. No exact-head Backend Verification pass exists yet.
