@@ -13,6 +13,13 @@ import {
   verifyRecoveryCode,
 } from "../src/worker/crypto.ts";
 import { getTrustedClientIp, verifySameOrigin } from "../src/worker/http.ts";
+import {
+  ADMIN_SESSION_COOKIE_NAME,
+  ADMIN_SESSION_TTL_MS,
+  createAdminSessionToken,
+  isAdminSessionAuthorized,
+  verifyAdminAccessKey,
+} from "../src/worker/adminAuth.ts";
 import { enforcePersistentRateLimit } from "../src/worker/rateLimit.ts";
 import {
   isTurnstileEnforced,
@@ -522,5 +529,57 @@ describe("Validation and pure utility helpers", () => {
     assert.match(msg, /4\/5/);
     assert.ok(buildWhatsAppShareUrl(msg).startsWith("https://wa.me/?text="));
     assert.equal(formatDuration(125), "2m 5s");
+  });
+});
+
+
+describe("Private administrator sessions", () => {
+  const secret = "test-administrator-access-key-with-more-than-32-characters";
+
+  test("validates administrator keys without accepting short or incorrect values", async () => {
+    assert.equal(await verifyAdminAccessKey(secret, secret), true);
+    assert.equal(await verifyAdminAccessKey("x".repeat(32), secret), false);
+    assert.equal(await verifyAdminAccessKey("short", secret), false);
+    assert.equal(await verifyAdminAccessKey(secret, undefined), false);
+    assert.equal(await verifyAdminAccessKey(secret, "short"), false);
+  });
+
+  test("issues an HttpOnly-cookie-compatible signed session and rejects tampering", async () => {
+    const now = 1_800_000_000_000;
+    const token = await createAdminSessionToken(secret, now);
+    assert.ok(token);
+    const request = new Request("https://friendcheck.example/api/admin/session", {
+      headers: { Cookie: `${ADMIN_SESSION_COOKIE_NAME}=${token}` },
+    });
+    assert.equal(await isAdminSessionAuthorized(request, secret, now), true);
+    assert.equal(await isAdminSessionAuthorized(request, "different-secret-key-which-is-long-enough", now), false);
+
+    const tampered = token!.slice(0, -1) + (token!.endsWith("a") ? "b" : "a");
+    const tamperedRequest = new Request("https://friendcheck.example/api/admin/session", {
+      headers: { Cookie: `${ADMIN_SESSION_COOKIE_NAME}=${tampered}` },
+    });
+    assert.equal(await isAdminSessionAuthorized(tamperedRequest, secret, now), false);
+  });
+
+  test("rejects expired, malformed, and unconfigured administrator sessions", async () => {
+    const issuedAt = 1_800_000_000_000;
+    const token = await createAdminSessionToken(secret, issuedAt);
+    assert.ok(token);
+    const request = new Request("https://friendcheck.example/api/admin/session", {
+      headers: { Cookie: `${ADMIN_SESSION_COOKIE_NAME}=${token}` },
+    });
+    assert.equal(
+      await isAdminSessionAuthorized(
+        request,
+        secret,
+        issuedAt + ADMIN_SESSION_TTL_MS + 1,
+      ),
+      false,
+    );
+    assert.equal(await isAdminSessionAuthorized(request, undefined), false);
+    const malformed = new Request("https://friendcheck.example/api/admin/session", {
+      headers: { Cookie: `${ADMIN_SESSION_COOKIE_NAME}=not-a-valid-token` },
+    });
+    assert.equal(await isAdminSessionAuthorized(malformed, secret), false);
   });
 });
