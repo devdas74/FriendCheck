@@ -488,10 +488,13 @@ export async function synchronizeCreatorSpaceWithDrive(
         (decision) => decision.kind === "preferences",
       );
       if (preferencesDecision) {
-        await apiApplyCreatorSpaceSyncPreferences({
-          revision: driveSnapshot.syncMetadata.preferencesRevision,
-          ...driveSnapshot.preferences,
-        }, leaseId);
+        await apiApplyCreatorSpaceSyncPreferences(
+          {
+            revision: driveSnapshot.syncMetadata.preferencesRevision,
+            ...driveSnapshot.preferences,
+          },
+          leaseId,
+        );
       }
 
       for (const decision of driveToProduction) {
