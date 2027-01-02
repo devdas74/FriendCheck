@@ -75,4 +75,4 @@ jobs:
           bunx wrangler d1 time-travel info friendcheck-prod --env production --json
 
       - name: Confirm inspection made no changes
-        run: echo "Inspection complete. No SQL, migrations, exports, restores, or deployments were run."
+        run: echo "Inspection complete. No SQL writes, migrations, exports, restores, or deployments were run."
