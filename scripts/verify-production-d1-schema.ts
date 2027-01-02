@@ -52,8 +52,11 @@ const schemaQuery = `
               'pk', p.pk
             )
           )
-          FROM pragma_table_info(m.name) AS p
-          ORDER BY p.cid
+          FROM (
+            SELECT name, type, "notnull", dflt_value, pk
+            FROM pragma_table_info(m.name)
+            ORDER BY cid
+          ) AS p
         )
         ELSE NULL
       END
