@@ -547,14 +547,37 @@ test("Creator Space checks production state and exposes explicit Drive sync", as
     const response = await fetch("/api/creator-space", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
+      credentials: "include",
       body: JSON.stringify({ deviceLabel: "Drive sync UI test" }),
     });
     return response.status;
   });
   expect(createSpaceStatus).toBe(201);
 
+  const isSpaceAuthenticated = async () =>
+    page.evaluate(async () => {
+      const response = await fetch("/api/creator-space", {
+        credentials: "include",
+      });
+      if (!response.ok) return false;
+      const result = (await response.json()) as {
+        authenticated?: boolean;
+      };
+      return result.authenticated === true;
+    });
+
+  await expect.poll(isSpaceAuthenticated).toBe(true);
   await page.reload();
+  await expect.poll(isSpaceAuthenticated).toBe(true);
   await page.getByRole("button", { name: /^(Creator Space|Space)$/ }).click();
+  await expect(
+    page.getByRole("heading", { name: "Creator Space" }),
+  ).toBeVisible();
+  await page
+    .getByRole("tab", {
+      name: /^(Settings|Recovery & Settings)$/,
+    })
+    .click();
   await expect(
     page.getByRole("heading", { name: "Optional Google Drive backup" }),
   ).toBeVisible();
