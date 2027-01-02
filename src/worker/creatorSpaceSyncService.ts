@@ -231,14 +231,16 @@ export async function getCreatorSpaceSyncState(
 
   const quizzes = await Promise.all(
     quizRows.map(async (quiz) => {
-      const questions = (questionsByQuiz.get(quiz.id) ?? []).map((question) => ({
-        id: question.id,
-        position: Number(question.position),
-        prompt: question.prompt,
-        options: JSON.parse(question.options) as string[],
-        correctIndex: Number(question.correct_option_index),
-        note: question.note,
-      }));
+      const questions = (questionsByQuiz.get(quiz.id) ?? []).map(
+        (question) => ({
+          id: question.id,
+          position: Number(question.position),
+          prompt: question.prompt,
+          options: JSON.parse(question.options) as string[],
+          correctIndex: Number(question.correct_option_index),
+          note: question.note,
+        }),
+      );
       return {
         id: quiz.id,
         slug: quiz.slug,
@@ -340,7 +342,11 @@ export async function getCreatorSpaceSyncState(
          ORDER BY sequence ASC
          LIMIT ?3`,
       )
-      .bind(session.spaceId, parsed.data.personalAfterSequence ?? 0, pageSize + 1)
+      .bind(
+        session.spaceId,
+        parsed.data.personalAfterSequence ?? 0,
+        pageSize + 1,
+      )
       .all<SyncPersonalAttemptRow>();
     const page = personalResult.results ?? [];
     hasMorePersonalAttempts = page.length > pageSize;
