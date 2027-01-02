@@ -86,12 +86,13 @@ Full evidence and limits: [OPERATIONS.md](OPERATIONS.md).
 
 ## Next checkpoint
 
-Obtain user approval to run the existing manual, read-only [production D1 recovery inspection workflow](https://github.com/devdas74/FriendCheck/actions/workflows/inspect-production-d1-recovery.yml). Inspect the applied migration list and update OPERATIONS.md / PROJECT_STATUS.md with the exact run URL, timestamp, and result. Do not apply migrations or deploy as part of that inspection.
+Obtain approval for one manual UI Verification run against the corrected Development HEAD. Confirm the production build/Pages output validator and desktop/mobile browser journeys pass. Only after that checkpoint, return to the separate read-only production D1 recovery inspection workflow; do not apply migrations or deploy as part of that inspection.
 
-## UI Verification checkpoint — CSP correction in progress (2027-01-02)
+## UI Verification checkpoint — CSP correction committed (2027-01-02)
 
 - UI Verification #22 [failed](https://github.com/devdas74/FriendCheck/actions/runs/53240982978) on `Development` SHA `c0677b8c8820eba98f15364ab94e9d254938fd79`.
 - Browser journeys failed because `public/_headers` omitted the Google Identity Services and Google Drive API origins already present in the worker's HTML CSP.
-- Corrective change: synchronize the static Pages CSP and make the Pages output validator assert the required origins in their respective directives.
-- Status: **Implemented only after commit; verification pending**. No production deployment or live-domain change.
-- Next: verify the production build and Pages output validator, then seek approval for the manual UI Verification run.
+- Corrective change committed on Development at `619e04b227f0ab146144793c6afa6a0cc7911aba`: synchronize the static Pages CSP and make the Pages output validator assert required origins in their respective directives.
+- Source-level verification: all four required directive/source pairs are present, the static CSP exactly matches the worker policy, and the missing-origin negative case is rejected. Auto Format #53241837499 also completed successfully on this SHA.
+- Status: **Implemented; source-level checks passed; build and browser workflow verification pending**. No production deployment or live-domain change.
+- Next: run the manual UI Verification workflow after explicit approval.
