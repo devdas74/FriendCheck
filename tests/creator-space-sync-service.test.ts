@@ -297,7 +297,6 @@ test("Drive tombstone acknowledgement is revision-bound and idempotent", async (
   }
 });
 
-
 test("Drive tombstone restoration soft-deletes only an older matching quiz", async () => {
   const { sqlite, db } = createDatabase();
   try {
@@ -345,9 +344,7 @@ test("Drive tombstone restoration preserves a newer active quiz", async () => {
   const { sqlite, db } = createDatabase();
   try {
     seedSpace(sqlite);
-    sqlite
-      .prepare("UPDATE quizzes SET revision = 8 WHERE id = 'quiz-1'")
-      .run();
+    sqlite.prepare("UPDATE quizzes SET revision = 8 WHERE id = 'quiz-1'").run();
     const result = await restoreCreatorSpaceTombstones(db, session, [
       {
         quizId: "quiz-1",
