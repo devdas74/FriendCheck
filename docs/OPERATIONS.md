@@ -37,7 +37,7 @@ This is the database identity observed by the inspection run, not a guarantee th
 - **Verified conclusion:** migration `0001_initial.sql` was successfully applied by this run.
 - **Not established:** whether any later manual or automated migration action changed production after this run.
 
-Development currently contains migrations `0001` through `0006`. The fresh read-only inspection below reports migrations `0002` through `0006` as pending in production. The workflow's output is the authoritative current observation; do not infer that these migrations have been applied.
+Development currently contains migrations `0001` through `0009`. The latest read-only inspection below reports migrations `0002` through `0009` as pending in production. The workflow output is the authoritative observation for its run; do not infer that any pending migration has been applied.
 
 ### Current-state inspection — run #53243071160
 
@@ -61,6 +61,19 @@ Development currently contains migrations `0001` through `0006`. The fresh read-
 **Verified conclusion:** the inspected production database has migration `0001_initial.sql` recorded as applied from the earlier verified history, while migrations `0002` through `0006` were listed as pending by this fresh inspection. This is a production migration gap, not authorization to apply the migrations.
 
 **Recovery limitation:** bookmark retrieval confirms that the Time Travel metadata query works. It is not an external backup and does not prove that a restore is possible or tested. No production export or remote recovery drill has been performed.
+
+### Latest current-state inspection — run #53284374525
+
+- Workflow: [Inspect Production D1 Recovery Support (Read Only)](https://github.com/devdas74/FriendCheck/actions/runs/53284374525)
+- Branch / exact source SHA: `Development` / `1c748b70d6adc67368acfa1ceb82bbccc42df05f`
+- Trigger: user-approved manual `workflow_dispatch`; result: **success**.
+- Production database: `friendcheck-prod`, ID `a932aab5-df1b-4455-8a8f-b59cac5665f2`, APAC; 8 tables; 151,552 bytes.
+- Applied migration list: `0001_initial.sql`.
+- Pending migrations: `0002_creator_spaces.sql`, `0003_creator_space_pairing_integrity.sql`, `0004_creator_space_personal_history.sql`, `0005_support_reports.sql`, `0006_creator_space_backup_restore.sql`, `0007_creator_space_sync_tombstones.sql`, `0008_creator_space_sync_leases.sql`, and `0009_creator_space_sync_tombstone_on_recreate.sql`.
+- Time Travel bookmark retrieval succeeded. This is metadata only, not an external backup or tested restore.
+- The workflow is read-only. No SQL, migrations, exports, restores, or deployments were run.
+
+**Current compatibility finding:** migration 0002 adds `quizzes.revision`, and migration 0006 adds `quizzes.restore_pending` and `quizzes.restore_id`. The current `src/worker/quizService.ts` uses revision fields in normal quiz reads/updates and filters on `restore_pending = 0` in normal quiz queries. Therefore, hiding Creator Space and support reporting does **not** make the current application compatible with the production schema at migration 0001. The current full-site build must not be deployed against that schema or bypass the migration guard.
 
 ## 4. Verified production deployment history
 
@@ -102,7 +115,7 @@ The script does not upload to Google Drive or another external storage destinati
 - The user rejected GitHub Artifact storage for production backups. Do not use it as a production backup destination.
 - Google Drive was discussed as a possible destination, but no connected/approved automated upload path is established here.
 
-Before any production migration or release, a suitable encrypted external backup and tested isolated recovery procedure are launch gates. Do not overwrite live production during a recovery test.
+**Decision reconciliation (2027-01-02):** The user explicitly rejected implementing a separate production-wide D1 backup system and a backup-dependent pre-migration gate. Do not reintroduce R2 storage, server-side Drive upload, scheduled backups, or a new backup gate. No verified external production backup or remote recovery drill exists. This leaves a deliberate recovery-risk trade-off to resolve with the user before any production migration; do not silently waive it or treat a Time Travel bookmark as a backup.
 
 ## 6. Cleanup Worker
 
@@ -112,7 +125,7 @@ A separate scheduled cleanup Worker is defined in `wrangler.cleanup.toml`. It pe
 
 - Development migrations must never be run against production as part of testing.
 - Production migration and deployment are separate actions and require explicit user approval.
-- Before a migration: inspect current applied migrations, review the exact SQL and ordering, establish an encrypted backup and isolated restore proof, and document rollback/forward-repair limitations.
+- Before a migration: inspect current applied migrations, review the exact SQL and ordering, document rollback/forward-repair limitations, and obtain explicit user approval for the production data-risk/recovery approach. The user rejected a separate production-wide backup system and backup-dependent pre-migration gate; do not silently reintroduce either or silently assume the risk is accepted.
 - Never restore an old backup over live production without an explicit recovery decision and a reviewed risk of resurrecting records deleted after the backup.
 - Verification workflows must not deploy or mutate production.
 - Do not enable billing, paid services, or change DNS/nameservers under routine implementation authority.
@@ -130,3 +143,16 @@ Add new dated entries here after each production operation or inspection. Includ
 - The approved Google Drive feature is user-owned only: each user stores their own encrypted snapshot. It is not a production database backup, does not protect other users' data, and must not be described as one.
 - The user's browser is only a client that downloads/decrypts their own Drive file and submits their own permitted Creator Space records through the normal authenticated production API. It never acts as a server or source of service for other users.
 - This decision does not change the existing evidence: production D1 migrations 0002–0006 were listed as pending in the 2027-01-02 read-only inspection, and no production migration, export, restore, or deployment was performed.
+
+
+### 2027-01-02 — Read-only production D1 inspection #53284374525
+
+- **Action:** read-only production inspection; user explicitly approved the inspection workflow.
+- **Run:** https://github.com/devdas74/FriendCheck/actions/runs/53284374525
+- **Branch / source SHA:** `Development` / `1c748b70d6adc67368acfa1ceb82bbccc42df05f`.
+- **Result:** successful inspection. Production database metadata and migration state were retrieved; no production mutation occurred.
+- **Database observation:** `friendcheck-prod`, ID `a932aab5-df1b-4455-8a8f-b59cac5665f2`, APAC, 8 tables, 151,552 bytes.
+- **Migration state:** only `0001_initial.sql` recorded as applied; migrations `0002`–`0009` all pending.
+- **Compatibility implication:** current quiz code depends on `quizzes.revision` (0002) and `restore_pending` / `restore_id` (0006), including in normal quiz queries. Current full-site source is therefore not compatible with the observed production schema, even when optional feature UIs are gated.
+- **No mutation:** no SQL, migration, export, restore, or deployment was run.
+- **Next:** keep the migration guard. Resolve the production schema/recovery approach and separately approve any migration and deployment. The user's decision not to build a separate production-wide backup system remains in force.
