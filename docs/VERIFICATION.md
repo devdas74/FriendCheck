@@ -312,7 +312,6 @@ Never convert a failure, cancellation, skipped step, or unexecuted check into a 
 - **Safety scope:** no production migration, production D1 write, deployment, billing/DNS action, or Stable/default-branch change was performed for these verification runs.
 - **Next:** source-audit the OAuth client flow and record exact Google Cloud test-client configuration before attempting the controlled Drive round trip.
 
-
 ## 2027-01-02 — Google Drive OAuth/backup hardening implemented; exact-head verification pending
 
 - **Development source checkpoint:** 47e26fa23b45b707c0dbb4f2a9397531b77aab43 (formatter commit after implementation commits b69029d17d91708d8c18897ab4d08a4efe0c1bfe, 2dc820c37fea4650613555cbd2d3775eb1c9f1e4, and 65be05d6cca54691ed2e0c06265bedad676b8bde).

@@ -110,7 +110,6 @@ This file records durable product, architecture, security, privacy, cost, and op
 - **Status:** Approved architecture and Development implementation in progress. Migrations 0007–0009 are source-only until separately applied; no production migration, D1 write, deployment, or Stable/default-branch change is authorized by this entry.
 - **Authority:** User approval in the 2027-01-02 FriendCheck conversation; implementation plan and source audit in [GOOGLE_DRIVE_BACKUP.md](GOOGLE_DRIVE_BACKUP.md).
 
-
 ## 2027-01-02 — Google Drive OAuth authorization-code model approved and implemented
 
 - **Decision:** Replace the browser token-client flow with Google Identity Services authorization-code popup UX. The browser relays the one-time code to a same-origin Pages Function; the function validates the exact Origin and X-Requested-With header, applies a persistent D1 rate limit, and exchanges the code using a server-only OAuth client secret.
