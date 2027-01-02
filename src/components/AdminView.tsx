@@ -52,6 +52,16 @@ export function AdminView({
   const [reports, setReports] = useState<SupportReportRecord[]>([]);
   const [reportsLoaded, setReportsLoaded] = useState(false);
 
+  function navigateSection(next: AdminSection) {
+    setError(null);
+    setSection(next);
+    window.history.replaceState(
+      {},
+      "",
+      next === "reports" ? "/admin/reports" : "/admin",
+    );
+  }
+
   useEffect(() => {
     if (authenticated && section === "reports" && !reportsLoaded) {
       void loadReports();
@@ -290,15 +300,7 @@ export function AdminView({
             key={value}
             type="button"
             aria-current={section === value ? "page" : undefined}
-            onClick={() => {
-              setError(null);
-              setSection(value);
-              window.history.replaceState(
-                {},
-                "",
-                value === "reports" ? "/admin/reports" : "/admin",
-              );
-            }}
+            onClick={() => navigateSection(value)}
             className={`rounded-lg px-3 py-2 text-sm font-semibold ${section === value ? "bg-[var(--color-ink)] text-[var(--color-paper)]" : "border border-[var(--color-hairline)] text-[var(--color-muted)]"}`}
           >
             {label}
@@ -327,7 +329,7 @@ export function AdminView({
             </p>
             <button
               type="button"
-              onClick={() => setSection("reports")}
+              onClick={() => navigateSection("reports")}
               className="mt-4 text-sm font-semibold text-[var(--color-cobalt)] underline underline-offset-4"
             >
               Open reports
@@ -343,7 +345,7 @@ export function AdminView({
             </p>
             <button
               type="button"
-              onClick={() => setSection("testing")}
+              onClick={() => navigateSection("testing")}
               className="mt-4 text-sm font-semibold text-[var(--color-cobalt)] underline underline-offset-4"
             >
               Open testing tools
