@@ -11,6 +11,7 @@ import {
   restoreCreatorSpaceQuiz,
   stageCreatorSpaceRestoreManifest,
 } from "../../../src/worker/creatorSpaceRestoreService.ts";
+import { preserveAvailableCloneIdentities } from "../../../src/worker/creatorSpaceCloneIdentityService.ts";
 import { requireSpaceSession } from "../../../src/worker/creatorSpaceService.ts";
 import type { Env } from "../../../src/worker/env.ts";
 import {
@@ -161,7 +162,15 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
         session,
         parsed.data.restoreId,
       );
-      return jsonResponse(result);
+      const identityPreservation =
+        result.status === "preflighted"
+          ? await preserveAvailableCloneIdentities(
+              context.env.DB,
+              session,
+              parsed.data.restoreId,
+            )
+          : { preservedIds: 0, preservedSlugs: 0 };
+      return jsonResponse({ ...result, identityPreservation });
     }
     if (parsed.data.operation === "status") {
       const result = await getCreatorSpaceRestoreStatus(
