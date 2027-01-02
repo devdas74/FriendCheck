@@ -348,7 +348,14 @@ async function mergeLocalData(
       continue;
     }
     if (incomingVersion < currentVersion) continue;
-    if ((await fingerprint(current)) !== (await fingerprint(quiz))) {
+    const currentContent = { ...current };
+    const incomingContent = { ...quiz };
+    delete currentContent.recordVersion;
+    delete incomingContent.recordVersion;
+    if (
+      (await fingerprint(currentContent)) !==
+      (await fingerprint(incomingContent))
+    ) {
       throw new Error(
         `Private quiz "${quiz.title}" has different content at the same local revision. Sync stopped to protect both copies.`,
       );
