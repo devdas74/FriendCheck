@@ -641,15 +641,13 @@ export async function synchronizeCreatorSpaceWithDrive(
         item.quiz,
       ]),
     );
-    const lockMismatch = driveSnapshot.creatorSpaceData.quizzes.some(
-      (item) => {
-        const productionQuiz = productionQuizById.get(item.quiz.id);
-        return (
-          productionQuiz &&
-          Boolean(productionQuiz.isLocked) !== Boolean(item.quiz.isLocked)
-        );
-      },
-    );
+    const lockMismatch = driveSnapshot.creatorSpaceData.quizzes.some((item) => {
+      const productionQuiz = productionQuizById.get(item.quiz.id);
+      return (
+        productionQuiz &&
+        Boolean(productionQuiz.isLocked) !== Boolean(item.quiz.isLocked)
+      );
+    });
     const driveToProduction = decisions.filter(
       (decision) => decision.direction === "drive_to_production",
     );
