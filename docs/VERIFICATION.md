@@ -42,7 +42,6 @@ The backend verification workflow uses isolated local/test data only. It must no
 - **Pending:** UI Verification rerun on the latest Development source. Backend #38 ran before this test-only correction; its application source was unchanged. Real Google OAuth/Drive round-trip remains unverified.
 - Auto Format #648 [run #53269054655](https://github.com/devdas74/FriendCheck/actions/runs/53269054655) detected a documentation formatting change but its push was rejected because a later documentation commit reached Development after the formatter checked out the branch. No source/test changes were involved; the documentation remains on Development and the formatter will be rerun after this checkpoint.
 
-
 The audited Development history contained 342 workflow runs. Counts observed:
 
 | Workflow             | Successful | Failed | Cancelled | Total |
