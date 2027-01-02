@@ -8,6 +8,7 @@ export interface VersionedSyncRecord {
   id: string;
   revision: number;
   fingerprint: string;
+  quizId?: string;
 }
 
 export interface TombstoneSyncRecord extends VersionedSyncRecord {
@@ -232,6 +233,7 @@ export function planCreatorSpaceSync(
   const productionTombstones = new Map<string, TombstoneSyncRecord>(
     production.tombstones.map((record) => [record.id, record] as const),
   );
+  const deletedQuizIds = new Set<string>();
   const quizIds = new Set([
     ...driveQuizzes.keys(),
     ...productionQuizzes.keys(),
@@ -250,24 +252,38 @@ export function planCreatorSpaceSync(
       (productionTombstone && productionQuiz)
     ) {
       decisions.push(conflict(id));
+      deletedQuizIds.add(id);
       continue;
     }
     if (driveTombstone && productionTombstone) {
-      decisions.push(
-        compareMutable("tombstone", id, driveTombstone, productionTombstone),
+      const decision = compareMutable(
+        "tombstone",
+        id,
+        driveTombstone,
+        productionTombstone,
       );
+      decisions.push(decision);
+      if (decision.reason !== "active_record_is_newer") deletedQuizIds.add(id);
       continue;
     }
     if (driveTombstone && productionQuiz) {
-      decisions.push(
-        compareTombstoneToQuiz(driveTombstone, productionQuiz, "drive"),
+      const decision = compareTombstoneToQuiz(
+        driveTombstone,
+        productionQuiz,
+        "drive",
       );
+      decisions.push(decision);
+      if (decision.reason === "deletion_is_newer") deletedQuizIds.add(id);
       continue;
     }
     if (productionTombstone && driveQuiz) {
-      decisions.push(
-        compareTombstoneToQuiz(productionTombstone, driveQuiz, "production"),
+      const decision = compareTombstoneToQuiz(
+        productionTombstone,
+        driveQuiz,
+        "production",
       );
+      decisions.push(decision);
+      if (decision.reason === "deletion_is_newer") deletedQuizIds.add(id);
       continue;
     }
     if (driveTombstone) {
@@ -293,11 +309,15 @@ export function planCreatorSpaceSync(
     ...driveParticipants.keys(),
     ...productionParticipants.keys(),
   ])) {
+    const driveParticipant = driveParticipants.get(id);
+    const productionParticipant = productionParticipants.get(id);
+    const quizId = driveParticipant?.quizId ?? productionParticipant?.quizId;
+    if (quizId && deletedQuizIds.has(quizId)) continue;
     decisions.push(
       compareAppendOnly(
         "participant",
-        driveParticipants.get(id),
-        productionParticipants.get(id),
+        driveParticipant,
+        productionParticipant,
       ),
     );
   }
