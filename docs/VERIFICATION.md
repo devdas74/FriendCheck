@@ -201,7 +201,6 @@ Never convert a failure, cancellation, skipped step, or unexecuted check into a 
 - No production deployment, production CSP change, OAuth configuration, or real Google Drive API round trip was performed.
 - Follow-up outcome is recorded below in UI Verification #23.
 
-
 ### UI Verification #23 — CSP correction fully verified (2027-01-02)
 
 - Run: [#53242126285](https://github.com/devdas74/FriendCheck/actions/runs/53242126285)
