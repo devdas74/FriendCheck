@@ -8,7 +8,8 @@ test("Creator Space API root and nested routes are unavailable", () => {
     "creatorSpace",
   );
   assert.equal(
-    getTemporarilyUnavailableApiFeature("/api/creator-space/sync-state")?.feature,
+    getTemporarilyUnavailableApiFeature("/api/creator-space/sync-state")
+      ?.feature,
     "creatorSpace",
   );
 });
