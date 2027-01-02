@@ -231,8 +231,7 @@ async function snapshotToSyncState(
             return {
               questionId: answer.questionId,
               selectedOptionIndex: answer.selectedOptionIndex,
-              isCorrect:
-                answer.selectedOptionIndex === question.correctIndex,
+              isCorrect: answer.selectedOptionIndex === question.correctIndex,
             };
           }),
       });
