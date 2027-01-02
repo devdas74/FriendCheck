@@ -222,3 +222,10 @@ Detailed Creator Space invariants and test scenarios remain in docs/ACCOUNTLESS_
 - The verifier now avoids table-valued PRAGMA functions, filters sqlite_% , Cloudflare _cf_% , and d1_migrations objects (including indexes/triggers attached to them), and runs direct quoted PRAGMA table_info commands for application tables.
 - Focused tests were added for internal-object filtering, identifier escaping, Wrangler JSON extraction, and direct PRAGMA construction.
 - **Pending:** exact-head local test/type-check execution and a separate approved dispatch of the existing read-only inspection workflow. A source commit is not production schema verification.
+
+
+### Follow-up — focused verifier tests added to existing workflow (2027-01-02)
+
+- The existing read-only production inspection workflow now runs the focused schema-inspection regression tests before querying production. This adds no duplicate workflow.
+- Auto Format #741 [run 53293176461](https://github.com/devdas74/FriendCheck/actions/runs/53293176461) passed; it is formatting-only. Focused tests and the live read-only inspection remain pending manual dispatch.
+- Current Development source checkpoint at the time of this record: `8b20dcabae8f8297d11290bc5b55e0d6c141f74e`.
