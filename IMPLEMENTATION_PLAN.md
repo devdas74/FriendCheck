@@ -198,3 +198,12 @@ Detailed Creator Space invariants and test scenarios remain in docs/ACCOUNTLESS_
 - Then test with a dedicated Google account and non-production test Creator Space: authorization, first encrypted file creation, download/decrypt, version-checked update, ciphertext read-back, bidirectional sync, interruption/retry, conflict handling, and restore into a separate test Space.
 - Confirm private/local data is excluded from production API requests and D1.
 - This is a test-account integration exercise. It does not authorize production deployment, production migrations, production data operations, billing, DNS changes, or Stable/default-branch edits.
+
+## Read-only production schema compatibility inspection — implementation added
+
+- **Status:** Implemented on Development; manual runtime verification pending.
+- Extend the existing read-only production D1 inspection workflow rather than adding duplicate workflow coverage.
+- Reconstruct the expected schema from all numbered migrations in an in-memory SQLite database; compare production tables, columns, indexes, and triggers through a read-only Wrangler query.
+- Fail closed on missing/unexpected objects, definition/column mismatches, or unparseable query output.
+- **Commits:** script `08487dd8eaa79f7758aaaa81b80482c1c16aab84`; workflow `8402d9c597a7b6e964e7a115335902a73fd505a2`.
+- **Next:** static review, then separate approval for manual dispatch. The implementation commit is not evidence of production schema compatibility.
