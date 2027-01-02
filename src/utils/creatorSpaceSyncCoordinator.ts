@@ -19,6 +19,7 @@ import {
   apiApplyCreatorSpaceSyncPersonalAttempts,
   apiApplyCreatorSpaceSyncPreferences,
   apiApplyCreatorSpaceSyncQuiz,
+  apiLockCreatorSpaceSyncQuiz,
   apiReleaseCreatorSpaceSyncLease,
   apiRenewCreatorSpaceSyncLease,
   apiRestoreCreatorSpaceTombstones,
