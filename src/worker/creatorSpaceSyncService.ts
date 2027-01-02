@@ -258,7 +258,6 @@ export async function getCreatorSpaceSyncState(
           locale: quiz.locale,
           isPublic: Boolean(quiz.is_public),
           isClosed: Boolean(quiz.is_closed),
-          isLocked: Boolean(quiz.is_locked),
           revision: Number(quiz.revision),
           createdAt: new Date(Number(quiz.created_at)).toISOString(),
           updatedAt: new Date(Number(quiz.updated_at)).toISOString(),
