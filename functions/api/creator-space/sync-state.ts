@@ -7,6 +7,7 @@ import {
   acquireCreatorSpaceSyncLease,
   releaseCreatorSpaceSyncLease,
   renewCreatorSpaceSyncLease,
+  requireActiveCreatorSpaceSyncLease,
 } from "../../../src/worker/creatorSpaceSyncLeaseService.ts";
 import {
   applyCreatorSpaceSyncParticipants,
@@ -41,12 +42,14 @@ const syncRequestSchema = z.discriminatedUnion("operation", [
   z
     .object({
       operation: z.literal("apply-quiz"),
+      leaseId: z.string().uuid(),
       quiz: z.unknown(),
     })
     .strict(),
   z
     .object({
       operation: z.literal("apply-participants"),
+      leaseId: z.string().uuid(),
       quizId: z.string().min(1).max(128),
       participants: z.array(z.unknown()).min(1).max(25),
     })
@@ -54,12 +57,14 @@ const syncRequestSchema = z.discriminatedUnion("operation", [
   z
     .object({
       operation: z.literal("apply-personal-attempts"),
+      leaseId: z.string().uuid(),
       attempts: z.array(z.unknown()).min(1).max(25),
     })
     .strict(),
   z
     .object({
       operation: z.literal("apply-preferences"),
+      leaseId: z.string().uuid(),
       preferences: z.unknown(),
     })
     .strict(),
@@ -84,6 +89,7 @@ const syncRequestSchema = z.discriminatedUnion("operation", [
   z
     .object({
       operation: z.literal("acknowledge-drive-tombstones"),
+      leaseId: z.string().uuid(),
       tombstones: z
         .array(
           z
@@ -133,6 +139,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
         context.env.DB,
         session,
         parsed.data.quiz,
+        parsed.data.leaseId,
       );
       return jsonResponse(result);
     }
@@ -142,6 +149,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
         session,
         parsed.data.quizId,
         parsed.data.participants,
+        parsed.data.leaseId,
       );
       return jsonResponse(result);
     }
@@ -150,6 +158,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
         context.env.DB,
         session,
         parsed.data.attempts,
+        parsed.data.leaseId,
       );
       return jsonResponse(result);
     }
@@ -158,6 +167,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
         context.env.DB,
         session,
         parsed.data.preferences,
+        parsed.data.leaseId,
       );
       return jsonResponse(result);
     }
@@ -185,6 +195,11 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     }
 
     const items = parsed.data.tombstones;
+    await requireActiveCreatorSpaceSyncLease(
+      context.env.DB,
+      session,
+      parsed.data.leaseId,
+    );
     if (items.length > 0) {
       const placeholders = items.map(() => "?").join(",");
       const current = await context.env.DB.prepare(
