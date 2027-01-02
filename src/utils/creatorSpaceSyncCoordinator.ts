@@ -313,6 +313,7 @@ async function snapshotToSyncState(
   }
 
   return {
+    sourceSpaceId: snapshot.sourceSpaceId,
     preferences: {
       ...asRecord(
         "preferences",
