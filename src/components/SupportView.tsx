@@ -222,7 +222,6 @@ export function SupportView() {
         )}
       </div>
 
-}
     </section>
   );
 }
