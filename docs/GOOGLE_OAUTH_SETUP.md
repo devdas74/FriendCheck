@@ -49,7 +49,7 @@ The client ID is public configuration. The client secret is confidential.
 | Name                       | Where it belongs                                | Purpose                                                                   |
 | -------------------------- | ----------------------------------------------- | ------------------------------------------------------------------------- |
 | VITE_GOOGLE_CLIENT_ID      | GitHub repository Actions variable              | Injected into the frontend bundle by the manual Pages deployment workflow |
-| GOOGLE_OAUTH_CLIENT_ID     | Cloudflare Pages/Functions environment variable | Runtime client ID used by the code-exchange endpoint                      |
+| GOOGLE_OAUTH_CLIENT_ID     | `[env.production.vars]` in `wrangler.toml` for production; untracked `.env.local` for local testing | Runtime client ID used by the code-exchange endpoint |
 | GOOGLE_OAUTH_CLIENT_SECRET | Cloudflare Pages/Functions secret               | Server-only credential used to exchange the one-time code                 |
 | SITE_ORIGIN                | Existing Pages environment variable             | Exact canonical origin accepted by the endpoint                           |
 
@@ -57,7 +57,7 @@ Use the same Web application client ID for the frontend and Worker runtime. Neve
 
 For local end-to-end testing, use the FriendCheck local server started by npm run dev (default origin http://localhost:3000); it serves the Pages Function routes as well as the Vite app. Add VITE_GOOGLE_CLIENT_ID, GOOGLE_OAUTH_CLIENT_ID and GOOGLE_OAUTH_CLIENT_SECRET to the untracked .env.local file. The local server loads these values for the frontend and Worker handler. Keep .env.local out of Git. The npm run dev:vite command serves only the frontend and is not sufficient for testing the OAuth exchange endpoint. The default local SITE_ORIGIN is http://localhost:3000.
 
-For Cloudflare, configure the client ID as a Pages variable and the client secret as a Pages secret for the intended environment. Do not change production configuration until the user explicitly approves that operational step.
+For production, the repository manages non-secret Cloudflare environment variables through `wrangler.toml`: set `GOOGLE_OAUTH_CLIENT_ID` under `[env.production.vars]`. Keep `GOOGLE_OAUTH_CLIENT_SECRET` as an encrypted Cloudflare Pages Production secret. The frontend build still receives `VITE_GOOGLE_CLIENT_ID` from the GitHub Actions repository variable. Keep the same Web application client ID in both public client-ID locations. Do not put the client secret in either location.
 
 ## Domain and public policy prerequisites
 
