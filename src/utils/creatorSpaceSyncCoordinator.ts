@@ -1,0 +1,618 @@
+import {
+  decryptCreatorSpaceBackup,
+  encryptCreatorSpaceBackup,
+} from "../shared/creatorSpaceBackup.ts";
+import {
+  validateCreatorSpaceBackupSnapshot,
+  type CreatorSpaceBackupSnapshot,
+} from "../shared/creatorSpaceBackupSnapshot.ts";
+import {
+  planCreatorSpaceSync,
+  type SyncDecision,
+  type SyncSideState,
+  type VersionedSyncRecord,
+} from "../shared/creatorSpaceSync.ts";
+import {
+  apiAcknowledgeDriveTombstones,
+  apiAcquireCreatorSpaceSyncLease,
+  apiApplyCreatorSpaceSyncParticipants,
+  apiApplyCreatorSpaceSyncPersonalAttempts,
+  apiApplyCreatorSpaceSyncPreferences,
+  apiApplyCreatorSpaceSyncQuiz,
+  apiReleaseCreatorSpaceSyncLease,
+  apiRenewCreatorSpaceSyncLease,
+  apiRestoreCreatorSpaceTombstones,
+} from "./creatorSpaceSyncApi.ts";
+import {
+  downloadCreatorSpaceBackupFromDrive,
+  uploadCreatorSpaceBackupToDrive,
+} from "./googleDriveBackup.ts";
+import {
+  createCreatorSpaceBackupSnapshot,
+  restoreCreatorSpaceBackupSnapshot,
+} from "./creatorSpaceBackupSnapshot.ts";
+
+export interface CreatorSpaceSyncProgress {
+  phase: string;
+  completed?: number;
+  total?: number;
+}
+
+export interface CreatorSpaceSyncOptions {
+  onProgress?: (progress: CreatorSpaceSyncProgress) => void;
+  confirmRestore?: (summary: {
+    mode: "same_space" | "clone";
+    quizCount: number;
+    participantCount: number;
+    personalAttemptCount: number;
+  }) => boolean | Promise<boolean>;
+}
+
+export interface CreatorSpaceSyncResult {
+  status: "synchronized" | "already_synchronized" | "conflict";
+  decisions: SyncDecision[];
+  conflicts: SyncDecision[];
+  uploaded: boolean;
+  fileVersion: string;
+  restoredQuizCount: number;
+}
+
+async function fingerprint(value: unknown): Promise<string> {
+  const serialized = stableStringify(value);
+  const digest = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(serialized),
+  );
+  return Array.from(new Uint8Array(digest), (byte) =>
+    byte.toString(16).padStart(2, "0"),
+  ).join("");
+}
+
+function stableStringify(value: unknown): string {
+  if (Array.isArray(value)) {
+    return `[${value.map((item) => stableStringify(item)).join(",")}]`;
+  }
+  if (value && typeof value === "object") {
+    const record = value as Record<string, unknown>;
+    return `{${Object.keys(record)
+      .sort()
+      .map((key) => `${JSON.stringify(key)}:${stableStringify(record[key])}`)
+      .join(",")}}`;
+  }
+  return JSON.stringify(value) ?? "null";
+}
+
+function asRecord(
+  id: string,
+  revision: number,
+  valueFingerprint: string,
+  quizId?: string,
+): VersionedSyncRecord {
+  return {
+    id,
+    revision: Math.max(1, revision),
+    fingerprint: valueFingerprint,
+    ...(quizId ? { quizId } : {}),
+  };
+}
+
+function timestamp(value: string): number {
+  const result = Date.parse(value);
+  if (!Number.isFinite(result)) {
+    throw new Error("The backup contains an invalid timestamp.");
+  }
+  return result;
+}
+
+async function snapshotToSyncState(
+  snapshot: CreatorSpaceBackupSnapshot,
+): Promise<SyncSideState> {
+  const quizzes: VersionedSyncRecord[] = [];
+  const participants: VersionedSyncRecord[] = [];
+  const tombstones: SyncSideState["tombstones"] = [];
+
+  for (const item of snapshot.creatorSpaceData.quizzes) {
+    const quiz = item.quiz;
+    if (!quiz.slug || !quiz.revision) {
+      throw new Error(
+        "A Creator Space quiz is missing its stable slug or revision metadata.",
+      );
+    }
+    const quizFingerprint = await fingerprint({
+      id: quiz.id,
+      slug: quiz.slug,
+      title: quiz.title,
+      description: quiz.description,
+      category: quiz.category,
+      creatorName: quiz.creatorName,
+      coverKey: quiz.coverKey ?? null,
+      locale: quiz.locale ?? "en",
+      isPublic: Boolean(quiz.isPublic),
+      isClosed: Boolean(quiz.isClosed),
+      isLocked: Boolean(quiz.isLocked),
+      revision: quiz.revision,
+      createdAt: quiz.createdAt,
+      updatedAt: quiz.updatedAt ?? quiz.createdAt,
+      questions: quiz.questions.map((question, index) => ({
+        id: question.id,
+        position: index,
+        prompt: question.prompt,
+        options: question.options,
+        correctIndex: question.correctIndex,
+        note: question.note ?? null,
+      })),
+    });
+    quizzes.push(asRecord(quiz.id, quiz.revision, quizFingerprint));
+
+    const questionMap = new Map(
+      quiz.questions.map(
+        (question) =>
+          [
+            question.id,
+            question.correctIndex,
+          ] as const,
+      ),
+    );
+    for (const participant of item.participants) {
+      const participantFingerprint = await fingerprint({
+        id: participant.attemptId,
+        quizId: quiz.id,
+        playerName: participant.playerName,
+        score: participant.score,
+        totalQuestions: participant.totalQuestions,
+        percentage: participant.percentage,
+        durationSeconds: Math.max(1, participant.durationSeconds),
+        completedAt: timestamp(participant.completedAt),
+        answers: [...participant.answers]
+          .sort((left, right) => left.questionId.localeCompare(right.questionId))
+          .map((answer) => {
+            const correctIndex = questionMap.get(answer.questionId);
+            if (correctIndex === undefined) {
+              throw new Error(
+                "A participant result references a missing quiz question.",
+              );
+            }
+            return {
+              questionId: answer.questionId,
+              selectedOptionIndex: answer.selectedOptionIndex,
+              isCorrect: answer.selectedOptionIndex === correctIndex,
+            };
+          }),
+      });
+      participants.push(
+        asRecord(
+          participant.attemptId,
+          1,
+          participantFingerprint,
+          quiz.id,
+        ),
+      );
+    }
+  }
+
+  for (const item of snapshot.creatorSpaceData.deletedQuizzes) {
+    tombstones.push({
+      id: item.quizId,
+      revision: item.revision,
+      fingerprint: await fingerprint({
+        id: item.quizId,
+        slug: item.slug,
+        revision: item.revision,
+        deletedAt: timestamp(item.deletedAt),
+      }),
+      deletedAt: item.deletedAt,
+    });
+  }
+
+  const personalAttempts: VersionedSyncRecord[] = [];
+  if (snapshot.preferences.syncPersonalHistory) {
+    for (const attempt of snapshot.creatorSpaceData.personalAttempts) {
+      personalAttempts.push(
+        asRecord(
+          attempt.id,
+          1,
+          await fingerprint({
+            id: attempt.id,
+            quizId: attempt.quizId,
+            quizTitle: attempt.quizTitle,
+            playerName: attempt.playerName,
+            score: attempt.score,
+            totalQuestions: attempt.totalQuestions,
+            percentage: attempt.percentage,
+            durationSeconds: attempt.durationSeconds,
+            answers: attempt.answers,
+            completedAt: timestamp(attempt.completedAt),
+          }),
+        ),
+      );
+    }
+  }
+
+  return {
+    preferences: asRecord(
+      "preferences",
+      snapshot.syncMetadata.preferencesRevision,
+      await fingerprint(snapshot.preferences),
+    ) as SyncSideState["preferences"],
+    quizzes,
+    tombstones,
+    participants,
+    personalAttempts,
+  };
+}
+
+function localQuizVersion(
+  quiz: CreatorSpaceBackupSnapshot["localData"]["quizzes"][number],
+): number {
+  if (quiz.recordVersion) return quiz.recordVersion;
+  if (quiz.revision) return quiz.revision;
+  return Math.max(1, timestamp(quiz.updatedAt ?? quiz.createdAt));
+}
+
+async function mergeLocalData(
+  drive: CreatorSpaceBackupSnapshot["localData"],
+  production: CreatorSpaceBackupSnapshot["localData"],
+): Promise<CreatorSpaceBackupSnapshot["localData"]> {
+  const quizzes = new Map<
+    string,
+    CreatorSpaceBackupSnapshot["localData"]["quizzes"][number]
+  >();
+  for (const quiz of [...drive.quizzes, ...production.quizzes]) {
+    const current = quizzes.get(quiz.id);
+    if (!current) {
+      quizzes.set(quiz.id, quiz);
+      continue;
+    }
+    const currentVersion = localQuizVersion(current);
+    const incomingVersion = localQuizVersion(quiz);
+    if (incomingVersion > currentVersion) {
+      quizzes.set(quiz.id, quiz);
+      continue;
+    }
+    if (incomingVersion < currentVersion) continue;
+    if ((await fingerprint(current)) !== (await fingerprint(quiz))) {
+      throw new Error(
+        `Private quiz "${quiz.title}" has different content at the same local revision. Sync stopped to protect both copies.`,
+      );
+    }
+  }
+
+  const attempts = new Map<
+    string,
+    CreatorSpaceBackupSnapshot["localData"]["attempts"][number]
+  >();
+  for (const attempt of [...drive.attempts, ...production.attempts]) {
+    const current = attempts.get(attempt.id);
+    if (!current) {
+      attempts.set(attempt.id, attempt);
+      continue;
+    }
+    if ((await fingerprint(current)) !== (await fingerprint(attempt))) {
+      throw new Error(
+        "A private local attempt ID has different content on the two devices. Sync stopped to protect both copies.",
+      );
+    }
+  }
+
+  const driveName = drive.playerName.trim();
+  const productionName = production.playerName.trim();
+  if (driveName && productionName && driveName !== productionName) {
+    throw new Error(
+      "The saved player name differs between this device and Google Drive. Resolve that local-only conflict before syncing.",
+    );
+  }
+
+  return {
+    quizzes: [...quizzes.values()],
+    attempts: [...attempts.values()],
+    playerName: productionName || driveName,
+  };
+}
+
+async function withMergedLocalData(
+  driveSnapshot: CreatorSpaceBackupSnapshot,
+  productionSnapshot: CreatorSpaceBackupSnapshot,
+): Promise<CreatorSpaceBackupSnapshot> {
+  const localData = await mergeLocalData(
+    driveSnapshot.localData,
+    productionSnapshot.localData,
+  );
+  const candidate = {
+    ...productionSnapshot,
+    localData,
+  };
+  const snapshotFingerprint = await fingerprint({
+    sourceSpaceId: candidate.sourceSpaceId,
+    preferences: candidate.preferences,
+    localData: candidate.localData,
+    creatorSpaceData: candidate.creatorSpaceData,
+  });
+  return validateCreatorSpaceBackupSnapshot({
+    ...candidate,
+    syncMetadata: {
+      ...candidate.syncMetadata,
+      snapshotFingerprint,
+    },
+  });
+}
+
+function groupParticipantsByQuiz(
+  snapshot: CreatorSpaceBackupSnapshot,
+  decisions: SyncDecision[],
+): Map<string, unknown[]> {
+  const needed = new Set(
+    decisions
+      .filter(
+        (item) =>
+          item.kind === "participant" &&
+          item.direction === "drive_to_production",
+      )
+      .map((item) => item.id),
+  );
+  const grouped = new Map<string, unknown[]>();
+  for (const item of snapshot.creatorSpaceData.quizzes) {
+    const missing = item.participants.filter((participant) =>
+      needed.has(participant.attemptId),
+    );
+    if (missing.length > 0) grouped.set(item.quiz.id, missing);
+  }
+  return grouped;
+}
+
+async function restoreMissingQuizzes(
+  driveSnapshot: CreatorSpaceBackupSnapshot,
+  productionState: SyncSideState,
+  decisions: SyncDecision[],
+  options: CreatorSpaceSyncOptions,
+): Promise<{ restoredIds: Set<string>; mode: "same_space" | "clone" | null }> {
+  const existingQuizIds = new Set(
+    productionState.quizzes.map((quiz) => quiz.id),
+  );
+  const missing = driveSnapshot.creatorSpaceData.quizzes.filter(
+    (item) =>
+      !existingQuizIds.has(item.quiz.id) &&
+      decisions.some(
+        (decision) =>
+          decision.kind === "quiz" &&
+          decision.id === item.quiz.id &&
+          decision.direction === "drive_to_production",
+      ),
+  );
+  if (missing.length === 0) return { restoredIds: new Set(), mode: null };
+
+  if (!options.confirmRestore) {
+    throw new Error(
+      "Restoring missing quizzes requires an explicit confirmation step.",
+    );
+  }
+  const filteredSnapshot = validateCreatorSpaceBackupSnapshot({
+    ...driveSnapshot,
+    localData: { quizzes: [], attempts: [], playerName: "" },
+    creatorSpaceData: {
+      quizzes: missing,
+      personalAttempts: [],
+      deletedQuizzes: [],
+    },
+  });
+  const participantCount = missing.reduce(
+    (total, item) => total + item.participants.length,
+    0,
+  );
+  const result = await restoreCreatorSpaceBackupSnapshot(filteredSnapshot, {
+    skipPreferences: true,
+    confirmAfterPreflight: options.confirmRestore,
+    onProgress: options.onProgress,
+  });
+  if (result.cancelled) {
+    throw new Error("Quiz restoration was cancelled. No sync upload was performed.");
+  }
+  return {
+    restoredIds: new Set(missing.map((item) => item.quiz.id)),
+    mode: result.mode,
+  };
+}
+
+export async function synchronizeCreatorSpaceWithDrive(
+  token: string,
+  recoveryCode: string,
+  options: CreatorSpaceSyncOptions = {},
+): Promise<CreatorSpaceSyncResult> {
+  const leaseId = crypto.randomUUID();
+  let leaseAcquired = false;
+  try {
+    await apiAcquireCreatorSpaceSyncLease(leaseId);
+    leaseAcquired = true;
+    options.onProgress?.({ phase: "Reading Google Drive backup" });
+
+    const downloaded = await downloadCreatorSpaceBackupFromDrive(token);
+    const decrypted = await decryptCreatorSpaceBackup(
+      downloaded.backup,
+      recoveryCode,
+    );
+    const legacySchema = Boolean(
+      decrypted &&
+        typeof decrypted === "object" &&
+        (decrypted as { schemaVersion?: unknown }).schemaVersion === 1,
+    );
+    const driveSnapshot = validateCreatorSpaceBackupSnapshot(decrypted);
+
+    options.onProgress?.({ phase: "Reading production Creator Space" });
+    const productionSnapshot = await createCreatorSpaceBackupSnapshot();
+    const [driveState, productionState] = await Promise.all([
+      snapshotToSyncState(driveSnapshot),
+      snapshotToSyncState(productionSnapshot),
+    ]);
+    const decisions = planCreatorSpaceSync(driveState, productionState);
+    const conflicts = decisions.filter(
+      (decision) => decision.direction === "conflict",
+    );
+    if (conflicts.length > 0) {
+      return {
+        status: "conflict",
+        decisions,
+        conflicts,
+        uploaded: false,
+        fileVersion: downloaded.fileVersion,
+        restoredQuizCount: 0,
+      };
+    }
+
+    const driveToProduction = decisions.filter(
+      (decision) => decision.direction === "drive_to_production",
+    );
+    if (driveToProduction.length > 0) {
+      options.onProgress?.({ phase: "Applying newer Drive records" });
+      await apiRenewCreatorSpaceSyncLease(leaseId);
+
+      const preferencesDecision = driveToProduction.find(
+        (decision) => decision.kind === "preferences",
+      );
+      if (preferencesDecision) {
+        await apiApplyCreatorSpaceSyncPreferences({
+          revision: driveSnapshot.syncMetadata.preferencesRevision,
+          ...driveSnapshot.preferences,
+        });
+      }
+
+      const missingRestore = await restoreMissingQuizzes(
+        driveSnapshot,
+        productionState,
+        decisions,
+        options,
+      );
+
+      for (const decision of driveToProduction) {
+        if (decision.kind !== "quiz") continue;
+        const item = driveSnapshot.creatorSpaceData.quizzes.find(
+          (entry) => entry.quiz.id === decision.id,
+        );
+        if (!item) continue;
+        if (missingRestore.restoredIds.has(decision.id)) {
+          if (missingRestore.mode === "clone") continue;
+          const safeRestoredQuiz = {
+            ...item.quiz,
+            revision: (item.quiz.revision ?? 1) + 1,
+            isPublic: false,
+            isClosed: true,
+            isLocked: Boolean(item.quiz.isLocked),
+            updatedAt: new Date().toISOString(),
+          };
+          await apiApplyCreatorSpaceSyncQuiz(safeRestoredQuiz);
+          continue;
+        }
+        const result = await apiApplyCreatorSpaceSyncQuiz(item.quiz);
+        if (result.status === "missing") {
+          throw new Error(
+            "A quiz changed while synchronization was running. Refresh and retry.",
+          );
+        }
+      }
+
+      const tombstones = driveToProduction
+        .filter((decision) => decision.kind === "tombstone")
+        .map((decision) =>
+          driveSnapshot.creatorSpaceData.deletedQuizzes.find(
+            (item) => item.quizId === decision.id,
+          ),
+        )
+        .filter((item): item is NonNullable<typeof item> => Boolean(item));
+      for (let offset = 0; offset < tombstones.length; offset += 25) {
+        await apiRestoreCreatorSpaceTombstones(
+          tombstones.slice(offset, offset + 25),
+        );
+      }
+
+      const restoredIds = missingRestore.restoredIds;
+      const groupedParticipants = groupParticipantsByQuiz(
+        driveSnapshot,
+        decisions,
+      );
+      for (const [quizId, participants] of groupedParticipants) {
+        if (restoredIds.has(quizId)) continue;
+        for (let offset = 0; offset < participants.length; offset += 25) {
+          await apiApplyCreatorSpaceSyncParticipants(
+            quizId,
+            participants.slice(offset, offset + 25),
+          );
+        }
+      }
+
+      const personalIds = new Set(
+        driveToProduction
+          .filter((decision) => decision.kind === "personal_attempt")
+          .map((decision) => decision.id),
+      );
+      const personalAttempts = driveSnapshot.creatorSpaceData.personalAttempts.filter(
+        (attempt) => personalIds.has(attempt.id),
+      );
+      for (let offset = 0; offset < personalAttempts.length; offset += 25) {
+        await apiApplyCreatorSpaceSyncPersonalAttempts(
+          personalAttempts.slice(offset, offset + 25),
+        );
+      }
+    }
+
+    options.onProgress?.({ phase: "Preparing merged encrypted backup" });
+    await apiRenewCreatorSpaceSyncLease(leaseId);
+    const refreshedProductionSnapshot = await createCreatorSpaceBackupSnapshot();
+    const mergedSnapshot = await withMergedLocalData(
+      driveSnapshot,
+      refreshedProductionSnapshot,
+    );
+
+    const coreChanged =
+      legacySchema ||
+      driveSnapshot.sourceSpaceId !== mergedSnapshot.sourceSpaceId ||
+      stableStringify(driveSnapshot.preferences) !==
+        stableStringify(mergedSnapshot.preferences) ||
+      stableStringify(driveSnapshot.localData) !==
+        stableStringify(mergedSnapshot.localData) ||
+      stableStringify(driveSnapshot.creatorSpaceData) !==
+        stableStringify(mergedSnapshot.creatorSpaceData);
+    let fileVersion = downloaded.fileVersion;
+    let uploaded = false;
+
+    if (coreChanged) {
+      options.onProgress?.({ phase: "Encrypting and verifying Google Drive backup" });
+      const encrypted = await encryptCreatorSpaceBackup(
+        mergedSnapshot,
+        recoveryCode,
+      );
+      const saved = await uploadCreatorSpaceBackupToDrive(
+        token,
+        encrypted,
+        {
+          expectedVersion: downloaded.fileVersion,
+          snapshotFingerprint:
+            mergedSnapshot.syncMetadata.snapshotFingerprint,
+        },
+      );
+      fileVersion = saved.fileVersion;
+      uploaded = true;
+    }
+
+    const tombstoneAcks = mergedSnapshot.creatorSpaceData.deletedQuizzes.map(
+      (item) => ({ quizId: item.quizId, revision: item.revision }),
+    );
+    for (let offset = 0; offset < tombstoneAcks.length; offset += 100) {
+      await apiAcknowledgeDriveTombstones(
+        tombstoneAcks.slice(offset, offset + 100),
+      );
+    }
+
+    return {
+      status: coreChanged ? "synchronized" : "already_synchronized",
+      decisions,
+      conflicts: [],
+      uploaded,
+      fileVersion,
+      restoredQuizCount: driveToProduction.filter(
+        (decision) => decision.kind === "quiz",
+      ).length,
+    };
+  } finally {
+    if (leaseAcquired) {
+      await apiReleaseCreatorSpaceSyncLease(leaseId).catch(() => undefined);
+    }
+  }
+}
