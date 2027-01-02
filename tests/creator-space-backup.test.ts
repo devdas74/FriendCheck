@@ -419,7 +419,6 @@ test("Drive local-data merge rejects same-version private quiz conflicts", () =>
   }
 });
 
-
 test("backup schema rejects a quiz that is both active and tombstoned", () => {
   const snapshot = {
     schemaVersion: 2,
