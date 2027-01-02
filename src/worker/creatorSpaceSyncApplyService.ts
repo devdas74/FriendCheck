@@ -4,11 +4,7 @@ import {
   creatorSpaceBackupParticipantSchema,
   creatorSpaceBackupQuizSchema,
 } from "../shared/creatorSpaceBackupSnapshot.ts";
-import {
-  generateOpaqueToken,
-  generateUuid,
-  hashToken,
-} from "./crypto.ts";
+import { generateOpaqueToken, generateUuid, hashToken } from "./crypto.ts";
 import { AppHttpError } from "./http.ts";
 import type { AuthenticatedSpaceSession } from "./creatorSpaceService.ts";
 import { fingerprintCreatorSpaceSyncRecord } from "./creatorSpaceSyncService.ts";
