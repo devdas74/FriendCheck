@@ -85,11 +85,10 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
       )
         .bind(session.spaceId, ...items.map((item) => item.quizId))
         .all<{ quiz_id: string; revision: number }>();
-      const revisions = new Map(
-        (current.results ?? []).map((row) => [
-          row.quiz_id,
-          Number(row.revision),
-        ]),
+      const revisions = new Map<string, number>(
+        (current.results ?? []).map(
+          (row) => [row.quiz_id, Number(row.revision)] as const,
+        ),
       );
       if (items.some((item) => revisions.get(item.quizId) !== item.revision)) {
         return jsonResponse(
