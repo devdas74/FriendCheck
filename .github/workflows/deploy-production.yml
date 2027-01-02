@@ -103,11 +103,15 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           set -euo pipefail
-          response="$(curl --silent --show-error --fail-with-body \
+          project_json="$RUNNER_TEMP/friendcheck-pages-project.json"
+          curl --silent --show-error --fail-with-body \
             "https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/pages/projects/friendcheck" \
-            --header "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}")"
-          echo "$response" | jq -e '.success == true' >/dev/null
-          production_branch="$(echo "$response" | jq -r '.result.production_branch // empty')"
+            --header "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" > "$project_json"
+          jq -e '.success == true' "$project_json" >/dev/null || {
+            echo "::error::Cloudflare Pages project configuration could not be read."
+            exit 1
+          }
+          production_branch="$(jq -r '.result.production_branch // empty' "$project_json")"
           test -n "$production_branch" || { echo "::error::Could not read the configured Pages production branch."; exit 1; }
 
           if [ "$OPERATION" = "deploy-production" ]; then
@@ -137,13 +141,6 @@ jobs:
           api_base="https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/pages/projects/friendcheck"
           project_json="$RUNNER_TEMP/friendcheck-pages-project.json"
           domain_json="$RUNNER_TEMP/friendcheck-pages-domain.json"
-
-          curl --silent --show-error --fail-with-body "$api_base" \
-            --header "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" > "$project_json"
-          jq -e '.success == true' "$project_json" >/dev/null || {
-            echo "::error::Cloudflare Pages project configuration could not be read."
-            exit 1
-          }
 
           jq -e '
             .result.production_branch == "Development"
