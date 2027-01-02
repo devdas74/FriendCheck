@@ -40,7 +40,6 @@ The backend verification workflow uses isolated local/test data only. It must no
 - Test-only correction committed on Development as `4de99897405d8e2eac9dd8c60585251138eaa59e`: the page-title locator now uses `exact: true`. No application source, API behaviour, migration, workflow, or production resource was changed by this correction.
 - **Pending:** rerun UI Verification against the corrected Development HEAD after explicit approval. Backend #39 passed on the preceding SHA; the correction changes only the UI test file. Real Google OAuth/Drive API round-trip remains unverified.
 
-
 ### FriendCheck Drive sync follow-up — current checkpoint
 
 - Backend Verification #38: [run #53258021069](https://github.com/devdas74/FriendCheck/actions/runs/53258021069) — passed on Development SHA `3f71278c1803727c718570dc176058e291cc600e`.
