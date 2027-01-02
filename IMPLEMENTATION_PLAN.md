@@ -84,7 +84,7 @@ Initial scope:
 - Move support-report administration into `/admin/reports`, reusing the existing `support_reports` table and protected APIs. Keep public Help & Support as the submission surface.
 - Add an administrator-only testing mode for explicitly permitted gated features (initially Creator Space and Google Drive). Public visitors must continue to see the existing readiness gates.
 - Add a basic operational overview and diagnostics view using safe, non-sensitive operational signals. Do not expose secrets, raw session credentials, recovery keys, or private user content.
-- Keep a distinct administrator authorization/session boundary. Do not repurpose `SUPPORT_ADMIN_KEY`; retain compatibility with the existing support API until a deliberate migration is implemented.
+- Use `ADMIN_ACCESS_KEY` as the single required site-wide administrator credential and signed-session boundary for every admin module, including support reports. Remove the legacy `SUPPORT_ADMIN_KEY` bearer fallback after confirming all intended callers use the admin session.
 - The initial model is one primary administrator. Delegated roles and additional testers are deferred.
 
 Security and acceptance criteria:
@@ -100,10 +100,10 @@ Security and acceptance criteria:
 
 **Implementation progress — Development checkpoint `6ae95477384a0a3f94eabf9fc257219a39b2be3a`:**
 
-- Implemented separate signed administrator sessions, login rate limiting, hidden accessible footer entry, `/admin` control centre, `/admin/reports`, cookie-authenticated report operations, and the narrow Creator Space/Google OAuth/support-admin middleware allowlist.
-- The public Help & Support page no longer contains the legacy administrator-key form. The existing `SUPPORT_ADMIN_KEY` API compatibility path remains.
+- Implemented the signed eight-hour `ADMIN_ACCESS_KEY` session, login rate limiting, hidden accessible footer entry, `/admin` control centre, `/admin/reports`, cookie-authenticated report operations, and the narrow Creator Space/Google OAuth/support-admin middleware allowlist.
+- The public Help & Support page no longer contains the legacy administrator-key form. Report APIs accept the `ADMIN_ACCESS_KEY`-authenticated session; the optional legacy `SUPPORT_ADMIN_KEY` bearer fallback remains temporarily and is pending removal.
 - Added regression tests for access-key verification, session signature/expiry/tampering, path allowlist boundaries, and public-vs-admin middleware behaviour. **These tests have not yet been executed.**
-- Remaining: exact-head type/build/backend verification; actual operational diagnostics; configure `ADMIN_ACCESS_KEY` in a non-production test environment before interactive testing. Production secret configuration and deployment remain separately gated.
+- Remaining: exact-head type/build/backend verification; remove the legacy `SUPPORT_ADMIN_KEY` fallback; implement actual operational diagnostics; interactive login testing. The user reports that `ADMIN_ACCESS_KEY` is configured in Development, but this has not been independently verified. Production secret configuration and deployment remain separately gated.
 
 ### P1 — Exact real-device camera journey
 

@@ -156,3 +156,11 @@ This file records durable product, architecture, security, privacy, cost, and op
 - **Compatibility:** Keep `SUPPORT_ADMIN_KEY` distinct and retain legacy bearer-key support in report APIs. Remove the support-admin form from the public Help & Support page.
 - **Security note:** Sessions are stateless HMAC tokens signed with `ADMIN_ACCESS_KEY`; rotating the secret invalidates them. Logout clears the current browser cookie but cannot revoke a copied token before its eight-hour expiry.
 - **Status:** Source implementation committed on Development; exact-head tests/build and environment secret provisioning remain pending. No production secret, migration, feature-flag change, or deployment was performed.
+
+## 2027-01-02 — Use one site-wide administrator key
+
+- **Superseding decision:** Use ADMIN_ACCESS_KEY as the single required credential for all administrator access, including the support reports module and gated-feature testing. Do not require the administrator to recover or configure a separate SUPPORT_ADMIN_KEY.
+- **Rationale:** The user could not locate the old support key in Proton Pass and chose the new site-wide credential rather than maintaining two independently managed keys.
+- **Implementation state:** The admin login and signed session already use ADMIN_ACCESS_KEY; report APIs accept that session. They still retain an optional legacy SUPPORT_ADMIN_KEY bearer fallback. Removing that fallback and its environment binding is pending a focused compatibility cleanup; do not configure or depend on the old key.
+- **Secret state:** The user reported adding ADMIN_ACCESS_KEY to the Development Cloudflare environment and saving it in Proton Pass. This configuration has not been independently inspected. Production configuration remains separate and unapproved.
+- **Authority:** User decision in the 2027-01-02 FriendCheck conversation.

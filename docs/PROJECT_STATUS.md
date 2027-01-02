@@ -14,7 +14,14 @@ The documentation refresh adds the authoritative status, decision, and productio
 
 ## Administrator scope checkpoint — 2027-01-02
 
-The user approved expanding the support-only administrator direction into a private `/admin` control centre. The support inbox becomes `/admin/reports` as one module; the initial administrator scope also includes safe operational status/diagnostics and private testing of explicitly allowlisted gated features. Admin testing must be server-authorized and must not change public feature flags or bypass ownership, validation, rate limits, privacy controls, schema/migration guards, or production safety. A distinct site-admin credential/session is required; `SUPPORT_ADMIN_KEY` remains separate. One primary administrator is in scope; delegated roles are deferred. **This is an approved design only: no portal, credential, or gate bypass has been implemented or configured.** See PRODUCT_SPEC.md section 15, DECISION_LOG.md, IMPLEMENTATION_PLAN.md, and ARCHITECTURE.md section 10.12.
+The user approved and Development now contains the private `/admin` control centre, with `/admin/reports` as one module and gated Creator Space/Google Drive testing entry. Admin access is server-authorized and does not change public feature flags or bypass ownership, validation, rate limits, privacy controls, schema/migration guards, or production safety. `ADMIN_ACCESS_KEY` is the single required site-wide administrator credential; report APIs still have an optional legacy `SUPPORT_ADMIN_KEY` bearer fallback pending removal. One primary administrator is in scope; delegated roles are deferred. Exact-head verification remains pending. See PRODUCT_SPEC.md section 15, DECISION_LOG.md, IMPLEMENTATION_PLAN.md, and ARCHITECTURE.md sections 10.12–10.13.
+
+## Backend Verification #41 follow-up — 2027-01-02
+
+- Backend Verification #41 [failed](https://github.com/devdas74/FriendCheck/actions/runs/53302815179) on Development SHA `c0eb1fb46074410bbbe1108f91901f56f10bf4f4`.
+- The frontend failure was a JSX conditional rendering two sibling `<section>` elements without a common parent in `src/components/CreatorSpaceView.tsx`. The middleware session-refresh regression test also called the intentionally gated `/api/creator-space` path; middleware returned the readiness-gate response before exercising session refresh.
+- Corrections committed on Development: wrap the conditional settings sections in a React fragment and exercise shared middleware session refresh through the ungated `/api/health/db` route. Current source checkpoint: `0d2f438c39dfecd026dd00a613551e64f095a377`.
+- No workflow rerun has been dispatched. Typecheck, build, and backend verification of the corrected exact HEAD remain pending. No production resources were changed.
 
 ## Overall status
 
@@ -44,7 +51,7 @@ FriendCheck is an accountless, mobile-first friendship-quiz product. The Develop
 | Personal-history sync                                             | Temporarily gated; opt-in remains OFF by design and destructive erasure semantics remain an open product decision                                                                   |
 | Help & Support submission                                         | Temporarily gated because production migration 0005 is pending; FAQ remains available                                                                                               |
 | Optional Google Drive backup                                      | Implemented in Development but temporarily gated; real Google OAuth/Drive round trip remains unverified                                                                             |
-| Private administrator control centre at `/admin`                  | Approved broader scope; Development implementation pending. Support inbox is one module; private gated-feature testing and safe diagnostics are included in the approved direction. |
+| Private administrator control centre at `/admin`                  | Implemented on Development; Backend Verification #41 failed on the implementation checkpoint. Two source/test corrections are committed; exact-head verification remains pending. Operational diagnostics are still incomplete. |
 | Creator Space deletion / synced personal-history erasure          | Open product decision; do not implement destructive behaviour yet                                                                                                                   |
 | Full Hindi UI localization                                        | Not approved as part of current default-language preference; current preference sets new quiz locale metadata only                                                                  |
 | Pure result-share-link architecture                               | Preferred fallback direction discussed, not an approved replacement for current backend architecture                                                                                |

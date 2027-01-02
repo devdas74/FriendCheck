@@ -442,3 +442,12 @@ Never convert a failure, cancellation, skipped step, or unexecuted check into a 
 - Auto Format run [#53302196474](https://github.com/devdas74/FriendCheck/actions/runs/53302196474) succeeded on the final source checkpoint; scope was formatting only.
 - No backend test, typecheck, build, browser test, or manual workflow was run. No secret was provisioned, no migration was added, and no production configuration/deployment occurred.
 - Session caveat: stateless tokens are not individually revocable; logout clears the current cookie and rotating `ADMIN_ACCESS_KEY` invalidates all sessions. Token expiry is eight hours.
+
+### 2027-01-02 — Backend Verification #41 failure and focused corrections
+
+- Backend Verification #41 [failed](https://github.com/devdas74/FriendCheck/actions/runs/53302815179) on Development SHA `c0eb1fb46074410bbbe1108f91901f56f10bf4f4`.
+- The frontend build/type validation exposed an invalid JSX conditional in `src/components/CreatorSpaceView.tsx`: the `googleDriveAvailable` ternary returned two sibling sections without a common parent. The correction wraps those sibling sections in a React fragment; it does not change their visibility condition or feature-gate behaviour.
+- The Creator Space runtime suite exposed a middleware session-refresh test that called `/api/creator-space`. That route is intentionally blocked by the public readiness gate, so the middleware returned before running its shared session-refresh logic. The test now exercises the same shared middleware through ungated `/api/health/db`; the production readiness gate is unchanged.
+- **Correction checkpoint:** Development commit `0d2f438c39dfecd026dd00a613551e64f095a377`. Source commits: `8f17077f7c14ec47d323fda6af9e167c1820f84f` and `0d2f438c39dfecd026dd00a613551e64f095a377`.
+- **Verification status:** the corrections have been inspected in the committed source, but no local test/build execution or GitHub rerun has been performed. The user approved the source corrections and explicitly asked that another Actions run be treated as a separate approval/cost checkpoint. Exact-head backend verification remains pending.
+- **Run scope:** this workflow used local/test resources. No production D1 mutation, migration, export, restore, deployment, or production secret change was performed by the correction.

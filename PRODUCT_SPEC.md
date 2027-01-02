@@ -291,7 +291,7 @@ The current application has no self-service action to close/delete a Creator Spa
 - A dedicated administrator inbox inside FriendCheck at `/admin/reports` is an approved product/operations direction.
 - The inbox should reuse the existing support report data model and protected admin APIs rather than creating a separate site, service, or database.
 - Administrators need to inspect report reference, category, description, submission date, and optional contact email; change status among New, Investigating, Resolved, and Closed; and permanently delete a report.
-- Admin authorization must be enforced server-side using `SUPPORT_ADMIN_KEY`. The key must never be bundled into frontend code, placed in browser storage, or exposed in a URL.
+- Administrator authorization is enforced server-side through the site-wide `ADMIN_ACCESS_KEY` and signed admin session. The old `SUPPORT_ADMIN_KEY` bearer path is legacy compatibility only and is pending removal; it is not required for current administrator access. Never expose either credential in frontend code, browser storage, or URLs.
 - **Status:** approved direction; Development implementation pending. This does not approve production migrations or deployment.
 
 ## 15. Private administrator control centre
@@ -301,7 +301,7 @@ FriendCheck will provide a private in-product administrator area at `/admin`. It
 - The initial administrator can manage support reports, inspect safe operational status/diagnostics, and privately test explicitly permitted features that remain unavailable to public visitors.
 - The support inbox lives at `/admin/reports` as one module and reuses the existing support-report storage/API model.
 - Administrator-only feature testing must be authorized server-side and scoped to the authenticated administrator. It must not switch global feature flags or make unfinished features available to ordinary visitors.
-- The site-wide administrator credential/session is separate from `SUPPORT_ADMIN_KEY`. Never expose administrator credentials in frontend bundles, URLs, persistent browser storage, logs, or analytics.
+- `ADMIN_ACCESS_KEY` is the single required site-wide administrator credential for all administrator modules, including support reports. It remains server-side and is exchanged for a signed session; no separate support key is required. Legacy `SUPPORT_ADMIN_KEY` bearer compatibility is transitional and must be removed after its callers are confirmed migrated. Never expose credentials in frontend bundles, URLs, persistent browser storage, logs, or analytics.
 - Administrator access does not grant blanket access to private user data, Creator Space ownership, recovery credentials, encrypted backups, or user impersonation.
 - Validation, ownership isolation, rate limits, privacy controls, CSRF/origin checks, and other security invariants remain enforced. Admin mode cannot bypass schema readiness, production migration/deployment gates, or destructive-data safeguards.
 - Initial access is for one primary administrator. Delegated administrator accounts and role management are deferred.
