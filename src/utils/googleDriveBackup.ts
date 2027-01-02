@@ -284,6 +284,11 @@ export async function downloadCreatorSpaceBackupFromDrive(
     throw new Error(
       "No FriendCheck backup file was found in your Google Drive folder.",
     );
+  if (!file.version) {
+    throw new Error(
+      "Google Drive did not return a backup file version. Safe synchronization cannot continue.",
+    );
+  }
 
   const response = await fetch(
     `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(file.id)}?alt=media`,
