@@ -129,6 +129,18 @@ async function snapshotToSyncState(
   const quizzes: VersionedSyncRecord[] = [];
   const participants: VersionedSyncRecord[] = [];
   const tombstones: SyncSideState["tombstones"] = [];
+  const activeQuizIds = new Set(
+    snapshot.creatorSpaceData.quizzes.map((item) => item.quiz.id),
+  );
+  if (
+    snapshot.creatorSpaceData.deletedQuizzes.some((item) =>
+      activeQuizIds.has(item.quizId),
+    )
+  ) {
+    throw new Error(
+      "The backup contains both an active quiz and a deletion marker for the same ID. Sync stopped to protect the Space.",
+    );
+  }
 
   for (const item of snapshot.creatorSpaceData.quizzes) {
     const quiz = item.quiz;
