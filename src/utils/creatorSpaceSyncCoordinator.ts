@@ -498,8 +498,13 @@ async function restoreMissingQuizzes(
   driveSnapshot: CreatorSpaceBackupSnapshot,
   productionState: SyncSideState,
   decisions: SyncDecision[],
+  effectiveSyncPersonalHistory: boolean,
   options: CreatorSpaceSyncOptions,
-): Promise<{ restoredIds: Set<string>; mode: "same_space" | "clone" | null }> {
+): Promise<{
+  restoredIds: Set<string>;
+  mode: "same_space" | "clone" | null;
+  personalAttemptsRestored: boolean;
+}> {
   const existingQuizIds = new Set(
     productionState.quizzes.map((quiz) => quiz.id),
   );
@@ -513,7 +518,13 @@ async function restoreMissingQuizzes(
           decision.direction === "drive_to_production",
       ),
   );
-  if (missing.length === 0) return { restoredIds: new Set(), mode: null };
+  if (missing.length === 0) {
+    return {
+      restoredIds: new Set(),
+      mode: null,
+      personalAttemptsRestored: false,
+    };
+  }
 
   if (!options.confirmRestore) {
     throw new Error(
@@ -522,10 +533,16 @@ async function restoreMissingQuizzes(
   }
   const filteredSnapshot = validateCreatorSpaceBackupSnapshot({
     ...driveSnapshot,
+    preferences: {
+      ...driveSnapshot.preferences,
+      syncPersonalHistory: effectiveSyncPersonalHistory,
+    },
     localData: { quizzes: [], attempts: [], playerName: "" },
     creatorSpaceData: {
       quizzes: missing,
-      personalAttempts: [],
+      personalAttempts: effectiveSyncPersonalHistory
+        ? driveSnapshot.creatorSpaceData.personalAttempts
+        : [],
       deletedQuizzes: [],
     },
   });
@@ -542,6 +559,7 @@ async function restoreMissingQuizzes(
   return {
     restoredIds: new Set(missing.map((item) => item.quiz.id)),
     mode: result.mode,
+    personalAttemptsRestored: true,
   };
 }
 
