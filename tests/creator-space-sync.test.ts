@@ -199,7 +199,6 @@ test("invalid version metadata is rejected", () => {
   );
 });
 
-
 test("a winning deletion prevents old participant results from being re-imported", () => {
   const decisions = planCreatorSpaceSync(
     state({
