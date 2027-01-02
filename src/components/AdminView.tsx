@@ -44,7 +44,9 @@ export function AdminView({
   onAuthenticatedChange,
   onOpenCreatorSpace,
 }: AdminViewProps) {
-  const [section, setSection] = useState<AdminSection>("overview");
+  const [section, setSection] = useState<AdminSection>(() =>
+    window.location.pathname === "/admin/reports" ? "reports" : "overview",
+  );
   const [accessKey, setAccessKey] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
