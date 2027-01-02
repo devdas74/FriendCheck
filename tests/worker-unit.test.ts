@@ -563,7 +563,7 @@ describe("Private administrator sessions", () => {
       false,
     );
 
-    const tampered = token!.slice(0, -1) + (token!.endsWith("a") ? "b" : "a");
+    const tampered = (token!.startsWith("A") ? "B" : "A") + token!.slice(1);
     const tamperedRequest = new Request(
       "https://friendcheck.example/api/admin/session",
       {
