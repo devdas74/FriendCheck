@@ -393,7 +393,7 @@ Never convert a failure, cancellation, skipped step, or unexecuted check into a 
 - **Starting Development HEAD:** `8f337529538af7d6b122a8bcf1a737c6db4d08ea`.
 - **Implementation:** `scripts/verify-production-d1-schema.ts` applies all numbered Development migrations to an in-memory SQLite database to construct the expected schema, then invokes Wrangler's JSON-formatted remote D1 query for production `sqlite_master` and `pragma_table_info`. It compares application tables, columns, indexes, and triggers; mismatch or unparseable output fails closed.
 - **Workflow integration:** `.github/workflows/inspect-production-d1-recovery.yml` invokes the verifier after credential validation/dependency installation and retains its existing read-only migration, metadata, and Time Travel checks.
-- **Commits:** `08487dd8eaa79f7758aaaa81b80482c1c16aab84` (script), `8402d9c597a7b6e964e7a115335902a73fd505a2` (workflow).
+- **Commits:** `fd20cdff25bcfe9d3e74dad7d75f064f1ce45dc9` (script, including deterministic column ordering), `8402d9c597a7b6e964e7a115335902a73fd505a2` (workflow).
 - **Execution evidence:** none yet. The manual workflow has not been dispatched; therefore no claim is made that the verifier has executed successfully or that production schema matches.
 - **Production impact:** none. No production SQL writes, migrations, exports, restores, deployments, or configuration changes were performed.
 - **Next verification:** after separate user approval, dispatch the existing inspection workflow and inspect its exact SHA, job logs, schema comparison result, and the remaining read-only inspection steps.
