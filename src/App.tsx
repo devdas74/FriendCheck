@@ -51,12 +51,12 @@ import { DiscoverView } from "./components/DiscoverView";
 import { CreateQuizView } from "./components/CreateQuizView";
 import { PlayQuizView } from "./components/PlayQuizView";
 import { LibraryView } from "./components/LibraryView";
-import { CreatorSpaceView } from "./components/CreatorSpaceView";
 import { CreatorDashboardView } from "./components/CreatorDashboardView";
 import { LeaderboardView } from "./components/LeaderboardView";
 import { RecoveryCodePanel } from "./components/RecoveryCodePanel";
 import { Toast } from "./components/Toast";
 import { SupportView } from "./components/SupportView";
+import { FEATURE_AVAILABILITY } from "./shared/featureAvailability";
 
 interface CreatedReceipt {
   quiz: Quiz;
@@ -412,6 +412,13 @@ export function App() {
   }, [publicQuizzes, myQuizzes, activeQuiz]);
 
   const handleNavigate = (view: AppView) => {
+    if (
+      view === "space" &&
+      !FEATURE_AVAILABILITY.creatorSpace.enabled
+    ) {
+      showToast(FEATURE_AVAILABILITY.creatorSpace.reason);
+      return;
+    }
     setCreatedReceipt(null);
     setCreateError(null);
     setConflictQuiz(null);
@@ -937,23 +944,33 @@ export function App() {
             onRestoreDeleted={handleRestoreDeletedQuiz}
             onSignOutAll={() => void handleSignOutAll()}
             onCopyLink={handleCopyLink}
-            onOpenSpace={() => handleNavigate("space")}
-            creatorSpaceActive={Boolean(creatorSpace)}
+            creatorSpaceUnavailableReason={
+              FEATURE_AVAILABILITY.creatorSpace.enabled
+                ? undefined
+                : FEATURE_AVAILABILITY.creatorSpace.reason
+            }
           />
         )}
 
         {!isLoadingQuiz && !createdReceipt && activeView === "space" && (
-          <CreatorSpaceView
-            space={creatorSpace}
-            isLoading={isLoadingSpace}
-            onSpaceChanged={setCreatorSpace}
-            onRefreshQuizzes={refreshMyQuizzes}
-            onManageQuiz={(q) => void handleOpenDashboard(q)}
-            onPlayQuiz={(q) => void handlePlayQuiz(q)}
-            onCopyLink={handleCopyLink}
-            onCreateQuiz={handleStartCreate}
-            onToast={showToast}
-          />
+          <section
+            role="status"
+            className="mx-auto my-10 max-w-2xl rounded-2xl border border-[var(--color-hairline)] bg-[var(--color-surface)] p-6"
+          >
+            <h1 className="font-display text-2xl font-bold">
+              Creator Space is temporarily paused
+            </h1>
+            <p className="mt-2 text-sm leading-6 text-[var(--color-muted)]">
+              {FEATURE_AVAILABILITY.creatorSpace.reason}
+            </p>
+            <button
+              type="button"
+              onClick={() => handleNavigate("discover")}
+              className="mt-5 rounded-lg bg-[var(--color-cobalt)] px-4 py-2 text-sm font-semibold text-[var(--color-on-cobalt)]"
+            >
+              Back to quizzes
+            </button>
+          </section>
         )}
 
         {!isLoadingQuiz &&
