@@ -362,8 +362,8 @@ export async function applyCreatorSpaceSyncParticipants(
 
   const quiz = await db
     .prepare(
-      `SELECT q.id, q.is_closed, q.deleted_at, q.restore_pending,
-         ownership.space_id
+      `SELECT q.id, q.revision, q.is_closed, q.is_locked,
+         q.submission_count, q.deleted_at, q.restore_pending, ownership.space_id
        FROM quizzes q
        INNER JOIN quiz_space_ownership ownership ON ownership.quiz_id = q.id
        WHERE q.id = ?1 LIMIT 1`,
@@ -371,7 +371,10 @@ export async function applyCreatorSpaceSyncParticipants(
     .bind(quizId)
     .first<{
       id: string;
+      revision: number;
       is_closed: number;
+      is_locked: number;
+      submission_count: number;
       deleted_at: number | null;
       restore_pending: number;
       space_id: string;
@@ -560,9 +563,22 @@ export async function applyCreatorSpaceSyncParticipants(
         .prepare(
           `INSERT INTO play_sessions (
             id, quiz_id, participant_token_hash, started_at, submitted_at, restore_id
-          ) VALUES (?1, ?2, ?3, ?4, ?5, NULL)`,
+          )
+          SELECT ?1, ?2, ?3, ?4, ?5, NULL
+          WHERE EXISTS (
+            SELECT 1 FROM quizzes
+            WHERE id = ?2 AND revision = ?6
+              AND deleted_at IS NULL AND restore_pending = 0
+          )`,
         )
-        .bind(playSessionId, quizId, tokenHash, startedAt, completedAt),
+        .bind(
+          playSessionId,
+          quizId,
+          tokenHash,
+          startedAt,
+          completedAt,
+          Number(quiz.revision),
+        ),
     );
     statements.push(
       db
@@ -570,7 +586,13 @@ export async function applyCreatorSpaceSyncParticipants(
           `INSERT INTO attempts (
             id, quiz_id, participant_token_hash, player_name, score,
             total_questions, percentage, duration_seconds, completed_at
-          ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)`,
+          )
+          SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9
+          WHERE EXISTS (
+            SELECT 1 FROM quizzes
+            WHERE id = ?2 AND revision = ?10
+              AND deleted_at IS NULL AND restore_pending = 0
+          )`,
         )
         .bind(
           participant.attemptId,
@@ -582,6 +604,7 @@ export async function applyCreatorSpaceSyncParticipants(
           participant.percentage,
           durationSeconds,
           completedAt,
+          Number(quiz.revision),
         ),
     );
     for (const answer of participant.answers) {
@@ -590,7 +613,13 @@ export async function applyCreatorSpaceSyncParticipants(
           .prepare(
             `INSERT INTO attempt_answers (
               id, attempt_id, question_id, selected_option_index, is_correct
-            ) VALUES (?1, ?2, ?3, ?4, ?5)`,
+            )
+            SELECT ?1, ?2, ?3, ?4, ?5
+            WHERE EXISTS (
+              SELECT 1 FROM quizzes
+              WHERE id = ?6 AND revision = ?7
+                AND deleted_at IS NULL AND restore_pending = 0
+            )`,
           )
           .bind(
             generateUuid(),
@@ -601,22 +630,26 @@ export async function applyCreatorSpaceSyncParticipants(
               answer.selectedOptionIndex ===
                 questionMap.get(answer.questionId)!.correctIndex,
             ),
+            quizId,
+            Number(quiz.revision),
           ),
       );
     }
     inserted += 1;
   }
 
+  if (inserted > 0 && Number(quiz.is_closed) === 1) {
+    statements.unshift(
+      db
+        .prepare(
+          `UPDATE quizzes SET is_closed = 0
+           WHERE id = ?1 AND revision = ?2
+             AND deleted_at IS NULL AND restore_pending = 0`,
+        )
+        .bind(quizId, Number(quiz.revision)),
+    );
+  }
   if (inserted > 0) {
-    if (Number(quiz.is_closed) === 1) {
-      statements.unshift(
-        db
-          .prepare(
-            "UPDATE quizzes SET is_closed = 0 WHERE id = ?1 AND deleted_at IS NULL",
-          )
-          .bind(quizId),
-      );
-    }
     statements.push(
       db
         .prepare(
@@ -624,18 +657,42 @@ export async function applyCreatorSpaceSyncParticipants(
            SET submission_count = submission_count + ?2,
                is_locked = 1,
                is_closed = ?3
-           WHERE id = ?1 AND deleted_at IS NULL`,
+           WHERE id = ?1 AND revision = ?4
+             AND deleted_at IS NULL AND restore_pending = 0`,
         )
-        .bind(quizId, inserted, Number(quiz.is_closed)),
+        .bind(
+          quizId,
+          inserted,
+          Number(quiz.is_closed),
+          Number(quiz.revision),
+        ),
     );
-    try {
-      await db.batch(statements);
-    } catch {
-      throw new AppHttpError(
-        409,
-        "Participant results changed or conflicted during synchronization. Retry after refreshing sync state.",
-      );
-    }
+  } else {
+    statements.push(
+      db
+        .prepare(
+          `UPDATE quizzes SET submission_count = submission_count
+           WHERE id = ?1 AND revision = ?2
+             AND deleted_at IS NULL AND restore_pending = 0`,
+        )
+        .bind(quizId, Number(quiz.revision)),
+    );
+  }
+
+  let results: D1Result[];
+  try {
+    results = await db.batch(statements);
+  } catch {
+    throw new AppHttpError(
+      409,
+      "Participant results changed or conflicted during synchronization. Retry after refreshing sync state.",
+    );
+  }
+  if (Number(results.at(-1)?.meta?.changes ?? 0) !== 1) {
+    throw new AppHttpError(
+      409,
+      "The quiz revision changed during participant synchronization. Retry with fresh production state.",
+    );
   }
 
   return { inserted, alreadyPresent };
