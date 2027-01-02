@@ -563,6 +563,7 @@ test("sync participant imports are append-only and verify answers", async () => 
       session,
       "quiz-1",
       [participant],
+      leaseId,
     );
     assert.deepEqual(second, { inserted: 0, alreadyPresent: 1 });
 
