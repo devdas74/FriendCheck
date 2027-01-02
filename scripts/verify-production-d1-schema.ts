@@ -51,7 +51,7 @@ function readLocalSchema(): SchemaObject[] {
     columns: object.type === "table"
       ? db.query<SchemaObject["columns"] extends Array<infer T> ? T : never, [string]>(
           `PRAGMA table_info(${quoteSqliteIdentifier(object.name)})`,
-        ).all(object.name)
+        ).all()
       : null,
   }));
 }
