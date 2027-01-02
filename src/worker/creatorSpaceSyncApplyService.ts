@@ -391,7 +391,10 @@ export async function applyCreatorSpaceSyncParticipants(
   const participantIds = new Set<string>();
   for (const participant of parsed.data) {
     if (participantIds.has(participant.attemptId)) {
-      throw new AppHttpError(400, "A participant synchronization chunk contains duplicate IDs.");
+      throw new AppHttpError(
+        400,
+        "A participant synchronization chunk contains duplicate IDs.",
+      );
     }
     participantIds.add(participant.attemptId);
   }
