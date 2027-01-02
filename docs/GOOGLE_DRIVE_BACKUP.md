@@ -99,3 +99,12 @@ The existing manual backup action is for creating the first file only. It must n
 - [ ] Run Backend Verification and UI Verification against the exact final Development SHA and record their run IDs and tested SHAs.
 
 No production migration, production D1 write, production deployment, Cloudflare resource change, billing action, or Stable/default-branch edit is included in Development implementation or verification.
+
+
+## Source-audit correction — Creator Space identity boundary (2027-01-02)
+
+- Ordinary **Sync with Drive** now requires the backup's `sourceSpaceId` to equal the authenticated production snapshot's Creator Space ID.
+- The check runs immediately after both snapshots are read and before local browser data is merged/applied or any production write is attempted.
+- A backup from another Space must use the separate **Restore backup** flow, which performs the existing restore preflight and explicit confirmation. Sync must not mix preferences, tombstones, or records across Space identities.
+- Regression coverage: same-Space identity is accepted; different or missing source identity is rejected.
+- This is a fail-closed refinement of the approved ownership boundary, not a change to the product's recovery model.
