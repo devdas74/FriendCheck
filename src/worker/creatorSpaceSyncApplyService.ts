@@ -308,7 +308,7 @@ export async function applyCreatorSpaceSyncQuiz(
   const nextPublic = restoringDeleted ? 0 : Number(quiz.isPublic);
   const nextClosed = restoringDeleted ? 1 : Number(quiz.isClosed);
   const nextLocked =
-    restoringDeleted && Number(existing.is_locked) === 1
+    Number(existing.is_locked) === 1 || Number(existing.submission_count) > 0
       ? 1
       : Number(quiz.isLocked);
   const nextUpdatedAt = restoringDeleted
