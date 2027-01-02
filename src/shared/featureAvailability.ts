@@ -17,9 +17,7 @@ export const FEATURE_AVAILABILITY = {
 } as const;
 
 export type TemporarilyUnavailableFeature =
-  | "creatorSpace"
-  | "googleDrive"
-  | "supportReports";
+  "creatorSpace" | "googleDrive" | "supportReports";
 
 export function getTemporarilyUnavailableApiFeature(
   pathname: string,
