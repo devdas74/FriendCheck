@@ -1,6 +1,6 @@
 name: Apply Production D1 Migrations (Manual Gate)
 
-on:
+"on":
   workflow_dispatch:
     inputs:
       confirm_migrate:
