@@ -355,7 +355,7 @@ export async function applyCreatorSpaceSyncQuiz(
       "The quiz changed during synchronization or its updated questions conflict with existing data.",
     );
   }
-  if (Number(results.at(-1)?.meta?.changes ?? 0) !== 1) {
+  if (Number(results[results.length - 1]?.meta?.changes ?? 0) !== 1) {
     throw new AppHttpError(
       409,
       "The quiz revision changed during synchronization. Retry with fresh production state.",
