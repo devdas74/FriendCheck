@@ -166,3 +166,13 @@ Run Backend Verification and UI Verification on the final Development feature-ga
 - The repaired Creator Space test now verifies authenticated session persistence across reload, opens Creator Space and Recovery & Settings, and confirms the optional Drive backup panel and explicit sync action are visible.
 - Browser UI verification is complete for this checkpoint. Backend Verification #38 also passed earlier on application source; current intervening changes were limited to UI tests and documentation.
 - **Next checkpoint:** review the final Development HEAD and proceed to a controlled real Google OAuth/Drive API round trip using a test Drive account. Do not deploy or migrate production; no real Drive round trip has yet been verified. Obtain explicit approval before manually dispatching any further workflow.
+
+
+## 2027-01-02 — Production migration recovery approach approved
+
+- The user approved applying the pending production D1 migrations using Cloudflare's existing recovery facilities, without creating a separate external production database backup.
+- The production migration workflow's confirmation gate was updated to require `MIGRATE_WITH_CLOUDFLARE_RECOVERY`, explicitly acknowledging that no external backup or tested remote restore exists.
+- Workflow changes: `56c98e0b221fd8326a0457b2e3c37129c88509a6` and wording correction `9fc2cf72b714021261c1dfb7d645bd1182ad3210`.
+- `docs/OPERATIONS.md` records the approval and recovery limitation.
+- **Not yet performed:** no production migration, database write, restore, or website deployment. The last verified production migration state remains `0001_initial.sql` applied and `0002`–`0009` pending (read-only run [#53284374525](https://github.com/devdas74/FriendCheck/actions/runs/53284374525)).
+- **Next checkpoint:** manually dispatch [Apply Production D1 Migrations](https://github.com/devdas74/FriendCheck/actions/workflows/migrate-production-d1.yml) on `Development` and enter `MIGRATE_WITH_CLOUDFLARE_RECOVERY`; inspect the before/after migration output before proceeding to separate website deployment approval.
