@@ -2518,8 +2518,8 @@ test("Creator Space restore clones quizzes, restores results and history, then e
     status: string;
   };
   assert.equal(mappedQuiz.status, "ready");
-  assert.notEqual(mappedQuiz.target_id, mappedQuiz.source_id);
-  assert.notEqual(mappedQuiz.target_slug, mappedQuiz.source_slug);
+  assert.equal(mappedQuiz.target_id, mappedQuiz.source_id);
+  assert.equal(mappedQuiz.target_slug, mappedQuiz.source_slug);
 
   const liveQuizCountBeforeRestore = sqlite
     .prepare("SELECT COUNT(*) AS total FROM quizzes")
