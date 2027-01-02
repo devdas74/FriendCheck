@@ -627,14 +627,20 @@ test("sync quiz update applies only a newer revision to an owned quiz", async ()
     const result = await applyCreatorSpaceSyncQuiz(
       db,
       session,
-      incomingQuiz(),
+      incomingQuiz({ isLocked: false }),
       leaseId,
     );
     assert.deepEqual(result, { status: "updated" });
     const row = sqlite
-      .prepare("SELECT title, revision FROM quizzes WHERE id = 'quiz-1'")
-      .get() as { title: string; revision: number };
-    assert.deepEqual(row, { title: "Updated Quiz", revision: 5 });
+      .prepare(
+        "SELECT title, revision, is_locked FROM quizzes WHERE id = 'quiz-1'",
+      )
+      .get() as { title: string; revision: number; is_locked: number };
+    assert.deepEqual(row, {
+      title: "Updated Quiz",
+      revision: 5,
+      is_locked: 1,
+    });
   } finally {
     sqlite.close();
   }
