@@ -162,10 +162,52 @@ async function snapshotToSyncState(
 
     const questionMap = new Map(
       quiz.questions.map(
-        (question) => [question.id, question.correctIndex] as const,
+        (question) =>
+          [
+            question.id,
+            {
+              correctIndex: question.correctIndex,
+              optionCount: question.options.length,
+            },
+          ] as const,
       ),
     );
     for (const participant of item.participants) {
+      if (
+        participant.answers.length !== quiz.questions.length ||
+        participant.totalQuestions !== quiz.questions.length
+      ) {
+        throw new Error(
+          "A participant result does not contain one answer for every quiz question.",
+        );
+      }
+      const seenAnswers = new Set<string>();
+      let calculatedScore = 0;
+      for (const answer of participant.answers) {
+        const question = questionMap.get(answer.questionId);
+        if (
+          !question ||
+          seenAnswers.has(answer.questionId) ||
+          answer.selectedOptionIndex >= question.optionCount
+        ) {
+          throw new Error(
+            "A participant result contains an invalid or duplicate answer.",
+          );
+        }
+        seenAnswers.add(answer.questionId);
+        if (answer.selectedOptionIndex === question.correctIndex) {
+          calculatedScore += 1;
+        }
+      }
+      if (
+        calculatedScore !== participant.score ||
+        Math.round((calculatedScore / participant.totalQuestions) * 100) !==
+          participant.percentage
+      ) {
+        throw new Error(
+          "A participant result score does not match its quiz answer key.",
+        );
+      }
       const participantFingerprint = await fingerprint({
         id: participant.attemptId,
         quizId: quiz.id,
@@ -180,16 +222,17 @@ async function snapshotToSyncState(
             left.questionId.localeCompare(right.questionId),
           )
           .map((answer) => {
-            const correctIndex = questionMap.get(answer.questionId);
-            if (correctIndex === undefined) {
+            const question = questionMap.get(answer.questionId);
+            if (!question || question.correctIndex === undefined) {
               throw new Error(
-                "A participant result references a missing quiz question.",
+                "A participant result references a quiz question without an answer key.",
               );
             }
             return {
               questionId: answer.questionId,
               selectedOptionIndex: answer.selectedOptionIndex,
-              isCorrect: answer.selectedOptionIndex === correctIndex,
+              isCorrect:
+                answer.selectedOptionIndex === question.correctIndex,
             };
           }),
       });
@@ -343,6 +386,61 @@ async function withMergedLocalData(
   });
 }
 
+function validateDriveQuizUpdates(
+  driveSnapshot: CreatorSpaceBackupSnapshot,
+  productionSnapshot: CreatorSpaceBackupSnapshot,
+  decisions: SyncDecision[],
+): void {
+  const questionOwners = new Map<string, string>();
+  for (const item of productionSnapshot.creatorSpaceData.quizzes) {
+    for (const question of item.quiz.questions) {
+      questionOwners.set(question.id, item.quiz.id);
+    }
+  }
+
+  for (const decision of decisions) {
+    if (
+      decision.kind !== "quiz" ||
+      decision.direction !== "drive_to_production"
+    ) {
+      continue;
+    }
+    const incoming = driveSnapshot.creatorSpaceData.quizzes.find(
+      (item) => item.quiz.id === decision.id,
+    );
+    const current = productionSnapshot.creatorSpaceData.quizzes.find(
+      (item) => item.quiz.id === decision.id,
+    );
+    if (!incoming || !current) continue;
+    if (incoming.quiz.slug !== current.quiz.slug) {
+      throw new Error(
+        `Quiz "${incoming.quiz.title}" has a conflicting share-link identity. Sync stopped before changing production.`,
+      );
+    }
+
+    const sameQuestions =
+      stableStringify(incoming.quiz.questions) ===
+      stableStringify(current.quiz.questions);
+    if (
+      !sameQuestions &&
+      (Boolean(current.quiz.isLocked) || current.participants.length > 0)
+    ) {
+      throw new Error(
+        `Quiz "${incoming.quiz.title}" has submissions or is locked, so its question content cannot be replaced during sync.`,
+      );
+    }
+
+    for (const question of incoming.quiz.questions) {
+      const owner = questionOwners.get(question.id);
+      if (owner && owner !== incoming.quiz.id) {
+        throw new Error(
+          "A synchronized question ID belongs to another production quiz. Sync stopped before making changes.",
+        );
+      }
+    }
+  }
+}
+
 function groupParticipantsByQuiz(
   snapshot: CreatorSpaceBackupSnapshot,
   decisions: SyncDecision[],
@@ -475,6 +573,7 @@ export async function synchronizeCreatorSpaceWithDrive(
       };
     }
 
+    validateDriveQuizUpdates(driveSnapshot, productionSnapshot, decisions);
     if (leaseRenewalError) throw leaseRenewalError;
 
     const driveToProduction = decisions.filter(
