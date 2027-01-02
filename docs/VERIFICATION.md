@@ -158,3 +158,17 @@ Never convert a failure, cancellation, skipped step, or unexecuted check into a 
 - Verification status of these workflow changes: **Pending**. No subsequent Backend Verification run has been dispatched. The manual workflow requires explicit user approval.
 - Scope boundary: no application schema constraint was removed or weakened; no production migration, deployment, remote backup, restore, or Google OAuth setup was performed.
 - Next: obtain approval for one Backend Verification run on the updated Development workflow and inspect every check outcome, including any additional failures exposed by continued execution.
+
+
+
+### Backend Verification #32 — D1 restore trigger-order failure (2027-01-02)
+
+- Run: [#53240129772](https://github.com/devdas74/FriendCheck/actions/runs/53240129772)
+- Branch / tested SHA: `Development` / `0685edac78fdfcee305ccbd3b368218e940240ee`.
+- Result: failed at the final aggregate gate because the local D1 SQL export/restore check failed. All seven other checks passed: TypeScript, production build/Pages output, local migrations, Workers/runtime tests, Pages dev server startup, security/D1 integration tests, and encrypted backup-format/recovery-target tests. The diagnostic and cleanup steps completed.
+- Exact restore error: `QUIZ_CLOSED_OR_DELETED: SQLITE_CONSTRAINT (extended: SQLITE_CONSTRAINT_TRIGGER)`.
+- Root cause: schema-first/data-second import resolved the earlier forward-FK-table problem, but the schema import also installed application triggers before data. Migration 0006's `attempts_require_open_quiz` trigger requires a matching restored `play_sessions` row for an attempt associated with a pending restore. The SQL data export can insert attempts before play sessions, so the legitimate trigger rejects that intermediate import state.
+- Corrective workflow change committed on Development as `73267624a8bc513eb00d72b198c01a3687f59b63`: split exported schema into table/index DDL and trigger DDL; import tables/indexes, then data, then reinstall the original triggers unchanged. The restore assertion also checks that `attempts_require_open_quiz` exists after import, in addition to checking the synthetic marker and foreign-key integrity.
+- Verification status of this correction: **Pending**. No new manual workflow has been dispatched. The manual run requires explicit user approval.
+- No application trigger, migration, or production database was changed. No production migration/deployment, remote backup/restore, Google OAuth setup, or real Drive flow was performed.
+- Next: inspect the updated workflow at the current Development HEAD, then request approval for one manual Backend Verification run.
