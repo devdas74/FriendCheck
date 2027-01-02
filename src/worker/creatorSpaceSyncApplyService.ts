@@ -640,6 +640,14 @@ export async function applyCreatorSpaceSyncPersonalAttempts(
     );
   }
 
+  const attemptIds = new Set<string>();
+  for (const attempt of parsed.data) {
+    if (attemptIds.has(attempt.id)) {
+      throw new AppHttpError(400, "A personal-history synchronization chunk contains duplicate IDs.");
+    }
+    attemptIds.add(attempt.id);
+  }
+
   const statements: D1PreparedStatement[] = [];
   let inserted = 0;
   let alreadyPresent = 0;
