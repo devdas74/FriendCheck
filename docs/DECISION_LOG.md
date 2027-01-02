@@ -149,3 +149,12 @@ This file records durable product, architecture, security, privacy, cost, and op
 - **Initial access:** One primary site administrator only. Delegated administrator accounts/roles are not part of the initial implementation and require a later explicit decision.
 - **Status:** Approved direction for Development implementation and documentation. No administrator portal, new credential, or gate bypass is yet implemented or production-configured.
 - **Authority:** User approval in the 2027-01-02 FriendCheck conversation; extends, but does not erase, the 2027-01-01 support inbox decision.
+
+
+## 2027-01-02 — Administrator entry-point and initial implementation checkpoint
+
+- **UI decision:** Do not add an Admin tab to public navigation. Use a visually hidden footer link that is revealed on keyboard focus; show authenticated administrators a normal footer link back to the control centre. The hidden link is not an authorization control.
+- **Implemented on Development:** Separate `ADMIN_ACCESS_KEY`, signed eight-hour HttpOnly cookie session, same-origin login/logout, persistent login rate limit, allowlisted server-side readiness-gate exceptions, private `/admin` control centre, `/admin/reports` support module, and administrator-only Creator Space/Drive testing entry.
+- **Compatibility:** Keep `SUPPORT_ADMIN_KEY` distinct and retain legacy bearer-key support in report APIs. Remove the support-admin form from the public Help & Support page.
+- **Security note:** Sessions are stateless HMAC tokens signed with `ADMIN_ACCESS_KEY`; rotating the secret invalidates them. Logout clears the current browser cookie but cannot revoke a copied token before its eight-hour expiry.
+- **Status:** Source implementation committed on Development; exact-head tests/build and environment secret provisioning remain pending. No production secret, migration, feature-flag change, or deployment was performed.

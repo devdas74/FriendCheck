@@ -239,3 +239,14 @@ Run Backend Verification and UI Verification on the final Development feature-ga
 - Therefore the approved administrator feature-testing mode requires coordinated work across direct `/admin` routing, a separate server-issued administrator session, middleware gate exceptions limited to that valid session, frontend admin-session hydration, and support API integration that preserves the legacy support key. A UI-only flag or hidden link would be insufficient.
 - **Next implementation sequence:** (1) add and test the separate admin credential/session endpoints and cookie verification; (2) scope middleware gate bypass to that verified session; (3) build `/admin` and `/admin/reports`, integrating support APIs; (4) add admin-session-aware feature preview controls and regression tests proving public visitors remain gated; (5) run focused local checks, inspect the final diff, and update verification docs. Do not dispatch manual GitHub Actions without user approval.
 - No application source, workflow, migration, secret, or production setting was changed in this audit checkpoint.
+
+
+## 2027-01-02 — Administrator control centre implementation checkpoint
+
+- **Starting Development HEAD:** `e1c618f1491e0036f02d88928adeea29d46ffea8`.
+- **Source checkpoint:** `6051d89f34dbc7821bb12c2531c2c6c66151c896` (the exact source commit before this documentation update).
+- Implemented separate `ADMIN_ACCESS_KEY`-signed eight-hour HttpOnly session; login/logout endpoint; same-origin checks; persistent five-attempt/15-minute login rate limit; server-side feature-path allowlist; private admin overview, support reports and feature-testing UI; admin-only Creator Space/Drive UI access; removal of the public Help & Support admin form; and accessible visually hidden footer entry with no public Admin tab.
+- Regression tests were added for key verification, signed-session tampering/expiry, feature-path allowlist boundaries, and middleware gate behaviour. They have **not** been executed yet.
+- **GitHub verification:** Auto Format run [#53301890086](https://github.com/devdas74/FriendCheck/actions/runs/53301890086) completed successfully for the source checkpoint. This is formatting verification only; it does not prove TypeScript, build, or test success.
+- **Not done:** no manual verification workflow was dispatched; no `ADMIN_ACCESS_KEY` secret was configured; no production setting, feature flag, migration, or deployment was changed.
+- **Next:** perform exact-head type/build/backend verification after approval for the existing verification workflow or a local test environment; then configure the administrator secret only in the chosen non-production environment for interactive testing. The operational diagnostics module remains pending.

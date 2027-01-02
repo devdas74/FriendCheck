@@ -233,3 +233,17 @@ The private administrator area is a first-party FriendCheck route at `/admin`. I
 - **Initial role model:** One primary administrator. Delegated users/roles are deferred.
 - **Planned modules:** Overview/health, support reports, gated-feature testing, and safe diagnostics. Additional modules require defined data and action boundaries before implementation.
 - **Status:** Approved direction; Development implementation pending. No administrator credential/session has been provisioned and no production setting has changed.
+
+
+### 10.13 Administrator control centre — Development implementation checkpoint
+
+The first implementation is committed on Development. This section records the current source behaviour; it does not imply a production deployment or configured secret.
+
+- **Entry and navigation:** `/admin` and `/admin/reports` render the private administrator area. There is no Admin tab in public navigation. The footer contains a visually hidden link that becomes visible on keyboard focus; authenticated administrators also see a normal footer link back to the control centre.
+- **Credential:** Configure `ADMIN_ACCESS_KEY` as an encrypted server-side Cloudflare Pages secret (minimum 32 characters; use a cryptographically random value). It is distinct from `SUPPORT_ADMIN_KEY`. Never put it in `VITE_*`, frontend source, URLs, browser storage, or Git. Local-only development may use ignored `.dev.vars`.
+- **Session:** The server signs a stateless HMAC session using `ADMIN_ACCESS_KEY`. The browser receives only an `HttpOnly`, `Secure` on HTTPS, `SameSite=Strict` cookie scoped to `/api`, with an eight-hour expiry. Login requires same-origin validation and is limited to five attempts per IP per 15 minutes using the existing D1 rate-limit table. Rotating `ADMIN_ACCESS_KEY` invalidates all existing sessions. Logout clears the current browser cookie; because sessions are stateless, it does not revoke a copied token before expiry.
+- **Readiness exception:** Pages middleware validates the signed session and allows only the explicitly allowlisted gated API paths: Creator Space API paths, the Google OAuth code exchange, and support-admin report paths. All other gated paths remain blocked. The allowlist is not a replacement for endpoint-level authorization.
+- **Preserved controls:** Creator Space device/session ownership, per-Space isolation, validation, rate limits, Turnstile, origin checks, and schema requirements remain in force. The administrator exception does not enable global public feature flags, bypass production deployment/migration guards, or grant blanket access to private user data.
+- **Support module:** Support report administration now lives in the private control centre and uses the site-admin session. Existing `SUPPORT_ADMIN_KEY` bearer-key compatibility remains for legacy API clients. The public Help & Support page no longer contains the administrator key form.
+- **Feature testing:** An authenticated administrator receives Creator Space UI/API access while public visitors remain gated; Google Drive controls are exposed within the Creator Space backup area. The source-level feature flags remain unchanged.
+- **Remaining:** The operational diagnostics/health module is not yet implemented; the overview currently reports public readiness-gate states. Delegated administrator accounts are out of scope. Exact-head test/build verification and secret provisioning remain pending.

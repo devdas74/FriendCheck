@@ -220,3 +220,12 @@ Add new dated entries here after each production operation or inspection. Includ
 - Wrangler reported `No migrations to apply!` Production D1 metadata was retrieved for `friendcheck-prod` (database ID `a932aab5-df1b-4455-8a8f-b59cac5665f2`, 22 tables, APAC, 413696 bytes). Time Travel bookmark retrieval also succeeded.
 - The final workflow step confirmed no SQL writes, migrations, exports, restores, or deployments were run. This was a read-only verification; no production mutation or website deployment occurred.
 - **Verified conclusion:** production D1 schema is compatible with the migrations on the tested Development commit. This does not itself authorize or perform deployment, Google OAuth setup, or Drive end-to-end testing.
+
+
+## Administrator access secret — Development/Preview setup
+
+- The private control centre requires a Cloudflare Pages encrypted server-side secret named `ADMIN_ACCESS_KEY` with at least 32 characters. Use a cryptographically random value (prefer 32 random bytes or stronger), stored in a password manager.
+- Keep it separate from `SUPPORT_ADMIN_KEY`. Do not add it to GitHub repository variables, `VITE_*`, frontend code, URLs, browser storage, logs, or committed `.env` files.
+- For local-only development, place it in the ignored `.dev.vars` file. For Cloudflare testing, configure it only in the chosen non-production Pages environment first. Production configuration requires separate explicit approval.
+- The value is also the HMAC signing key for eight-hour administrator sessions. Rotating it invalidates every existing session. Logging out clears the current browser's cookie but does not revoke a copied stateless token before expiry.
+- **Current state at the administrator implementation checkpoint:** no `ADMIN_ACCESS_KEY` secret was configured by this work; no production settings were changed.

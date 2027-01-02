@@ -306,4 +306,5 @@ FriendCheck will provide a private in-product administrator area at `/admin`. It
 - Administrator access does not grant blanket access to private user data, Creator Space ownership, recovery credentials, encrypted backups, or user impersonation.
 - Validation, ownership isolation, rate limits, privacy controls, CSRF/origin checks, and other security invariants remain enforced. Admin mode cannot bypass schema readiness, production migration/deployment gates, or destructive-data safeguards.
 - Initial access is for one primary administrator. Delegated administrator accounts and role management are deferred.
-- **Status:** Approved direction for Development implementation. Production configuration and rollout are separate approval gates.
+- The public navigation must not contain an Admin tab. The entry is a visually hidden, keyboard-focus-revealed link in the footer; after authentication, the administrator sees a normal footer link back to the control centre. This is a discovery aid, not a security boundary.
+- **Status:** Initial administrator authentication, control-centre UI, support reports module, and Creator Space/Google Drive testing entry are implemented on Development. Exact-head verification and environment secret configuration remain pending. Production configuration and rollout are separate approval gates.
