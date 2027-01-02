@@ -1056,8 +1056,8 @@ export function App() {
               <p>
                 Legacy per-quiz creator recovery codes are shown once and stored
                 as salted PBKDF2-HMAC-SHA256 hashes (100,000 iterations). Legacy
-                creator cookies last up to 7 days; participant cookies last
-                up to 1 year. Creator Space is temporarily unavailable during
+                creator cookies last up to 7 days; participant cookies last up
+                to 1 year. Creator Space is temporarily unavailable during
                 launch while its production database setup and verification are
                 completed. If enabled later, it will use separate HttpOnly
                 device sessions and store device summaries, preferences, quiz
@@ -1071,11 +1071,11 @@ export function App() {
                 This app does not require accounts, email addresses, or phone
                 numbers. Your browser stores your chosen player name and local
                 attempt history in local storage until you clear the site's
-                browser data. Creator Space personal-history synchronization
-                is not currently available. If enabled later, it will be
-                optional and OFF by default. Turning it off will stop future
-                transfers but will not erase history already synchronized. The
-                app currently has no self-service control to erase synchronized
+                browser data. Creator Space personal-history synchronization is
+                not currently available. If enabled later, it will be optional
+                and OFF by default. Turning it off will stop future transfers
+                but will not erase history already synchronized. The app
+                currently has no self-service control to erase synchronized
                 personal history or close/delete a Creator Space.
               </p>
               <p>
