@@ -568,9 +568,13 @@ test("sync participant imports are append-only and verify answers", async () => 
     assert.deepEqual(second, { inserted: 0, alreadyPresent: 1 });
 
     await assert.rejects(
-      applyCreatorSpaceSyncParticipants(db, session, "quiz-1", [
-        { ...participant, score: 0, percentage: 0 },
-      ], leaseId),
+      applyCreatorSpaceSyncParticipants(
+        db,
+        session,
+        "quiz-1",
+        [{ ...participant, score: 0, percentage: 0 }],
+        leaseId,
+      ),
       /score does not match/i,
     );
     const count = sqlite
@@ -642,13 +646,18 @@ test("sync preferences apply only a newer revision", async () => {
     seedSpace(sqlite);
     const leaseId = "33333333-3333-4333-8333-333333333333";
     await acquireCreatorSpaceSyncLease(db, session, { leaseId });
-    const result = await applyCreatorSpaceSyncPreferences(db, session, {
-      revision: 4,
-      defaultCreatorName: "New Creator",
-      locale: "hi",
-      defaultIsPublic: true,
-      syncPersonalHistory: true,
-    }, leaseId);
+    const result = await applyCreatorSpaceSyncPreferences(
+      db,
+      session,
+      {
+        revision: 4,
+        defaultCreatorName: "New Creator",
+        locale: "hi",
+        defaultIsPublic: true,
+        syncPersonalHistory: true,
+      },
+      leaseId,
+    );
     assert.deepEqual(result, { status: "updated" });
     const row = sqlite
       .prepare(
