@@ -5,19 +5,18 @@ import { join } from "node:path";
 import {
   extractD1Rows,
   isApplicationSchemaObject,
-  quoteSqliteIdentifier,
+  tableInfoStatement,
   type D1SchemaObject,
 } from "./d1-schema-inspection.ts";
 
-type SchemaObject = D1SchemaObject & {
-  columns: Array<{
-    name: string;
-    type: string;
-    notnull: number;
-    dflt_value: string | number | null;
-    pk: number;
-  }> | null;
+type ColumnInfo = {
+  name: string;
+  type: string;
+  notnull: number;
+  dflt_value: string | number | null;
+  pk: number;
 };
+type SchemaObject = D1SchemaObject & { columns: ColumnInfo[] | null };
 
 const migrationsDir = join(process.cwd(), "migrations");
 const migrationFiles = (await readdir(migrationsDir))
@@ -49,9 +48,7 @@ function readLocalSchema(): SchemaObject[] {
   return objects.map((object) => ({
     ...object,
     columns: object.type === "table"
-      ? db.query<SchemaObject["columns"] extends Array<infer T> ? T : never, [string]>(
-          `PRAGMA table_info(${quoteSqliteIdentifier(object.name)})`,
-        ).all()
+      ? db.query<ColumnInfo, []>(tableInfoStatement(object.name)).all()
       : null,
   }));
 }
@@ -136,7 +133,7 @@ function readRemoteSchema(): SchemaObject[] {
     ...object,
     columns: object.type === "table"
       ? runRemoteQuery(
-          `PRAGMA table_info(${quoteSqliteIdentifier(object.name)})`,
+          tableInfoStatement(object.name),
           `table_info for ${object.name}`,
         ).map((row) => {
           if (
