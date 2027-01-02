@@ -149,3 +149,44 @@ export function apiReleaseCreatorSpaceSyncLease(
     leaseId,
   });
 }
+
+
+export function apiApplyCreatorSpaceSyncQuiz(
+  quiz: unknown,
+): Promise<{
+  status: "updated" | "already_present" | "production_newer" | "missing";
+}> {
+  return syncRequest({
+    operation: "apply-quiz",
+    quiz,
+  });
+}
+
+export function apiApplyCreatorSpaceSyncParticipants(
+  quizId: string,
+  participants: unknown[],
+): Promise<{ inserted: number; alreadyPresent: number }> {
+  return syncRequest({
+    operation: "apply-participants",
+    quizId,
+    participants,
+  });
+}
+
+export function apiApplyCreatorSpaceSyncPersonalAttempts(
+  attempts: unknown[],
+): Promise<{ inserted: number; alreadyPresent: number }> {
+  return syncRequest({
+    operation: "apply-personal-attempts",
+    attempts,
+  });
+}
+
+export function apiApplyCreatorSpaceSyncPreferences(
+  preferences: unknown,
+): Promise<{ status: "updated" | "already_present" | "production_newer" }> {
+  return syncRequest({
+    operation: "apply-preferences",
+    preferences,
+  });
+}
