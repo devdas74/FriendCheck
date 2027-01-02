@@ -111,7 +111,7 @@ function createAuthenticatedHeader(
     | "iv"
     | "createdAt"
   >,
-): Uint8Array {
+): ArrayBuffer {
   // Property order is intentionally fixed; this exact header is AES-GCM AAD.
   const encoded = encoder.encode(
     JSON.stringify({
@@ -147,7 +147,7 @@ async function deriveBackupKey(
     {
       name: "HKDF",
       hash: "SHA-256",
-      salt: salt as BufferSource,
+      salt: new Uint8Array(salt).buffer,
       info: encoder.encode(BACKUP_KEY_CONTEXT),
     },
     keyMaterial,
@@ -238,7 +238,7 @@ export async function encryptCreatorSpaceBackup(
   const ciphertext = await crypto.subtle.encrypt(
     {
       name: "AES-GCM",
-      iv: iv as BufferSource,
+      iv: new Uint8Array(iv).buffer,
       additionalData: createAuthenticatedHeader(envelopeHeader),
       tagLength: 128,
     },
@@ -312,7 +312,7 @@ export async function decryptCreatorSpaceBackup(
         tagLength: 128,
       },
       key,
-      ciphertext as BufferSource,
+      new Uint8Array(ciphertext).buffer,
     );
     const decompressed = await gzipTransform(
       new Uint8Array(plaintext),
