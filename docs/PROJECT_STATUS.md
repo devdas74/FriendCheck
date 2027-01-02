@@ -61,17 +61,17 @@ FriendCheck is an accountless, mobile-first friendship-quiz product. The Develop
 - Backend Verification #33 [passed](https://github.com/devdas74/FriendCheck/actions/runs/53240556275) on `Development` SHA `dc1c2a1174ebb0fe576e236948140769c12e5e37`. All eight checks passed, including local D1 SQL export/isolated restore. The restore returned `synthetic-backup-check`, `foreign_key_check_passed`, and `restore_trigger_check_passed`; the final aggregate gate passed.
 - The previous #31/#32 local restore failures are resolved for this tested SHA. No application trigger, migration, or production database was changed. This does not prove a production/remote D1 restore, Google Drive OAuth/API round trip, production migration, or deployment. See [GOOGLE_DRIVE_BACKUP.md](GOOGLE_DRIVE_BACKUP.md) and [VERIFICATION.md](VERIFICATION.md).
 
-## Production state — evidence-bounded
+## Production state — evidence-bounded (fresh inspection 2027-01-02)
 
-- A production D1 migration run positively verified that `0001_initial.sql` was applied. It showed only migration 0001 before and after that run.
-- Production D1 migrations `0002`–`0005` are **not proven applied** by the inspected evidence.
-- A production deployment was positively verified from source commit `5d3ab08377a9c1d40ab36121e0c0f4f1e07a04e5`, producing `https://3e6367ef.friendcheck-8bi.pages.dev`.
-- That deployment is not evidence that current Development HEAD is serving the production hostname.
+- Read-only production D1 inspection [#53243071160](https://github.com/devdas74/FriendCheck/actions/runs/53243071160) succeeded on workflow source SHA `11bbb72e37c9f4b52a495f961500b2d1dc9ba8f7`; all nine steps passed.
+- The migration-list output reported `0002_creator_spaces.sql`, `0003_creator_space_pairing_integrity.sql`, `0004_creator_space_personal_history.sql`, `0005_support_reports.sql`, and `0006_creator_space_backup_restore.sql` as **pending application**. The older run positively verified `0001_initial.sql` as applied.
+- The inspected database is `friendcheck-prod` (ID `a932aab5-df1b-4455-8a8f-b59cac5665f2`), region APAC, 8 tables, size 151,552 bytes, read replication disabled.
+- Time Travel bookmark retrieval succeeded: `00000025-00000000-00005154-b909bbc02db634cc1e9634c1f664ebdd`. This is metadata retrieval, not an external backup or tested restore.
+- The workflow explicitly confirmed that no SQL, migrations, exports, restores, or deployments were run.
+- A production deployment was positively verified from source commit `5d3ab08377a9c1d40ab36121e0c0f4f1e07a04e5`, producing `https://3e6367ef.friendcheck-8bi.pages.dev`. That does not prove current Development HEAD is serving the production hostname.
 - The Pages production branch was set to Development, but that setting alone does not prove a later deployment.
-- A read-only recovery inspection succeeded and retrieved a Time Travel bookmark. No restore or external backup was performed.
-- The current production migration state has not yet been re-inspected after the historical migration run. Run the manual read-only inspection workflow only after user approval.
 
-Full evidence and limits: [OPERATIONS.md](OPERATIONS.md).
+Full evidence and limits: [OPERATIONS.md](OPERATIONS.md) and [VERIFICATION.md](VERIFICATION.md).
 
 ## Key operational risks / launch gates
 
@@ -86,7 +86,7 @@ Full evidence and limits: [OPERATIONS.md](OPERATIONS.md).
 
 ## Next checkpoint
 
-Obtain explicit approval for the existing manual, read-only production D1 migration/recovery inspection workflow. Record the exact run, database identity, and applied migration list in `docs/OPERATIONS.md`. Do not apply migrations, restore data, or deploy as part of that inspection.
+Review the exact SQL, dependencies, and ordering of production-pending migrations 0002–0006 on Development. Separately assess the external encrypted backup and isolated recovery requirements. Do not apply migrations, restore data, or deploy without a separate explicit approval.
 
 ## UI Verification checkpoint — CSP correction committed (2027-01-02)
 
