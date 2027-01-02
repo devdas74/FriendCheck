@@ -175,3 +175,12 @@ Run Backend Verification and UI Verification on the final Development feature-ga
 - `docs/OPERATIONS.md` records the approval and recovery limitation.
 - **Not yet performed:** no production migration, database write, restore, or website deployment. The last verified production migration state remains `0001_initial.sql` applied and `0002`–`0009` pending (read-only run [#53284374525](https://github.com/devdas74/FriendCheck/actions/runs/53284374525)).
 - **Next checkpoint:** manually dispatch [Apply Production D1 Migrations](https://github.com/devdas74/FriendCheck/actions/workflows/migrate-production-d1.yml) on `Development` and enter `MIGRATE_WITH_CLOUDFLARE_RECOVERY`; inspect the before/after migration output before proceeding to separate website deployment approval.
+
+## 2027-01-02 — Production migration workflow registration repair (pending GitHub confirmation)
+
+- Inspected the workflow on `Development` and confirmed the intended `workflow_dispatch` input and the exact recovery acknowledgement gate remain present.
+- The GitHub Actions workflow API reports the workflow's display name as its file path rather than the declared YAML `name`, and the earlier push-triggered run #53287858038 failed with zero jobs. This is consistent with GitHub not parsing the workflow definition as intended; it is not evidence that a migration ran.
+- Quoted the top-level YAML `on` key to avoid YAML 1.1 boolean coercion by parsers/tooling. Development commit: `c9feb13be566cb9c5d109687547bf11b07f33644`.
+- GitHub's workflow metadata had not refreshed in the immediate read-after-write check, so the registration fix is **not yet GitHub-verified**. No manual dispatch was made.
+- **No production migration, database write, restore, or deployment occurred.**
+- Next: confirm GitHub now recognizes the workflow's declared name and manual trigger before any separately approved production migration dispatch.
