@@ -30,11 +30,18 @@ export interface EncryptedCreatorSpaceBackup {
 
 /** Generate a 150-bit, user-held backup recovery code. */
 export function generateBackupRecoveryCode(): string {
-  const random = crypto.getRandomValues(new Uint8Array(30));
-  const characters = Array.from(
-    random,
-    (value) => RECOVERY_ALPHABET[value & 31],
-  );
+  // Reject the five values above the largest multiple of the 31-character
+  // alphabet so every recovery-code character has equal probability.
+  const characters: string[] = [];
+  while (characters.length < 30) {
+    const random = crypto.getRandomValues(new Uint8Array(40));
+    for (const value of random) {
+      if (value < 248) {
+        characters.push(RECOVERY_ALPHABET[value % 31]);
+        if (characters.length === 30) break;
+      }
+    }
+  }
   const groups = Array.from({ length: 6 }, (_, index) =>
     characters.slice(index * 5, index * 5 + 5).join(""),
   );
