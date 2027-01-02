@@ -2,7 +2,7 @@
 
 **Last reconciled:** 2027-01-02  
 **Working branch:** `Development`  
-**Latest documentation checkpoint:** expanded administrator control-centre scope committed on Development at `cee114f94df75b095e8563c94835fcb9ce46ca68`.  
+**Latest source checkpoint:** UI test alignment committed on Development at `01fd9bd82609351cf0e19fcc587a70b1f8c2c14d`.  
 **Product authority:** user  
 **Product specification:** [PRODUCT_SPEC.md](../PRODUCT_SPEC.md)
 
@@ -16,12 +16,12 @@ The documentation refresh adds the authoritative status, decision, and productio
 
 The user approved and Development now contains the private `/admin` control centre, with `/admin/reports` as one module and gated Creator Space/Google Drive testing entry. Admin access is server-authorized and does not change public feature flags or bypass ownership, validation, rate limits, privacy controls, schema/migration guards, or production safety. `ADMIN_ACCESS_KEY` is the single required site-wide administrator credential; report APIs still have an optional legacy `SUPPORT_ADMIN_KEY` bearer fallback pending removal. One primary administrator is in scope; delegated roles are deferred. Exact-head verification remains pending. See PRODUCT_SPEC.md section 15, DECISION_LOG.md, IMPLEMENTATION_PLAN.md, and ARCHITECTURE.md sections 10.12–10.13.
 
-## Backend Verification #41 follow-up — 2027-01-02
+## Backend Verification #41 historical failure — 2027-01-02
 
 - Backend Verification #41 [failed](https://github.com/devdas74/FriendCheck/actions/runs/53302815179) on Development SHA `c0eb1fb46074410bbbe1108f91901f56f10bf4f4`.
 - The frontend failure was a JSX conditional rendering two sibling `<section>` elements without a common parent in `src/components/CreatorSpaceView.tsx`. The middleware session-refresh regression test also called the intentionally gated `/api/creator-space` path; middleware returned the readiness-gate response before exercising session refresh.
 - Corrections committed on Development: wrap the conditional settings sections in a React fragment and exercise shared middleware session refresh through the ungated `/api/health/db` route. Current source checkpoint: `0d2f438c39dfecd026dd00a613551e64f095a377`.
-- No workflow rerun has been dispatched. Typecheck, build, and backend verification of the corrected exact HEAD remain pending. No production resources were changed.
+- This historical failure was superseded by Backend Verification #42, which passed on `125677d1fbcabfbf0c5cebfdbf987ce9d54d3137` (run [#53305441394](https://github.com/devdas74/FriendCheck/actions/runs/53305441394)). No production resources were changed.
 
 ## Overall status
 
@@ -257,3 +257,11 @@ Run Backend Verification and UI Verification on the final Development feature-ga
 - **GitHub verification:** Auto Format run [#53302196474](https://github.com/devdas74/FriendCheck/actions/runs/53302196474) completed successfully for the final source checkpoint. This is formatting verification only; it does not prove TypeScript, build, or test success.
 - At this implementation checkpoint, no manual verification workflow had been dispatched and no production setting, feature flag, migration, or deployment was changed. The user subsequently reported configuring `ADMIN_ACCESS_KEY` in the Development Cloudflare environment; that setting has not been independently inspected.
 - **Current next step:** exact-head type/build/backend verification remains pending after the focused corrections documented above. Another manual Actions run requires separate user approval. The operational diagnostics module remains pending.
+
+
+## Exact-head verification checkpoint — 2027-01-02
+
+- Backend Verification #42 [passed](https://github.com/devdas74/FriendCheck/actions/runs/53305441394) on Development SHA `125677d1fbcabfbf0c5cebfdbf987ce9d54d3137`.
+- UI Verification #30 [failed](https://github.com/devdas74/FriendCheck/actions/runs/53305679402) on the same SHA. Build and local D1 migrations passed; the Playwright desktop/mobile job failed in three test patterns (each repeated on both viewports).
+- Investigation found test expectations inconsistent with intentional feature gates: the main creator/participant journey expected the disabled support-report form; the Creator Space and support-unavailable checks used ambiguous text locators that matched two elements. No application UI/API defect was established by these failures.
+- Test-only corrections committed as `01fd9bd82609351cf0e19fcc587a70b1f8c2c14d`: assert the support-unavailable status and absence of the gated form, and scope the two unavailable-state assertions to their status regions. Exact-head UI verification of this correction is pending. No production resources or Stable branch were changed.
