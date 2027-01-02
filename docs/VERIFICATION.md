@@ -254,3 +254,14 @@ Never convert a failure, cancellation, skipped step, or unexecuted check into a 
 - Source causes identified: `sourceSpaceId` was not propagated into the sync-side model; the service-test fixture inserted quiz questions after seeding a locked/submitted quiz; a migration test used an over-escaped filename regex; and the restore runtime harness omitted migration 0007, which creates the tombstone table queried during preflight.
 - Repair scope: add the source identity to the required sync-side state and adapter; seed the quiz unlocked with zero submissions and set its final state only after child/participant insertion; correct the migration regex; apply migration 0007 in the runtime harness.
 - No database trigger is weakened, no production behaviour is changed for the fixture-only issues, and no production operation was performed. Corrected-source verification is pending.
+
+
+### Backend Verification #35 — failed; follow-up corrections committed (2027-01-02)
+
+- Run: [#53255465884](https://github.com/devdas74/FriendCheck/actions/runs/53255465884)
+- Branch / tested SHA: `Development` / `d0dbdb353c6dbe03725be22b66db3cc612812143`.
+- Result: failed in `Run Workers, Creator Space sync, SEO, IndexNow, and isolated D1 tests`. TypeScript, frontend build, migrations, Pages dev server, security/D1 integration, encrypted backup format/recovery guard, and local D1 export/isolated restore all passed.
+- Nine failing test cases: #16 clone restore identity expectations; #18 and #19 migration tombstone assertions; #28 expired lease fixture; #30 SQLite row assertion; #33 personal-history sync; #35 tombstone assertion; #36 reused quiz ID fixture; #37 clone identity mapping assertion.
+- Actual application defect: `applyCreatorSpaceSyncPersonalAttempts()` checked `existing.space_id` but its SELECT omitted `space_id`. Corrected the projection. Other failures were test expectation/fixture issues: node:sqlite returns null-prototype row objects; expired lease test must move both `acquired_at` and `expires_at` into the past while retaining the schema invariant; ownership is intentionally immutable; and clone preflight preserves source IDs/slugs when they are collision-free.
+- Follow-up changes on Development: commit `59bf19378b0feb8da5c5f707738748988b594879` (sync-service fixtures/assertions), `4dd1b05bc62695a66177a96f9b1d742c554371ec` (personal-history projection defect), and `908ec0cc468954d16e884f457dd637ed67e37163` (clone restore identity expectation).
+- Source read-back and compare confirmed three commits / three files changed after the tested SHA. The exact new HEAD has not yet been run through Backend Verification. No production migrations, deployment, or data operations were performed.
