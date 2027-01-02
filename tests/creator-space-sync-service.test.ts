@@ -8,6 +8,11 @@ import {
   getCreatorSpaceSyncState,
 } from "../src/worker/creatorSpaceSyncService.ts";
 import { restoreCreatorSpaceTombstones } from "../src/worker/creatorSpaceTombstoneRestoreService.ts";
+import {
+  acquireCreatorSpaceSyncLease,
+  releaseCreatorSpaceSyncLease,
+  renewCreatorSpaceSyncLease,
+} from "../src/worker/creatorSpaceSyncLeaseService.ts";
 import type { AuthenticatedSpaceSession } from "../src/worker/creatorSpaceService.ts";
 
 class SqliteStatement {
@@ -93,6 +98,15 @@ function seedSpace(sqlite: DatabaseSync, syncPersonalHistory = true): void {
       ) VALUES (?, 3, 'Creator', 'en', 0, 'free', 'active', 1000, 2000, ?)`,
     )
     .run("space-1", syncPersonalHistory ? 1 : 0);
+
+  sqlite
+    .prepare(
+      `INSERT INTO creator_devices (
+        id, space_id, label, device_summary, status, created_at,
+        last_seen_at, revoked_at, revoked_reason
+      ) VALUES ('device', 'space-1', 'Test', 'Test browser', 'active', 1000, 1000, NULL, NULL)`,
+    )
+    .run();
 
   sqlite
     .prepare(
@@ -382,6 +396,40 @@ test("Drive tombstone restoration rejects equal-revision active-state conflicts"
         },
       ]),
       /same revision but different state/i,
+    );
+  } finally {
+    sqlite.close();
+  }
+});
+
+
+test("sync lease serializes devices and supports renewal and release", async () => {
+  const { sqlite, db } = createDatabase();
+  try {
+    seedSpace(sqlite);
+    const leaseId = "11111111-1111-4111-8111-111111111111";
+    const acquired = await acquireCreatorSpaceSyncLease(db, session, { leaseId });
+    assert.equal(acquired.leaseId, leaseId);
+    assert.ok(Date.parse(acquired.expiresAt) > Date.now());
+
+    const otherDevice = { ...session, deviceId: "other-device" };
+    await assert.rejects(
+      acquireCreatorSpaceSyncLease(db, otherDevice, {
+        leaseId: "22222222-2222-4222-8222-222222222222",
+      }),
+      /another linked device is synchronizing/i,
+    );
+
+    const renewed = await renewCreatorSpaceSyncLease(db, session, { leaseId });
+    assert.equal(renewed.leaseId, leaseId);
+    const released = await releaseCreatorSpaceSyncLease(db, session, { leaseId });
+    assert.equal(released.released, true);
+    const second = await acquireCreatorSpaceSyncLease(db, otherDevice, {
+      leaseId: "22222222-2222-4222-8222-222222222222",
+    });
+    assert.equal(
+      second.leaseId,
+      "22222222-2222-4222-8222-222222222222",
     );
   } finally {
     sqlite.close();
