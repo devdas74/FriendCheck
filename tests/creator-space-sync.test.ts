@@ -262,7 +262,6 @@ test("the newer personal-history opt-in allows append-only history synchronizati
   );
 });
 
-
 test("a tombstone cannot target a different quiz that reused the same ID", () => {
   const decisions = planCreatorSpaceSync(
     state({
@@ -283,17 +282,11 @@ test("a tombstone cannot target a different quiz that reused the same ID", () =>
     }),
   );
 
-  assert.equal(
-    decision(decisions, "tombstone", "quiz").direction,
-    "conflict",
-  );
+  assert.equal(decision(decisions, "tombstone", "quiz").direction, "conflict");
 });
 
-
 test("ordinary Drive sync requires the same Creator Space identity", () => {
-  assert.doesNotThrow(() =>
-    assertSameCreatorSpace("space-1", "space-1"),
-  );
+  assert.doesNotThrow(() => assertSameCreatorSpace("space-1", "space-1"));
   assert.throws(
     () => assertSameCreatorSpace("space-1", "space-2"),
     /belongs to a different Creator Space/i,
