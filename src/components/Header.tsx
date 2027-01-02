@@ -125,7 +125,9 @@ export function Header({ activeView, onNavigate, onStartCreate }: HeaderProps) {
               }`}
             >
               {item.mobileLabel}
-              {item.disabledReason && <span className="ml-1 text-[10px]">Paused</span>}
+              {item.disabledReason && (
+                <span className="ml-1 text-[10px]">Paused</span>
+              )}
             </button>
           );
         })}

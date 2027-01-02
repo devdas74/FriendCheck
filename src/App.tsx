@@ -957,8 +957,10 @@ export function App() {
           />
         )}
 
-        {!isLoadingQuiz && !createdReceipt && activeView === "space" && (
-          FEATURE_AVAILABILITY.creatorSpace.enabled ? (
+        {!isLoadingQuiz &&
+          !createdReceipt &&
+          activeView === "space" &&
+          (FEATURE_AVAILABILITY.creatorSpace.enabled ? (
             <CreatorSpaceView
               space={creatorSpace}
               isLoading={isLoadingSpace}
@@ -970,7 +972,9 @@ export function App() {
               onCreateQuiz={handleStartCreate}
               onToast={showToast}
               googleDriveAvailable={FEATURE_AVAILABILITY.googleDrive.enabled}
-              googleDriveUnavailableReason={FEATURE_AVAILABILITY.googleDrive.reason}
+              googleDriveUnavailableReason={
+                FEATURE_AVAILABILITY.googleDrive.reason
+              }
             />
           ) : (
             <section
@@ -991,8 +995,7 @@ export function App() {
                 Back to quizzes
               </button>
             </section>
-          )
-        )}
+          ))}
 
         {!isLoadingQuiz &&
           !createdReceipt &&
