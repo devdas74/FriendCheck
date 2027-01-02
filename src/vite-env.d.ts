@@ -13,7 +13,11 @@ interface Window {
           scope: string;
           ux_mode: "popup";
           redirect_uri: string;
-          callback: (response: { code?: string; error?: string; error_description?: string }) => void;
+          callback: (response: {
+            code?: string;
+            error?: string;
+            error_description?: string;
+          }) => void;
           error_callback?: (error: { type?: string; message?: string }) => void;
         }): { requestCode(): void };
       };

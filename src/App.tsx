@@ -1015,7 +1015,10 @@ export function App() {
               >
                 Help & Support
               </button>
-              <a href="/privacy/" className="font-semibold text-[var(--color-cobalt)] underline underline-offset-4">
+              <a
+                href="/privacy/"
+                className="font-semibold text-[var(--color-cobalt)] underline underline-offset-4"
+              >
                 Privacy Policy
               </a>
               <span>{EN_COPY.footer.note}</span>

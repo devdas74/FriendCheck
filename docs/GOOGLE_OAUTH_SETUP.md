@@ -28,11 +28,13 @@ Do not request full Drive access. Do not add wildcard origins or shared pages.de
 The code explicitly sets redirect_uri to window.location.origin for the popup code flow. Register the exact origins used by the environment being tested.
 
 **Local development client entries:**
+
 - Authorized JavaScript origin: http://localhost
 - Authorized JavaScript origin: http://localhost:5173
 - Authorized redirect URI: http://localhost:5173
 
 **Canonical site entries (only when using the owned, verified custom domain):**
+
 - Authorized JavaScript origin: https://friendcheck.devdas74.com
 - Authorized redirect URI: https://friendcheck.devdas74.com
 
@@ -44,12 +46,12 @@ The OAuth endpoint deliberately rejects Preview when the actual Pages preview or
 
 The client ID is public configuration. The client secret is confidential.
 
-| Name | Where it belongs | Purpose |
-|---|---|---|
-| VITE_GOOGLE_CLIENT_ID | GitHub repository Actions variable | Injected into the frontend bundle by the manual Pages deployment workflow |
-| GOOGLE_OAUTH_CLIENT_ID | Cloudflare Pages/Functions environment variable | Runtime client ID used by the code-exchange endpoint |
-| GOOGLE_OAUTH_CLIENT_SECRET | Cloudflare Pages/Functions secret | Server-only credential used to exchange the one-time code |
-| SITE_ORIGIN | Existing Pages environment variable | Exact canonical origin accepted by the endpoint |
+| Name                       | Where it belongs                                | Purpose                                                                   |
+| -------------------------- | ----------------------------------------------- | ------------------------------------------------------------------------- |
+| VITE_GOOGLE_CLIENT_ID      | GitHub repository Actions variable              | Injected into the frontend bundle by the manual Pages deployment workflow |
+| GOOGLE_OAUTH_CLIENT_ID     | Cloudflare Pages/Functions environment variable | Runtime client ID used by the code-exchange endpoint                      |
+| GOOGLE_OAUTH_CLIENT_SECRET | Cloudflare Pages/Functions secret               | Server-only credential used to exchange the one-time code                 |
+| SITE_ORIGIN                | Existing Pages environment variable             | Exact canonical origin accepted by the endpoint                           |
 
 Use the same Web application client ID for the frontend and Worker runtime. Never put GOOGLE_OAUTH_CLIENT_SECRET in a VITE_ variable, GitHub repository variable, source file, or committed .dev.vars file.
 
@@ -60,6 +62,7 @@ For Cloudflare, configure the client ID as a Pages variable and the client secre
 ## Browser security requirements
 
 The deployed static _headers file and dynamic Worker HTML policy must both include Google's Identity Services requirements:
+
 - script-src: https://accounts.google.com/gsi/client
 - frame-src: https://accounts.google.com/gsi/
 - connect-src: https://accounts.google.com/gsi/
@@ -72,6 +75,7 @@ The build output verifier checks these directives and the public privacy-policy 
 The drive.file scope allows FriendCheck to create/access its app-created backup folder and backup file, and files explicitly opened with FriendCheck. The backup is encrypted in the browser before it is uploaded. FriendCheck's production server does not fetch the Drive backup contents.
 
 The code exchange endpoint:
+
 - accepts only same-origin popup requests with the exact X-Requested-With header;
 - rejects mismatched origins and unsupported content types;
 - limits request size and rate-limits exchanges;
@@ -84,6 +88,7 @@ Users must explicitly authorize each backup, synchronization or restore operatio
 ## Verification still required
 
 Passing source tests and GitHub workflows does not prove Google Cloud configuration or a real Drive round trip. After the source changes pass:
+
 1. Configure a dedicated test OAuth client and a test user.
 2. Run FriendCheck locally against local D1 and authorize that test Google account.
 3. Create the first encrypted backup.

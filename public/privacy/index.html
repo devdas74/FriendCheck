@@ -1,42 +1,175 @@
 <!doctype html>
 <html lang="en">
-<head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>FriendCheck Privacy Policy</title>
-<meta name="description" content="How FriendCheck collects, uses, stores and protects quiz, Creator Space and optional Google Drive backup data." />
-<link rel="canonical" href="https://friendcheck.devdas74.com/privacy/" />
-<style>
-:root{color-scheme:light;font-family:system-ui,sans-serif;color:#202538;background:#f7f8fc}
-body{margin:0;padding:32px 16px}
-main{max-width:820px;margin:0 auto;padding:28px;border:1px solid #e1e5ef;border-radius:16px;background:white;line-height:1.65}
-h1,h2{line-height:1.2}h1{margin-top:0}h2{margin-top:28px;font-size:1.2rem}
-a{color:#3157c8}.muted{color:#606a7d;font-size:.92rem}
-</style>
-</head>
-<body><main>
-<p><a href="/">FriendCheck home</a></p>
-<h1>FriendCheck Privacy Policy</h1>
-<p class="muted">Effective date: 2 January 2027</p>
-<p>FriendCheck is a social quiz website. This policy explains what information the service processes, why it is needed, how it is stored, and how the optional Google Drive backup works.</p>
-<h2>Information processed by FriendCheck</h2>
-<p>Quiz information can include quiz titles, descriptions, creator display names, questions, answer choices and private answer keys. Participant information can include a nickname or generated guest name, selected answers, score, completion time and quiz duration. Anyone with a private quiz link can view that quiz's leaderboard, including participant names and scores. Individual answer picks, private notes and answer keys are not exposed to private-link holders.</p>
-<p>FriendCheck does not require participant accounts, email addresses or phone numbers. If you submit a support report, its category and description are stored; an email address is optional. Support reports are visible only through the protected support inbox and are retained until the administrator deletes them.</p>
-<p>Creator Space stores preferences, device labels and browser/OS summaries, device and session timestamps/status, quiz ownership links, and hashes or verifiers for the separate recovery key. Raw session tokens and recovery keys are not stored in the database. The service processes Cloudflare edge-provided IP addresses and quiz identifiers in temporary rate-limit records to protect against abuse.</p>
-<h2>Local browser storage</h2>
-<p>Your browser stores your chosen player name, local quizzes and local attempt history until you clear the site's browser data. This local data is not automatically uploaded to FriendCheck production. Creator Space personal-history synchronization is optional and OFF by default. If enabled, selected personal attempt history is copied to your Creator Space database. Turning synchronization off stops future transfers but does not erase history already synchronized. There is currently no self-service control to erase synchronized personal history or delete a Creator Space.</p>
-<h2>Retention and deletion</h2>
-<p>Active quizzes and their results remain stored until the creator deletes them. Deletion immediately hides the quiz and closes submissions. The creator can restore it using the original recovery code for 30 days; restored quizzes return private and closed. After 30 days, expired quizzes and linked records are permanently purged from the live database through bounded cleanup runs. Support reports remain until the administrator deletes them.</p>
-<p>Deleting data from the live database does not immediately erase historical Cloudflare D1 Time Travel snapshots or manual SQL exports retained by the operator. Snapshot retention is separate from live-database deletion. Clearing browser data does not delete data already submitted to FriendCheck.</p>
-<h2>Optional Google Drive backup</h2>
-<p>Connecting Google Drive is optional. FriendCheck requests the Google Drive <code>drive.file</code> permission only after you choose a backup, synchronization or restore action. This scope lets FriendCheck create and access backup files and folders it creates or that you explicitly open with the app; it does not request general access to your entire Drive.</p>
-<p>The backup is encrypted in your browser before upload using a separate backup recovery code and AES-256-GCM encryption with a key derived using HKDF-SHA-256. Google Drive receives the encrypted backup file, not its readable quiz contents. FriendCheck production servers do not download or store your Google Drive backup. Your browser downloads and decrypts it when you explicitly choose Sync with Drive or Restore backup.</p>
-<p>Google authorization uses a short-lived authorization code exchanged by FriendCheck's same-origin server endpoint. The server returns only a short-lived access token to your browser. FriendCheck does not retain Google access tokens or refresh tokens. The access token remains in browser memory for the explicit operation and is used by the browser to communicate directly with Google Drive. You can revoke FriendCheck's Google account access at any time from your Google Account's third-party connections settings.</p>
-<p>Drive backup content remains in your Google Drive until you remove it there. FriendCheck does not silently run background Drive synchronization while the browser is closed. Creating the first backup and subsequent synchronization or restoration require explicit user actions.</p>
-<h2>Service providers and security</h2>
-<p>FriendCheck uses Cloudflare Pages, Pages Functions and D1 to host the service and store server-side quiz and Creator Space data. Cloudflare Turnstile may be used to deter automated abuse. Google provides authorization and Google Drive storage only when you choose to connect it. These providers process information under their own terms and privacy policies.</p>
-<p>FriendCheck uses access controls, hashed recovery/session credentials, encrypted Google Drive backups and rate limits to reduce unauthorized access. No internet service can guarantee absolute security.</p>
-<h2>Your choices and contact</h2>
-<p>You can use FriendCheck without connecting Google Drive. You can clear local browser data, choose whether to enable personal-history synchronization, remove a Drive backup from Google Drive, and revoke FriendCheck's Google authorization in your Google Account. For questions or privacy requests, use the Help &amp; Support feature in FriendCheck.</p>
-<p><a href="/">Return to FriendCheck</a></p>
-</main></body></html>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>FriendCheck Privacy Policy</title>
+    <meta
+      name="description"
+      content="How FriendCheck collects, uses, stores and protects quiz, Creator Space and optional Google Drive backup data."
+    />
+    <link rel="canonical" href="https://friendcheck.devdas74.com/privacy/" />
+    <style>
+      :root {
+        color-scheme: light;
+        font-family: system-ui, sans-serif;
+        color: #202538;
+        background: #f7f8fc;
+      }
+      body {
+        margin: 0;
+        padding: 32px 16px;
+      }
+      main {
+        max-width: 820px;
+        margin: 0 auto;
+        padding: 28px;
+        border: 1px solid #e1e5ef;
+        border-radius: 16px;
+        background: white;
+        line-height: 1.65;
+      }
+      h1,
+      h2 {
+        line-height: 1.2;
+      }
+      h1 {
+        margin-top: 0;
+      }
+      h2 {
+        margin-top: 28px;
+        font-size: 1.2rem;
+      }
+      a {
+        color: #3157c8;
+      }
+      .muted {
+        color: #606a7d;
+        font-size: 0.92rem;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <p><a href="/">FriendCheck home</a></p>
+      <h1>FriendCheck Privacy Policy</h1>
+      <p class="muted">Effective date: 2 January 2027</p>
+      <p>
+        FriendCheck is a social quiz website. This policy explains what
+        information the service processes, why it is needed, how it is stored,
+        and how the optional Google Drive backup works.
+      </p>
+      <h2>Information processed by FriendCheck</h2>
+      <p>
+        Quiz information can include quiz titles, descriptions, creator display
+        names, questions, answer choices and private answer keys. Participant
+        information can include a nickname or generated guest name, selected
+        answers, score, completion time and quiz duration. Anyone with a private
+        quiz link can view that quiz's leaderboard, including participant names
+        and scores. Individual answer picks, private notes and answer keys are
+        not exposed to private-link holders.
+      </p>
+      <p>
+        FriendCheck does not require participant accounts, email addresses or
+        phone numbers. If you submit a support report, its category and
+        description are stored; an email address is optional. Support reports
+        are visible only through the protected support inbox and are retained
+        until the administrator deletes them.
+      </p>
+      <p>
+        Creator Space stores preferences, device labels and browser/OS
+        summaries, device and session timestamps/status, quiz ownership links,
+        and hashes or verifiers for the separate recovery key. Raw session
+        tokens and recovery keys are not stored in the database. The service
+        processes Cloudflare edge-provided IP addresses and quiz identifiers in
+        temporary rate-limit records to protect against abuse.
+      </p>
+      <h2>Local browser storage</h2>
+      <p>
+        Your browser stores your chosen player name, local quizzes and local
+        attempt history until you clear the site's browser data. This local data
+        is not automatically uploaded to FriendCheck production. Creator Space
+        personal-history synchronization is optional and OFF by default. If
+        enabled, selected personal attempt history is copied to your Creator
+        Space database. Turning synchronization off stops future transfers but
+        does not erase history already synchronized. There is currently no
+        self-service control to erase synchronized personal history or delete a
+        Creator Space.
+      </p>
+      <h2>Retention and deletion</h2>
+      <p>
+        Active quizzes and their results remain stored until the creator deletes
+        them. Deletion immediately hides the quiz and closes submissions. The
+        creator can restore it using the original recovery code for 30 days;
+        restored quizzes return private and closed. After 30 days, expired
+        quizzes and linked records are permanently purged from the live database
+        through bounded cleanup runs. Support reports remain until the
+        administrator deletes them.
+      </p>
+      <p>
+        Deleting data from the live database does not immediately erase
+        historical Cloudflare D1 Time Travel snapshots or manual SQL exports
+        retained by the operator. Snapshot retention is separate from
+        live-database deletion. Clearing browser data does not delete data
+        already submitted to FriendCheck.
+      </p>
+      <h2>Optional Google Drive backup</h2>
+      <p>
+        Connecting Google Drive is optional. FriendCheck requests the Google
+        Drive <code>drive.file</code> permission only after you choose a backup,
+        synchronization or restore action. This scope lets FriendCheck create
+        and access backup files and folders it creates or that you explicitly
+        open with the app; it does not request general access to your entire
+        Drive.
+      </p>
+      <p>
+        The backup is encrypted in your browser before upload using a separate
+        backup recovery code and AES-256-GCM encryption with a key derived using
+        HKDF-SHA-256. Google Drive receives the encrypted backup file, not its
+        readable quiz contents. FriendCheck production servers do not download
+        or store your Google Drive backup. Your browser downloads and decrypts
+        it when you explicitly choose Sync with Drive or Restore backup.
+      </p>
+      <p>
+        Google authorization uses a short-lived authorization code exchanged by
+        FriendCheck's same-origin server endpoint. The server returns only a
+        short-lived access token to your browser. FriendCheck does not retain
+        Google access tokens or refresh tokens. The access token remains in
+        browser memory for the explicit operation and is used by the browser to
+        communicate directly with Google Drive. You can revoke FriendCheck's
+        Google account access at any time from your Google Account's third-party
+        connections settings.
+      </p>
+      <p>
+        Drive backup content remains in your Google Drive until you remove it
+        there. FriendCheck does not silently run background Drive
+        synchronization while the browser is closed. Creating the first backup
+        and subsequent synchronization or restoration require explicit user
+        actions.
+      </p>
+      <h2>Service providers and security</h2>
+      <p>
+        FriendCheck uses Cloudflare Pages, Pages Functions and D1 to host the
+        service and store server-side quiz and Creator Space data. Cloudflare
+        Turnstile may be used to deter automated abuse. Google provides
+        authorization and Google Drive storage only when you choose to connect
+        it. These providers process information under their own terms and
+        privacy policies.
+      </p>
+      <p>
+        FriendCheck uses access controls, hashed recovery/session credentials,
+        encrypted Google Drive backups and rate limits to reduce unauthorized
+        access. No internet service can guarantee absolute security.
+      </p>
+      <h2>Your choices and contact</h2>
+      <p>
+        You can use FriendCheck without connecting Google Drive. You can clear
+        local browser data, choose whether to enable personal-history
+        synchronization, remove a Drive backup from Google Drive, and revoke
+        FriendCheck's Google authorization in your Google Account. For questions
+        or privacy requests, use the Help &amp; Support feature in FriendCheck.
+      </p>
+      <p><a href="/">Return to FriendCheck</a></p>
+    </main>
+  </body>
+</html>

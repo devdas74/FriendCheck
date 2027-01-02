@@ -163,14 +163,19 @@ function checkSeoAssets(): void {
     "encrypted",
   ]) {
     if (!privacyHtml.includes(required)) {
-      fail(`dist/privacy/index.html missing required privacy disclosure: ${required}`);
+      fail(
+        `dist/privacy/index.html missing required privacy disclosure: ${required}`,
+      );
     }
   }
   const assetsDir = path.join(DIST_DIR, "assets");
   const privacyLinkFound = readdirSync(assetsDir).some((name) => {
     const full = path.join(assetsDir, name);
-    return statSync(full).isFile() && name.endsWith(".js") &&
-      readFileSync(full, "utf8").includes("/privacy/");
+    return (
+      statSync(full).isFile() &&
+      name.endsWith(".js") &&
+      readFileSync(full, "utf8").includes("/privacy/")
+    );
   });
   if (!privacyLinkFound) {
     fail("Built application bundle is missing the public Privacy Policy link.");
