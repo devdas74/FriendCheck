@@ -184,11 +184,16 @@ Detailed Creator Space invariants and test scenarios remain in docs/ACCOUNTLESS_
 
 ## 5. Next operational checkpoint
 
-- Review migration SQL/dependencies for production-pending migrations 0002–0006.
-- Assess the external encrypted backup and isolated recovery path required before any production migration.
-- Do not apply migrations, export production data, restore, or deploy without separate explicit approval.
+1. Complete the real Google OAuth consent and Google Drive API round trip on Development using a controlled test account and test Creator Space; keep public feature gates closed.
+2. Test the interactive administrator login/session and support-report management journeys, then complete the non-sensitive operational diagnostics module.
+3. Verify QR pairing with the real Android Chrome camera and manual fallback.
+4. Continue broader launch-readiness checks for accessibility, abuse/moderation, privacy/retention, free-tier quotas, and production deployment/custom-domain evidence.
 
-## Backend Verification #36 follow-up — Development test correction
+Production D1 migrations 0002–0009 have already been applied and the schema was read-only verified as recorded in [OPERATIONS.md](docs/OPERATIONS.md) and [VERIFICATION.md](docs/VERIFICATION.md). This does not authorize a website deployment or feature-gate removal. Any future production deployment, migration, export, restore, or configuration change still requires its own explicit approval.
+
+## Historical implementation and verification notes (retained for audit)
+
+### Backend Verification #36 follow-up — Development test correction
 
 - **Finding:** one runtime restore test attempted to import personal history even though the backup's effective `syncPersonalHistory` preference was OFF. The server correctly returned 409; this is an approved privacy guard, not an application defect.
 - **Implemented:** positive restore fixture now enables the opt-in; a separate regression test asserts that opt-out restore is rejected. Commit: `4ca1d7e9db1695b6594d6c64811755130401aa0e`.
