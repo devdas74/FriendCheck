@@ -216,3 +216,10 @@ Detailed Creator Space invariants and test scenarios remain in docs/ACCOUNTLESS_
 - Failure-diagnostics correction committed on Development as `bf8198e8c2a37321be1b46632de7049c566b57b4`: on nonzero Wrangler exit, the script now prints captured stdout, stderr, exit status and signal (without printing environment secrets), and distinguishes failure to start Wrangler.
 - No schema comparison result was produced. No production SQL writes, migrations, exports, restores, deployments, or Cloudflare configuration changes occurred.
 - Next: inspect the corrected script and obtain a new explicit approval before manually rerunning the read-only inspection workflow; the rerun is needed to expose Wrangler's actual diagnostic output. Do not claim production schema compatibility until a complete run passes.
+
+
+### Read-only production D1 schema verifier — correction in progress
+
+- The verifier now avoids table-valued PRAGMA functions, filters sqlite_% , Cloudflare _cf_% , and d1_migrations objects (including indexes/triggers attached to them), and runs direct quoted PRAGMA table_info commands for application tables.
+- Focused tests were added for internal-object filtering, identifier escaping, Wrangler JSON extraction, and direct PRAGMA construction.
+- **Pending:** exact-head local test/type-check execution and a separate approved dispatch of the existing read-only inspection workflow. A source commit is not production schema verification.
