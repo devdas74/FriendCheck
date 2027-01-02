@@ -75,10 +75,40 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
       return jsonResponse(result);
     }
 
+    const items = parsed.data.tombstones;
+    if (items.length > 0) {
+      const placeholders = items.map(() => "?").join(",");
+      const current = await context.env.DB
+        .prepare(
+          `SELECT quiz_id, revision
+           FROM creator_space_sync_tombstones
+           WHERE space_id = ?1 AND quiz_id IN (${placeholders})`,
+        )
+        .bind(session.spaceId, ...items.map((item) => item.quizId))
+        .all<{ quiz_id: string; revision: number }>();
+      const revisions = new Map(
+        (current.results ?? []).map((row) => [
+          row.quiz_id,
+          Number(row.revision),
+        ]),
+      );
+      if (
+        items.some((item) => revisions.get(item.quizId) !== item.revision)
+      ) {
+        return jsonResponse(
+          {
+            error:
+              "One or more deletion markers changed before Drive acknowledgement.",
+          },
+          409,
+        );
+      }
+    }
+
     const result = await acknowledgeCreatorSpaceDriveTombstones(
       context.env.DB,
       session,
-      parsed.data.tombstones,
+      items,
     );
     return jsonResponse(result);
   } catch (error) {
