@@ -416,3 +416,12 @@ Never convert a failure, cancellation, skipped step, or unexecuted check into a 
 - **Safety:** all remote statements are read-only SELECT or PRAGMA introspection. Wrangler failures, invalid JSON, missing result rows, and invalid row shapes fail closed. Existing migration-state, metadata, and Time Travel inspection steps remain in the same workflow. No workflow was dispatched and no production mutation/deployment occurred during this correction.
 - **Regression tests added:** reserved-object filtering, indexes/triggers attached to internal tables, application object inclusion, safe identifier quoting, Wrangler result-envelope extraction, and direct-PRAGMA SQL generation.
 - **Status:** source committed on Development; local execution and live read-only D1 verification remain pending. Do not claim production schema compatibility until the existing inspection workflow completes successfully on the corrected SHA.
+
+
+### Follow-up — focused verification wired into the existing inspection workflow (2027-01-02)
+
+- Added the focused regression-test command `node --import tsx --test tests/d1-schema-inspection.test.ts` immediately before the remote schema comparison in the existing read-only inspection workflow. No duplicate workflow was created.
+- The tests cover case-insensitive reserved-name filtering, indexes/triggers attached to internal objects, application-object retention, identifier escaping, Wrangler JSON result extraction, and direct PRAGMA generation.
+- Auto Format #741 [run 53293176461](https://github.com/devdas74/FriendCheck/actions/runs/53293176461) passed after formatting the updated workflow. This is formatting verification only; it did not execute the focused tests or query production.
+- **Current Development HEAD:** `8b20dcabae8f8297d11290bc5b55e0d6c141f74e`.
+- **Pending:** focused tests and the existing read-only production inspection still need an actual manual dispatch. No production schema result is claimed.
