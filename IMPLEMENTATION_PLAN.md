@@ -228,3 +228,13 @@ Detailed Creator Space invariants and test scenarios remain in docs/ACCOUNTLESS_
 - The existing read-only production inspection workflow now runs the focused schema-inspection regression tests before querying production. This adds no duplicate workflow.
 - Auto Format #741 [run 53293176461](https://github.com/devdas74/FriendCheck/actions/runs/53293176461) passed; it is formatting-only. Focused tests and the live read-only inspection remain pending manual dispatch.
 - Current Development source checkpoint at the time of this record: `8b20dcabae8f8297d11290bc5b55e0d6c141f74e`.
+
+
+### 2027-01-02 — Corrected production D1 schema verification PASSED
+
+- Manual read-only inspection workflow run [#53293762756](https://github.com/devdas74/FriendCheck/actions/runs/53293762756) completed successfully on Development commit `2024e9ee80355b3373283de2bc5075517dfb9d9c`.
+- All 10 job steps succeeded. The seven focused schema-inspection regression tests passed (7 passed, 0 failed).
+- Schema comparison: 75 expected application schema objects and 75 observed production application schema objects. Production tables, columns, indexes, and triggers matched the schema reconstructed from migrations `0001` through `0009` on the tested Development commit.
+- Wrangler reported `No migrations to apply!` Production D1 metadata was retrieved for `friendcheck-prod` (database ID `a932aab5-df1b-4455-8a8f-b59cac5665f2`, 22 tables, APAC, 413696 bytes). Time Travel bookmark retrieval also succeeded.
+- The final workflow step confirmed no SQL writes, migrations, exports, restores, or deployments were run. This was a read-only verification; no production mutation or website deployment occurred.
+- **Verified conclusion:** production D1 schema is compatible with the migrations on the tested Development commit. This does not itself authorize or perform deployment, Google OAuth setup, or Drive end-to-end testing.
