@@ -3,6 +3,7 @@ import { FEATURE_AVAILABILITY } from "../shared/featureAvailability";
 
 interface HeaderProps {
   activeView: AppView;
+  creatorSpaceEnabled: boolean;
   onNavigate: (view: AppView) => void;
   onStartCreate: () => void;
 }
@@ -20,14 +21,26 @@ const NAV_ITEMS: Array<{
     id: "space",
     label: "Creator Space",
     mobileLabel: "Space",
-    disabledReason: FEATURE_AVAILABILITY.creatorSpace.enabled
-      ? undefined
-      : FEATURE_AVAILABILITY.creatorSpace.reason,
   },
   { id: "leaderboard", label: "Leaderboard", mobileLabel: "Leaders" },
 ];
 
-export function Header({ activeView, onNavigate, onStartCreate }: HeaderProps) {
+export function Header({
+  activeView,
+  creatorSpaceEnabled,
+  onNavigate,
+  onStartCreate,
+}: HeaderProps) {
+  const navItems = NAV_ITEMS.map((item) =>
+    item.id === "space"
+      ? {
+          ...item,
+          disabledReason: creatorSpaceEnabled
+            ? undefined
+            : FEATURE_AVAILABILITY.creatorSpace.reason,
+        }
+      : item,
+  );
   const isNavItemActive = (id: string) =>
     activeView === id || (activeView === "dashboard" && id === "library");
 
@@ -46,7 +59,7 @@ export function Header({ activeView, onNavigate, onStartCreate }: HeaderProps) {
           aria-label="Primary navigation"
           className="hidden md:flex items-center gap-7 text-sm font-medium"
         >
-          {NAV_ITEMS.map((item) => {
+          {navItems.map((item) => {
             const isActive = isNavItemActive(item.id);
             return (
               <button
