@@ -146,11 +146,7 @@ async function snapshotToSyncState(
 
     const questionMap = new Map(
       quiz.questions.map(
-        (question) =>
-          [
-            question.id,
-            question.correctIndex,
-          ] as const,
+        (question) => [question.id, question.correctIndex] as const,
       ),
     );
     for (const participant of item.participants) {
@@ -164,7 +160,9 @@ async function snapshotToSyncState(
         durationSeconds: Math.max(1, participant.durationSeconds),
         completedAt: timestamp(participant.completedAt),
         answers: [...participant.answers]
-          .sort((left, right) => left.questionId.localeCompare(right.questionId))
+          .sort((left, right) =>
+            left.questionId.localeCompare(right.questionId),
+          )
           .map((answer) => {
             const correctIndex = questionMap.get(answer.questionId);
             if (correctIndex === undefined) {
@@ -180,12 +178,7 @@ async function snapshotToSyncState(
           }),
       });
       participants.push(
-        asRecord(
-          participant.attemptId,
-          1,
-          participantFingerprint,
-          quiz.id,
-        ),
+        asRecord(participant.attemptId, 1, participantFingerprint, quiz.id),
       );
     }
   }
@@ -404,7 +397,9 @@ async function restoreMissingQuizzes(
     onProgress: options.onProgress,
   });
   if (result.cancelled) {
-    throw new Error("Quiz restoration was cancelled. No sync upload was performed.");
+    throw new Error(
+      "Quiz restoration was cancelled. No sync upload was performed.",
+    );
   }
   return {
     restoredIds: new Set(missing.map((item) => item.quiz.id)),
@@ -431,8 +426,8 @@ export async function synchronizeCreatorSpaceWithDrive(
     );
     const legacySchema = Boolean(
       decrypted &&
-        typeof decrypted === "object" &&
-        (decrypted as { schemaVersion?: unknown }).schemaVersion === 1,
+      typeof decrypted === "object" &&
+      (decrypted as { schemaVersion?: unknown }).schemaVersion === 1,
     );
     const driveSnapshot = validateCreatorSpaceBackupSnapshot(decrypted);
 
@@ -542,9 +537,10 @@ export async function synchronizeCreatorSpaceWithDrive(
           .filter((decision) => decision.kind === "personal_attempt")
           .map((decision) => decision.id),
       );
-      const personalAttempts = driveSnapshot.creatorSpaceData.personalAttempts.filter(
-        (attempt) => personalIds.has(attempt.id),
-      );
+      const personalAttempts =
+        driveSnapshot.creatorSpaceData.personalAttempts.filter((attempt) =>
+          personalIds.has(attempt.id),
+        );
       for (let offset = 0; offset < personalAttempts.length; offset += 25) {
         await apiApplyCreatorSpaceSyncPersonalAttempts(
           personalAttempts.slice(offset, offset + 25),
@@ -554,7 +550,8 @@ export async function synchronizeCreatorSpaceWithDrive(
 
     options.onProgress?.({ phase: "Preparing merged encrypted backup" });
     await apiRenewCreatorSpaceSyncLease(leaseId);
-    const refreshedProductionSnapshot = await createCreatorSpaceBackupSnapshot();
+    const refreshedProductionSnapshot =
+      await createCreatorSpaceBackupSnapshot();
     const mergedSnapshot = await withMergedLocalData(
       driveSnapshot,
       refreshedProductionSnapshot,
@@ -573,20 +570,17 @@ export async function synchronizeCreatorSpaceWithDrive(
     let uploaded = false;
 
     if (coreChanged) {
-      options.onProgress?.({ phase: "Encrypting and verifying Google Drive backup" });
+      options.onProgress?.({
+        phase: "Encrypting and verifying Google Drive backup",
+      });
       const encrypted = await encryptCreatorSpaceBackup(
         mergedSnapshot,
         recoveryCode,
       );
-      const saved = await uploadCreatorSpaceBackupToDrive(
-        token,
-        encrypted,
-        {
-          expectedVersion: downloaded.fileVersion,
-          snapshotFingerprint:
-            mergedSnapshot.syncMetadata.snapshotFingerprint,
-        },
-      );
+      const saved = await uploadCreatorSpaceBackupToDrive(token, encrypted, {
+        expectedVersion: downloaded.fileVersion,
+        snapshotFingerprint: mergedSnapshot.syncMetadata.snapshotFingerprint,
+      });
       fileVersion = saved.fileVersion;
       uploaded = true;
     }
