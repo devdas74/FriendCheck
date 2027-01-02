@@ -108,3 +108,11 @@ Review the exact SQL, dependencies, and ordering of production-pending migration
 - **Important boundaries:** private/local quizzes and attempts are merged in the browser and encrypted to the user's Drive only; they are never submitted to production. Personal history is included only when the effective newer opt-in preference is ON. Tombstones remain as minimal metadata after acknowledgement to prevent stale-backup resurrection.
 - **Documentation:** [GOOGLE_DRIVE_BACKUP.md](GOOGLE_DRIVE_BACKUP.md), [PRODUCT_SPEC.md](../PRODUCT_SPEC.md), [ARCHITECTURE.md](ARCHITECTURE.md), [DECISION_LOG.md](DECISION_LOG.md), and [VERIFICATION.md](VERIFICATION.md).
 - **Next checkpoint:** source audit and Backend Verification on the exact final Development SHA, followed by UI Verification and a real test Drive OAuth round trip. Obtain explicit approval before manually dispatching GitHub Actions. Production migration/deployment remains separately gated.
+
+
+## Backend Verification #34 failure and repair checkpoint — 2027-01-02
+
+- Run [#53254059978](https://github.com/devdas74/FriendCheck/actions/runs/53254059978) failed on Development SHA `ff8e3ced1810651c77edee9d82d818b044dfb287`.
+- The run passed the production build, local migrations, security/integration checks, encrypted backup verification, local D1 export/restore, and Pages dev-server startup. TypeScript validation failed on the missing `SyncSideState.sourceSpaceId` contract; the test suite reported 21 failures.
+- Root causes established from source: the sync-state adapter dropped backup `sourceSpaceId`; the sync-service fixture inserted questions after creating a locked/submitted quiz despite the intended database guard; one migration test over-escaped its migration filename regex; and the runtime restore harness omitted migration 0007.
+- Repair is committed on Development. No production schema, data, or resources were touched. Exact-head verification is pending.
