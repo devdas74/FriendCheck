@@ -475,119 +475,92 @@ test("creator and participant journeys work on desktop and mobile", async ({
   expect(apiFailures).toEqual([]);
 });
 
-test("Creator Space default quiz language is applied to new quizzes", async ({
+test("Creator Space is temporarily paused while core quiz browsing remains available", async ({
   page,
 }) => {
-  const appOrigin = "http://127.0.0.1:3000";
   await page.goto("/");
-  const createSpaceStatus = await page.evaluate(async () => {
-    const response = await fetch("/api/creator-space", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ deviceLabel: "Language preference test" }),
-    });
+
+  const creatorSpaceNav = page.getByRole("button", {
+    name: /Creator Space|Space/,
+  });
+  await expect(creatorSpaceNav).toBeDisabled();
+  await expect(creatorSpaceNav).toContainText("Paused");
+
+  const publicQuizStatus = await page.evaluate(async () => {
+    const response = await fetch("/api/quizzes");
     return response.status;
   });
-  expect(createSpaceStatus).toBe(201);
+  expect(publicQuizStatus).toBe(200);
 
-  const updatePreferencesStatus = await page.evaluate(async () => {
-    const response = await fetch("/api/creator-space/preferences", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ expectedRevision: 1, locale: "hi" }),
-    });
-    return response.status;
+  const creatorSpaceStatus = await page.evaluate(async () => {
+    const response = await fetch("/api/creator-space");
+    return {
+      status: response.status,
+      body: (await response.json()) as {
+        code?: string;
+        error?: string;
+      },
+    };
   });
-  expect(updatePreferencesStatus).toBe(200);
-  await page.reload();
-
-  let submittedPayload: Record<string, unknown> | null = null;
-  page.on("request", (request) => {
-    if (
-      request.url().startsWith(`${appOrigin}/api/quizzes`) &&
-      request.method() === "POST"
-    ) {
-      submittedPayload = request.postDataJSON() as Record<string, unknown>;
-    }
-  });
-
-  await page.getByRole("button", { name: /^(Creator Space|Space)$/ }).click();
-  await page
-    .getByRole("tab", {
-      name: /^(Settings|Recovery & Settings)$/,
-    })
-    .click();
-  await expect(page.getByLabel("Default quiz language")).toHaveValue("hi");
+  expect(creatorSpaceStatus.status).toBe(503);
+  expect(creatorSpaceStatus.body.code).toBe(
+    "FEATURE_TEMPORARILY_UNAVAILABLE",
+  );
+  expect(creatorSpaceStatus.body.error).toMatch(/production database setup/i);
 
   await page
-    .getByRole("main")
-    .getByRole("button", { name: "New Quiz" })
+    .getByRole("button", { name: /^(My Quizzes|Quizzes)$/ })
     .click();
-  await page.getByLabel("Quiz title").fill("Hindi default language test");
-  await page.getByLabel("Your name").fill("Language Tester");
-  const prompts = page.getByPlaceholder("Write your question...");
-  const firstOptions = page.getByPlaceholder("Option 1");
-  const secondOptions = page.getByPlaceholder("Option 2");
-  for (let index = 0; index < 5; index += 1) {
-    await prompts.nth(index).fill(`Language question ${index + 1}?`);
-    await firstOptions.nth(index).fill(`First choice ${index + 1}`);
-    await secondOptions.nth(index).fill(`Second choice ${index + 1}`);
-  }
-
-  await page.getByRole("button", { name: "Preview Quiz" }).click();
-  await page.getByRole("button", { name: "Confirm & Publish" }).click();
-  await expect.poll(() => submittedPayload?.["locale"]).toBe("hi");
+  await expect(
+    page.getByText("Creator Space is temporarily paused"),
+  ).toBeVisible();
+  await expect(
+    page.getByText(/production database setup and verification/i),
+  ).toBeVisible();
 });
 
-test("Creator Space checks production state and exposes explicit Drive sync", async ({
+test("Google Drive and support reporting show clear temporary-unavailable hints", async ({
   page,
 }) => {
   await page.goto("/");
-  const createSpaceStatus = await page.evaluate(async () => {
-    const response = await fetch("/api/creator-space", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      credentials: "include",
-      body: JSON.stringify({ deviceLabel: "Drive sync UI test" }),
-    });
-    return response.status;
-  });
-  expect(createSpaceStatus).toBe(201);
+  await page.getByRole("button", { name: "Help & Support" }).click();
 
-  const isSpaceAuthenticated = async () =>
-    page.evaluate(async () => {
-      const response = await fetch("/api/creator-space", {
-        credentials: "include",
-      });
-      if (!response.ok) return false;
-      const result = (await response.json()) as {
-        authenticated?: boolean;
-      };
-      return result.authenticated === true;
-    });
+  await expect(
+    page.getByText(
+      /Report submission and the support inbox are temporarily unavailable/i,
+    ),
+  ).toBeVisible();
+  await expect(page.getByText("Support administrator")).toHaveCount(0);
 
-  await expect.poll(isSpaceAuthenticated).toBe(true);
-  await page.reload();
-  await expect.poll(isSpaceAuthenticated).toBe(true);
-  await page.getByRole("button", { name: /^(Creator Space|Space)$/ }).click();
-  await expect(
-    page.getByRole("heading", { name: "Creator Space", exact: true }),
-  ).toBeVisible();
-  await page
-    .getByRole("tab", {
-      name: /^(Settings|Recovery & Settings)$/,
-    })
-    .click();
-  await expect(
-    page.getByRole("heading", { name: "Optional Google Drive backup" }),
-  ).toBeVisible();
-  await expect(
-    page.getByLabel("Backup recovery code (for sync or restore)"),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("button", { name: "Sync with Drive" }),
-  ).toBeVisible();
-  await expect(page.getByText(/Production state:/)).toContainText("revision", {
-    timeout: 10_000,
+  const gatedApiResults = await page.evaluate(async () => {
+    const [google, support] = await Promise.all([
+      fetch("/api/google/oauth-code", { method: "POST" }),
+      fetch("/api/support/reports", { method: "POST" }),
+    ]);
+    const [googleBody, supportBody] = await Promise.all([
+      google.json(),
+      support.json(),
+    ]);
+    return {
+      google: {
+        status: google.status,
+        body: googleBody as { code?: string; error?: string },
+      },
+      support: {
+        status: support.status,
+        body: supportBody as { code?: string; error?: string },
+      },
+    };
   });
+
+  expect(gatedApiResults.google.status).toBe(503);
+  expect(gatedApiResults.google.body.code).toBe(
+    "FEATURE_TEMPORARILY_UNAVAILABLE",
+  );
+  expect(gatedApiResults.google.body.error).toMatch(/Google Drive backup/i);
+  expect(gatedApiResults.support.status).toBe(503);
+  expect(gatedApiResults.support.body.code).toBe(
+    "FEATURE_TEMPORARILY_UNAVAILABLE",
+  );
+  expect(gatedApiResults.support.body.error).toMatch(/support inbox/i);
 });
