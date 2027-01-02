@@ -34,7 +34,7 @@ FriendCheck is an accountless, mobile-first friendship-quiz product. The Develop
 | Multi-device pairing, independent device revocation, recovery key | Approved and implemented in Development; exact production rollout not approved                                                                          |
 | Personal-history sync                                             | Implemented with opt-in default OFF; destructive erasure semantics remain an open product decision                                                      |
 | Help & Support submission                                         | Implemented in Development                                                                                                                              |
-| Optional Google Drive backup                                      | Implemented in Development; backup unit tests pass on run #31; final local D1 SQL export/restore check failed; workflow correction pending verification |
+| Optional Google Drive backup                                      | Implemented in Development; backup format tests pass; local D1 SQL export/restore verification remains pending after two workflow-only restore-order fixes |
 | Dedicated support admin inbox at `/admin/reports`                 | Approved direction; implementation pending                                                                                                              |
 | Creator Space deletion / synced personal-history erasure          | Open product decision; do not implement destructive behaviour yet                                                                                       |
 | Full Hindi UI localization                                        | Not approved as part of current default-language preference; current preference sets new quiz locale metadata only                                      |
@@ -56,10 +56,10 @@ FriendCheck is an accountless, mobile-first friendship-quiz product. The Develop
 ## Optional Google Drive backup — approved direction
 
 - The approved Development implementation is present, including browser-side encryption, versioned gzip envelope, preflight/resumable restore, and visible Google Drive integration.
-- Backend Verification #31 [failed](https://github.com/devdas74/FriendCheck/actions/runs/53238499451) on tested SHA `b017b69c2f1ce6f4317527d044b1b801ad69ee51`. TypeScript, build, migrations, Workers/runtime tests, security/D1 integration, and backup-format tests passed. The final local D1 SQL export/restore check failed with `no such table: main.creator_space_restore_jobs`.
-- Root cause: the D1 export/import test replays table creation and row insertion in table-creation order. Migration 0001 creates `quizzes`; migration 0006 later adds its FK to `creator_space_restore_jobs`. The export attempts to insert quiz rows before that later-created referenced table exists. This is a known D1 forward-reference export/import limitation; the application FK is retained.
-- Backend Verification workflow changes in commits `171a71d6b273cb200ed62098e4bf11f001a9957f` and `25cea586197980d5d3261f09c37b23477c0ecbc9` now separate schema and data restore, assert FK integrity, continue independent checks after failures, and aggregate outcomes at the end. These changes are **not yet verified**.
-- No production migration/deployment, remote backup/restore, Google OAuth setup, or real Drive flow is verified. See [GOOGLE_DRIVE_BACKUP.md](GOOGLE_DRIVE_BACKUP.md) and [VERIFICATION.md](VERIFICATION.md).
+- Backend Verification #31 [failed](https://github.com/devdas74/FriendCheck/actions/runs/53238499451) on `b017b69c2f1ce6f4317527d044b1b801ad69ee51` due to the D1 export's forward foreign-key table ordering. The application FK remains intact.
+- Backend Verification #32 [failed](https://github.com/devdas74/FriendCheck/actions/runs/53240129772) on `0685edac78fdfcee305ccbd3b368218e940240ee`. All seven independent checks passed; local D1 restore failed because application triggers were installed before imported rows. The restore trigger rejected an attempt inserted before its matching restored play session.
+- Workflow correction committed as `73267624a8bc513eb00d72b198c01a3687f59b63`: restore tables/indexes first, data second, and the unchanged application triggers last; assert trigger presence and foreign-key integrity. This correction is **pending workflow verification**.
+- No application trigger, migration, or production database was changed. No production migration/deployment, remote backup/restore, Google OAuth setup, or real Drive flow is verified. See [GOOGLE_DRIVE_BACKUP.md](GOOGLE_DRIVE_BACKUP.md) and [VERIFICATION.md](VERIFICATION.md).
 
 ## Production state — evidence-bounded
 
