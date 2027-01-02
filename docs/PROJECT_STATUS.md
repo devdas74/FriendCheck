@@ -14,7 +14,11 @@ The documentation refresh adds the authoritative status, decision, and productio
 
 ## Overall status
 
-Latest Google Drive OAuth/Drive implementation is on Development. Backend Verification #39 passed on `dadd2e20a26f3ec9323b34326a29c6df338a3375`. After the test-only exact-heading correction (`4de99897405d8e2eac9dd8c60585251138eaa59e`), UI Verification #28 passed on Development HEAD `769bda629038ed4932d09513a59ee2baca3698e3` (run `53275021756`): build, local D1 migrations, desktop/mobile UI journeys, and visual audit upload all passed. Real Google OAuth/Drive API operations, Google Cloud configuration, and production rollout remain pending. See [VERIFICATION.md](VERIFICATION.md) and [GOOGLE_OAUTH_SETUP.md](GOOGLE_OAUTH_SETUP.md).
+The user approved a full-site launch with temporary, reversible readiness gates: preserve the core accountless quiz experience, show a clear reason where an unfinished feature is unavailable, and remove each gate only after its own production prerequisites and verification are complete. This decision is recorded in [DECISION_LOG.md](DECISION_LOG.md) and external project memory.
+
+Temporary gates are implemented in Development source: Creator Space and its API surface, Google Drive OAuth/backup, and support reports/inbox are unavailable with user-facing hints and server-side API rejection. Public and in-app privacy wording was updated. **Backend/UI verification of this exact gate implementation is pending.**
+
+Production inspection [#53284374525](https://github.com/devdas74/FriendCheck/actions/runs/53284374525) succeeded read-only on Development workflow SHA `1c748b70d6adc67368acfa1ceb82bbccc42df05f`: only migration `0001` is applied; migrations `0002`–`0009` are pending. The current quiz backend requires `quizzes.revision` from 0002 and `restore_pending` / `restore_id` from 0006 during ordinary quiz operations. Thus, the current app cannot safely be deployed against the observed production schema, even with optional features gated. Keep the migration guard; production migration and deployment remain separate explicit approval gates.
 
 FriendCheck is an accountless, mobile-first friendship-quiz product. The Development source includes the original quiz journey, accountless Creator Space, multi-device pairing and synchronization, Help & Support, and supporting privacy/security controls. Backend Verification #33 and UI Verification #23 have both passed on their exact tested Development SHAs. UI Verification #23 confirms the static Pages CSP correction, production Pages build/output, local D1 migrations, and desktop/mobile browser journeys. The latest positively verified production deployment is an older commit. Do not equate Development verification with production rollout.
 
@@ -31,11 +35,11 @@ FriendCheck is an accountless, mobile-first friendship-quiz product. The Develop
 | Area                                                              | Current state                                                                                                                                                                                   |
 | ----------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Accountless quiz creation and participation                       | Implemented in Development; regression coverage exists                                                                                                                                          |
-| Creator Space                                                     | Approved and implemented in Development; current verification evidence is recorded in VERIFICATION.md                                                                                           |
-| Multi-device pairing, independent device revocation, recovery key | Approved and implemented in Development; exact production rollout not approved                                                                                                                  |
-| Personal-history sync                                             | Implemented with opt-in default OFF; destructive erasure semantics remain an open product decision                                                                                              |
-| Help & Support submission                                         | Implemented in Development                                                                                                                                                                      |
-| Optional Google Drive backup                                      | OAuth code flow, privacy policy, first-upload fix, media read-back and local route implemented; Backend #39 and UI #28 passed; real Google round trip pending |
+| Creator Space                                                     | Implemented in Development but temporarily gated for launch; production schema is missing and exact gate verification is pending                                                                  |
+| Multi-device pairing, independent device revocation, recovery key | Temporarily gated with Creator Space until production schema and security verification are ready                                                                                                 |
+| Personal-history sync                                             | Temporarily gated; opt-in remains OFF by design and destructive erasure semantics remain an open product decision                                                                                |
+| Help & Support submission                                         | Temporarily gated because production migration 0005 is pending; FAQ remains available                                                                                                           |
+| Optional Google Drive backup                                      | Implemented in Development but temporarily gated; real Google OAuth/Drive round trip remains unverified                                                                                         |
 | Dedicated support admin inbox at `/admin/reports`                 | Approved direction; implementation pending                                                                                                                                                      |
 | Creator Space deletion / synced personal-history erasure          | Open product decision; do not implement destructive behaviour yet                                                                                                                               |
 | Full Hindi UI localization                                        | Not approved as part of current default-language preference; current preference sets new quiz locale metadata only                                                                              |
@@ -65,10 +69,11 @@ FriendCheck is an accountless, mobile-first friendship-quiz product. The Develop
 
 ## Production state — evidence-bounded (fresh inspection 2027-01-02)
 
-- Read-only production D1 inspection [#53243071160](https://github.com/devdas74/FriendCheck/actions/runs/53243071160) succeeded on workflow source SHA `11bbb72e37c9f4b52a495f961500b2d1dc9ba8f7`; all nine steps passed.
-- The migration-list output reported `0002_creator_spaces.sql`, `0003_creator_space_pairing_integrity.sql`, `0004_creator_space_personal_history.sql`, `0005_support_reports.sql`, and `0006_creator_space_backup_restore.sql` as **pending application**. The older run positively verified `0001_initial.sql` as applied.
+- Latest read-only production D1 inspection [#53284374525](https://github.com/devdas74/FriendCheck/actions/runs/53284374525) succeeded on workflow source SHA `1c748b70d6adc67368acfa1ceb82bbccc42df05f`.
+- Only `0001_initial.sql` is recorded as applied. Migrations `0002`–`0009` are **pending application**.
 - The inspected database is `friendcheck-prod` (ID `a932aab5-df1b-4455-8a8f-b59cac5665f2`), region APAC, 8 tables, size 151,552 bytes, read replication disabled.
-- Time Travel bookmark retrieval succeeded: `00000025-00000000-00005154-b909bbc02db634cc1e9634c1f664ebdd`. This is metadata retrieval, not an external backup or tested restore.
+- Time Travel bookmark retrieval succeeded. This is metadata retrieval, not an external backup or tested restore.
+- Current quiz backend depends on columns added by migrations 0002 and 0006, so feature gating alone does not make the current app compatible with production schema 0001.
 - The workflow explicitly confirmed that no SQL, migrations, exports, restores, or deployments were run.
 - A production deployment was positively verified from source commit `5d3ab08377a9c1d40ab36121e0c0f4f1e07a04e5`, producing `https://3e6367ef.friendcheck-8bi.pages.dev`. That does not prove current Development HEAD is serving the production hostname.
 - The Pages production branch was set to Development, but that setting alone does not prove a later deployment.
@@ -77,18 +82,18 @@ Full evidence and limits: [OPERATIONS.md](OPERATIONS.md) and [VERIFICATION.md](V
 
 ## Key operational risks / launch gates
 
-1. Current production migration state needs a fresh read-only inspection.
-2. Migrations 0002–0005 must not be assumed applied.
-3. No verified external production D1 backup or remote recovery drill exists.
+1. Production schema is only at migration 0001; migrations 0002–0009 are pending.
+2. Current quiz code requires columns from migrations 0002 and 0006; the current app is not deployable against the inspected production schema.
+3. No verified external production D1 backup or remote recovery drill exists. The user rejected a separate production-wide backup system and backup-dependent pre-migration gate; do not reintroduce them. Resolve the migration recovery-risk trade-off explicitly.
 4. Current Development HEAD is not proven deployed to the production hostname.
-5. Dedicated support admin inbox remains pending.
-6. Creator Space deletion and synced personal-history erasure semantics remain unresolved.
-7. Real Android Chrome camera scanning needs device verification beyond browser automation.
-8. Production rollout requires explicit approval, a verified encrypted backup/recovery path, reviewed migration order, and exact deployment approval.
+5. Temporary feature gates are implemented in source but exact-head backend/UI verification is pending.
+6. Dedicated support admin inbox remains pending; support reports are temporarily gated.
+7. Creator Space deletion and synced personal-history erasure semantics remain unresolved.
+8. Real Android Chrome camera scanning needs device verification beyond browser automation.
 
 ## Next checkpoint
 
-Dispatch UI Verification on current Development HEAD `4de99897405d8e2eac9dd8c60585251138eaa59e` after explicit approval, then inspect the exact run and confirm the mobile journey passes. Backend Verification #39 already passed on its preceding application-source SHA. After UI verification, configure a local test OAuth client and perform a controlled Google Drive round trip. Production OAuth secrets, deployment and production-pending migrations 0002–0006 remain separate approval gates.
+Run Backend Verification and UI Verification on the final Development feature-gate SHA after explicit approval; inspect the exact runs and confirm core quiz journeys still work while gated APIs return the expected 503 response. Then resolve production schema compatibility and the migration recovery-risk decision. Production migration and deployment remain separate explicit approval gates; no Google Drive live round trip is claimed.
 
 ## UI Verification checkpoint — CSP correction committed (2027-01-02)
 
