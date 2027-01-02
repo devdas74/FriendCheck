@@ -280,7 +280,7 @@ export async function applyCreatorSpaceSyncQuiz(
         `UPDATE quizzes
          SET title = ?2, description = ?3, category = ?4, creator_name = ?5,
              cover_key = ?6, locale = ?7, is_public = ?8, is_closed = ?9,
-             is_locked = ?10, revision = ?11, updated_at = MAX(updated_at, ?12)
+             is_locked = ?10, revision = ?11, updated_at = ?12
          WHERE id = ?1 AND revision = ?13 AND deleted_at IS NULL`,
       )
       .bind(
@@ -482,13 +482,15 @@ export async function applyCreatorSpaceSyncParticipants(
         percentage: participant.percentage,
         durationSeconds: Math.max(1, participant.durationSeconds),
         completedAt: parseDate(participant.completedAt, "participant"),
-        answers: participant.answers.map((answer) => ({
-          questionId: answer.questionId,
-          selectedOptionIndex: answer.selectedOptionIndex,
-          isCorrect:
-            answer.selectedOptionIndex ===
-            questionMap.get(answer.questionId)!.correctIndex,
-        })),
+        answers: [...participant.answers]
+          .sort((left, right) => left.questionId.localeCompare(right.questionId))
+          .map((answer) => ({
+            questionId: answer.questionId,
+            selectedOptionIndex: answer.selectedOptionIndex,
+            isCorrect:
+              answer.selectedOptionIndex ===
+              questionMap.get(answer.questionId)!.correctIndex,
+          })),
       });
       if (currentFingerprint !== incomingFingerprint) {
         throw new AppHttpError(
@@ -631,6 +633,7 @@ export async function applyCreatorSpaceSyncPersonalAttempts(
       .bind(attempt.id, session.spaceId, attempt.id)
       .first<{
         id: string;
+        space_id: string;
         source_attempt_id: string;
         quiz_id: string;
         quiz_title: string;
@@ -655,6 +658,12 @@ export async function applyCreatorSpaceSyncPersonalAttempts(
       completedAt: parseDate(attempt.completedAt, "personal-history"),
     };
     if (existing) {
+      if (existing.space_id !== session.spaceId) {
+        throw new AppHttpError(
+          409,
+          "A personal-history record ID belongs to another Creator Space.",
+        );
+      }
       const currentFingerprint = await fingerprintCreatorSpaceSyncRecord({
         id: existing.id,
         quizId: existing.quiz_id,
