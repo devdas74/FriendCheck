@@ -34,7 +34,8 @@ export function getTemporarilyUnavailableApiFeature(
   }
 
   if (
-    !FEATURE_AVAILABILITY.googleDrive.enabled &&
+    (!FEATURE_AVAILABILITY.creatorSpace.enabled ||
+      !FEATURE_AVAILABILITY.googleDrive.enabled) &&
     pathname === "/api/google/oauth-code"
   ) {
     return {
