@@ -243,7 +243,7 @@ export async function encryptCreatorSpaceBackup(
       tagLength: 128,
     },
     key,
-    compressed,
+    new Uint8Array(compressed).buffer,
   );
 
   return {
