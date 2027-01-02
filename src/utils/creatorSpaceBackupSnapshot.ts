@@ -227,7 +227,9 @@ async function restoreSnapshotTombstones(
 ): Promise<void> {
   const tombstones = snapshot.creatorSpaceData.deletedQuizzes;
   for (let offset = 0; offset < tombstones.length; offset += 25) {
-    await apiRestoreCreatorSpaceTombstones(tombstones.slice(offset, offset + 25));
+    await apiRestoreCreatorSpaceTombstones(
+      tombstones.slice(offset, offset + 25),
+    );
   }
 }
 
