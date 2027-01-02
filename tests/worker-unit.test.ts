@@ -651,7 +651,6 @@ describe("Administrator feature-test allowlist", () => {
   });
 });
 
-
 describe("Administrator readiness-gate middleware", () => {
   const secret = "middleware-test-admin-key-with-at-least-32-characters";
 
