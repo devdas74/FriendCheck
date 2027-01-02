@@ -57,7 +57,7 @@
       <p>
         FriendCheck is a social quiz website. This policy explains what
         information the service processes, why it is needed, how it is stored,
-        and how the optional Google Drive backup works.
+        and which optional features are currently unavailable.
       </p>
       <h2>Information processed by FriendCheck</h2>
       <p>
@@ -71,18 +71,18 @@
       </p>
       <p>
         FriendCheck does not require participant accounts, email addresses or
-        phone numbers. If you submit a support report, its category and
-        description are stored; an email address is optional. Support reports
-        may contain information you choose to include, so do not submit
-        passwords or other sensitive details. They are accessible only to
-        authorized service administrators through protected administrative
-        endpoints and are retained until the administrator deletes them.
+        phone numbers. Support report submission and the support inbox are
+        temporarily unavailable while production database setup is completed.
+        When re-enabled, reports will be stored in the service database and
+        accessible only through protected administrative access.
       </p>
       <p>
-        Creator Space stores preferences, device labels and browser/OS
+        Creator Space is temporarily unavailable during launch while its
+        production database setup and verification are completed. When enabled,
+        it is designed to store preferences, device labels and browser/OS
         summaries, device and session timestamps/status, quiz ownership links,
         and hashes or verifiers for the separate recovery key. Raw session
-        tokens and recovery keys are not stored in the database. The service
+        tokens and recovery keys will not be stored in the database. The service
         processes Cloudflare edge-provided IP addresses and quiz identifiers in
         temporary rate-limit records to protect against abuse.
       </p>
@@ -91,12 +91,11 @@
         Your browser stores your chosen player name, local quizzes and local
         attempt history until you clear the site's browser data. This local data
         is not automatically uploaded to FriendCheck production. Creator Space
-        personal-history synchronization is optional and OFF by default. If
-        enabled, selected personal attempt history is copied to your Creator
-        Space database. Turning synchronization off stops future transfers but
-        does not erase history already synchronized. There is currently no
-        self-service control to erase synchronized personal history or delete a
-        Creator Space.
+        personal-history synchronization is currently unavailable. If enabled
+        later, it is intended to be optional and OFF by default. Turning
+        synchronization off will stop future transfers but will not erase
+        history already synchronized. There is currently no self-service control
+        to erase synchronized personal history or delete a Creator Space.
       </p>
       <h2>Retention and deletion</h2>
       <p>
@@ -105,8 +104,8 @@
         creator can restore it using the original recovery code for 30 days;
         restored quizzes return private and closed. After 30 days, expired
         quizzes and linked records are permanently purged from the live database
-        through bounded cleanup runs. Support reports remain until the
-        administrator deletes them.
+        through bounded cleanup runs. Support report submission is currently
+        unavailable; if restored, report retention will be described here.
       </p>
       <p>
         Deleting data from the live database does not immediately erase
@@ -115,64 +114,58 @@
         Snapshot retention is separate from live-database deletion. Clearing
         browser data does not delete data already submitted to FriendCheck.
       </p>
-      <h2>Optional Google Drive backup</h2>
+      <h2>Google Drive backup — temporarily unavailable</h2>
       <p>
-        Connecting Google Drive is optional. FriendCheck requests the Google
-        Drive <code>drive.file</code> permission only after you choose a backup,
-        synchronization or restore action. This scope lets FriendCheck create
-        and access backup files and folders it creates or that you explicitly
-        open with the app; it does not request general access to your entire
-        Drive.
+        Google Drive backup, synchronization and restore are temporarily
+        unavailable while authorization and data synchronization are tested.
+        No Google Drive permission is requested while this feature is disabled.
+        If enabled later, the intended integration will request the narrow
+        Google Drive <code>drive.file</code> permission only after you choose a
+        backup, synchronization or restore action.
       </p>
       <p>
-        The backup is encrypted in your browser before upload using a separate
-        backup recovery code and AES-256-GCM encryption with a key derived using
-        HKDF-SHA-256. Google Drive receives the encrypted backup file, not its
-        readable quiz contents. FriendCheck production servers do not download
-        or store your Google Drive backup. Your browser downloads and decrypts
-        it when you explicitly choose Sync with Drive or Restore backup.
+        The planned backup encrypts data in your browser before upload using a
+        separate backup recovery code and AES-256-GCM encryption with a key
+        derived using HKDF-SHA-256. The intended design sends encrypted backup
+        content to Google Drive; it is not currently active.
       </p>
       <p>
-        Google authorization uses a short-lived authorization code exchanged by
-        FriendCheck's same-origin server endpoint. The server returns only a
-        short-lived access token to your browser. FriendCheck does not retain
-        Google access tokens or refresh tokens. The access token remains in
-        browser memory for the explicit operation and is used by the browser to
-        communicate directly with Google Drive. You can revoke FriendCheck's
-        Google account access at any time from your
+        The planned authorization flow uses a short-lived authorization code
+        exchanged by FriendCheck's same-origin server endpoint. The intended
+        design does not retain Google access tokens or refresh tokens. No Google
+        authorization flow is currently available. If you previously authorized
+        a test connection, you can revoke FriendCheck's Google account access
+        from your
         <a href="https://myaccount.google.com/connections"
           >Google Account third-party connections</a
         >
         settings.
       </p>
       <p>
-        Drive backup content remains in your Google Drive until you remove it
-        there. FriendCheck does not silently run background Drive
-        synchronization while the browser is closed. Creating the first backup
-        and subsequent synchronization or restoration require explicit user
-        actions.
+        When the feature becomes available, Drive backup content will remain in
+        your Google Drive until you remove it there. FriendCheck will not promise
+        background synchronization while the browser is closed; backup and
+        restore actions will require explicit user action.
       </p>
       <h2>Service providers and security</h2>
       <p>
         FriendCheck uses Cloudflare Pages, Pages Functions and D1 to host the
-        service and store server-side quiz and Creator Space data. Cloudflare
-        Turnstile may be used to deter automated abuse. Google provides
-        authorization and Google Drive storage only when you choose to connect
-        it. These providers process information under their own terms and
-        privacy policies.
+        service and store server-side quiz data. Cloudflare Turnstile may be used
+        to deter automated abuse. Google authorization and Drive storage are not
+        currently active in the website. These providers process information
+        under their own terms and privacy policies.
       </p>
       <p>
         FriendCheck uses access controls, hashed recovery/session credentials,
-        encrypted Google Drive backups and rate limits to reduce unauthorized
-        access. No internet service can guarantee absolute security.
+        rate limits to reduce unauthorized access. No internet service can
+        guarantee absolute security.
       </p>
       <h2>Your choices and contact</h2>
       <p>
-        You can use FriendCheck without connecting Google Drive. You can clear
-        local browser data, choose whether to enable personal-history
-        synchronization, remove a Drive backup from Google Drive, and revoke
-        FriendCheck's Google authorization in your Google Account. For questions
-        or privacy requests, use the Help &amp; Support feature in FriendCheck.
+        You can clear local browser data. Creator Space, Google Drive backup and
+        support report submission are temporarily unavailable. The Help &amp;
+        Support page currently provides general guidance; its report-submission
+        feature is not active yet.
       </p>
       <p><a href="/">Return to FriendCheck</a></p>
     </main>
