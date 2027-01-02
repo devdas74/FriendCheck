@@ -1242,6 +1242,19 @@ export async function restoreCreatorSpacePersonalAttempts(
       "Personal history cannot be restored unless the backup's effective sync opt-in is enabled.",
     );
   }
+  for (const attempt of parsed.data) {
+    if (
+      attempt.answers.length !== attempt.totalQuestions ||
+      attempt.score > attempt.totalQuestions ||
+      Math.round((attempt.score / attempt.totalQuestions) * 100) !==
+        attempt.percentage
+    ) {
+      throw new AppHttpError(
+        400,
+        "A personal-history record contains inconsistent score or answer data.",
+      );
+    }
+  }
 
   const statements: D1PreparedStatement[] = [];
   let restored = 0;
