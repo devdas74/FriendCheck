@@ -35,7 +35,7 @@ test("Creator Space backup encrypts and decrypts a snapshot", async () => {
 test("Creator Space backup compresses repetitive snapshots before encryption", async () => {
   const snapshot = {
     schemaVersion: 1,
-    records: Array.from({ length: 10000 }, (_, index) => ({
+    records: Array.from({ length: 12000 }, (_, index) => ({
       id: `attempt-${index}`,
       answers: [0, 1, 2, 3, 1, 0, 2, 3, 1, 0],
       playerName: "Participant",
