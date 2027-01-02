@@ -62,6 +62,16 @@ function backupQuiz(quiz: Quiz): Record<string, unknown> {
   };
 }
 
+function backupLocalQuiz(quiz: Quiz): Record<string, unknown> {
+  return {
+    ...backupQuiz(quiz),
+    recordVersion: Math.max(
+      1,
+      Date.parse(quiz.updatedAt ?? quiz.createdAt) || 1,
+    ),
+  };
+}
+
 function assertCompleteAnswerKeys(quiz: Quiz): void {
   if (
     quiz.questions.length === 0 ||
@@ -172,7 +182,7 @@ export async function createCreatorSpaceBackupSnapshot(): Promise<CreatorSpaceBa
       preferencesRevision: syncState.space.revision,
     },
     localData: {
-      quizzes: loadCustomQuizzes().map(backupQuiz),
+      quizzes: loadCustomQuizzes().map(backupLocalQuiz),
       attempts: loadAttempts(),
       playerName: loadSavedPlayerName(),
     },
