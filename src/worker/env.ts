@@ -10,6 +10,7 @@ export interface Env {
   ALLOWED_TURNSTILE_HOSTNAMES?: string;
   TURNSTILE_VERIFY_URL?: string;
   SUPPORT_ADMIN_KEY?: string;
+  ADMIN_ACCESS_KEY?: string;
 }
 
 export type PagesContext<
