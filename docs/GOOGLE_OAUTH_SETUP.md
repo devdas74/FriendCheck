@@ -46,12 +46,12 @@ The OAuth endpoint deliberately rejects Preview when the actual Pages preview or
 
 The client ID is public configuration. The client secret is confidential.
 
-| Name                       | Where it belongs                                | Purpose                                                                   |
-| -------------------------- | ----------------------------------------------- | ------------------------------------------------------------------------- |
-| VITE_GOOGLE_CLIENT_ID      | GitHub repository Actions variable              | Injected into the frontend bundle by the manual Pages deployment workflow |
-| GOOGLE_OAUTH_CLIENT_ID     | `[env.production.vars]` in `wrangler.toml` for production; untracked `.env.local` for local testing | Runtime client ID used by the code-exchange endpoint |
-| GOOGLE_OAUTH_CLIENT_SECRET | Cloudflare Pages/Functions secret               | Server-only credential used to exchange the one-time code                 |
-| SITE_ORIGIN                | Existing Pages environment variable             | Exact canonical origin accepted by the endpoint                           |
+| Name                       | Where it belongs                                                                                    | Purpose                                                                   |
+| -------------------------- | --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| VITE_GOOGLE_CLIENT_ID      | GitHub repository Actions variable                                                                  | Injected into the frontend bundle by the manual Pages deployment workflow |
+| GOOGLE_OAUTH_CLIENT_ID     | `[env.production.vars]` in `wrangler.toml` for production; untracked `.env.local` for local testing | Runtime client ID used by the code-exchange endpoint                      |
+| GOOGLE_OAUTH_CLIENT_SECRET | Cloudflare Pages/Functions secret                                                                   | Server-only credential used to exchange the one-time code                 |
+| SITE_ORIGIN                | Existing Pages environment variable                                                                 | Exact canonical origin accepted by the endpoint                           |
 
 Use the same Web application client ID for the frontend and Worker runtime. Never put GOOGLE_OAUTH_CLIENT_SECRET in a VITE_ variable, GitHub repository variable, source file, or committed .dev.vars file.
 
