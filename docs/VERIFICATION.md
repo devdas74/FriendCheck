@@ -200,7 +200,8 @@ Never convert a failure, cancellation, skipped step, or unexecuted check into a 
 - Branch / exact tested SHA: `Development` / `c0677b8c8820eba98f15364ab94e9d254938fd79`.
 - Result: **failed** in the desktop and mobile browser journeys. Setup, dependency installation, Chromium installation, production build, local D1 migrations, and report/screenshot uploads succeeded.
 - Root cause: the static Pages policy in `public/_headers` omitted Google Identity Services and Google Drive API origins that are already allowed by `src/worker/http.ts`. The browser therefore blocked `https://accounts.google.com/gsi/client` under `script-src`.
-- Corrective Development change: align the static CSP with the worker policy and extend `scripts/verify-pages-output.ts` to assert the required Google origins are present in `script-src`, `connect-src`, and `frame-src`.
-- Verification status of this correction: **Pending** until the updated Pages output check and UI browser workflow pass on the corrected SHA.
+- Corrective Development implementation commit: `619e04b227f0ab146144793c6afa6a0cc7911aba`; subsequent status-documentation commit: `d50eba56aa319f143d29ea2953ec0ddd3bbc938f`.
+- Source-level checks against the committed files: all four required directive/source pairs are present; the static CSP exactly matches `HTML_CSP_HEADER` in `src/worker/http.ts`; a missing-origin negative case is rejected by the same directive-check logic. Auto Format [#53241837499](https://github.com/devdas74/FriendCheck/actions/runs/53241837499) completed successfully on the implementation SHA.
+- Verification status of the correction: **Implemented; source-level checks passed; full build/Pages output validation and UI browser workflow pending**. The UI workflow is manual-only and has not been dispatched again.
 - No production deployment, production CSP change, OAuth configuration, or real Google Drive API round trip was performed.
-- Next: run local build/Pages output verification, then obtain explicit approval before manually dispatching UI Verification.
+- Next: obtain explicit approval for one manual UI Verification run on the corrected Development HEAD.
