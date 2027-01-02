@@ -762,6 +762,6 @@ export async function apiDeleteSupportReport(
 ): Promise<void> {
   await requestJson(`/api/support/admin/reports/${encodeURIComponent(id)}`, {
     method: "DELETE",
-    headers: { Authorization: `Bearer ${adminKey}` },
+    ...(adminKey ? { headers: { Authorization: `Bearer ${adminKey}` } } : {}),
   });
 }
