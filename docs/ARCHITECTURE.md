@@ -79,17 +79,20 @@ To protect the 100k/day Workers Free request quota, `/` is intentionally exclude
 - A recovery drill restores only into a separately provisioned `friendcheck-recovery-<label>` D1 database using `npm run db:restore:recovery -- <backup.sql.enc> <friendcheck-recovery-label>`. The command rejects production, preview and local targets. Inspect schema, row counts and foreign keys in the isolated recovery database. Never replace live production with a historical dump: it can predate later deletions and resurrect deleted data.
 - Live-database deletion does not immediately erase existing Time Travel snapshots or encrypted backups. The 7-day manual-backup retention cap does not control Cloudflare Time Travel. Disclose this distinction in the privacy policy before launch.
 
-### 8.1 Optional user-owned Google Drive backup
+### 8.1 User-owned Google Drive backup and bidirectional sync
 
-The approved optional backup design is documented in [GOOGLE_DRIVE_BACKUP.md](GOOGLE_DRIVE_BACKUP.md).
+The current approved architecture and safeguards are documented in [GOOGLE_DRIVE_BACKUP.md](GOOGLE_DRIVE_BACKUP.md).
 
-- Google Drive is a user-selected snapshot destination, not a live-sync authority. D1 remains authoritative during normal operation.
-- Use a visible app-created backup folder and `drive.file`; never request full-Drive access or use hidden `appDataFolder`.
-- The browser encrypts a scoped Creator Space snapshot with AES-256-GCM. The key is derived locally from the Creator Space recovery key using HKDF-SHA-256. The backup endpoint receives ciphertext only.
-- The OAuth refresh token is a separate credential: store it encrypted at rest in D1 using a dedicated Cloudflare secret; never expose it to the browser or logs.
-- Backups include active Space-owned quizzes and official submissions; synchronized personal history is included only when the existing opt-in preference is enabled. No device sessions, pairing secrets, recovery verifiers, OAuth tokens, or entitlements are exported.
-- Restore is previewed, validated, and restricted to an empty Creator Space. Never overwrite another Space or silently resurrect soft-deleted quizzes.
-- Automatic backup is best-effort while the app is active; no browser-only design can guarantee background execution while closed.
+- Google Drive stores only the user's own encrypted backup. It is not a FriendCheck server, shared database, hosting node, or service for other users. The browser is a client; production D1 remains the server-side authority for Creator Space data.
+- Use a visible app-created backup folder and the narrow drive.file scope. Do not request full-Drive access or use hidden appDataFolder.
+- The browser encrypts snapshots locally with the independent backup recovery code using HKDF-SHA-256 and AES-256-GCM. Google receives ciphertext only. No OAuth refresh token is persisted server-side.
+- The browser checks production state when the Creator Space view opens. Full reconciliation is explicit and requires user-authorized Drive access plus the recovery code; no background sync is promised while the browser is closed.
+- Reconciliation compares per-quiz revisions and the Space preferences revision, merges append-only official submissions and opted-in personal history, propagates deletion tombstones, and stops on equal-revision/different-content conflicts.
+- Private/local quizzes, attempts and saved player name are merged only in the browser and encrypted to the user's Drive. They are never submitted to production.
+- A device-bound D1 lease serializes cooperating sync clients. Google Drive File.version and appProperties are used for stale-write detection and read-back verification; modifiedTime alone is not used.
+- Minimal deletion markers remain after acknowledgement to prevent stale backups from resurrecting deleted quizzes. Quiz content and participant rows still follow the existing 30-day recovery/purge policy.
+- If the original Creator Space is lost, the user can restore into a newly created Space. Original IDs/slugs are preserved where available; collisions use replacement identities rather than overwriting other records.
+- No separate production-wide backup system, server-side Drive uploader, OAuth refresh-token storage, or backup workflow is part of this architecture.
 
 ## 9. Environments & Domain Plan
 
