@@ -190,7 +190,7 @@ Run Backend Verification and UI Verification on the final Development feature-ga
 - **Starting Development HEAD:** `8f337529538af7d6b122a8bcf1a737c6db4d08ea`.
 - **Implemented on Development:** `scripts/verify-production-d1-schema.ts` reconstructs the expected schema in an in-memory SQLite database from the repository's numbered migrations, performs a Wrangler remote JSON query of `sqlite_master` and `pragma_table_info`, and compares tables, columns, indexes, and triggers. A mismatch fails closed and reports missing/unexpected objects.
 - **Workflow:** the existing read-only inspection workflow now runs this verifier. Existing migration-state, database metadata, and Time Travel bookmark inspection steps remain intact.
-- **Commits:** verifier script `08487dd8eaa79f7758aaaa81b80482c1c16aab84`; workflow integration `8402d9c597a7b6e964e7a115335902a73fd505a2`.
+- **Commits:** verifier script `fd20cdff25bcfe9d3e74dad7d75f064f1ce45dc9`; workflow integration `8402d9c597a7b6e964e7a115335902a73fd505a2`.
 - **Safety:** the verifier issues only a SELECT query against production. It does not run migrations, writes, exports, restores, or deployments. The migration tracking table is excluded from the application-schema comparison.
 - **Verification status:** source/workflow implementation is committed. No manual workflow was dispatched; runtime behaviour against production is therefore **not yet verified**. Manual dispatch still requires separate explicit approval because it consumes Actions minutes.
 - **Next:** perform static/source review, reconcile this checkpoint in Operations and Verification, then ask separately before dispatching the read-only inspection workflow.
