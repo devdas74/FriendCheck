@@ -119,7 +119,6 @@ This file records durable product, architecture, security, privacy, cost, and op
 - **Status:** User-approved and implemented on Development through commit 131c7c88d95f39d31051cc8b01a98a4300db7677. Focused tests are included in Backend Verification but have not yet been run on this exact source. Google Cloud client setup and real Drive round-trip remain pending. No production secret, deployment, migration, or Stable/default-branch change occurred.
 - **Authority:** User approval in the 2027-01-02 FriendCheck conversation; Google's GIS code model guide and client setup guide.
 
-
 ## 2027-01-02 — Launch the full website with reversible readiness gates
 
 - **Decision:** Deploy the complete FriendCheck website rather than a privacy-policy-only shell, while temporarily locking only features that are not production-ready. Keep the core accountless quiz journey available. Each temporarily unavailable feature must show a short, truthful explanation.
