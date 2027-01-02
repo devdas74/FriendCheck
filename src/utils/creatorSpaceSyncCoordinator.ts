@@ -449,9 +449,19 @@ function validateDriveQuizUpdates(
       );
     }
 
+    const normalizeQuestions = (
+      questions: typeof incoming.quiz.questions,
+    ) =>
+      questions.map((question) => ({
+        id: question.id,
+        prompt: question.prompt,
+        options: question.options,
+        correctIndex: question.correctIndex,
+        note: question.note ?? null,
+      }));
     const sameQuestions =
-      stableStringify(incoming.quiz.questions) ===
-      stableStringify(current.quiz.questions);
+      stableStringify(normalizeQuestions(incoming.quiz.questions)) ===
+      stableStringify(normalizeQuestions(current.quiz.questions));
     if (
       !sameQuestions &&
       (Boolean(current.quiz.isLocked) || current.participants.length > 0)
