@@ -126,7 +126,42 @@ test("backup recovery code generation produces a valid independent code", () => 
   assert.notEqual(code, backupRecoveryCode);
 });
 
-test("backup snapshot schema accepts the complete versioned data shape", () => {
+test("legacy snapshot v1 upgrades to schema v2 without losing opted-in history", () => {
+  const snapshot = {
+    schemaVersion: 1,
+    createdAt: "2027-01-01T12:00:00.000Z",
+    sourceSpaceId: "space-1",
+    preferences: {
+      defaultCreatorName: null,
+      locale: "en",
+      defaultIsPublic: false,
+      syncPersonalHistory: true,
+    },
+    localData: { quizzes: [], attempts: [], playerName: "" },
+    creatorSpaceData: {
+      quizzes: [],
+      personalAttempts: [{
+        id: "history-1",
+        quizId: "quiz-1",
+        quizTitle: "Quiz",
+        playerName: "Player",
+        score: 1,
+        totalQuestions: 1,
+        percentage: 100,
+        durationSeconds: 10,
+        answers: [1],
+        completedAt: "2027-01-01T12:00:00.000Z",
+      }],
+    },
+  };
+  const upgraded = validateCreatorSpaceBackupSnapshot(snapshot);
+  assert.equal(upgraded.schemaVersion, 2);
+  assert.equal(upgraded.syncMetadata.preferencesRevision, 1);
+  assert.equal(upgraded.creatorSpaceData.personalAttempts.length, 1);
+  assert.deepEqual(upgraded.creatorSpaceData.deletedQuizzes, []);
+});
+
+test("legacy snapshot v1 drops personal history when its opt-in is OFF", () => {
   const snapshot = {
     schemaVersion: 1,
     createdAt: "2027-01-01T12:00:00.000Z",
@@ -137,20 +172,29 @@ test("backup snapshot schema accepts the complete versioned data shape", () => {
       defaultIsPublic: false,
       syncPersonalHistory: false,
     },
-    localData: {
-      quizzes: [],
-      attempts: [],
-      playerName: "",
-    },
+    localData: { quizzes: [], attempts: [], playerName: "" },
     creatorSpaceData: {
       quizzes: [],
-      personalAttempts: [],
+      personalAttempts: [{
+        id: "history-1",
+        quizId: "quiz-1",
+        quizTitle: "Quiz",
+        playerName: "Player",
+        score: 1,
+        totalQuestions: 1,
+        percentage: 100,
+        durationSeconds: 10,
+        answers: [1],
+        completedAt: "2027-01-01T12:00:00.000Z",
+      }],
     },
   };
-  assert.deepEqual(validateCreatorSpaceBackupSnapshot(snapshot), snapshot);
+  const upgraded = validateCreatorSpaceBackupSnapshot(snapshot);
+  assert.equal(upgraded.schemaVersion, 2);
+  assert.deepEqual(upgraded.creatorSpaceData.personalAttempts, []);
 });
 
-test("backup snapshot schema rejects unknown fields and malformed data", () => {
+test("snapshot schema rejects unknown fields, malformed data, and opt-out history", () => {
   const validSnapshot = {
     schemaVersion: 1,
     createdAt: "2027-01-01T12:00:00.000Z",
@@ -174,6 +218,29 @@ test("backup snapshot schema rejects unknown fields and malformed data", () => {
     validateCreatorSpaceBackupSnapshot({
       ...validSnapshot,
       preferences: { ...validSnapshot.preferences, locale: "xx" },
+    }),
+  );
+  assert.throws(() =>
+    validateCreatorSpaceBackupSnapshot({
+      ...validSnapshot,
+      schemaVersion: 2,
+      syncMetadata: { preferencesRevision: 1 },
+      creatorSpaceData: {
+        ...validSnapshot.creatorSpaceData,
+        deletedQuizzes: [],
+        personalAttempts: [{
+          id: "history-1",
+          quizId: "quiz-1",
+          quizTitle: "Quiz",
+          playerName: "Player",
+          score: 1,
+          totalQuestions: 1,
+          percentage: 100,
+          durationSeconds: 10,
+          answers: [1],
+          completedAt: "2027-01-01T12:00:00.000Z",
+        }],
+      },
     }),
   );
 });
