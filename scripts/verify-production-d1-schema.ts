@@ -68,7 +68,9 @@ const schemaQuery = `
 `;
 
 function normalizeSql(sql: string | null): string | null {
-  return sql?.replace(/\s+/g, " ").trim().replace(/;$/, "").toLowerCase() ?? null;
+  return (
+    sql?.replace(/\s+/g, " ").trim().replace(/;$/, "").toLowerCase() ?? null
+  );
 }
 
 function canonicalize(objects: SchemaObject[]): string {
@@ -79,15 +81,18 @@ function canonicalize(objects: SchemaObject[]): string {
         name: object.name,
         tbl_name: object.tbl_name,
         sql: normalizeSql(object.sql),
-        columns: object.columns?.map((column) => ({
-          name: column.name,
-          type: column.type.toUpperCase(),
-          notnull: column.notnull,
-          dflt_value: column.dflt_value,
-          pk: column.pk,
-        })) ?? null,
+        columns:
+          object.columns?.map((column) => ({
+            name: column.name,
+            type: column.type.toUpperCase(),
+            notnull: column.notnull,
+            dflt_value: column.dflt_value,
+            pk: column.pk,
+          })) ?? null,
       }))
-      .sort((a, b) => a.type.localeCompare(b.type) || a.name.localeCompare(b.name)),
+      .sort(
+        (a, b) => a.type.localeCompare(b.type) || a.name.localeCompare(b.name),
+      ),
   );
 }
 
@@ -121,7 +126,9 @@ const remote = spawnSync(
 if (remote.error) throw remote.error;
 if (remote.status !== 0) {
   process.stderr.write(remote.stderr);
-  throw new Error(`Remote read-only schema query failed (exit ${remote.status}).`);
+  throw new Error(
+    `Remote read-only schema query failed (exit ${remote.status}).`,
+  );
 }
 
 function findSchemaJson(value: unknown): string | undefined {
@@ -154,12 +161,16 @@ let remotePayload: unknown;
 try {
   remotePayload = JSON.parse(remote.stdout);
 } catch {
-  throw new Error("Wrangler did not return valid JSON; refusing to infer schema state.");
+  throw new Error(
+    "Wrangler did not return valid JSON; refusing to infer schema state.",
+  );
 }
 
 const remoteSchemaJson = findSchemaJson(remotePayload);
 if (!remoteSchemaJson) {
-  throw new Error("Wrangler JSON did not contain the schema query result; refusing to pass.");
+  throw new Error(
+    "Wrangler JSON did not contain the schema query result; refusing to pass.",
+  );
 }
 
 const actual = JSON.parse(remoteSchemaJson) as SchemaObject[];
@@ -171,18 +182,33 @@ console.log(`Observed production application schema objects: ${actual.length}`);
 console.log(`Expected migration files: ${migrationFiles.join(", ")}`);
 
 if (expectedCanonical !== actualCanonical) {
-  const expectedNames = new Set(expected.map((item) => `${item.type}:${item.name}`));
-  const actualNames = new Set(actual.map((item) => `${item.type}:${item.name}`));
-  const missing = [...expectedNames].filter((name) => !actualNames.has(name)).sort();
-  const unexpected = [...actualNames].filter((name) => !expectedNames.has(name)).sort();
+  const expectedNames = new Set(
+    expected.map((item) => `${item.type}:${item.name}`),
+  );
+  const actualNames = new Set(
+    actual.map((item) => `${item.type}:${item.name}`),
+  );
+  const missing = [...expectedNames]
+    .filter((name) => !actualNames.has(name))
+    .sort();
+  const unexpected = [...actualNames]
+    .filter((name) => !expectedNames.has(name))
+    .sort();
 
-  console.error("Production D1 schema does not match the schema produced by Development migrations.");
+  console.error(
+    "Production D1 schema does not match the schema produced by Development migrations.",
+  );
   if (missing.length) console.error("Missing objects:", missing.join(", "));
-  if (unexpected.length) console.error("Unexpected objects:", unexpected.join(", "));
-  console.error("At least one object definition or table-column definition also differs.");
+  if (unexpected.length)
+    console.error("Unexpected objects:", unexpected.join(", "));
+  console.error(
+    "At least one object definition or table-column definition also differs.",
+  );
   process.exitCode = 1;
 } else {
-  console.log("PASS: production tables, columns, indexes, and triggers match migrations on this Development commit.");
+  console.log(
+    "PASS: production tables, columns, indexes, and triggers match migrations on this Development commit.",
+  );
 }
 
 db.close();
