@@ -203,3 +203,12 @@ Add new dated entries here after each production operation or inspection. Includ
 - The verifier now retrieves the object inventory using a plain sqlite_master SELECT, excludes SQLite internals, _cf_ objects, and d1_migrations (including child indexes/triggers), then uses direct PRAGMA table_info("...") for each application table with correctly escaped identifiers.
 - This changes only read-only schema inspection code. No production query was run as part of the source correction; no SQL write, migration, export, restore, deployment, or configuration change occurred.
 - Focused regression tests cover filtering, identifier quoting, Wrangler JSON row extraction, and the direct PRAGMA statement. Runtime test evidence and fresh production schema inspection remain pending.
+
+
+### Follow-up — focused verification wired into the existing inspection workflow (2027-01-02)
+
+- Added the focused regression-test command `node --import tsx --test tests/d1-schema-inspection.test.ts` immediately before the remote schema comparison in the existing read-only inspection workflow. No duplicate workflow was created.
+- The tests cover case-insensitive reserved-name filtering, indexes/triggers attached to internal objects, application-object retention, identifier escaping, Wrangler JSON result extraction, and direct PRAGMA generation.
+- Auto Format #741 [run 53293176461](https://github.com/devdas74/FriendCheck/actions/runs/53293176461) passed after formatting the updated workflow. This is formatting verification only; it did not execute the focused tests or query production.
+- **Current Development HEAD:** `8b20dcabae8f8297d11290bc5b55e0d6c141f74e`.
+- **Pending:** focused tests and the existing read-only production inspection still need an actual manual dispatch. No production schema result is claimed.
