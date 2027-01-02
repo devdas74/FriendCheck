@@ -25,6 +25,7 @@ export interface CreatorSpaceSyncState {
     id: string;
     slug: string;
     revision: number;
+    isLocked: boolean;
     updatedAt: string;
     fingerprint: string;
   }>;
