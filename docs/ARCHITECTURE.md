@@ -219,3 +219,17 @@ The application has five migrations (`0001`–`0005`). Migration `0005` creates 
 The separate cleanup Worker config contains the production D1 database ID and a 15-minute schedule, but deployment and live scheduling remain unverified. Cloudflare Pages production branch `Development` is verified; current Development source deployment is not. The custom hostname is active but does not prove the latest code is live.
 
 No production migration or deployment has occurred for Creator Space migrations `0002`–`0004` or support migration `0005`. The GitHub Artifact backup workflow has been removed; no replacement destination is approved. No production migration may proceed until an external backup path is agreed and verified.
+
+
+### 10.12 Private administrator control centre — approved design, implementation pending
+
+The private administrator area is a first-party FriendCheck route at `/admin`. It is broader than the support inbox; `/admin/reports` is one module within it.
+
+- **Separate trust boundary:** The site administrator uses a distinct server-side credential/session. `SUPPORT_ADMIN_KEY` remains a support-specific credential until a deliberate compatibility migration; it must not silently become the site-wide administrator key.
+- **Admin-only testing:** The server may permit an authenticated administrator to exercise explicitly allowlisted feature paths while the corresponding public readiness gate remains closed. The exception is scoped to the administrator session/request; public feature flags remain unchanged.
+- **Fail closed:** Missing, invalid, expired, or unverifiable admin authorization never grants bypass. Static HTML/UI access is not considered authorization; every protected API independently verifies the administrator session.
+- **Preserved invariants:** Admin testing does not bypass Creator Space session ownership, per-Space isolation, consent, schema validation, CSRF/origin protections, rate limits, Turnstile where required, no-store handling, or audit-safe error handling.
+- **No privilege escalation through testing:** The admin exception cannot bypass production migration/deployment guards, expose secret values, decrypt user Drive backups, impersonate users, or grant blanket access to private Creator Space content. Global public feature enablement and destructive data operations remain separately gated.
+- **Initial role model:** One primary administrator. Delegated users/roles are deferred.
+- **Planned modules:** Overview/health, support reports, gated-feature testing, and safe diagnostics. Additional modules require defined data and action boundaries before implementation.
+- **Status:** Approved direction; Development implementation pending. No administrator credential/session has been provisioned and no production setting has changed.
