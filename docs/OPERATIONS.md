@@ -227,3 +227,14 @@ Add new dated entries here after each production operation or inspection. Includ
 - For local-only development, place it in the ignored `.dev.vars` file. For Cloudflare testing, configure it only in the chosen non-production Pages environment first. Production configuration requires separate explicit approval.
 - The value is also the HMAC signing key for eight-hour administrator sessions. Rotating it invalidates every existing session. Logging out clears the current browser's cookie but does not revoke a copied stateless token before expiry.
 - **Current state at the administrator implementation checkpoint:** no `ADMIN_ACCESS_KEY` secret was configured by this work; no production settings were changed.
+
+
+### 2027-01-02 — Production D1 migrations 0002–0009 applied
+
+- **Action:** production D1 migration; explicitly approved by the user for this specific operation using Cloudflare's existing recovery facilities. The user had rejected a separate production-wide backup system and backup-dependent pre-migration gate.
+- **Run:** [Apply Production D1 Migrations #53288747407](https://github.com/devdas74/FriendCheck/actions/runs/53288747407).
+- **Branch / workflow-source SHA:** `Development` / `8f337529538af7d6b122a8bcf1a737c6db4d08ea`.
+- **Result:** workflow completed successfully. Its pre-apply listing showed migrations `0002_creator_spaces.sql` through `0009_creator_space_sync_tombstone_on_recreate.sql` (eight migrations) pending. Wrangler executed against remote database `friendcheck-prod` (ID `a932aab5-df1b-4455-8a8f-b59cac5665f2`); the post-apply migration-list step reported `No migrations to apply!`.
+- **Independent follow-up:** read-only schema verifier [#53293762756](https://github.com/devdas74/FriendCheck/actions/runs/53293762756), source SHA `2024e9ee80355b3373283de2bc5075517dfb9d9c`, matched 75 expected and 75 observed application schema objects for migrations `0001`–`0009`.
+- **Recovery limitation:** no external production D1 backup or remote restore drill is established. The accepted approach used Cloudflare's existing recovery facilities; a Time Travel bookmark is not an external backup or proof of restore.
+- **Deployment:** this migration run did not deploy the website. Do not infer that current Development HEAD is deployed or that the custom domain serves it.
