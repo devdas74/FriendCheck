@@ -7,6 +7,7 @@ import {
   type SupportReportRecord,
 } from "../utils/api";
 import { TurnstileWidget } from "./TurnstileWidget";
+import { FEATURE_AVAILABILITY } from "../shared/featureAvailability";
 
 const CATEGORIES = [
   ["bug", "Bug or technical problem"],
@@ -138,8 +139,8 @@ export function SupportView() {
           Help & Support
         </h1>
         <p className="mt-3 max-w-2xl text-sm leading-6 text-[var(--color-muted)]">
-          Find a quick answer or tell us when something is not working. You can
-          report a problem without signing in or providing an email address.
+          Find quick answers about using FriendCheck. Some support features are
+          temporarily unavailable while production setup is completed.
         </p>
       </div>
 
@@ -169,8 +170,8 @@ export function SupportView() {
               What is Creator Space?
             </summary>
             <p className="mt-2 text-sm leading-6 text-[var(--color-muted)]">
-              Creator Space lets you link devices and manage your creator-owned
-              quizzes. It is optional and separate from participant history.
+              Creator Space is being prepared and is not available yet. It will
+              provide optional device linking and creator-owned quiz management.
             </p>
           </details>
         </div>
@@ -183,7 +184,14 @@ export function SupportView() {
           private quiz answers or other sensitive information.
         </p>
 
-        {reference ? (
+        {!FEATURE_AVAILABILITY.supportReports.enabled ? (
+          <p
+            role="status"
+            className="mt-5 rounded-xl border border-[var(--color-hairline)] bg-[var(--color-paper)] p-4 text-sm leading-6 text-[var(--color-muted)]"
+          >
+            {FEATURE_AVAILABILITY.supportReports.reason}
+          </p>
+        ) : reference ? (
           <div
             role="status"
             className="mt-5 rounded-xl border border-[var(--color-hairline)] bg-[var(--color-paper)] p-4"
@@ -276,16 +284,19 @@ export function SupportView() {
             </button>
           </form>
         )}
-        <p className="mt-5 border-t border-[var(--color-hairline)] pt-4 text-xs leading-5 text-[var(--color-muted)]">
-          Reports are stored privately for support. Email is optional and is
-          used only if a reply is needed. The administrator can access and
-          delete submitted reports. We do not attach your Creator Space or quiz
-          identity to a report. For abuse prevention, Cloudflare edge IP
-          information is processed in separate rate-limit records, not attached
-          to the report.
-        </p>
+        {FEATURE_AVAILABILITY.supportReports.enabled && (
+          <p className="mt-5 border-t border-[var(--color-hairline)] pt-4 text-xs leading-5 text-[var(--color-muted)]">
+            Reports are stored privately for support. Email is optional and is
+            used only if a reply is needed. The administrator can access and
+            delete submitted reports. We do not attach your Creator Space or quiz
+            identity to a report. For abuse prevention, Cloudflare edge IP
+            information is processed in separate rate-limit records, not attached
+            to the report.
+          </p>
+        )}
       </div>
 
+      {FEATURE_AVAILABILITY.supportReports.enabled && (
       <details className="mt-8 rounded-xl border border-[var(--color-hairline)] px-4 py-3">
         <summary className="cursor-pointer text-xs font-medium text-[var(--color-muted)]">
           Support administrator
@@ -394,6 +405,7 @@ export function SupportView() {
           )}
         </div>
       </details>
+      )}
     </section>
   );
 }
