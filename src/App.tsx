@@ -126,7 +126,12 @@ export function App() {
   }, []);
 
   useEffect(() => {
+    if (!isAdminRoute) {
+      setIsCheckingAdminSession(false);
+      return;
+    }
     let active = true;
+    setIsCheckingAdminSession(true);
     void apiGetAdminSession()
       .then((session) => {
         if (!active) return;
@@ -144,7 +149,7 @@ export function App() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [isAdminRoute]);
 
   useEffect(() => {
     const syncAdminRoute = () => {
