@@ -113,7 +113,7 @@ export function Header({
         aria-label="Mobile navigation"
         className="flex md:hidden items-center justify-between gap-2 overflow-x-auto border-t border-[var(--color-hairline)] px-4 py-2 text-[13px] font-medium"
       >
-        {NAV_ITEMS.map((item) => {
+        {navItems.map((item) => {
           const isActive = isNavItemActive(item.id);
           return (
             <button
