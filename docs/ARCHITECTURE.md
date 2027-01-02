@@ -246,7 +246,6 @@ The first implementation is committed on Development. This section records the c
 - **Feature testing:** An authenticated administrator receives Creator Space UI/API access while public visitors remain gated; Google Drive controls are exposed within the Creator Space backup area. The source-level feature flags remain unchanged.
 - **Remaining:** The operational diagnostics/health module is not yet implemented; the overview currently reports public readiness-gate states. Delegated administrator accounts are out of scope. Exact-head test/build verification and interactive login testing remain pending. The user-reported Development secret configuration has not been independently verified.
 
-
 ## 12. Current accountless identity and synchronization direction (2027-01-02)
 
 The current approved design supersedes historical recovery/Drive details in sections 8.1 and 10.3–10.5:

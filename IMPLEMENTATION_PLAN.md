@@ -39,6 +39,7 @@ Implementation status does not by itself establish production migration, deploym
 The user superseded the earlier recovery-key and Google Drive architecture. The current authoritative product rules are in [PRODUCT_SPEC.md](PRODUCT_SPEC.md), [DECISION_LOG.md](docs/DECISION_LOG.md), and [ACCOUNTLESS_CREATOR_SPACE.md](docs/ACCOUNTLESS_CREATOR_SPACE.md).
 
 ### P0 — Creator ownership consolidation and legacy transition
+
 - Make Creator Space session the only creator authorization boundary.
 - Create new quizzes directly under the authenticated Space.
 - Remove new per-quiz recovery-code issuance and legacy recovery authentication.
@@ -48,12 +49,14 @@ The user superseded the earlier recovery-key and Google Drive architecture. The 
 - Restore deleted quizzes only through the owning Space's active device session within the existing retention window.
 
 ### P0 — QR pairing as the only device-addition path
+
 - Retain short-lived, one-time QR challenges, explicit existing-device approval, independent device sessions, server-side expiry/replay checks, and revocation.
 - Remove manual short-code login fallback. A visual confirmation value may remain only as a QR mismatch check.
 - No all-devices-lost recovery path exists.
 - Verify both pairing directions, approver revocation, replay, expiry, concurrency and device revocation.
 
 ### P0 — Pairing-triggered symmetric bidirectional synchronization
+
 - Pairing automatically inventories eligible local Space-owned data and server data.
 - Missing public/private quizzes and related owned records are added to the side that lacks them.
 - Higher valid revisions update lower revisions, regardless of which device initiated pairing.
@@ -65,18 +68,21 @@ The user superseded the earlier recovery-key and Google Drive architecture. The 
 - Keep personal participant history opt-in/default-OFF.
 
 ### P0 — Retire Google Drive completely
+
 - Remove Google OAuth, Drive APIs, backup/restore UI, backup recovery code, encryption/decryption flow, Drive sync coordinator, Google configuration variables and Google-only admin exceptions.
 - Remove backup-only staging schema with a new forward-only D1 migration after dependency audit.
 - Preserve generic revision, tombstone, append-only participant, conflict, restore and validation logic still used by normal Creator Space flows.
 - Do not rewrite already-applied migration files.
 
 ### P1 — Administrator session restoration
+
 - Validate the signed admin session on initial application load regardless of route.
 - Restore admin-only access after server confirmation; do not persist client-only admin state.
 - Revoke access on logout/expiry/401; preserve backend allowlist and public feature gates.
 - Keep administrator access separate from Creator Space ownership and user data.
 
 ### P1 — Quiz-specific monetization design
+
 - No monthly subscription and no user-managed licence keys.
 - Design server-side purchase orders and entitlements attached to quiz IDs.
 - Save drafts before checkout; verify payment server-side; record purchases idempotently; automatically publish after confirmation.
@@ -84,6 +90,7 @@ The user superseded the earlier recovery-key and Google Drive architecture. The 
 - Provider selection, accepting terms, billing, paid services and checkout integration remain outside current implementation until a separate cost/provider proposal is approved.
 
 ### P1 — Documentation, exact-SHA verification and release readiness
+
 - Update product, AI instructions, architecture, operations, monetization and verification records.
 - Run focused tests first. Reuse existing Backend Verification and UI Verification workflows only after source review and separate user approval for the Actions budget.
 - No production migration/deployment or Stable/default branch change is included.

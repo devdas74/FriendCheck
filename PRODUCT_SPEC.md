@@ -139,6 +139,7 @@ The approved product direction is to sell individual services or capabilities at
 Users do not receive or manage activation keys. Multiple purchases for one quiz are stored as separate server-side entitlements and presented as enabled features in the quiz editor.
 
 For a paid service:
+
 1. Save the quiz draft on the server before checkout.
 2. Create a unique payment order associated with the quiz and selected service.
 3. Verify payment through a trusted server-side provider confirmation (signed webhook and/or authenticated status verification). A client redirect or success screen alone is not proof.
@@ -207,6 +208,7 @@ The agreed user experience and product rules in this document should not be chan
 **Status:** Approved product direction. Implementation and verification are in progress only when recorded in the current project status.
 
 ### Creator identity and devices
+
 - Creator Space is the sole creator ownership boundary. It is accountless and does not require email, phone, password, Google identity, or a recovery code.
 - Multiple devices may be linked simultaneously. Each device has an independent server-validated session and can be revoked separately.
 - A new device requests a short-lived, one-time QR pairing challenge. An already-authorized device scans it, inspects the requesting device, and explicitly approves or rejects it.
@@ -214,6 +216,7 @@ The agreed user experience and product rules in this document should not be chan
 - If all authorized devices are lost, access to that Creator Space and its data is permanently lost. No alternative recovery route is provided.
 
 ### Pairing-triggered data synchronization
+
 - Successful pairing automatically starts a bidirectional synchronization between the newly linked device, the existing device's local Creator Space data, and the server.
 - The device that scans and the device that displays the QR have equal priority. Neither is inherently the source of truth.
 - Missing records owned by the Creator Space are added to the side that lacks them.
@@ -226,6 +229,7 @@ The agreed user experience and product rules in this document should not be chan
 - Never import unrelated records merely because they exist in the same browser profile. Legacy quiz migration requires explicit selection and ownership proof/confirmation.
 
 ### Data included
+
 - Creator-owned public and private quizzes, including questions, answer keys, quiz settings and presentation metadata.
 - Official participant submissions, answer records, scores and associated creator dashboard data.
 - Shared Creator Space preferences.
@@ -233,12 +237,15 @@ The agreed user experience and product rules in this document should not be chan
 - Device-specific credentials and browser security state are never copied between devices.
 
 ### Google Drive and user backup
+
 Google Drive OAuth, backup, restore, synchronization, and Google backup recovery codes are retired. FriendCheck does not offer user-managed external backup. The loss of every authorized device is an accepted unrecoverable-data risk.
 
 ### Monetization direction
+
 Paid capabilities are purchased per quiz and attached to its server-side quiz ID. Users do not manage licence keys or monthly subscriptions. Payment integration remains a separately reviewed implementation decision.
 
 ### Administrator access
+
 The private administrator session remains separate from Creator Space identity and does not grant blanket access to user data. A valid administrator session must be restored on public-page reload by server-side session validation; public feature gates remain unchanged.
 
 ## 13. Creator Space closure and personal-data erasure — open decision

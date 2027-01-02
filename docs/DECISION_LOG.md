@@ -173,7 +173,6 @@ This file records durable product, architecture, security, privacy, cost, and op
 - **Rationale:** prevent source drift and block deployment when core production dependencies or the public hostname's security policy are visibly misconfigured, without mutating production.
 - **Status:** Approved by user; implemented in Development source. Workflow execution and live Cloudflare preflight remain pending. This decision does not authorize deployment.
 
-
 ## 2027-01-02 — QR-only device continuity, symmetric synchronization, and quiz-specific purchases
 
 - **Status:** Approved product decision; Development implementation pending.

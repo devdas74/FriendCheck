@@ -87,6 +87,7 @@ Never copy device session tokens, pairing secrets, browser cookies, local storag
 ### 5.3 Inventory and comparison
 
 For each sync:
+
 1. Obtain an authenticated Space manifest from the server.
 2. Inventory eligible local Space-owned records on the device.
 3. Compare stable IDs, revisions, content fingerprints, and deletion tombstones.
@@ -167,11 +168,13 @@ Administrator authentication remains separate from Creator Space. A valid signed
 ## 11. Required verification
 
 ### Pairing
+
 - QR approval required; scan/inspect alone grants no access.
 - Expiry, replay, concurrent completion, rejection, approver revocation, and device revocation all fail closed.
 - Both scanning directions work.
 
 ### Synchronization
+
 - Missing quizzes/records transfer in both directions.
 - Newer revisions replace older copies in both directions.
 - Equal revision/equal content is a no-op.
@@ -185,6 +188,7 @@ Administrator authentication remains separate from Creator Space. A valid signed
 - Local storage quota and server validation failures preserve both copies.
 
 ### Security and ownership
+
 - Cross-Space reads/writes fail.
 - Shared-browser records are not auto-claimed.
 - Legacy recovery endpoints and code issuance no longer authorize access.
@@ -193,6 +197,7 @@ Administrator authentication remains separate from Creator Space. A valid signed
 - Admin session restore works on public reload without granting public admin access.
 
 ### End-to-end
+
 1. Device A owns quizzes X and Y; Device B has only quiz Z within the same Space.
 2. Pair B to A and approve.
 3. After sync, both devices contain X, Y and Z with the newest non-conflicting revisions.
@@ -204,6 +209,7 @@ Administrator authentication remains separate from Creator Space. A valid signed
 ## 12. Completion criteria
 
 The redesign is complete only when:
+
 - Creator Space session is the sole creator authorization boundary.
 - All recovery-key and per-quiz recovery authentication routes are removed or fail closed.
 - Google Drive/OAuth/backup feature is fully retired.
