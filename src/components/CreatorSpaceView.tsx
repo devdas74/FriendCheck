@@ -40,9 +40,6 @@ import {
   apiDecideDevicePairing,
   apiImportLocalData,
   apiGetCreatorSpace,
-  apiGetCreatorSpaceSyncState,
-  apiAcquireCreatorSpaceSyncLease,
-  apiReleaseCreatorSpaceSyncLease,
   apiInspectDevicePairing,
   apiListSpaceDevices,
   apiListSpaceQuizzes,
@@ -80,6 +77,11 @@ import {
   requestGoogleDriveAccessToken,
   uploadCreatorSpaceBackupToDrive,
 } from "../utils/googleDriveBackup";
+import {
+  apiAcquireCreatorSpaceSyncLease,
+  apiGetCreatorSpaceSyncState,
+  apiReleaseCreatorSpaceSyncLease,
+} from "../utils/creatorSpaceSyncApi";
 import { synchronizeCreatorSpaceWithDrive } from "../utils/creatorSpaceSyncCoordinator";
 import { QrCodeSvg } from "./QrCodeSvg";
 import { QrScanner } from "./QrScanner";
