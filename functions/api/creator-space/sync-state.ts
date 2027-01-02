@@ -14,6 +14,7 @@ import {
   applyCreatorSpaceSyncPersonalAttempts,
   applyCreatorSpaceSyncPreferences,
   applyCreatorSpaceSyncQuiz,
+  lockCreatorSpaceSyncQuiz,
 } from "../../../src/worker/creatorSpaceSyncApplyService.ts";
 import { requireSpaceSession } from "../../../src/worker/creatorSpaceService.ts";
 import type { Env } from "../../../src/worker/env.ts";
