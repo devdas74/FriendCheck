@@ -15,6 +15,7 @@ import {
 import {
   apiAcknowledgeDriveTombstones,
   apiAcquireCreatorSpaceSyncLease,
+  apiGetCreatorSpaceSyncState,
   apiApplyCreatorSpaceSyncParticipants,
   apiApplyCreatorSpaceSyncPersonalAttempts,
   apiApplyCreatorSpaceSyncPreferences,
