@@ -122,3 +122,31 @@ export async function apiRestoreCreatorSpaceTombstones(
     ignoredNewer: number;
   };
 }
+
+
+export function apiAcquireCreatorSpaceSyncLease(
+  leaseId: string,
+): Promise<{ leaseId: string; expiresAt: string }> {
+  return syncRequest<{ leaseId: string; expiresAt: string }>({
+    operation: "acquire-lease",
+    leaseId,
+  });
+}
+
+export function apiRenewCreatorSpaceSyncLease(
+  leaseId: string,
+): Promise<{ leaseId: string; expiresAt: string }> {
+  return syncRequest<{ leaseId: string; expiresAt: string }>({
+    operation: "renew-lease",
+    leaseId,
+  });
+}
+
+export function apiReleaseCreatorSpaceSyncLease(
+  leaseId: string,
+): Promise<{ released: boolean }> {
+  return syncRequest<{ released: boolean }>({
+    operation: "release-lease",
+    leaseId,
+  });
+}
