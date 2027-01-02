@@ -371,7 +371,10 @@ export function App() {
     if (!creatorSpaceEnabled) return;
     const refreshSpaceWhenActive = () => {
       if (document.visibilityState === "visible") {
+        // D1 is the shared authoritative store. Refresh the owned-quiz list as
+        // well as the Space session so either linked device sees newer records.
         void refreshCreatorSpace();
+        void refreshMyQuizzes();
       }
     };
     window.addEventListener("online", refreshSpaceWhenActive);
@@ -380,7 +383,7 @@ export function App() {
       window.removeEventListener("online", refreshSpaceWhenActive);
       document.removeEventListener("visibilitychange", refreshSpaceWhenActive);
     };
-  }, [refreshCreatorSpace, creatorSpaceEnabled]);
+  }, [refreshCreatorSpace, refreshMyQuizzes, creatorSpaceEnabled]);
 
   const openQuizBySlug = useCallback(
     async (slugOrId: string, openManage = false) => {

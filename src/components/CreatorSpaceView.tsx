@@ -559,7 +559,9 @@ export function CreatorSpaceView({
       );
       setInspectedPairing(null);
       setApproveInput("");
-      await loadSpaceDetails();
+      // Approval and pairing completion are symmetric: both devices refresh
+      // their Space-owned quiz inventory from the shared D1 source.
+      await Promise.all([loadSpaceDetails(), onRefreshQuizzes()]);
     } catch (err) {
       setApproveError(
         err instanceof Error ? err.message : "Could not complete decision.",
