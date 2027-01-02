@@ -685,12 +685,7 @@ export async function applyCreatorSpaceSyncParticipants(
          WHERE id = ?1 AND revision = ?4
            AND deleted_at IS NULL AND restore_pending = 0`,
       )
-      .bind(
-        quizId,
-        inserted,
-        Number(quiz.is_closed),
-        Number(quiz.revision),
-      ),
+      .bind(quizId, inserted, Number(quiz.is_closed), Number(quiz.revision)),
   );
 
   let results: D1Result[];
