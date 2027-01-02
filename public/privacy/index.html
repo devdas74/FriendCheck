@@ -73,8 +73,10 @@
         FriendCheck does not require participant accounts, email addresses or
         phone numbers. If you submit a support report, its category and
         description are stored; an email address is optional. Support reports
-        are visible only through the protected support inbox and are retained
-        until the administrator deletes them.
+        may contain information you choose to include, so do not submit
+        passwords or other sensitive details. They are accessible only to
+        authorized service administrators through protected administrative
+        endpoints and are retained until the administrator deletes them.
       </p>
       <p>
         Creator Space stores preferences, device labels and browser/OS
@@ -108,9 +110,9 @@
       </p>
       <p>
         Deleting data from the live database does not immediately erase
-        historical Cloudflare D1 Time Travel snapshots or manual SQL exports
-        retained by the operator. Snapshot retention is separate from
-        live-database deletion. Clearing browser data does not delete data
+        historical Cloudflare D1 Time Travel snapshots. Any separate operational
+        exports, if created, are handled under their own retention process.
+        Snapshot retention is separate from live-database deletion. Clearing browser data does not delete data
         already submitted to FriendCheck.
       </p>
       <h2>Optional Google Drive backup</h2>
@@ -137,8 +139,9 @@
         Google access tokens or refresh tokens. The access token remains in
         browser memory for the explicit operation and is used by the browser to
         communicate directly with Google Drive. You can revoke FriendCheck's
-        Google account access at any time from your Google Account's third-party
-        connections settings.
+        Google account access at any time from your
+        <a href="https://myaccount.google.com/connections">Google Account third-party connections</a>
+        settings.
       </p>
       <p>
         Drive backup content remains in your Google Drive until you remove it

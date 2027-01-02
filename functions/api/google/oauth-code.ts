@@ -68,7 +68,9 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
       { error: "Google authorization request is too large." },
       413,
     );
-  if (!env.GOOGLE_OAUTH_CLIENT_ID || !env.GOOGLE_OAUTH_CLIENT_SECRET) {
+  const clientId = env.GOOGLE_OAUTH_CLIENT_ID;
+  const clientSecret = env.GOOGLE_OAUTH_CLIENT_SECRET;
+  if (!clientId || !clientSecret) {
     return jsonResponse(
       {
         error:
@@ -99,8 +101,8 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
 
   const body = new URLSearchParams({
     code,
-    client_id: env.GOOGLE_OAUTH_CLIENT_ID,
-    client_secret: env.GOOGLE_OAUTH_CLIENT_SECRET,
+    client_id: clientId,
+    client_secret: clientSecret,
     redirect_uri: allowedOrigin,
     grant_type: "authorization_code",
   });
