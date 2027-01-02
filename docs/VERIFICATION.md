@@ -1,6 +1,6 @@
 # FriendCheck — Verification Evidence
 
-**Last reconciled:** 2027-01-01  
+**Last reconciled:** 2027-01-02  
 **Working branch:** `Development`  
 **Authoritative current snapshot:** [PROJECT_STATUS.md](PROJECT_STATUS.md)  
 **Production evidence:** [OPERATIONS.md](OPERATIONS.md)
@@ -197,6 +197,27 @@ Never convert a failure, cancellation, skipped step, or unexecuted check into a 
 - Root cause: the static Pages policy in `public/_headers` omitted Google Identity Services and Google Drive API origins that are already allowed by `src/worker/http.ts`. The browser therefore blocked `https://accounts.google.com/gsi/client` under `script-src`.
 - Corrective Development implementation commit: `619e04b227f0ab146144793c6afa6a0cc7911aba`; subsequent status-documentation commit: `d50eba56aa319f143d29ea2953ec0ddd3bbc938f`.
 - Source-level checks against the committed files: all four required directive/source pairs are present; the static CSP exactly matches `HTML_CSP_HEADER` in `src/worker/http.ts`; a missing-origin negative case is rejected by the same directive-check logic. Auto Format [#53241837499](https://github.com/devdas74/FriendCheck/actions/runs/53241837499) completed successfully on the implementation SHA.
-- Verification status of the correction: **Implemented; source-level checks passed; full build/Pages output validation and UI browser workflow pending**. The UI workflow is manual-only and has not been dispatched again.
+- Verification status before follow-up: **Implemented; source-level checks passed; full build/Pages output validation and UI browser workflow pending**. The UI workflow is manual-only.
 - No production deployment, production CSP change, OAuth configuration, or real Google Drive API round trip was performed.
-- Next: obtain explicit approval for one manual UI Verification run on the corrected Development HEAD.
+- Follow-up outcome is recorded below in UI Verification #23.
+
+
+### UI Verification #23 — CSP correction fully verified (2027-01-02)
+
+- Run: [#53242126285](https://github.com/devdas74/FriendCheck/actions/runs/53242126285)
+- Branch / exact tested SHA: `Development` / `c61b50aaf800dc63590abf5d36e98b8b82787574`.
+- Trigger: manual `workflow_dispatch`; run completed successfully.
+- Result: **success**. The single job, “Chromium desktop and mobile journeys on Cloudflare Pages dev,” completed successfully. Every step passed:
+  1. Checkout Development.
+  2. Node.js and Bun setup.
+  3. Frozen-lockfile dependency installation.
+  4. Chromium installation.
+  5. Production Pages build/output generation.
+  6. Local D1 schema migrations.
+  7. Desktop and mobile UI journeys.
+  8. Visual-audit screenshots and Playwright report upload.
+- This verifies the CSP correction on the tested SHA through the actual build/Pages output and browser journey workflow. The prior #22 browser failure is resolved for this tested Development source.
+- The workflow run's exact tested SHA is the current Development HEAD recorded at this checkpoint. No later source changes are included in this evidence.
+- Scope limits: this is Development GitHub verification using local D1 and Cloudflare Pages dev; it does not prove production deployment, live-domain behaviour, production D1 migration state, real Google OAuth/Drive API round trip, or physical Android device behaviour.
+- No production deployment, migration, or live-domain configuration change was performed.
+- Next: return to the separate read-only production D1 recovery/migration inspection checkpoint, and obtain explicit approval before dispatching that manual workflow. Do not apply migrations or deploy as part of the inspection.
