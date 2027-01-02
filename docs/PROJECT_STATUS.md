@@ -1,6 +1,6 @@
 # FriendCheck — Project Status
 
-**Last reconciled:** 2027-01-01  
+**Last reconciled:** 2027-01-02  
 **Working branch:** `Development`  
 **Documentation revision:** reconciled in the Development documentation-only commit sequence ending immediately before this status update.  
 **Product authority:** user  
@@ -14,7 +14,7 @@ The documentation refresh adds the authoritative status, decision, and productio
 
 ## Overall status
 
-FriendCheck is an accountless, mobile-first friendship-quiz product. The Development source includes the original quiz journey, accountless Creator Space, multi-device pairing and synchronization, Help & Support, and supporting privacy/security controls. The current source has passed the latest Backend and UI Verification runs listed below, but the latest positively verified production deployment is an older commit. Do not equate Development readiness with production rollout.
+FriendCheck is an accountless, mobile-first friendship-quiz product. The Development source includes the original quiz journey, accountless Creator Space, multi-device pairing and synchronization, Help & Support, and supporting privacy/security controls. The latest historical passing Backend and UI verification baseline is recorded below, but the current Development source has not yet passed its latest Backend Verification. Run #31 exposed a D1 SQL export/restore test failure; the verification workflow has since been corrected but not rerun. The latest positively verified production deployment is an older commit. Do not equate Development readiness with production rollout.
 
 ## Source and verification
 
@@ -34,7 +34,7 @@ FriendCheck is an accountless, mobile-first friendship-quiz product. The Develop
 | Multi-device pairing, independent device revocation, recovery key | Approved and implemented in Development; exact production rollout not approved                                                        |
 | Personal-history sync                                             | Implemented with opt-in default OFF; destructive erasure semantics remain an open product decision                                    |
 | Help & Support submission                                         | Implemented in Development                                                                                                            |
-| Optional Google Drive backup                                      | Implemented in Development; Backend Verification still failing on a compression-test fixture; exact current source remains unverified |
+| Optional Google Drive backup                                      | Implemented in Development; backup unit tests pass on run #31; final local D1 SQL export/restore check failed; workflow correction pending verification |
 | Dedicated support admin inbox at `/admin/reports`                 | Approved direction; implementation pending                                                                                            |
 | Creator Space deletion / synced personal-history erasure          | Open product decision; do not implement destructive behaviour yet                                                                     |
 | Full Hindi UI localization                                        | Not approved as part of current default-language preference; current preference sets new quiz locale metadata only                    |
@@ -55,10 +55,11 @@ FriendCheck is an accountless, mobile-first friendship-quiz product. The Develop
 
 ## Optional Google Drive backup — approved direction
 
-- The approved Google Drive backup/restore implementation is present on Development, including browser-direct Drive integration, independent recovery-code encryption, versioned gzip envelope, preflight and resumable restore.
-- Backend Verification #30 [failed](https://github.com/devdas74/FriendCheck/actions/runs/53237705623) on `cfa0618d078f73af957d73a69694c42ae0437af6`: the compression test fixture was only 972,921 bytes, below its 1 MiB assertion. TypeScript, build and local migrations passed; later test stages were skipped.
-- The fixture was increased to 14,000 records in commit `e885c295fc8ebe3e80d755e8dffbde0e7ace9952`; this corrective commit and subsequent documentation commits are not yet workflow-verified.
-- This is a backup snapshot, not live synchronization; D1 remains authoritative. No production migration/deployment or real Google Drive OAuth flow is verified. See [GOOGLE_DRIVE_BACKUP.md](GOOGLE_DRIVE_BACKUP.md) and [VERIFICATION.md](VERIFICATION.md).
+- The approved Development implementation is present, including browser-side encryption, versioned gzip envelope, preflight/resumable restore, and visible Google Drive integration.
+- Backend Verification #31 [failed](https://github.com/devdas74/FriendCheck/actions/runs/53238499451) on tested SHA `b017b69c2f1ce6f4317527d044b1b801ad69ee51`. TypeScript, build, migrations, Workers/runtime tests, security/D1 integration, and backup-format tests passed. The final local D1 SQL export/restore check failed with `no such table: main.creator_space_restore_jobs`.
+- Root cause: the D1 export/import test replays table creation and row insertion in table-creation order. Migration 0001 creates `quizzes`; migration 0006 later adds its FK to `creator_space_restore_jobs`. The export attempts to insert quiz rows before that later-created referenced table exists. This is a known D1 forward-reference export/import limitation; the application FK is retained.
+- Backend Verification workflow changes in commits `171a71d6b273cb200ed62098e4bf11f001a9957f` and `25cea586197980d5d3261f09c37b23477c0ecbc9` now separate schema and data restore, assert FK integrity, continue independent checks after failures, and aggregate outcomes at the end. These changes are **not yet verified**.
+- No production migration/deployment, remote backup/restore, Google OAuth setup, or real Drive flow is verified. See [GOOGLE_DRIVE_BACKUP.md](GOOGLE_DRIVE_BACKUP.md) and [VERIFICATION.md](VERIFICATION.md).
 
 ## Production state — evidence-bounded
 
