@@ -20,14 +20,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - name: Verify explicit migration and backup confirmation
+      - name: Verify explicit migration and recovery-risk confirmation
         shell: bash
         env:
           CONFIRM_MIGRATE: ${{ inputs.confirm_migrate }}
         run: |
           set -euo pipefail
           if [ "$CONFIRM_MIGRATE" != "MIGRATE_WITH_CLOUDFLARE_RECOVERY" ]; then
-            echo "::error::Type MIGRATE_AFTER_BACKUP to acknowledge the approved Cloudflare-recovery-only approach without an external production backup. No migration will run."
+            echo "::error::Type MIGRATE_WITH_CLOUDFLARE_RECOVERY to acknowledge the approved Cloudflare-recovery-only approach without an external production backup. No migration will run."
             exit 1
           fi
 
