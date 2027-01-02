@@ -833,7 +833,12 @@ export async function applyCreatorSpaceSyncPersonalAttempts(
             id, space_id, source_attempt_id, source_device_id, quiz_id, quiz_title,
             player_name, score, total_questions, percentage, duration_seconds,
             answers_json, completed_at, imported_at, restore_id
-          ) VALUES (?1, ?2, ?1, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, NULL)`,
+          )
+          SELECT ?1, ?2, ?1, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, NULL
+          WHERE EXISTS (
+            SELECT 1 FROM creator_spaces
+            WHERE id = ?2 AND status = 'active' AND sync_personal_history = 1
+          )`,
         )
         .bind(
           attempt.id,
@@ -854,12 +859,23 @@ export async function applyCreatorSpaceSyncPersonalAttempts(
     inserted += 1;
   }
   if (statements.length > 0) {
+    let results: D1Result[];
     try {
-      await db.batch(statements);
+      results = await db.batch(statements);
     } catch {
       throw new AppHttpError(
         409,
         "Personal-history records changed or conflicted during synchronization.",
+      );
+    }
+    const applied = results.reduce(
+      (total, result) => total + Number(result.meta?.changes ?? 0),
+      0,
+    );
+    if (applied !== inserted) {
+      throw new AppHttpError(
+        409,
+        "Personal-history synchronization was disabled or changed during import. Retry with fresh production state.",
       );
     }
   }
