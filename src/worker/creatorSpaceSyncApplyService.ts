@@ -491,7 +491,9 @@ export async function applyCreatorSpaceSyncParticipants(
         durationSeconds: Math.max(1, participant.durationSeconds),
         completedAt: parseDate(participant.completedAt, "participant"),
         answers: [...participant.answers]
-          .sort((left, right) => left.questionId.localeCompare(right.questionId))
+          .sort((left, right) =>
+            left.questionId.localeCompare(right.questionId),
+          )
           .map((answer) => ({
             questionId: answer.questionId,
             selectedOptionIndex: answer.selectedOptionIndex,
