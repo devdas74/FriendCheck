@@ -20,7 +20,9 @@ const NAV_ITEMS: Array<{
     id: "space",
     label: "Creator Space",
     mobileLabel: "Space",
-    disabledReason: FEATURE_AVAILABILITY.creatorSpace.reason,
+    disabledReason: FEATURE_AVAILABILITY.creatorSpace.enabled
+      ? undefined
+      : FEATURE_AVAILABILITY.creatorSpace.reason,
   },
   { id: "leaderboard", label: "Leaderboard", mobileLabel: "Leaders" },
 ];
