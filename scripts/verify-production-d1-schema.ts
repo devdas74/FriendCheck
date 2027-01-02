@@ -42,18 +42,24 @@ const objectQuery = `
 `;
 
 function readLocalSchema(): SchemaObject[] {
-  const objects = db.query<D1SchemaObject, []>(objectQuery).all()
+  const objects = db
+    .query<D1SchemaObject, []>(objectQuery)
+    .all()
     .filter(isApplicationSchemaObject);
 
   return objects.map((object) => ({
     ...object,
-    columns: object.type === "table"
-      ? db.query<ColumnInfo, []>(tableInfoStatement(object.name)).all()
-      : null,
+    columns:
+      object.type === "table"
+        ? db.query<ColumnInfo, []>(tableInfoStatement(object.name)).all()
+        : null,
   }));
 }
 
-function runRemoteQuery(command: string, label: string): Record<string, unknown>[] {
+function runRemoteQuery(
+  command: string,
+  label: string,
+): Record<string, unknown>[] {
   const remote = spawnSync(
     "bunx",
     [
@@ -76,10 +82,14 @@ function runRemoteQuery(command: string, label: string): Record<string, unknown>
   );
 
   if (remote.error) {
-    throw new Error(`Could not start Wrangler for ${label}: ${remote.error.message}`);
+    throw new Error(
+      `Could not start Wrangler for ${label}: ${remote.error.message}`,
+    );
   }
   if (remote.status !== 0) {
-    console.error(`Wrangler query failed (${label}); exit status: ${remote.status ?? "unknown"}.`);
+    console.error(
+      `Wrangler query failed (${label}); exit status: ${remote.status ?? "unknown"}.`,
+    );
     if (remote.signal) console.error(`Wrangler signal: ${remote.signal}`);
     if (remote.stdout.trim()) {
       console.error("Wrangler stdout (diagnostic output):");
@@ -99,12 +109,16 @@ function runRemoteQuery(command: string, label: string): Record<string, unknown>
   try {
     payload = JSON.parse(remote.stdout);
   } catch {
-    throw new Error(`Wrangler returned invalid JSON for ${label}; refusing to infer schema state.`);
+    throw new Error(
+      `Wrangler returned invalid JSON for ${label}; refusing to infer schema state.`,
+    );
   }
 
   const rows = extractD1Rows(payload);
   if (rows.length === 0) {
-    throw new Error(`Wrangler JSON contained no result rows for ${label}; refusing to pass.`);
+    throw new Error(
+      `Wrangler JSON contained no result rows for ${label}; refusing to pass.`,
+    );
   }
   return rows;
 }
@@ -118,7 +132,9 @@ function readRemoteSchema(): SchemaObject[] {
         typeof row.tbl_name !== "string" ||
         (row.sql !== null && typeof row.sql !== "string")
       ) {
-        throw new Error("Production sqlite_master returned an invalid schema-object row.");
+        throw new Error(
+          "Production sqlite_master returned an invalid schema-object row.",
+        );
       }
       return {
         type: row.type,
@@ -131,36 +147,41 @@ function readRemoteSchema(): SchemaObject[] {
 
   return objects.map((object) => ({
     ...object,
-    columns: object.type === "table"
-      ? runRemoteQuery(
-          tableInfoStatement(object.name),
-          `table_info for ${object.name}`,
-        ).map((row) => {
-          if (
-            typeof row.name !== "string" ||
-            typeof row.type !== "string" ||
-            typeof row.notnull !== "number" ||
-            (row.dflt_value !== null &&
-              typeof row.dflt_value !== "string" &&
-              typeof row.dflt_value !== "number") ||
-            typeof row.pk !== "number"
-          ) {
-            throw new Error(`Production PRAGMA table_info returned an invalid column row for ${object.name}.`);
-          }
-          return {
-            name: row.name,
-            type: row.type,
-            notnull: row.notnull,
-            dflt_value: row.dflt_value as string | number | null,
-            pk: row.pk,
-          };
-        })
-      : null,
+    columns:
+      object.type === "table"
+        ? runRemoteQuery(
+            tableInfoStatement(object.name),
+            `table_info for ${object.name}`,
+          ).map((row) => {
+            if (
+              typeof row.name !== "string" ||
+              typeof row.type !== "string" ||
+              typeof row.notnull !== "number" ||
+              (row.dflt_value !== null &&
+                typeof row.dflt_value !== "string" &&
+                typeof row.dflt_value !== "number") ||
+              typeof row.pk !== "number"
+            ) {
+              throw new Error(
+                `Production PRAGMA table_info returned an invalid column row for ${object.name}.`,
+              );
+            }
+            return {
+              name: row.name,
+              type: row.type,
+              notnull: row.notnull,
+              dflt_value: row.dflt_value as string | number | null,
+              pk: row.pk,
+            };
+          })
+        : null,
   }));
 }
 
 function normalizeSql(sql: string | null): string | null {
-  return sql?.replace(/\s+/g, " ").trim().replace(/;$/, "").toLowerCase() ?? null;
+  return (
+    sql?.replace(/\s+/g, " ").trim().replace(/;$/, "").toLowerCase() ?? null
+  );
 }
 
 function canonicalize(objects: SchemaObject[]): string {
@@ -180,7 +201,9 @@ function canonicalize(objects: SchemaObject[]): string {
             pk: column.pk,
           })) ?? null,
       }))
-      .sort((a, b) => a.type.localeCompare(b.type) || a.name.localeCompare(b.name)),
+      .sort(
+        (a, b) => a.type.localeCompare(b.type) || a.name.localeCompare(b.name),
+      ),
   );
 }
 
@@ -192,21 +215,38 @@ const actualCanonical = canonicalize(actual);
 console.log(`Expected application schema objects: ${expected.length}`);
 console.log(`Observed production application schema objects: ${actual.length}`);
 console.log(`Expected migration files: ${migrationFiles.join(", ")}`);
-console.log("Remote inspection used sqlite_master plus direct PRAGMA table_info statements.");
+console.log(
+  "Remote inspection used sqlite_master plus direct PRAGMA table_info statements.",
+);
 
 if (expectedCanonical !== actualCanonical) {
-  const expectedNames = new Set(expected.map((item) => `${item.type}:${item.name}`));
-  const actualNames = new Set(actual.map((item) => `${item.type}:${item.name}`));
-  const missing = [...expectedNames].filter((name) => !actualNames.has(name)).sort();
-  const unexpected = [...actualNames].filter((name) => !expectedNames.has(name)).sort();
+  const expectedNames = new Set(
+    expected.map((item) => `${item.type}:${item.name}`),
+  );
+  const actualNames = new Set(
+    actual.map((item) => `${item.type}:${item.name}`),
+  );
+  const missing = [...expectedNames]
+    .filter((name) => !actualNames.has(name))
+    .sort();
+  const unexpected = [...actualNames]
+    .filter((name) => !expectedNames.has(name))
+    .sort();
 
-  console.error("Production D1 schema does not match the schema produced by Development migrations.");
+  console.error(
+    "Production D1 schema does not match the schema produced by Development migrations.",
+  );
   if (missing.length) console.error("Missing objects:", missing.join(", "));
-  if (unexpected.length) console.error("Unexpected objects:", unexpected.join(", "));
-  console.error("At least one object definition or table-column definition also differs.");
+  if (unexpected.length)
+    console.error("Unexpected objects:", unexpected.join(", "));
+  console.error(
+    "At least one object definition or table-column definition also differs.",
+  );
   process.exitCode = 1;
 } else {
-  console.log("PASS: production tables, columns, indexes, and triggers match migrations on this Development commit.");
+  console.log(
+    "PASS: production tables, columns, indexes, and triggers match migrations on this Development commit.",
+  );
 }
 
 db.close();
