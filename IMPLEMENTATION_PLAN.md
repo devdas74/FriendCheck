@@ -136,15 +136,21 @@ Detailed Creator Space invariants and test scenarios remain in docs/ACCOUNTLESS_
 
 ## Completed implementation — approved Google Drive backup on Development
 
-- **Status:** Implemented on Development; end-to-end Backend Verification remains pending.
+- **Status:** Implemented on Development; Backend Verification #33 passed all eight checks, including local D1 export and isolated restore.
 - The browser encryption, versioned backup envelope, strict snapshot validation, authenticated resumable restore API, visible Drive integration, and backup/restore UX are present in source.
-- Run #31 exposed a local D1 export/import ordering issue in the verification procedure. The workflow now imports schema before data and continues independent checks after failures, then fails once at an aggregate gate.
-- These workflow changes have not yet been exercised by a subsequent manual run. Obtain explicit user approval before dispatching Backend Verification.
-- Production migration/deployment, Google Cloud OAuth configuration, and real Drive flow remain outside this Development implementation checkpoint.
+- The workflow imports tables/indexes, then data, then reinstalls unchanged application triggers; foreign-key integrity and trigger presence are asserted.
+- Production/remote D1 restore, Google Cloud OAuth configuration, and a real Drive API round trip remain unverified.
 
-## 4. Current UI verification follow-up
+## 4. UI verification follow-up — completed
 
-- **Status:** CSP correction implemented on Development; verification pending.
-- Align `public/_headers` with the Google origins already allowed by `src/worker/http.ts`.
-- Make `scripts/verify-pages-output.ts` fail if the required Google script, API, or frame origins are missing from their correct CSP directives.
-- Run build/Pages output verification locally or through an already-authorized automatic check. A manual UI Verification dispatch requires explicit approval.
+- **Status:** GitHub verified on Development by UI Verification #23 [run #53242126285](https://github.com/devdas74/FriendCheck/actions/runs/53242126285), exact tested SHA `c61b50aaf800dc63590abf5d36e98b8b82787574`.
+- `public/_headers` is aligned with the Google origins already allowed by `src/worker/http.ts`.
+- `scripts/verify-pages-output.ts` validates the required Google script, API, and frame origins in their correct CSP directives.
+- The workflow passed production Pages build/output, local D1 migrations, Chromium desktop/mobile journeys, and visual-audit screenshot/Playwright report upload.
+- No production deployment, production migration, or live-domain verification was performed.
+
+## 5. Next operational checkpoint
+
+- Obtain explicit approval before running the existing manual, read-only production D1 migration/recovery inspection workflow.
+- Record its exact run, database identity, and applied migration list in `docs/OPERATIONS.md`.
+- Do not apply migrations, restore data, or deploy as part of that inspection.
