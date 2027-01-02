@@ -46,7 +46,10 @@ export async function preserveAvailableCloneIdentities(
 
   for (const item of objects.results ?? []) {
     if (!item.target_id) {
-      throw new AppHttpError(500, "A preflighted restore record has no target ID.");
+      throw new AppHttpError(
+        500,
+        "A preflighted restore record has no target ID.",
+      );
     }
 
     let idAvailable = false;
@@ -124,7 +127,12 @@ export async function preserveAvailableCloneIdentities(
                WHERE restore_id = ?1 AND kind = 'quiz' AND source_id = ?2
                  AND target_slug = ?3 AND status = 'ready'`,
             )
-            .bind(restoreId, item.source_id, item.target_slug, item.source_slug),
+            .bind(
+              restoreId,
+              item.source_id,
+              item.target_slug,
+              item.source_slug,
+            ),
         );
         preservedSlugs += 1;
       }
