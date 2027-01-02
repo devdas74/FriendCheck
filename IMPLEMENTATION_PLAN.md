@@ -43,7 +43,7 @@ Implementation status does not by itself establish production migration, deploym
 - Do not apply migrations as part of this inspection.
 - The historical migration run positively verified migration 0001 only. Do not assume migrations 0002–0005 are applied.
 
-### P1 — Optional Google Drive backup (implementation complete; verification pending)
+### P1 — Optional Google Drive backup (implementation complete; Backend Verification #33 passed)
 
 - **Status:** Implemented on Development. Backend Verification #31 passed all code, migration, unit/runtime, security, and backup-format checks but failed the local D1 SQL export/restore check. The export/restore test and workflow continuation changes are committed but not yet verified. See [VERIFICATION.md](docs/VERIFICATION.md).
 
@@ -141,3 +141,11 @@ Detailed Creator Space invariants and test scenarios remain in docs/ACCOUNTLESS_
 - Run #31 exposed a local D1 export/import ordering issue in the verification procedure. The workflow now imports schema before data and continues independent checks after failures, then fails once at an aggregate gate.
 - These workflow changes have not yet been exercised by a subsequent manual run. Obtain explicit user approval before dispatching Backend Verification.
 - Production migration/deployment, Google Cloud OAuth configuration, and real Drive flow remain outside this Development implementation checkpoint.
+
+
+## 4. Current UI verification follow-up
+
+- **Status:** CSP correction implemented on Development; verification pending.
+- Align `public/_headers` with the Google origins already allowed by `src/worker/http.ts`.
+- Make `scripts/verify-pages-output.ts` fail if the required Google script, API, or frame origins are missing from their correct CSP directives.
+- Run build/Pages output verification locally or through an already-authorized automatic check. A manual UI Verification dispatch requires explicit approval.
