@@ -14,7 +14,7 @@ The documentation refresh adds the authoritative status, decision, and productio
 
 ## Overall status
 
-Latest Drive-sync checkpoint (2027-01-02): Backend Verification #38 passed on `3f71278c1803727c718570dc176058e291cc600e`. UI Verification #24 and #25 failed in the desktop/mobile Drive UI journey. Playwright artifacts for #25 established that the test failed to open the Recovery & Settings tab on desktop and did not confirm an authenticated Creator Space session on mobile. The test now explicitly includes credentials, waits for authenticated session state before and after reload, and opens Recovery & Settings before checking Drive UI; correction `4dde55b89ad09d5514643ef7647b5c3a98819614`. Auto Format #647 passed. Exact-source UI rerun and real Google OAuth/Drive round-trip remain pending. See [VERIFICATION.md](VERIFICATION.md).
+Latest Drive-sync verification checkpoint (2027-01-02): Backend Verification #38 passed on `3f71278c1803727c718570dc176058e291cc600e`; UI Verification #26 passed on `ffe5c121e9198a66d37c4ca30b2a973bfe2f39dc`. The UI rerun verifies the repaired desktop/mobile Creator Space journey, including authenticated session persistence and navigation to Recovery & Settings. The application source tested by Backend #38 was unchanged by the subsequent UI-test correction; later changes through the current documentation baseline are test/documentation-only. Real Google OAuth/Drive API operations remain unverified. See [VERIFICATION.md](VERIFICATION.md).
 
 FriendCheck is an accountless, mobile-first friendship-quiz product. The Development source includes the original quiz journey, accountless Creator Space, multi-device pairing and synchronization, Help & Support, and supporting privacy/security controls. Backend Verification #33 and UI Verification #23 have both passed on their exact tested Development SHAs. UI Verification #23 confirms the static Pages CSP correction, production Pages build/output, local D1 migrations, and desktop/mobile browser journeys. The latest positively verified production deployment is an older commit. Do not equate Development verification with production rollout.
 
@@ -35,7 +35,7 @@ FriendCheck is an accountless, mobile-first friendship-quiz product. The Develop
 | Multi-device pairing, independent device revocation, recovery key | Approved and implemented in Development; exact production rollout not approved                                          |
 | Personal-history sync                                             | Implemented with opt-in default OFF; destructive erasure semantics remain an open product decision                      |
 | Help & Support submission                                         | Implemented in Development                                                                                              |
-| Optional Google Drive backup                                      | Implemented in Development; Backend Verification #33 passed all eight checks including isolated local D1 export/restore |
+| Optional Google Drive backup                                      | Implemented in Development; Backend Verification #38 and UI Verification #26 passed; real Google OAuth/Drive round trip pending |
 | Dedicated support admin inbox at `/admin/reports`                 | Approved direction; implementation pending                                                                              |
 | Creator Space deletion / synced personal-history erasure          | Open product decision; do not implement destructive behaviour yet                                                       |
 | Full Hindi UI localization                                        | Not approved as part of current default-language preference; current preference sets new quiz locale metadata only      |
@@ -88,7 +88,7 @@ Full evidence and limits: [OPERATIONS.md](OPERATIONS.md) and [VERIFICATION.md](V
 
 ## Next checkpoint
 
-Review the exact SQL, dependencies, and ordering of production-pending migrations 0002–0006 on Development. Separately assess the external encrypted backup and isolated recovery requirements. Do not apply migrations, restore data, or deploy without a separate explicit approval.
+Audit the current Google OAuth implementation and document the exact Google Cloud test-project/client configuration required for the real Drive round-trip. Production-pending migrations 0002–0006 remain a separate launch-readiness item; do not apply them as part of this work.
 
 ## UI Verification checkpoint — CSP correction committed (2027-01-02)
 
@@ -106,10 +106,10 @@ Review the exact SQL, dependencies, and ordering of production-pending migration
 - **Implemented in Development source:** snapshot schema v2 while retaining encryption envelope v3; per-record reconciliation; preference opt-in precedence for personal history; local-only private-data merge; append-only participant/personal-history apply APIs; revision-checked quiz updates; deletion tombstones and backfill; same-identity tombstone clearing; device-bound sync lease; Drive File.version/appProperties checks and encrypted-content read-back verification; first-backup-only UI; production state check on Creator Space view open; explicit Sync with Drive UI.
 - **Recovery:** Drive backup can be restored into a newly created Creator Space if the original Space is lost. Existing clone-identity logic preserves quiz/share IDs and slugs when available and uses replacement identities on collisions. Restored quizzes remain private and closed.
 - **Migrations added to source:** 0007, 0008 and 0009. They have not been applied to production D1. No production SQL, migration, restore, export, deployment, Cloudflare resource, billing, DNS, or Stable/default-branch action was performed.
-- **Verification status:** Not yet verified. No Backend Verification or UI Verification workflow was dispatched for this implementation checkpoint. Real Google OAuth/Drive API testing is also pending. Do not claim implementation success until the exact final Development SHA passes the relevant workflows and the configured Drive round trip.
+- **Verification status (supersedes the initial pending note):** Backend Verification #38 passed on `3f71278c1803727c718570dc176058e291cc600e`; UI Verification #26 passed on `ffe5c121e9198a66d37c4ca30b2a973bfe2f39dc`. The UI test correction changed test code only; application source was unchanged after Backend #38. The real Google OAuth/Drive API round trip remains pending.
 - **Important boundaries:** private/local quizzes and attempts are merged in the browser and encrypted to the user's Drive only; they are never submitted to production. Personal history is included only when the effective newer opt-in preference is ON. Tombstones remain as minimal metadata after acknowledgement to prevent stale-backup resurrection.
 - **Documentation:** [GOOGLE_DRIVE_BACKUP.md](GOOGLE_DRIVE_BACKUP.md), [PRODUCT_SPEC.md](../PRODUCT_SPEC.md), [ARCHITECTURE.md](ARCHITECTURE.md), [DECISION_LOG.md](DECISION_LOG.md), and [VERIFICATION.md](VERIFICATION.md).
-- **Next checkpoint:** source audit and Backend Verification on the exact final Development SHA, followed by UI Verification and a real test Drive OAuth round trip. Obtain explicit approval before manually dispatching GitHub Actions. Production migration/deployment remains separately gated.
+- **Next checkpoint:** inspect the current OAuth implementation and derive the exact Google Cloud test-client configuration from source. Then run a controlled real Drive create/download/version-check/upload/read-back and recovery test with a dedicated test account. No production migration, deployment, or Stable/default-branch change is part of this step.
 
 ## Backend Verification #34 failure and repair checkpoint — 2027-01-02
 

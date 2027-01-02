@@ -1,6 +1,6 @@
 # FriendCheck — User-Owned Google Drive Backup and Bidirectional Sync
 
-**Implementation status:** Bidirectional synchronization code has been added to Development. Verification is pending. Do not treat this as production-ready until the exact Development SHA passes Backend Verification and UI Verification, and the real Google OAuth/Drive round trip is tested.
+**Implementation status:** Bidirectional synchronization is implemented on Development. Backend Verification #38 passed on `3f71278c1803727c718570dc176058e291cc600e`; UI Verification #26 passed on `ffe5c121e9198a66d37c4ca30b2a973bfe2f39dc`. These verify backend/local-D1 and browser UI paths respectively. A real Google OAuth/Drive API round trip, separate-Space restore drill, and production rollout remain unverified. Do not describe the feature as end-to-end Google-verified or production-ready.
 **Working branch:** Development  
 **Core API:** /api/creator-space/sync-state and /api/creator-space/restore  
 **Migrations:** 0006 (restore base), 0007 (deletion tombstones), 0008 (per-Space sync leases), 0009 (clear matching tombstone on quiz recreation)
@@ -109,3 +109,11 @@ No production migration, production D1 write, production deployment, Cloudflare 
 - This is a fail-closed refinement of the approved ownership boundary, not a change to the product's recovery model.
 
 - Auto Format #634 [passed](https://github.com/devdas74/FriendCheck/actions/runs/53257832499); formatter reported the new sync test unchanged and made documentation-only whitespace cleanup. The source/test checkpoint is `c84a4a2e87b2ec6022060833bcf4d69b6a7880be`. Backend Verification and UI Verification on the corrected source remain pending.
+
+
+## Verification checkpoint — 2027-01-02
+
+- Backend Verification #38 passed on Development SHA `3f71278c1803727c718570dc176058e291cc600e`, including the cross-Space `sourceSpaceId` guard and regression tests.
+- UI Verification #26 passed on Development SHA `ffe5c121e9198a66d37c4ca30b2a973bfe2f39dc`, confirming the repaired desktop/mobile Creator Space and Drive-panel journey.
+- The UI correction changed test setup only; application source was unchanged after Backend #38. Current documentation reconciliation is based on Development HEAD `7faf0663b978a9258af7a9f865ff25fba574ead1` and changes documentation only.
+- Real Google OAuth and Drive API operations have not yet been exercised. The next step is to inspect the current OAuth implementation and derive the exact test-project/client configuration from source, then run the controlled Drive round trip.

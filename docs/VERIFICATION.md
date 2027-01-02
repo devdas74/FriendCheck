@@ -291,10 +291,7 @@ Never convert a failure, cancellation, skipped step, or unexecuted check into a 
 - **Correction:** `assertSameCreatorSpace()` now rejects mismatched or missing source IDs immediately after the Drive and production snapshots are read. This is before local data application and before any production mutation. Cross-Space recovery remains on the separate Restore backup path with preflight and explicit confirmation.
 - **Regression test:** same-Space passes; different and missing source IDs reject.
 - **Development commits:** `9a543afd6bdf2c4d95d72d16f3c3250d4efa6513`, `18f98228c99de7d0e0be0c13fe02ec233bcbae80`, `879d2c48a08b5e3e46238302317d069a9790f81c`.
-- **Verification status:** source and test read-back confirmed. Auto Format #634 is pending; Backend Verification and UI Verification have not been dispatched for this correction. No live Google OAuth/Drive round trip has been run.
-
-- **Auto Format:** #634 [passed](https://github.com/devdas74/FriendCheck/actions/runs/53257832499). The log confirms `tests/creator-space-sync.test.ts` was unchanged; the formatter commit only removed one extra blank line from each of four documentation files. Current Development HEAD after formatting: `c84a4a2e87b2ec6022060833bcf4d69b6a7880be`.
-- **Still pending:** Backend Verification and UI Verification for the cross-Space identity guard. Backend Verification #37 predates this guard and does not cover it. No real Google OAuth/Drive round trip has been run.
+- **Verification status:** The source correction is covered by Backend Verification #38, which passed on `3f71278c1803727c718570dc176058e291cc600e`. UI Verification #26 subsequently passed on `ffe5c121e9198a66d37c4ca30b2a973bfe2f39dc`; its intervening source change was limited to the browser test setup, not application code. The exact UI evidence is recorded below. No live Google OAuth/Drive round trip has been run.
 
 ### UI Verification #26 — passed on current Development HEAD (2027-01-02)
 
@@ -305,3 +302,13 @@ Never convert a failure, cancellation, skipped step, or unexecuted check into a 
 - This verifies the repaired Creator Space Drive panel journey in the workflow's desktop and mobile browser environments, including authenticated Space persistence and navigation to Recovery & Settings.
 - Scope limitation: this is browser UI verification against the workflow's local/test environment. It does not prove a live Google OAuth/Drive API round trip, production deployment, production D1 state, or physical-device behaviour.
 - No production operation or Stable/default-branch change occurred.
+
+
+## Current Google Drive verification checkpoint — reconciled (2027-01-02)
+
+- **Backend Verification #38:** [run #53258021069](https://github.com/devdas74/FriendCheck/actions/runs/53258021069) passed on Development SHA `3f71278c1803727c718570dc176058e291cc600e`. This includes the cross-Creator-Space identity guard and its regression coverage.
+- **UI Verification #26:** [run #53269471193](https://github.com/devdas74/FriendCheck/actions/runs/53269471193) passed on Development SHA `ffe5c121e9198a66d37c4ca30b2a973bfe2f39dc`. Desktop and mobile Chromium journeys, Pages build/output, local D1 migrations, and Playwright report upload passed. The corrected journey confirms authenticated Creator Space persistence across reload and opens Recovery & Settings before asserting the Drive panel.
+- **Relationship between runs:** UI #26 followed Backend #38. The intervening correction was to browser-test setup; application source was unchanged. Subsequent changes through the documentation-reconciliation starting point `7faf0663b978a9258af7a9f865ff25fba574ead1` are documentation-only.
+- **Still unverified:** live Google OAuth consent/token flow, Google Drive API folder/file creation and download, version-checked upload, ciphertext read-back, bidirectional synchronization against a real Drive account, and full restore into a separate test Creator Space. Neither workflow proves these operations.
+- **Safety scope:** no production migration, production D1 write, deployment, billing/DNS action, or Stable/default-branch change was performed for these verification runs.
+- **Next:** source-audit the OAuth client flow and record exact Google Cloud test-client configuration before attempting the controlled Drive round trip.

@@ -47,7 +47,7 @@ Implementation status does not by itself establish production migration, deploym
 
 ### P1 — User-owned Google Drive backup and bidirectional sync
 
-- **Status:** Initial encrypted backup/restore and bidirectional synchronization are implemented on Development. Backend Verification #37 passed on `7e848f136bbb3f25b6550d1aa5034977db0dea5e`; the later cross-Space sync identity guard and regression test were added and documented. Backend Verification #38 passed on `3f71278c1803727c718570dc176058e291cc600e`. UI Verification #24 and #25 failed because the test omitted the Recovery & Settings tab and did not confirm mobile Creator Space authentication; Playwright artifacts confirmed both states. The test now verifies the authenticated session before/after reload and opens Recovery & Settings in `4dde55b89ad09d5514643ef7647b5c3a98819614`; Auto Format #647 passed. Exact-source UI rerun and real Google OAuth/Drive round-trip remain pending. See [docs/GOOGLE_DRIVE_BACKUP.md](docs/GOOGLE_DRIVE_BACKUP.md) and [docs/VERIFICATION.md](docs/VERIFICATION.md).
+- **Status:** Initial encrypted backup/restore and bidirectional synchronization are implemented on Development. Backend Verification #38 passed on `3f71278c1803727c718570dc176058e291cc600e`; UI Verification #26 passed on `ffe5c121e9198a66d37c4ca30b2a973bfe2f39dc`. UI #26 confirms the repaired desktop/mobile Creator Space journey and Drive panel. The earlier #24/#25 failures and their artifact-backed root causes are retained in [docs/VERIFICATION.md](docs/VERIFICATION.md) as historical evidence. Application source was unchanged between Backend #38 and UI #26; subsequent changes through the documentation-reconciliation baseline are documentation-only. Real Google OAuth/Drive API round-trip remains pending.
 - Use Google Drive API v3, the visible app-created backup folder, and the narrow drive.file scope. No full-Drive access.
 - Encrypt in the browser with the independent backup recovery code using HKDF-SHA-256 and AES-256-GCM. Do not store OAuth refresh tokens or build a server-side Drive uploader.
 - The browser checks production state when Creator Space opens. Full sync is explicit and requires Drive authorization plus the recovery code. Do not promise closed-browser background sync.
@@ -175,6 +175,14 @@ Detailed Creator Space invariants and test scenarios remain in docs/ACCOUNTLESS_
 - **Implemented on Development:** normal Sync with Drive now enforces that the encrypted backup's `sourceSpaceId` matches the authenticated active Creator Space before applying local data or writing production state.
 - A different/missing source Space ID is rejected. Use the separate Restore backup flow for cross-Space recovery; it retains explicit preflight/confirmation.
 - Regression tests cover same-Space acceptance and different/missing ID rejection.
-- **Pending:** Auto Format, exact-head Backend Verification, UI Verification, and real OAuth/Drive round-trip testing. Manual GitHub workflow dispatch requires explicit user approval.
+- **Verified:** Backend Verification #38 and UI Verification #26 passed as recorded above. **Pending:** real Google OAuth/Drive round-trip testing. Manual GitHub workflow dispatch still requires explicit user approval.
 
-- Auto Format #634 passed. Formatter left the new sync test unchanged and made documentation-only whitespace cleanup. Current Development HEAD: `c84a4a2e87b2ec6022060833bcf4d69b6a7880be`. Exact-head Backend Verification and UI Verification are pending.
+- Auto Format #634 passed. Backend Verification #38 and UI Verification #26 subsequently passed; see [docs/VERIFICATION.md](docs/VERIFICATION.md).
+
+
+### Next action — real Google OAuth and Drive integration verification
+
+- First inspect the existing OAuth implementation, redirect/callback handling, token lifetime/storage, requested scopes, and Drive API calls. Derive the exact Google Cloud test-project and Web OAuth client configuration from the source; do not guess at redirect URIs or origins.
+- Then test with a dedicated Google account and non-production test Creator Space: authorization, first encrypted file creation, download/decrypt, version-checked update, ciphertext read-back, bidirectional sync, interruption/retry, conflict handling, and restore into a separate test Space.
+- Confirm private/local data is excluded from production API requests and D1.
+- This is a test-account integration exercise. It does not authorize production deployment, production migrations, production data operations, billing, DNS changes, or Stable/default-branch edits.
