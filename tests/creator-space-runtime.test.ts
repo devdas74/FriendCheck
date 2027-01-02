@@ -2802,7 +2802,6 @@ test("Creator Space restore rejects invalid participant answers during preflight
   assert.equal(Number(quizzes.total), 0);
 });
 
-
 test("Creator Space restore rejects personal history when backup sync opt-in is off", async () => {
   const { call } = createHarness();
   const owner = new Jar();
