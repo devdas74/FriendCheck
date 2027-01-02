@@ -123,12 +123,24 @@ const remote = spawnSync(
   },
 );
 
-if (remote.error) throw remote.error;
+if (remote.error) {
+  throw new Error(`Could not start Wrangler: ${remote.error.message}`);
+}
 if (remote.status !== 0) {
-  process.stderr.write(remote.stderr);
-  throw new Error(
-    `Remote read-only schema query failed (exit ${remote.status}).`,
-  );
+  console.error(`Wrangler exited with status ${remote.status ?? "unknown"}.`);
+  if (remote.signal) console.error(`Wrangler was terminated by signal ${remote.signal}.`);
+  if (remote.stdout.trim()) {
+    console.error("Wrangler stdout (diagnostic output):");
+    process.stderr.write(remote.stdout);
+  }
+  if (remote.stderr.trim()) {
+    console.error("Wrangler stderr:");
+    process.stderr.write(remote.stderr);
+  }
+  if (!remote.stdout.trim() && !remote.stderr.trim()) {
+    console.error("Wrangler returned no stdout or stderr.");
+  }
+  throw new Error("Remote read-only schema query failed; see Wrangler diagnostics above.");
 }
 
 function findSchemaJson(value: unknown): string | undefined {
