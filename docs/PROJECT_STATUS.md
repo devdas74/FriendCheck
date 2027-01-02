@@ -115,3 +115,12 @@ Review the exact SQL, dependencies, and ordering of production-pending migration
 - The run passed the production build, local migrations, security/integration checks, encrypted backup verification, local D1 export/restore, and Pages dev-server startup. TypeScript validation failed on the missing `SyncSideState.sourceSpaceId` contract; the test suite reported 21 failures.
 - Root causes established from source: the sync-state adapter dropped backup `sourceSpaceId`; the sync-service fixture inserted questions after creating a locked/submitted quiz despite the intended database guard; one migration test over-escaped its migration filename regex; and the runtime restore harness omitted migration 0007.
 - Repair is committed on Development. No production schema, data, or resources were touched. Exact-head verification is pending.
+
+
+## Backend Verification #35 failure and follow-up repair — 2027-01-02
+
+- Run [#53255465884](https://github.com/devdas74/FriendCheck/actions/runs/53255465884) tested Development SHA `d0dbdb353c6dbe03725be22b66db3cc612812143` and failed in the combined Workers/Creator Space test step.
+- Improvements over #34: TypeScript validation passed; production build, all migrations, Pages dev-server startup, security/D1 integration, encrypted backup checks, and isolated D1 export/restore passed. The original 21 failures are no longer present.
+- Nine remaining failing test cases were identified: restore test expectations did not reflect the implemented safe preservation of available original quiz IDs/slugs; migration and sync-service assertions compared Node SQLite null-prototype rows directly to plain objects; the expired-lease fixture violated `expires_at > acquired_at`; personal-history sync selected no `space_id` even though the conflict check depended on it; and the reused-ID tombstone test attempted to change immutable quiz ownership.
+- Follow-up repair is committed on Development. It adds `space_id` to the personal-history lookup, fixes the lease expiry fixture while respecting the schema CHECK, normalizes SQLite rows only in tests, makes clone-restore assertions match the safe identity-preservation implementation, and recreates a globally reused quiz ID after deleting the original row rather than violating the ownership invariant.
+- No ownership trigger or production data constraint was weakened. No production operation was performed. Exact-head Backend Verification remains pending.
