@@ -268,15 +268,35 @@ function prepareLocalRestore(
   for (const incoming of snapshot.localData.quizzes) {
     const existing = quizzesById.get(incoming.id);
     if (existing) {
-      if (stableStringify(backupQuiz(existing)) !== stableStringify(incoming)) {
+      const existingBackup = backupLocalQuiz(existing);
+      const existingVersion = Number(existingBackup.recordVersion ?? 1);
+      const incomingVersion = Number(
+        incoming.recordVersion ??
+          Math.max(1, Date.parse(incoming.updatedAt ?? incoming.createdAt) || 1),
+      );
+      const { recordVersion: _existingVersion, ...existingContent } =
+        existingBackup as Record<string, unknown>;
+      const { recordVersion: _incomingVersion, ...incomingContent } =
+        incoming as Record<string, unknown>;
+      const sameContent =
+        stableStringify(existingContent) === stableStringify(incomingContent);
+      if (incomingVersion > existingVersion) {
+        const { recordVersion: _recordVersion, ...incomingQuiz } = incoming;
+        quizzesById.set(incoming.id, {
+          ...incomingQuiz,
+          questionCount: incoming.questions.length,
+          isStarter: false,
+        });
+      } else if (incomingVersion === existingVersion && !sameContent) {
         throw new Error(
-          `Local quiz ID conflict: "${incoming.title}". Existing data was not changed.`,
+          `Local quiz ID conflict: "${incoming.title}" has different content at the same local revision. Existing data was not changed.`,
         );
       }
       continue;
     }
+    const { recordVersion: _recordVersion, ...incomingQuiz } = incoming;
     quizzesById.set(incoming.id, {
-      ...incoming,
+      ...incomingQuiz,
       questionCount: incoming.questions.length,
       isStarter: false,
     });
@@ -336,6 +356,15 @@ function applyLocalRestore(plan: LocalRestorePlan): void {
       "Could not save the player name. Existing local data was restored.",
     );
   }
+}
+
+export function applyCreatorSpaceBackupLocalData(
+  input: CreatorSpaceBackupSnapshot,
+): { preservedPlayerName: boolean } {
+  const snapshot = validateCreatorSpaceBackupSnapshot(input);
+  const plan = prepareLocalRestore(snapshot);
+  applyLocalRestore(plan);
+  return { preservedPlayerName: plan.preservedPlayerName };
 }
 
 async function snapshotFingerprint(
