@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { validateCreatorSpaceBackupSnapshot } from "../src/shared/creatorSpaceBackupSnapshot.ts";
+import { applyCreatorSpaceBackupLocalData } from "../src/utils/creatorSpaceBackupSnapshot.ts";
+import {
+  loadCustomQuizzes,
+  saveCustomQuizzes,
+} from "../src/utils/storage.ts";
 import {
   decryptCreatorSpaceBackup,
   encryptCreatorSpaceBackup,
@@ -243,4 +248,171 @@ test("snapshot schema rejects unknown fields, malformed data, and opt-out histor
       },
     }),
   );
+});
+
+
+class MemoryStorage {
+  private values = new Map<string, string>();
+  getItem(key: string): string | null {
+    return this.values.get(key) ?? null;
+  }
+  setItem(key: string, value: string): void {
+    this.values.set(key, value);
+  }
+  removeItem(key: string): void {
+    this.values.delete(key);
+  }
+}
+
+function localDataSnapshot(
+  quiz: Record<string, unknown>,
+): Record<string, unknown> {
+  return {
+    schemaVersion: 2,
+    createdAt: "2027-01-02T12:00:00.000Z",
+    sourceSpaceId: "space-1",
+    preferences: {
+      defaultCreatorName: null,
+      locale: "en",
+      defaultIsPublic: false,
+      syncPersonalHistory: false,
+    },
+    syncMetadata: {
+      preferencesRevision: 1,
+      snapshotFingerprint: "a".repeat(64),
+    },
+    localData: {
+      quizzes: [quiz],
+      attempts: [],
+      playerName: "Drive Player",
+    },
+    creatorSpaceData: {
+      quizzes: [],
+      personalAttempts: [],
+      deletedQuizzes: [],
+    },
+  };
+}
+
+test("Drive local-data merge applies a newer private quiz to browser storage", () => {
+  const originalDescriptor = Object.getOwnPropertyDescriptor(
+    globalThis,
+    "localStorage",
+  );
+  Object.defineProperty(globalThis, "localStorage", {
+    configurable: true,
+    value: new MemoryStorage(),
+  });
+  try {
+    saveCustomQuizzes([
+      {
+        id: "local-quiz",
+        title: "Old title",
+        description: "Description",
+        category: "Friendship",
+        creatorName: "Creator",
+        createdAt: "2027-01-01T00:00:00.000Z",
+        updatedAt: "2027-01-01T01:00:00.000Z",
+        questions: [
+          {
+            id: "local-question",
+            prompt: "Prompt",
+            options: ["A", "B"],
+            correctIndex: 0,
+          },
+        ],
+      },
+    ]);
+
+    applyCreatorSpaceBackupLocalData(
+      localDataSnapshot({
+        id: "local-quiz",
+        title: "Newer title",
+        description: "Description",
+        category: "Friendship",
+        creatorName: "Creator",
+        createdAt: "2027-01-01T00:00:00.000Z",
+        updatedAt: "2027-01-02T01:00:00.000Z",
+        recordVersion: Date.parse("2027-01-02T01:00:00.000Z"),
+        questions: [
+          {
+            id: "local-question",
+            prompt: "Prompt",
+            options: ["A", "B"],
+            correctIndex: 0,
+          },
+        ],
+      }) as never,
+    );
+
+    assert.equal(loadCustomQuizzes()[0]?.title, "Newer title");
+  } finally {
+    if (originalDescriptor) {
+      Object.defineProperty(globalThis, "localStorage", originalDescriptor);
+    } else {
+      Reflect.deleteProperty(globalThis, "localStorage");
+    }
+  }
+});
+
+test("Drive local-data merge rejects same-version private quiz conflicts", () => {
+  const originalDescriptor = Object.getOwnPropertyDescriptor(
+    globalThis,
+    "localStorage",
+  );
+  Object.defineProperty(globalThis, "localStorage", {
+    configurable: true,
+    value: new MemoryStorage(),
+  });
+  try {
+    const existing = {
+      id: "local-quiz",
+      title: "Existing title",
+      description: "Description",
+      category: "Friendship" as const,
+      creatorName: "Creator",
+      createdAt: "2027-01-01T00:00:00.000Z",
+      updatedAt: "2027-01-02T01:00:00.000Z",
+      questions: [
+        {
+          id: "local-question",
+          prompt: "Prompt",
+          options: ["A", "B"],
+          correctIndex: 0,
+        },
+      ],
+    };
+    saveCustomQuizzes([existing]);
+    assert.throws(
+      () =>
+        applyCreatorSpaceBackupLocalData(
+          localDataSnapshot({
+            id: "local-quiz",
+            title: "Conflicting title",
+            description: "Description",
+            category: "Friendship",
+            creatorName: "Creator",
+            createdAt: "2027-01-01T00:00:00.000Z",
+            updatedAt: "2027-01-02T01:00:00.000Z",
+            recordVersion: Date.parse("2027-01-02T01:00:00.000Z"),
+            questions: [
+              {
+                id: "local-question",
+                prompt: "Prompt",
+                options: ["A", "B"],
+                correctIndex: 0,
+              },
+            ],
+          }) as never,
+        ),
+      /different content at the same local revision/i,
+    );
+    assert.equal(loadCustomQuizzes()[0]?.title, "Existing title");
+  } finally {
+    if (originalDescriptor) {
+      Object.defineProperty(globalThis, "localStorage", originalDescriptor);
+    } else {
+      Reflect.deleteProperty(globalThis, "localStorage");
+    }
+  }
 });
