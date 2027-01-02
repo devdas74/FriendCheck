@@ -38,6 +38,15 @@ jobs:
       - name: Install pinned dependencies
         run: bun install --frozen-lockfile
 
+      - name: Compare production schema with Development migrations (read only)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          echo "Read-only query: compare production tables, columns, indexes, and triggers"
+          bun scripts/verify-production-d1-schema.ts
+
       - name: List production D1 migration state (read only)
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
