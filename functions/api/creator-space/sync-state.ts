@@ -106,11 +106,9 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
       return jsonResponse(result);
     }
     if (parsed.data.operation === "renew-lease") {
-      const result = await renewCreatorSpaceSyncLease(
-        context.env.DB,
-        session,
-        { leaseId: parsed.data.leaseId },
-      );
+      const result = await renewCreatorSpaceSyncLease(context.env.DB, session, {
+        leaseId: parsed.data.leaseId,
+      });
       return jsonResponse(result);
     }
     if (parsed.data.operation === "release-lease") {

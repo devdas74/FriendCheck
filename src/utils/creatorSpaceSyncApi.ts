@@ -123,7 +123,6 @@ export async function apiRestoreCreatorSpaceTombstones(
   };
 }
 
-
 export function apiAcquireCreatorSpaceSyncLease(
   leaseId: string,
 ): Promise<{ leaseId: string; expiresAt: string }> {
