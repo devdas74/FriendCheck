@@ -35,33 +35,12 @@ The backend verification workflow uses isolated local/test data only. It must no
 ### FriendCheck Drive sync follow-up — current checkpoint
 
 - Backend Verification #38: [run #53258021069](https://github.com/devdas74/FriendCheck/actions/runs/53258021069) — passed on Development SHA `3f71278c1803727c718570dc176058e291cc600e`.
-- UI Verification #24: [run #53258297261](https://github.com/devdas74/FriendCheck/actions/runs/53258297261) — failed on the same SHA. Four of six browser tests passed. The desktop and mobile Drive UI test both failed because it asserted the Creator Space backup heading without first navigating from the default landing view into Creator Space.
-- Root cause was confirmed in `src/App.tsx`: `CreatorSpaceView` is rendered only when `activeView === "space"`. The test created a Space through the API and reloaded, but did not invoke the existing Creator Space navigation control. The backup section itself is present in `src/components/CreatorSpaceView.tsx`.
-- Test correction committed on Development: `d714b5a841020c7b03f6a0664fc7cf2cc570c753` adds the existing Creator Space navigation click before asserting the Drive UI.
-- Auto Format [run #53258588547](https://github.com/devdas74/FriendCheck/actions/runs/53258588547) — passed on the test-fix commit; no formatting commit was produced.
-- **Pending:** rerun UI Verification on the corrected Development source. Backend #38 does not cover the later test-only commit. Real Google OAuth/Drive round-trip remains unverified.
+- UI Verification #24: [run #53258297261](https://github.com/devdas74/FriendCheck/actions/runs/53258297261) — failed on the same SHA. Four of six browser tests passed. Initial cause: the test asserted the backup heading without opening Creator Space.
+- First test correction `d714b5a841020c7b03f6a0664fc7cf2cc570c753` added Creator Space navigation, but UI Verification #25 [run #53258840196](https://github.com/devdas74/FriendCheck/actions/runs/53258840196) still failed on `788b25ef692bf130552f4288ba1aa4d4379f1fba`. Playwright error-context artifacts showed two distinct missing setup steps: desktop reached the authenticated Creator Space but remained on the Quizzes tab, where the Drive panel is not rendered; mobile reached the unauthenticated Create Space screen, meaning the test had not established/confirmed the session before navigating.
+- Corrected the test again on Development in `4dde55b89ad09d5514643ef7647b5c3a98819614`: the API setup request explicitly includes credentials; the test polls `GET /api/creator-space` until authenticated before and after reload; it navigates to Creator Space, waits for its heading, opens the Recovery & Settings tab (mobile label Settings), then checks the Drive panel, recovery-code field, Sync with Drive action, and production revision state.
+- Auto Format #647 [run #53268996022](https://github.com/devdas74/FriendCheck/actions/runs/53268996022) passed on the corrected test commit; no formatter commit was produced.
+- **Pending:** UI Verification rerun on the latest Development source. Backend #38 ran before this test-only correction; its application source was unchanged. Real Google OAuth/Drive round-trip remains unverified.
 
-### Backend Verification — passed
-
-- Run: [#53133269730](https://github.com/devdas74/FriendCheck/actions/runs/53133269730)
-- Tested source SHA: `bf5738a954af2e6c782a8cf84703362ce9fb22e6`
-- Result: successful.
-- Scope shown by the run: frozen dependency installation, TypeScript validation, production build/Pages output checks, local migrations, D1 runtime/security checks, and isolated synthetic backup/export/restore checks.
-- Limitation: this is Development verification against the stated SHA, not a production migration, production backup, remote restore, deployment, or live custom-domain test.
-
-### UI Verification — passed
-
-- Run: [#53131717575](https://github.com/devdas74/FriendCheck/actions/runs/53131717575)
-- Tested source SHA: `bf5738a954af2e6c782a8cf84703362ce9fb22e6`
-- Result: successful.
-- Scope: desktop/mobile browser journeys and temporary visual-audit artifact generation.
-- Limitation: browser automation does not prove real Android camera permission/scanning behaviour or production deployment.
-
-### Exact-source relationship
-
-The app-source verification SHA above is the same source baseline as the latest app verification. The next commit `1eeba81349bbabad95cb76003823fd2f326d908e` and current source head `b00f50ca582eaefaf66cdadd93b73a76b2ff4147` changed the read-only production-inspection workflow, not application source or tests. Therefore the Backend/UI runs remain relevant to the application source at that point. This does not make them tests of the later workflow edit.
-
-## 3. Workflow inventory and Actions cost
 
 The audited Development history contained 342 workflow runs. Counts observed:
 
