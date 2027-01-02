@@ -32,6 +32,17 @@ The backend verification workflow uses isolated local/test data only. It must no
 
 ## 2. Latest relevant GitHub verification
 
+### Backend and UI verification — 2027-01-02
+
+- Backend Verification #42 [passed](https://github.com/devdas74/FriendCheck/actions/runs/53305441394) on branch `Development`, exact SHA `125677d1fbcabfbf0c5cebfdbf987ce9d54d3137`.
+- UI Verification #30 [failed](https://github.com/devdas74/FriendCheck/actions/runs/53305679402) on the same SHA. Checkout, dependency install, Chromium install, Pages build, and local D1 migrations passed. The Playwright desktop/mobile journey job failed in three patterns, each repeated for desktop and mobile:
+  1. The full creator/participant journey expected the support-report form even though `supportReports.enabled=false` correctly renders an unavailable status and omits the form.
+  2. The Creator Space unavailable-message assertion matched two text nodes because the same reason phrase also appears in legacy recovery explanatory copy.
+  3. The support-unavailable assertion matched both the intended `role=status` notice and explanatory copy.
+- No application defect was established by these failures. The tests were corrected on Development at `01fd9bd82609351cf0e19fcc587a70b1f8c2c14d`: test the gated support state in the main journey and use the status region for unavailable-message assertions. This is a test-only change; exact-head UI verification remains pending. The workflow uploaded the `friendcheck-visual-audit` artifact (ID `18468767322`, 3-day retention).
+- Do not treat UI Verification #30 as a pass. No Stable merge or production operation was performed.
+
+
 ### Read-only production D1 inspection — 2027-01-02
 
 - Run [#53284374525](https://github.com/devdas74/FriendCheck/actions/runs/53284374525) succeeded on branch `Development`, workflow-source SHA `1c748b70d6adc67368acfa1ceb82bbccc42df05f`.
