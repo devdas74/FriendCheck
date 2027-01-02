@@ -205,5 +205,5 @@ Detailed Creator Space invariants and test scenarios remain in docs/ACCOUNTLESS_
 - Extend the existing read-only production D1 inspection workflow rather than adding duplicate workflow coverage.
 - Reconstruct the expected schema from all numbered migrations in an in-memory SQLite database; compare production tables, columns, indexes, and triggers through a read-only Wrangler query.
 - Fail closed on missing/unexpected objects, definition/column mismatches, or unparseable query output.
-- **Commits:** script `08487dd8eaa79f7758aaaa81b80482c1c16aab84`; workflow `8402d9c597a7b6e964e7a115335902a73fd505a2`.
+- **Commits:** script `fd20cdff25bcfe9d3e74dad7d75f064f1ce45dc9`; workflow `8402d9c597a7b6e964e7a115335902a73fd505a2`.
 - **Next:** static review, then separate approval for manual dispatch. The implementation commit is not evidence of production schema compatibility.
