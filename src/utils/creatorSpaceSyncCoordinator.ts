@@ -308,6 +308,8 @@ function normalizeQuizForApply(
 ) {
   return {
     ...quiz,
+    slug: quiz.slug ?? "",
+    revision: quiz.revision ?? 1,
     locale: quiz.locale ?? "en",
     isPublic: Boolean(quiz.isPublic),
     isClosed: Boolean(quiz.isClosed),
@@ -634,7 +636,7 @@ export async function synchronizeCreatorSpaceWithDrive(
           if (missingRestore.mode === "clone") continue;
           const safeRestoredQuiz = {
             ...normalizeQuizForApply(item.quiz),
-            revision: item.quiz.revision + 1,
+            revision: (item.quiz.revision ?? 1) + 1,
             isPublic: false,
             isClosed: true,
             updatedAt: new Date().toISOString(),
