@@ -168,13 +168,7 @@ export async function restoreCreatorSpaceTombstones(
                    AND q.revision = ?4 AND ownership.space_id = ?5
                )`,
           )
-          .bind(
-            item.quizId,
-            now,
-            deletedAt,
-            item.revision,
-            session.spaceId,
-          ),
+          .bind(item.quizId, now, deletedAt, item.revision, session.spaceId),
       );
       const markerIndex = statements.length;
       statements.push(
