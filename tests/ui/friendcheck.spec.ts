@@ -181,12 +181,15 @@ test("creator and participant journeys work on desktop and mobile", async ({
   await expect(
     page.getByRole("heading", { name: "Help & Support" }),
   ).toBeVisible();
-  await expect(page.getByLabel("Category")).toBeVisible();
-  await expect(page.getByLabel("What happened?")).toBeVisible();
-  await expect(page.getByLabel(/Email address/)).toBeVisible();
+  // Support reporting is intentionally gated on this Development build.
+  // Verify the truthful unavailable state rather than expecting the disabled form.
+  await expect(page.getByRole("status")).toContainText(
+    /Report submission and the support inbox are temporarily unavailable/i,
+  );
+  await expect(page.getByLabel("Category")).toHaveCount(0);
   await expect(
     page.getByRole("button", { name: "Submit report" }),
-  ).toBeVisible();
+  ).toHaveCount(0);
   await assertNoHorizontalOverflow();
   await page.getByRole("button", { name: "FriendCheck" }).click();
   await expect(page.getByRole("button", { name: "Open Quiz" })).toBeVisible();
@@ -511,8 +514,10 @@ test("Creator Space is temporarily paused while core quiz browsing remains avail
     page.getByText("Creator Space is temporarily paused"),
   ).toBeVisible();
   await expect(
-    page.getByText(/production database setup and verification/i),
-  ).toBeVisible();
+    page.getByRole("status").filter({
+      hasText: "Creator Space is temporarily paused",
+    }),
+  ).toContainText(/production database setup and verification/i);
 });
 
 test("Google Drive and support reporting show clear temporary-unavailable hints", async ({
@@ -521,11 +526,9 @@ test("Google Drive and support reporting show clear temporary-unavailable hints"
   await page.goto("/");
   await page.getByRole("button", { name: "Help & Support" }).click();
 
-  await expect(
-    page.getByText(
-      /Report submission and the support inbox are temporarily unavailable/i,
-    ),
-  ).toBeVisible();
+  await expect(page.getByRole("status")).toContainText(
+    /Report submission and the support inbox are temporarily unavailable/i,
+  );
   await expect(page.getByText("Support administrator")).toHaveCount(0);
 
   const gatedApiResults = await page.evaluate(async () => {
