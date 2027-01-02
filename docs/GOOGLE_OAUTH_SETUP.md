@@ -1,6 +1,6 @@
 # FriendCheck — Google Drive OAuth setup
 
-**Status:** OAuth/Drive hardening is implemented on Development. Focused tests are included in Backend Verification but exact-head verification and a real Google Drive round trip are pending. Creating the Google Cloud client, setting secrets, and connecting a real account are separate operational steps.
+**Status:** OAuth/Drive hardening is implemented on Development at 131c7c88d95f39d31051cc8b01a98a4300db7677. Focused tests are included in Backend Verification, but exact-head Backend/UI verification and a real Google Drive round trip are pending. Creating the Google Cloud client, setting secrets, and connecting a real account are separate operational steps.
 
 ## Architecture
 
@@ -58,6 +58,12 @@ Use the same Web application client ID for the frontend and Worker runtime. Neve
 For local end-to-end testing, use the FriendCheck local server started by npm run dev (default origin http://localhost:3000); it serves the Pages Function routes as well as the Vite app. Add VITE_GOOGLE_CLIENT_ID, GOOGLE_OAUTH_CLIENT_ID and GOOGLE_OAUTH_CLIENT_SECRET to the untracked .env.local file. The local server loads these values for the frontend and Worker handler. Keep .env.local out of Git. The npm run dev:vite command serves only the frontend and is not sufficient for testing the OAuth exchange endpoint. The default local SITE_ORIGIN is http://localhost:3000.
 
 For Cloudflare, configure the client ID as a Pages variable and the client secret as a Pages secret for the intended environment. Do not change production configuration until the user explicitly approves that operational step.
+
+## Domain and public policy prerequisites
+
+The privacy-policy route and footer link are committed to Development but are not yet live on the canonical production hostname. Google Auth Platform branding requires public homepage and privacy-policy URLs. Do not enter localhost as the public privacy-policy URL or claim the Development page is publicly accessible before an approved deployment. The canonical site entries above are intended only after the domain is publicly serving the page.
+
+Verify ownership of the root domain devdas74.com in Google Search Console before using it as an authorized domain in Google Auth Platform. Verification of a subdomain property alone does not automatically establish ownership of its parent domain. Add no domain or hostname that you do not control.
 
 ## Browser security requirements
 

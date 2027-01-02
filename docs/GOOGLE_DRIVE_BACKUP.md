@@ -1,6 +1,6 @@
 # FriendCheck — User-Owned Google Drive Backup and Bidirectional Sync
 
-**Implementation status:** Bidirectional sync remains covered by Backend Verification #38 and UI Verification #26 on their exact historical SHAs. OAuth/Drive hardening and the first-upload/read-back corrections are implemented on Development at `47e26fa23b45b707c0dbb4f2a9397531b77aab43`; focused tests are included in Backend Verification but exact-head GitHub verification is pending. Real Google consent/Drive API round trip, separate-Space restore drill, and production rollout remain unverified. Do not describe the feature as end-to-end Google-verified or production-ready.
+**Implementation status:** Bidirectional sync remains covered by Backend Verification #38 and UI Verification #26 on their exact historical SHAs. OAuth/Drive hardening and the first-upload/read-back corrections are implemented on Development at `131c7c88d95f39d31051cc8b01a98a4300db7677`; focused tests are included in Backend Verification but exact-head GitHub verification is pending. Real Google consent/Drive API round trip, separate-Space restore drill, and production rollout remain unverified. Do not describe the feature as end-to-end Google-verified or production-ready.
 **Working branch:** Development  
 **Core API:** /api/creator-space/sync-state and /api/creator-space/restore  
 **Migrations:** 0006 (restore base), 0007 (deletion tombstones), 0008 (per-Space sync leases), 0009 (clear matching tombstone on quiz recreation)
