@@ -132,7 +132,6 @@ Review the exact SQL, dependencies, and ordering of production-pending migration
 - Development test correction committed as `4ca1d7e9db1695b6594d6c64811755130401aa0e`: the positive restore fixture now enables the opt-in, and a focused regression test verifies that opt-out backups cannot import personal history.
 - This is a test-fixture correction plus explicit guard coverage; no application source, migration, ownership rule, or production data changed. Exact-head Backend Verification is pending.
 
-
 ## Backend Verification #37 — passed on corrected Development source (2027-01-02)
 
 - Run [#53257103199](https://github.com/devdas74/FriendCheck/actions/runs/53257103199) completed successfully.

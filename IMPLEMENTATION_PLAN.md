@@ -163,7 +163,6 @@ Detailed Creator Space invariants and test scenarios remain in docs/ACCOUNTLESS_
 - **Implemented:** positive restore fixture now enables the opt-in; a separate regression test asserts that opt-out restore is rejected. Commit: `4ca1d7e9db1695b6594d6c64811755130401aa0e`.
 - **Status:** Implemented; exact-head test and Backend Verification are pending. Do not weaken the server-side opt-in guard.
 
-
 ## Backend Verification #37 — completed successfully
 
 - **Status:** Backend Verification passed on Development SHA `7e848f136bbb3f25b6550d1aa5034977db0dea5e`, run [#53257103199](https://github.com/devdas74/FriendCheck/actions/runs/53257103199).
