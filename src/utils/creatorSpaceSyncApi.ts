@@ -154,6 +154,19 @@ export function apiReleaseCreatorSpaceSyncLease(
   });
 }
 
+export function apiLockCreatorSpaceSyncQuiz(
+  quizId: string,
+  expectedRevision: number,
+  leaseId: string,
+): Promise<{ status: "locked" | "already_locked" }> {
+  return syncRequest({
+    operation: "lock-quiz",
+    quizId,
+    expectedRevision,
+    leaseId,
+  });
+}
+
 export function apiApplyCreatorSpaceSyncQuiz(
   quiz: unknown,
   leaseId: string,
