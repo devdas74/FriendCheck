@@ -1,4 +1,5 @@
 import type { Env } from "../src/worker/env.ts";
+import { isAdminSessionAuthorized } from "../src/worker/adminAuth.ts";
 import { getTemporarilyUnavailableApiFeature } from "../src/shared/featureAvailability.ts";
 import {
   purgeExpiredDevicePairings,
@@ -38,15 +39,30 @@ export const onRequest: PagesFunction<Env> = async (context) => {
   const url = new URL(context.request.url);
   const unavailableFeature = getTemporarilyUnavailableApiFeature(url.pathname);
   if (unavailableFeature) {
-    return jsonResponse(
-      {
-        error: unavailableFeature.reason,
-        code: "FEATURE_TEMPORARILY_UNAVAILABLE",
-        feature: unavailableFeature.feature,
-      },
-      503,
-      { "Retry-After": "86400" },
+    const adminSession = await isAdminSessionAuthorized(
+      context.request,
+      context.env.ADMIN_ACCESS_KEY,
     );
+    const isAllowedAdminTestPath =
+      (unavailableFeature.feature === "creatorSpace" &&
+        (url.pathname === "/api/creator-space" ||
+          url.pathname.startsWith("/api/creator-space/"))) ||
+      (unavailableFeature.feature === "googleDrive" &&
+        url.pathname === "/api/google/oauth-code") ||
+      (unavailableFeature.feature === "supportReports" &&
+        url.pathname.startsWith("/api/support/admin/"));
+
+    if (!adminSession || !isAllowedAdminTestPath) {
+      return jsonResponse(
+        {
+          error: unavailableFeature.reason,
+          code: "FEATURE_TEMPORARILY_UNAVAILABLE",
+          feature: unavailableFeature.feature,
+        },
+        503,
+        { "Retry-After": "86400" },
+      );
+    }
   }
   const now = Date.now();
 
