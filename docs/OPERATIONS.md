@@ -37,21 +37,30 @@ This is the database identity observed by the inspection run, not a guarantee th
 - **Verified conclusion:** migration `0001_initial.sql` was successfully applied by this run.
 - **Not established:** whether any later manual or automated migration action changed production after this run.
 
-Current Development contains migrations `0001` through `0005`. The inspected evidence does not prove that migrations `0002`, `0003`, `0004`, or `0005` have been applied in production. Treat their production state as **unknown / not verified**, not as applied.
+Development currently contains migrations `0001` through `0006`. The fresh read-only inspection below reports migrations `0002` through `0006` as pending in production. The workflow's output is the authoritative current observation; do not infer that these migrations have been applied.
 
-### Current-state inspection
+### Current-state inspection — run #53243071160
 
-The manual read-only workflow was updated at Development commit `b00f50ca582eaefaf66cdadd93b73a76b2ff4147` to run:
+- Workflow: [Inspect Production D1 Recovery Support (Read Only)](https://github.com/devdas74/FriendCheck/actions/runs/53243071160)
+- Workflow definition: [inspect-production-d1-recovery.yml](https://github.com/devdas74/FriendCheck/blob/Development/.github/workflows/inspect-production-d1-recovery.yml)
+- Date: 2027-01-02
+- Branch / exact source SHA: `Development` / `11bbb72e37c9f4b52a495f961500b2d1dc9ba8f7`
+- Trigger: manual `workflow_dispatch`
+- Result: **success**; all nine workflow steps completed.
+- Read-only migration query: `bunx wrangler d1 migrations list friendcheck-prod --remote --env production`.
+- Output listed these as **Migrations to be applied**:
+  - `0002_creator_spaces.sql`
+  - `0003_creator_space_pairing_integrity.sql`
+  - `0004_creator_space_personal_history.sql`
+  - `0005_support_reports.sql`
+  - `0006_creator_space_backup_restore.sql`
+- D1 metadata: database `friendcheck-prod`, ID `a932aab5-df1b-4455-8a8f-b59cac5665f2`, region APAC, 8 tables, size 151,552 bytes; read replication disabled.
+- Time Travel bookmark retrieved: `00000025-00000000-00005154-b909bbc02db634cc1e9634c1f664ebdd`.
+- Final workflow confirmation: no SQL, migrations, exports, restores, or deployments were run.
 
-```sh
-bunx wrangler d1 migrations list friendcheck-prod --remote --env production
-```
+**Verified conclusion:** the inspected production database has migration `0001_initial.sql` recorded as applied from the earlier verified history, while migrations `0002` through `0006` were listed as pending by this fresh inspection. This is a production migration gap, not authorization to apply the migrations.
 
-It then inspects D1 storage information and retrieves a Time Travel bookmark. This command is read-only. The workflow has not yet produced a fresh post-update migration-state result in the evidence available for this record.
-
-Workflow: https://github.com/devdas74/FriendCheck/actions/workflows/inspect-production-d1-recovery.yml
-
-**Next required operation:** user approval to manually run this workflow, then record the exact run URL, timestamp, migration list, and result here. Do not apply migrations during this inspection.
+**Recovery limitation:** bookmark retrieval confirms that the Time Travel metadata query works. It is not an external backup and does not prove that a restore is possible or tested. No production export or remote recovery drill has been performed.
 
 ## 4. Verified production deployment history
 
@@ -112,3 +121,4 @@ A separate scheduled cleanup Worker is defined in `wrangler.cleanup.toml`. It pe
 ## 8. Append-only event ledger
 
 Add new dated entries here after each production operation or inspection. Include action type (read-only / mutation / deployment / migration / backup / restore), actor/approval, workflow URL, source SHA, exact target, result, and limitations. Correct errors with a dated correction entry; do not erase prior events.
+\n\n### 2027-01-02 — Read-only production D1 inspection #53243071160\n\n- **Action:** read-only production inspection; user approved the workflow run.\n- **Run:** https://github.com/devdas74/FriendCheck/actions/runs/53243071160\n- **Branch / source SHA:** `Development` / `11bbb72e37c9f4b52a495f961500b2d1dc9ba8f7`.\n- **Result:** success; all nine steps passed. The workflow checked Cloudflare credentials without exposing values, listed remote applied migrations, retrieved D1 metadata, retrieved the Time Travel bookmark, and confirmed it made no changes.\n- **Migration result:** `0002_creator_spaces.sql`, `0003_creator_space_pairing_integrity.sql`, `0004_creator_space_personal_history.sql`, `0005_support_reports.sql`, and `0006_creator_space_backup_restore.sql` were listed as pending.\n- **Database observation:** `friendcheck-prod`, ID `a932aab5-df1b-4455-8a8f-b59cac5665f2`, APAC, 8 tables, 151,552 bytes, read replication disabled.\n- **Time Travel bookmark:** `00000025-00000000-00005154-b909bbc02db634cc1e9634c1f664ebdd`.\n- **No mutation:** no SQL, migrations, exports, restores, or deployments were run.\n- **Limitations:** this is a migration-state and metadata inspection only. It does not verify an external backup, a production restore, or the safety of applying the pending migrations.\n- **Next:** review the exact SQL and dependency/order implications of migrations 0002–0006, then separately assess production backup and isolated recovery readiness. No migration or deployment is authorized by this inspection.\n
