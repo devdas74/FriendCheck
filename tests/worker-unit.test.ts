@@ -13,6 +13,7 @@ import {
   verifyRecoveryCode,
 } from "../src/worker/crypto.ts";
 import { getTrustedClientIp, verifySameOrigin } from "../src/worker/http.ts";
+import { isAdminAllowedFeaturePath } from "../src/shared/featureAvailability.ts";
 import {
   ADMIN_SESSION_COOKIE_NAME,
   ADMIN_SESSION_TTL_MS,
@@ -602,5 +603,50 @@ describe("Private administrator sessions", () => {
       },
     );
     assert.equal(await isAdminSessionAuthorized(malformed, secret), false);
+  });
+});
+
+
+describe("Administrator feature-test allowlist", () => {
+  test("allows only the explicitly approved feature API paths", () => {
+    assert.equal(
+      isAdminAllowedFeaturePath("creatorSpace", "/api/creator-space"),
+      true,
+    );
+    assert.equal(
+      isAdminAllowedFeaturePath("creatorSpace", "/api/creator-space/devices"),
+      true,
+    );
+    assert.equal(
+      isAdminAllowedFeaturePath("googleDrive", "/api/google/oauth-code"),
+      true,
+    );
+    assert.equal(
+      isAdminAllowedFeaturePath("supportReports", "/api/support/admin/reports"),
+      true,
+    );
+    assert.equal(
+      isAdminAllowedFeaturePath(
+        "supportReports",
+        "/api/support/admin/reports/123",
+      ),
+      true,
+    );
+    assert.equal(
+      isAdminAllowedFeaturePath("supportReports", "/api/support/reports"),
+      false,
+    );
+    assert.equal(
+      isAdminAllowedFeaturePath("supportReports", "/api/support/admin/other"),
+      false,
+    );
+    assert.equal(
+      isAdminAllowedFeaturePath("googleDrive", "/api/google/other"),
+      false,
+    );
+    assert.equal(
+      isAdminAllowedFeaturePath("creatorSpace", "/api/quizzes"),
+      false,
+    );
   });
 });
