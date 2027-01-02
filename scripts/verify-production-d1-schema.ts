@@ -128,7 +128,8 @@ if (remote.error) {
 }
 if (remote.status !== 0) {
   console.error(`Wrangler exited with status ${remote.status ?? "unknown"}.`);
-  if (remote.signal) console.error(`Wrangler was terminated by signal ${remote.signal}.`);
+  if (remote.signal)
+    console.error(`Wrangler was terminated by signal ${remote.signal}.`);
   if (remote.stdout.trim()) {
     console.error("Wrangler stdout (diagnostic output):");
     process.stderr.write(remote.stdout);
@@ -140,7 +141,9 @@ if (remote.status !== 0) {
   if (!remote.stdout.trim() && !remote.stderr.trim()) {
     console.error("Wrangler returned no stdout or stderr.");
   }
-  throw new Error("Remote read-only schema query failed; see Wrangler diagnostics above.");
+  throw new Error(
+    "Remote read-only schema query failed; see Wrangler diagnostics above.",
+  );
 }
 
 function findSchemaJson(value: unknown): string | undefined {
